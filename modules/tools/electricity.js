@@ -4,11 +4,19 @@ export const id = 'electricity';
 export const title = '电费管家';
 export const status = 'available';
 
-const LIVE_CACHE_KEY = 'mod-electricity-live-cache-v1';
+const LIVE_CACHE_KEY = 'mod-electricity-live-cache-v2';
 const LIVE_CACHE_TTL_MS = 5 * 60 * 1000;
-const MAX_RECORDS = 200;
+const PRICE_KEY = 'mod-electricity-price-v1';
+const DEFAULT_PRICE = 0.538;
+const MIN_PRICE = 0.01;
+const MAX_PRICE = 20;
+const MAX_RECORDS = 2000;
 const MAX_USAGE_GAP_MINUTES = 6 * 60;
 const LOW_BALANCE_THRESHOLD = 20;
+const RECHARGE_THRESHOLD = 1;
+const MAX_RECHARGES_SHOWN = 6;
+const AVERAGE_WINDOW_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BALANCE = 1e12;
 const LIVE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 const CHINA_TIME_ZONE = 'Asia/Shanghai';
@@ -37,12 +45,19 @@ const TEMPLATE = `
           <p class="mod-electricity-kicker">AUTO_READER // 自动采集</p>
           <h3 class="mod-electricity-live-title" id="mod-electricity-live-title">今日用电</h3>
         </div>
-        <button class="mod-electricity-refresh" id="mod-electricity-refresh" type="button" aria-label="立即同步最新电费数据">
-          <svg class="mod-electricity-refresh-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4.8 9.8A7.5 7.5 0 1 1 5 15.4M4.8 4.8v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span id="mod-electricity-refresh-label">同步</span>
-        </button>
+        <div class="mod-electricity-head-actions">
+          <label class="mod-electricity-price" for="mod-electricity-price">
+            <span>电价</span>
+            <input class="mod-electricity-price-input" id="mod-electricity-price" type="number" inputmode="decimal" min="0.01" max="20" step="0.001" aria-label="电价（元/度）">
+            <span>元/度</span>
+          </label>
+          <button class="mod-electricity-refresh" id="mod-electricity-refresh" type="button" aria-label="立即同步最新电费数据">
+            <svg class="mod-electricity-refresh-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.8 9.8A7.5 7.5 0 1 1 5 15.4M4.8 4.8v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="mod-electricity-refresh-label">同步</span>
+          </button>
+        </div>
       </div>
 
       <div class="mod-electricity-update">
@@ -54,6 +69,7 @@ const TEMPLATE = `
         <article class="mod-electricity-metric mod-electricity-metric--today">
           <span class="mod-electricity-metric-label">今日已用</span>
           <strong class="mod-electricity-metric-value" id="mod-electricity-today">—</strong>
+          <span class="mod-electricity-convert" id="mod-electricity-today-kwh">≈ — 度</span>
           <span class="mod-electricity-compare" id="mod-electricity-compare" data-trend="none">数据积累中</span>
         </article>
 
@@ -66,7 +82,34 @@ const TEMPLATE = `
         <article class="mod-electricity-metric mod-electricity-metric--balance">
           <span class="mod-electricity-metric-label">当前余额</span>
           <strong class="mod-electricity-metric-value mod-electricity-metric-value--balance" id="mod-electricity-balance">—</strong>
+          <span class="mod-electricity-convert" id="mod-electricity-balance-kwh">≈ — 度</span>
           <span class="mod-electricity-low" id="mod-electricity-low" hidden>余额偏低 · 低于 ¥20</span>
+        </article>
+      </div>
+
+      <div class="mod-electricity-secondary" aria-label="用电概览">
+        <article class="mod-electricity-mini mod-electricity-mini--runway" id="mod-electricity-runway-card" data-tone="none">
+          <span class="mod-electricity-mini-label">余额可用</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-runway">—</strong>
+          <span class="mod-electricity-mini-note" id="mod-electricity-runway-note">按近 7 天日均估算</span>
+        </article>
+
+        <article class="mod-electricity-mini mod-electricity-mini--week">
+          <span class="mod-electricity-mini-label">本周已用</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-week">—</strong>
+          <span class="mod-electricity-mini-note" id="mod-electricity-week-compare" data-trend="none">上周同期 —</span>
+        </article>
+
+        <article class="mod-electricity-mini mod-electricity-mini--month">
+          <span class="mod-electricity-mini-label">本月累计</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-month">—</strong>
+          <span class="mod-electricity-mini-note" id="mod-electricity-month-compare" data-trend="none">上月同期 —</span>
+        </article>
+
+        <article class="mod-electricity-mini mod-electricity-mini--average">
+          <span class="mod-electricity-mini-label">日均用电</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-average">—</strong>
+          <span class="mod-electricity-mini-note" id="mod-electricity-average-note">近 7 天日均</span>
         </article>
       </div>
 
@@ -102,7 +145,20 @@ const TEMPLATE = `
         </figcaption>
       </figure>
 
-      <p class="mod-electricity-live-note">按相邻两次采集的余额差估算，用量从已有采集区间开始累计；充值等余额上升不计入，超过 6 小时的空档也不计入。页面只读取同源 data.json，不直接访问外部缴费网站。</p>
+      <section class="mod-electricity-recharges" aria-labelledby="mod-electricity-recharges-title">
+        <div class="mod-electricity-recharges-head">
+          <div>
+            <p class="mod-electricity-kicker">RECHARGE // 自动识别</p>
+            <h3 class="mod-electricity-recharges-title" id="mod-electricity-recharges-title">充值记录</h3>
+          </div>
+          <span class="mod-electricity-since" id="mod-electricity-since">自上次充值已用 —</span>
+        </div>
+        <ul class="mod-electricity-recharge-list" id="mod-electricity-recharge-list"></ul>
+        <p class="mod-electricity-recharge-empty" id="mod-electricity-recharge-empty" hidden>暂无充值记录</p>
+        <p class="mod-electricity-recharge-note">相邻两次采集之间余额净增 ≥ ¥1 会被识别为充值，金额为区间净增估算；页面只读取同源 data.json，电价仅保存在本机浏览器。</p>
+      </section>
+
+      <p class="mod-electricity-live-note">按相邻两次采集的余额差估算，用量从已有采集区间开始累计；充值等余额上升不计入用量，超过 6 小时的空档也不计入。页面只读取同源 data.json，不直接访问外部缴费网站。</p>
     </section>
   </section>
 `;
@@ -118,11 +174,26 @@ export function mount(container) {
     liveRefresh: $('#mod-electricity-refresh'),
     liveRefreshLabel: $('#mod-electricity-refresh-label'),
     today: $('#mod-electricity-today'),
+    todayKwh: $('#mod-electricity-today-kwh'),
     compare: $('#mod-electricity-compare'),
     yesterdaySame: $('#mod-electricity-yesterday-same'),
     yesterdayTotal: $('#mod-electricity-yesterday-total'),
     balance: $('#mod-electricity-balance'),
+    balanceKwh: $('#mod-electricity-balance-kwh'),
     low: $('#mod-electricity-low'),
+    price: $('#mod-electricity-price'),
+    runwayCard: $('#mod-electricity-runway-card'),
+    runway: $('#mod-electricity-runway'),
+    runwayNote: $('#mod-electricity-runway-note'),
+    week: $('#mod-electricity-week'),
+    weekCompare: $('#mod-electricity-week-compare'),
+    month: $('#mod-electricity-month'),
+    monthCompare: $('#mod-electricity-month-compare'),
+    average: $('#mod-electricity-average'),
+    averageNote: $('#mod-electricity-average-note'),
+    since: $('#mod-electricity-since'),
+    rechargeList: $('#mod-electricity-recharge-list'),
+    rechargeEmpty: $('#mod-electricity-recharge-empty'),
     chart: $('#mod-electricity-chart'),
     chartSub: $('#mod-electricity-chart-sub'),
     chartEmpty: $('#mod-electricity-chart-empty'),
@@ -136,16 +207,45 @@ export function mount(container) {
   let liveLoading = false;
   let liveAbortController = null;
   let liveRequestId = 0;
+  let pricePerKwh = readPrice();
+  let lastRendered = null;
 
   init();
 
   function init() {
+    refs.price.value = formatPriceInput(pricePerKwh);
+    refs.price.addEventListener('change', handlePriceChange, { signal });
+    refs.price.addEventListener('blur', () => {
+      refs.price.value = formatPriceInput(pricePerKwh);
+    }, { signal });
     refs.liveRefresh.addEventListener(
       'click',
       () => loadLiveBalance({ force: true }),
       { signal }
     );
     loadLiveBalance();
+  }
+
+  function readPrice() {
+    const stored = Number(readJSON(PRICE_KEY, DEFAULT_PRICE));
+    if (!Number.isFinite(stored) || stored < MIN_PRICE || stored > MAX_PRICE) {
+      return DEFAULT_PRICE;
+    }
+    return stored;
+  }
+
+  function handlePriceChange() {
+    const next = Number(refs.price.value);
+    if (!Number.isFinite(next) || next < MIN_PRICE || next > MAX_PRICE) {
+      refs.price.value = formatPriceInput(pricePerKwh);
+      return;
+    }
+    pricePerKwh = Math.round(next * 1000) / 1000;
+    writeJSON(PRICE_KEY, pricePerKwh);
+    refs.price.value = formatPriceInput(pricePerKwh);
+    if (lastRendered) {
+      renderLiveData(lastRendered.records, lastRendered.mode, { preserveStatus: true });
+    }
   }
 
   function readLiveCache() {
@@ -278,18 +378,26 @@ export function mount(container) {
     }
   }
 
-  function renderLiveData(liveRecords, mode) {
+  function renderLiveData(liveRecords, mode, options = {}) {
+    lastRendered = { records: liveRecords, mode };
     const latest = liveRecords[liveRecords.length - 1];
     const analysis = analyzeUsage(liveRecords);
     const isLow = latest.balance < LOW_BALANCE_THRESHOLD;
     const compare = buildComparison(analysis.todayUsed, analysis.yesterdaySame);
 
     refs.liveSection.classList.toggle('mod-electricity-live--low', isLow);
-    refs.liveUpdated.textContent = `最后更新 ${latest.time}`;
+    if (!options.preserveStatus) {
+      refs.liveUpdated.textContent = `最后更新 ${latest.time}`;
+    }
     refs.balance.textContent = formatMoney(latest.balance);
+    refs.balanceKwh.textContent = `≈ ${formatKwh(latest.balance / pricePerKwh)} 度`;
     refs.low.hidden = !isLow;
 
     refs.today.textContent = analysis.todayUsed === null ? '—' : formatMoney(analysis.todayUsed);
+    refs.todayKwh.textContent =
+      analysis.todayUsed === null
+        ? '≈ — 度'
+        : `≈ ${formatKwh(analysis.todayUsed / pricePerKwh)} 度`;
     refs.compare.textContent = compare.text;
     refs.compare.dataset.trend = compare.trend;
     refs.yesterdaySame.textContent =
@@ -303,8 +411,98 @@ export function mount(container) {
     refs.chartSub.textContent =
       analysis.cutoffMinute === null ? '今日暂无采集' : `截至 ${formatMinute(analysis.cutoffMinute)}`;
 
+    renderSecondaryMetrics(analysis);
+    renderRecharges(analysis);
     renderUsageChart(analysis);
-    setLiveState(mode === 'live' ? 'live' : 'cached', mode === 'live' ? '已同步' : '已缓存');
+    if (!options.preserveStatus) {
+      setLiveState(mode === 'live' ? 'live' : 'cached', mode === 'live' ? '已同步' : '已缓存');
+    }
+  }
+
+  function renderSecondaryMetrics(analysis) {
+    const { runway, week, month, dailyAverage, dailyAverageDays } = analysis;
+
+    if (runway) {
+      refs.runwayCard.dataset.tone = runway.tone;
+      refs.runway.textContent = runway.daysLeft <= 0 ? '不足 1 天' : `约 ${runway.daysLeft} 天`;
+      refs.runwayNote.textContent =
+        `预计 ${runway.expectedDateText}见底 · 近 ${dailyAverageDays} 天日均 ${formatMoney(dailyAverage)}`;
+    } else {
+      refs.runwayCard.dataset.tone = 'none';
+      refs.runway.textContent = '—';
+      refs.runwayNote.textContent = '需至少 1 天完整记录';
+    }
+
+    refs.week.textContent = week.used === null ? '—' : formatMoney(week.used);
+    refs.weekCompare.textContent = week.compare.text;
+    refs.weekCompare.dataset.trend = week.compare.trend;
+
+    refs.month.textContent = month.used === null ? '—' : formatMoney(month.used);
+    refs.monthCompare.textContent = month.compare.text;
+    refs.monthCompare.dataset.trend = month.compare.trend;
+
+    refs.average.textContent = dailyAverage === null ? '—' : `${formatMoney(dailyAverage)}/天`;
+    refs.averageNote.textContent =
+      dailyAverage === null
+        ? '数据积累中'
+        : `近 ${dailyAverageDays} 天日均 · ≈ ${formatKwh(dailyAverage / pricePerKwh)} 度/天`;
+  }
+
+  function renderRecharges(analysis) {
+    const { recharges } = analysis;
+    refs.since.textContent =
+      analysis.sinceLastRecharge === null
+        ? '暂无充值记录'
+        : `自上次充值已用 ${formatMoney(analysis.sinceLastRecharge)}`;
+    refs.rechargeList.replaceChildren();
+    refs.rechargeEmpty.hidden = recharges.length > 0;
+
+    const shown = recharges.slice(-MAX_RECHARGES_SHOWN).reverse();
+    shown.forEach((item) => {
+      const row = document.createElement('li');
+      row.className = 'mod-electricity-recharge-item';
+
+      const time = document.createElement('span');
+      time.className = 'mod-electricity-recharge-time';
+      time.textContent = item.time;
+
+      const amount = document.createElement('strong');
+      amount.className = 'mod-electricity-recharge-amount';
+      amount.textContent = `+${formatMoney(item.amount)}`;
+
+      const balance = document.createElement('span');
+      balance.className = 'mod-electricity-recharge-balance';
+      balance.textContent = `充值后余额 ${formatMoney(item.balance)}`;
+
+      row.append(time, amount, balance);
+      refs.rechargeList.append(row);
+    });
+
+    if (recharges.length > shown.length) {
+      const more = document.createElement('li');
+      more.className = 'mod-electricity-recharge-more';
+      more.textContent = `仅展示最近 ${MAX_RECHARGES_SHOWN} 条，共 ${recharges.length} 条`;
+      refs.rechargeList.append(more);
+    }
+  }
+
+  function resetExtendedMetrics(runwayNote) {
+    refs.todayKwh.textContent = '≈ — 度';
+    refs.balanceKwh.textContent = '≈ — 度';
+    refs.runwayCard.dataset.tone = 'none';
+    refs.runway.textContent = '—';
+    refs.runwayNote.textContent = runwayNote;
+    refs.week.textContent = '—';
+    refs.weekCompare.textContent = '上周同期 —';
+    refs.weekCompare.dataset.trend = 'none';
+    refs.month.textContent = '—';
+    refs.monthCompare.textContent = '上月同期 —';
+    refs.monthCompare.dataset.trend = 'none';
+    refs.average.textContent = '—';
+    refs.averageNote.textContent = '近 7 天日均';
+    refs.since.textContent = '自上次充值已用 —';
+    refs.rechargeList.replaceChildren();
+    refs.rechargeEmpty.hidden = false;
   }
 
   function showLoadingState() {
@@ -324,6 +522,7 @@ export function mount(container) {
     refs.chartEmpty.textContent = '正在同步…';
     refs.chart.setAttribute('aria-label', '两日累计用电量对比图，暂无数据');
     refs.liveSection.classList.remove('mod-electricity-live--low');
+    resetExtendedMetrics('按近 7 天日均估算');
     setLiveState('loading', '同步中');
   }
 
@@ -344,6 +543,7 @@ export function mount(container) {
     refs.chartEmpty.textContent = chartMessage;
     refs.chart.setAttribute('aria-label', '两日累计用电量对比图，暂无数据');
     refs.liveSection.classList.remove('mod-electricity-live--low');
+    resetExtendedMetrics('暂无数据');
     setLiveState(state, statusText);
   }
 
@@ -360,7 +560,7 @@ export function mount(container) {
 
   function analyzeUsage(liveRecords) {
     const todayKey = chinaDateKey();
-    const yesterdayKey = chinaDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    const yesterdayKey = chinaDateKey(new Date(Date.now() - DAY_MS));
     const makeDay = () => ({
       samples: [],
       used: 0,
@@ -371,6 +571,8 @@ export function mount(container) {
       [todayKey, makeDay()],
       [yesterdayKey, makeDay()]
     ]);
+    const allDays = new Map();
+    const recharges = [];
 
     const parsed = liveRecords.map((record) => ({
       ...record,
@@ -380,22 +582,40 @@ export function mount(container) {
     for (let index = 0; index < parsed.length; index += 1) {
       const current = parsed[index];
       const currentDay = days.get(current.date);
-      if (!currentDay) continue;
-      currentDay.latestMinute = current.minuteOfDay;
+      if (currentDay) currentDay.latestMinute = current.minuteOfDay;
 
       if (index === 0) continue;
 
       const previous = parsed[index - 1];
+      const delta = roundMoney(current.balance - previous.balance);
+      if (delta >= RECHARGE_THRESHOLD) {
+        recharges.push({
+          index,
+          time: current.time,
+          date: current.date,
+          amount: delta,
+          balance: current.balance
+        });
+      }
+
       const gap = current.absoluteMinute - previous.absoluteMinute;
       if (gap <= 0 || gap > MAX_USAGE_GAP_MINUTES) continue;
 
       const spent = Math.max(0, roundMoney(previous.balance - current.balance));
-      currentDay.used = roundMoney(currentDay.used + spent);
-      currentDay.measured = true;
-      currentDay.samples.push({
-        minute: current.minuteOfDay,
-        value: currentDay.used
-      });
+      const dayStat = allDays.get(current.date) || { used: 0, measured: false, samples: [] };
+      dayStat.used = roundMoney(dayStat.used + spent);
+      dayStat.measured = true;
+      dayStat.samples.push({ minute: current.minuteOfDay, value: dayStat.used });
+      allDays.set(current.date, dayStat);
+
+      if (currentDay) {
+        currentDay.used = roundMoney(currentDay.used + spent);
+        currentDay.measured = true;
+        currentDay.samples.push({
+          minute: current.minuteOfDay,
+          value: currentDay.used
+        });
+      }
     }
 
     const today = days.get(todayKey);
@@ -403,6 +623,77 @@ export function mount(container) {
     const cutoffMinute = today.latestMinute;
     const yesterdaySame =
       cutoffMinute === null ? null : valueAtMinute(yesterday.samples, cutoffMinute);
+    const latest = liveRecords[liveRecords.length - 1];
+    const earliestDateKey = parsed.length ? parsed[0].date : todayKey;
+
+    const completeDates = Array.from(allDays.keys())
+      .filter((dateKey) => dateKey < todayKey && allDays.get(dateKey).measured)
+      .sort();
+    const averageDates = completeDates.slice(-AVERAGE_WINDOW_DAYS);
+    const dailyAverageDays = averageDates.length;
+    const dailyAverage = dailyAverageDays
+      ? roundMoney(
+          averageDates.reduce((sum, dateKey) => sum + allDays.get(dateKey).used, 0) /
+            dailyAverageDays
+        )
+      : null;
+
+    let runway = null;
+    if (dailyAverage !== null && dailyAverage > 0.005 && latest.balance >= 0) {
+      const daysLeft = Math.floor(latest.balance / dailyAverage);
+      runway = {
+        daysLeft,
+        expectedDateText: formatExpectedDate(todayKey, daysLeft),
+        tone: daysLeft <= 3 ? 'danger' : daysLeft <= 7 ? 'warn' : 'ok'
+      };
+    }
+
+    const dayOffset = (weekdayOfKey(todayKey) + 6) % 7;
+    const weekStart = addDaysToKey(todayKey, -dayOffset);
+    const thisWeek = sumUsageRange(allDays, weekStart, todayKey, cutoffMinute);
+    const lastWeekStart = addDaysToKey(weekStart, -7);
+    const lastWeekEnd = addDaysToKey(lastWeekStart, dayOffset);
+    const lastWeek = sumUsageRange(allDays, lastWeekStart, lastWeekEnd, cutoffMinute);
+    const weekCompare = buildPeriodComparison(
+      thisWeek.total,
+      lastWeek.total,
+      '上周同期',
+      earliestDateKey < lastWeekStart
+    );
+
+    const monthStart = `${todayKey.slice(0, 7)}-01`;
+    const thisMonth = sumUsageRange(allDays, monthStart, todayKey, cutoffMinute);
+    const yearNumber = Number(todayKey.slice(0, 4));
+    const monthNumber = Number(todayKey.slice(5, 7));
+    const prevYear = monthNumber === 1 ? yearNumber - 1 : yearNumber;
+    const prevMonth = monthNumber === 1 ? 12 : monthNumber - 1;
+    const prevMonthStart = `${prevYear}-${pad2(prevMonth)}-01`;
+    const dayOfMonth = Number(todayKey.slice(8, 10));
+    const prevMonthLastDay = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
+    const prevMonthEnd = `${prevYear}-${pad2(prevMonth)}-${pad2(Math.min(dayOfMonth, prevMonthLastDay))}`;
+    const lastMonth = sumUsageRange(allDays, prevMonthStart, prevMonthEnd, cutoffMinute);
+    const monthCompare = buildPeriodComparison(
+      thisMonth.total,
+      lastMonth.total,
+      '上月同期',
+      earliestDateKey < prevMonthStart
+    );
+
+    let sinceLastRecharge = null;
+    if (recharges.length) {
+      const lastRecharge = recharges[recharges.length - 1];
+      let spentSince = 0;
+      for (let index = lastRecharge.index + 1; index < parsed.length; index += 1) {
+        const previous = parsed[index - 1];
+        const current = parsed[index];
+        const gap = current.absoluteMinute - previous.absoluteMinute;
+        if (gap <= 0 || gap > MAX_USAGE_GAP_MINUTES) continue;
+        spentSince = roundMoney(
+          spentSince + Math.max(0, roundMoney(previous.balance - current.balance))
+        );
+      }
+      sinceLastRecharge = spentSince;
+    }
 
     return {
       today,
@@ -410,7 +701,14 @@ export function mount(container) {
       cutoffMinute,
       todayUsed: today.measured ? today.used : null,
       yesterdaySame,
-      yesterdayTotal: yesterday.measured ? yesterday.used : null
+      yesterdayTotal: yesterday.measured ? yesterday.used : null,
+      dailyAverage,
+      dailyAverageDays,
+      runway,
+      week: { used: thisWeek.total, previous: lastWeek.total, compare: weekCompare },
+      month: { used: thisMonth.total, previous: lastMonth.total, compare: monthCompare },
+      recharges,
+      sinceLastRecharge
     };
   }
 
@@ -525,6 +823,90 @@ export function mount(container) {
       return { text: `较昨日同期多 ${formatMoney(difference)}`, trend: 'more' };
     }
     return { text: `较昨日同期少 ${formatMoney(Math.abs(difference))}`, trend: 'less' };
+  }
+
+  function buildPeriodComparison(current, previous, label, coverageOk) {
+    if (current === null) {
+      return { text: `${label} —`, trend: 'none' };
+    }
+    if (!coverageOk || previous === null) {
+      return { text: `${label} —（数据不足）`, trend: 'none' };
+    }
+    if (previous <= 0.005) {
+      return { text: `${label} ${formatMoney(previous)}`, trend: 'none' };
+    }
+
+    const difference = roundMoney(current - previous);
+    if (Math.abs(difference) < 0.005) {
+      return { text: `${label} ${formatMoney(previous)} · 持平`, trend: 'flat' };
+    }
+    const percent = Math.round((Math.abs(difference) / previous) * 100);
+    const percentText = percent === 0 ? '<1%' : `${percent}%`;
+    return {
+      text: `${label} ${formatMoney(previous)} · ${difference > 0 ? '多' : '少'} ${percentText}`,
+      trend: difference > 0 ? 'more' : 'less'
+    };
+  }
+
+  function sumUsageRange(allDays, startKey, endKey, cutoffMinute = null) {
+    let total = 0;
+    let days = 0;
+    let cursor = startKey;
+    let guard = 0;
+    while (cursor <= endKey && guard < 400) {
+      const stat = allDays.get(cursor);
+      if (stat && stat.measured) {
+        if (cutoffMinute !== null && cursor === endKey) {
+          const partial = valueAtMinute(stat.samples, cutoffMinute);
+          if (partial !== null) {
+            total = roundMoney(total + partial);
+            days += 1;
+          }
+        } else {
+          total = roundMoney(total + stat.used);
+          days += 1;
+        }
+      }
+      cursor = addDaysToKey(cursor, 1);
+      guard += 1;
+    }
+    return { total: days ? total : null, days };
+  }
+
+  function addDaysToKey(dateKey, days) {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day + days));
+    return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+  }
+
+  function weekdayOfKey(dateKey) {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  }
+
+  function formatDateShort(dateKey) {
+    const [, month, day] = dateKey.split('-');
+    return `${Number(month)}月${Number(day)}日`;
+  }
+
+  function formatExpectedDate(todayKey, daysLeft) {
+    if (daysLeft <= 0) return '今天';
+    if (daysLeft === 1) return '明天';
+    return formatDateShort(addDaysToKey(todayKey, daysLeft));
+  }
+
+  function formatPriceInput(value) {
+    return String(Math.round(value * 1000) / 1000);
+  }
+
+  function formatKwh(value) {
+    if (!Number.isFinite(value) || value < 0) return '—';
+    if (value > 0 && value < 0.05) return '<0.1';
+    return value.toFixed(1);
+  }
+
+  function pad2(value) {
+    return String(value).padStart(2, '0');
   }
 
   function parseRecordTime(time) {

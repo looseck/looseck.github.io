@@ -70,6 +70,48 @@
   gap: 1rem;
 }
 
+.mod-electricity-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+
+.mod-electricity-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.55rem;
+  padding: 0 0.65rem;
+  color: var(--mod-electricity-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--mod-electricity-line);
+  border-radius: 0.65rem;
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mod-electricity-price-input {
+  width: 4.1rem;
+  padding: 0.28rem 0.4rem;
+  color: var(--mod-electricity-text);
+  background: rgba(4, 9, 17, 0.62);
+  border: 1px solid var(--mod-electricity-line-strong);
+  border-radius: 0.42rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mod-electricity-price-input:focus-visible {
+  outline: 2px solid var(--mod-electricity-accent);
+  outline-offset: 2px;
+}
+
 .mod-electricity-kicker {
   margin: 0 0 0.42rem;
   color: var(--mod-electricity-accent);
@@ -244,8 +286,109 @@
   color: #f6fbff;
 }
 
+.mod-electricity-convert {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--mod-electricity-muted);
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
 .mod-electricity-live--low .mod-electricity-metric--balance .mod-electricity-metric-value {
   color: var(--mod-electricity-danger);
+}
+
+.mod-electricity-secondary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.mod-electricity-mini {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.85rem 0.95rem;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.028), transparent 55%),
+    rgba(4, 9, 17, 0.43);
+  border: 1px solid var(--mod-electricity-line);
+  border-radius: 14px;
+}
+
+.mod-electricity-mini-label {
+  color: var(--mod-electricity-muted);
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.045em;
+  line-height: 1.5;
+}
+
+.mod-electricity-mini-value {
+  display: block;
+  margin: 0.5rem 0 0;
+  overflow: hidden;
+  color: #edf5ff;
+  font-family: var(--mod-electricity-mono);
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-electricity-mini-note {
+  display: block;
+  margin-top: auto;
+  padding-top: 0.55rem;
+  color: var(--mod-electricity-muted);
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.mod-electricity-mini--runway[data-tone="ok"] .mod-electricity-mini-value {
+  color: var(--mod-electricity-mint);
+}
+
+.mod-electricity-mini--runway[data-tone="warn"] {
+  border-color: rgba(255, 209, 102, 0.28);
+  background:
+    linear-gradient(145deg, rgba(255, 209, 102, 0.07), transparent 60%),
+    rgba(4, 9, 17, 0.43);
+}
+
+.mod-electricity-mini--runway[data-tone="warn"] .mod-electricity-mini-value {
+  color: var(--mod-electricity-accent);
+}
+
+.mod-electricity-mini--runway[data-tone="danger"] {
+  border-color: rgba(255, 114, 133, 0.32);
+  background:
+    linear-gradient(145deg, rgba(255, 114, 133, 0.08), transparent 60%),
+    rgba(4, 9, 17, 0.43);
+}
+
+.mod-electricity-mini--runway[data-tone="danger"] .mod-electricity-mini-value,
+.mod-electricity-mini--runway[data-tone="danger"] .mod-electricity-mini-note {
+  color: var(--mod-electricity-danger);
+}
+
+.mod-electricity-mini-note[data-trend="more"] {
+  color: #ffbf73;
+}
+
+.mod-electricity-mini-note[data-trend="less"] {
+  color: var(--mod-electricity-mint);
+}
+
+.mod-electricity-mini-note[data-trend="flat"] {
+  color: var(--mod-electricity-soft);
 }
 
 .mod-electricity-compare,
@@ -452,6 +595,105 @@
   line-height: 1.5;
 }
 
+.mod-electricity-recharges {
+  padding: 0.9rem 1rem 0.85rem;
+  margin: 1rem 0 0;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 55%),
+    rgba(3, 7, 13, 0.46);
+  border: 1px solid var(--mod-electricity-line);
+  border-radius: 16px;
+}
+
+.mod-electricity-recharges-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+}
+
+.mod-electricity-recharges-head .mod-electricity-kicker {
+  margin-bottom: 0.2rem;
+  font-size: 0.72rem;
+}
+
+.mod-electricity-recharges-title {
+  margin: 0;
+  color: #dfe9f5;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.mod-electricity-since {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.8rem;
+  padding: 0.28rem 0.62rem;
+  color: var(--mod-electricity-mint);
+  background: rgba(84, 221, 178, 0.06);
+  border: 1px solid rgba(84, 221, 178, 0.18);
+  border-radius: 999px;
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.mod-electricity-recharge-list {
+  display: grid;
+  gap: 0.42rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mod-electricity-recharge-item {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  padding: 0.52rem 0.7rem;
+  background: rgba(255, 255, 255, 0.026);
+  border: 1px solid var(--mod-electricity-line);
+  border-radius: 0.62rem;
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.mod-electricity-recharge-time {
+  color: var(--mod-electricity-soft);
+}
+
+.mod-electricity-recharge-amount {
+  color: var(--mod-electricity-mint);
+  font-weight: 700;
+}
+
+.mod-electricity-recharge-balance {
+  margin-left: auto;
+  color: var(--mod-electricity-muted);
+}
+
+.mod-electricity-recharge-empty,
+.mod-electricity-recharge-more {
+  margin: 0.65rem 0 0;
+  color: var(--mod-electricity-muted);
+  font-family: var(--mod-electricity-mono);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.mod-electricity-recharge-note {
+  margin: 0.65rem 0 0;
+  color: #7f90a4;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
 .mod-electricity-live-note {
   margin: 1rem 0 0;
   color: #7f90a4;
@@ -482,6 +724,10 @@
     grid-column: 1 / -1;
     min-height: 8.7rem;
   }
+
+  .mod-electricity-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {
@@ -495,8 +741,32 @@
     gap: 0.7rem;
   }
 
+  .mod-electricity-head-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mod-electricity-price {
+    min-height: 2.4rem;
+    padding: 0 0.55rem;
+  }
+
   .mod-electricity-refresh {
     margin-left: auto;
+    min-height: 2.4rem;
+  }
+
+  .mod-electricity-mini {
+    padding: 0.78rem 0.8rem;
+  }
+
+  .mod-electricity-recharges {
+    padding: 0.8rem 0.8rem 0.75rem;
+  }
+
+  .mod-electricity-recharge-balance {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 
   .mod-electricity-metric {
@@ -532,7 +802,8 @@
 }
 
 @media (max-width: 340px) {
-  .mod-electricity-metrics {
+  .mod-electricity-metrics,
+  .mod-electricity-secondary {
     grid-template-columns: minmax(0, 1fr);
   }
 
