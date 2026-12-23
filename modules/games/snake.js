@@ -250,6 +250,7 @@ export function mount(container) {
     toolbar: $('.mod-snake-toolbar'),
     actions: $('.mod-snake-actions'),
     controlActions: $('#mod-snake-control-actions'),
+    controlPanel: $('.mod-snake-panel--controls'),
     statusPill: $('.mod-snake-status'),
     statusLabel: $('.mod-snake-status-label'),
     score: $('#mod-snake-score'),
@@ -301,6 +302,8 @@ export function mount(container) {
   let resizeObserver = null;
   let fitFrame = 0;
   const VIEWPORT_FIT_GAP = 10;
+  const MOBILE_MIN_CANVAS = 168;
+  const MOBILE_TIGHT_CANVAS = 268;
   const mobileControlsQuery = window.matchMedia('(max-width: 680px)');
 
   resetRound();
@@ -354,20 +357,10 @@ export function mount(container) {
       },
       { signal }
     );
-    window.addEventListener(
-      'resize',
-      () => {
-        if (fitFrame) return;
-        fitFrame = window.requestAnimationFrame(() => {
-          fitFrame = 0;
-          fitBoardToViewport();
-          if (state === 'running' || state === 'paused') {
-            alignPlayfield('auto');
-          }
-        });
-      },
-      { signal }
-    );
+    window.addEventListener('resize', scheduleViewportFit, { signal });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleViewportFit, { signal });
+    }
     mobileControlsQuery.addEventListener(
       'change',
       () => {
@@ -670,13 +663,96 @@ export function mount(container) {
     }
   }
 
+  function scheduleViewportFit() {
+    if (fitFrame) return;
+    fitFrame = window.requestAnimationFrame(() => {
+      fitFrame = 0;
+      fitBoardToViewport();
+      if (state === 'running' || state === 'paused') {
+        alignPlayfield('auto');
+      }
+    });
+  }
+
+  function getViewportHeight() {
+    const viewport = window.visualViewport;
+    if (viewport && Number.isFinite(viewport.height) && viewport.height > 0) {
+      return viewport.height;
+    }
+    return window.innerHeight;
+  }
+
   function getStickyHeaderBottom() {
     const header = document.querySelector('.site-header');
     if (!header) return 0;
     const style = window.getComputedStyle(header);
     if (style.position !== 'sticky' && style.position !== 'fixed') return 0;
     const rect = header.getBoundingClientRect();
-    return Math.max(0, Math.min(rect.bottom, window.innerHeight));
+    return Math.max(0, Math.min(rect.bottom, getViewportHeight()));
+  }
+
+  function removeBoardWidthVar() {
+    elements.root.style.removeProperty('--mod-snake-board-width');
+    elements.root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
+  }
+
+  function fitMobileBoardToViewport() {
+    const { root, layout, board, canvasWrap, controlPanel } = elements;
+    if (!root || !layout || !board || !canvasWrap || !controlPanel) return;
+
+    const layoutWidth = layout.getBoundingClientRect().width;
+    if (layoutWidth <= 0) return;
+
+    const layoutStyle = window.getComputedStyle(layout);
+    const rowGap = parseFloat(layoutStyle.rowGap) || 0;
+    const boardStyle = window.getComputedStyle(board);
+    const horizontalChrome =
+      (parseFloat(boardStyle.paddingLeft) || 0) +
+      (parseFloat(boardStyle.paddingRight) || 0) +
+      (parseFloat(boardStyle.borderLeftWidth) || 0) +
+      (parseFloat(boardStyle.borderRightWidth) || 0);
+    const viewportHeight = getViewportHeight();
+    const availableHeight = Math.max(
+      0,
+      viewportHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
+    );
+    const controlsHeight = controlPanel.getBoundingClientRect().height;
+    const maxBoardCanvas = Math.max(0, Math.min(layoutWidth, 800) - horizontalChrome);
+    const heightBudget = availableHeight - controlsHeight - rowGap;
+
+    // Measure the regular header first, then decide once whether compact mode is needed.
+    root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
+    const regularChrome = board.offsetHeight - canvasWrap.offsetHeight;
+    const regularCanvas = Math.floor(Math.min(maxBoardCanvas, heightBudget - regularChrome));
+    const tight = regularCanvas < MOBILE_TIGHT_CANVAS;
+    root.classList.toggle('mod-snake-root--tight', tight);
+
+    const chromeHeight = tight
+      ? board.offsetHeight - canvasWrap.offsetHeight
+      : regularChrome;
+    let canvasSize = Math.max(
+      MOBILE_MIN_CANVAS,
+      Math.floor(Math.min(maxBoardCanvas, heightBudget - chromeHeight))
+    );
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      root.style.setProperty(
+        '--mod-snake-board-width',
+        `${Math.round(canvasSize + horizontalChrome)}px`
+      );
+      const measuredChrome = board.offsetHeight - canvasWrap.offsetHeight;
+      const nextCanvas = Math.max(
+        MOBILE_MIN_CANVAS,
+        Math.floor(Math.min(maxBoardCanvas, heightBudget - measuredChrome))
+      );
+      if (nextCanvas === canvasSize) break;
+      canvasSize = nextCanvas;
+    }
+
+    root.classList.toggle(
+      'mod-snake-root--narrow',
+      tight && Math.round(canvasSize + horizontalChrome) < 236
+    );
   }
 
   function fitBoardToViewport() {
@@ -684,8 +760,13 @@ export function mount(container) {
     const { root, layout, board, canvasWrap } = elements;
     if (!root || !layout || !board || !canvasWrap) return;
 
+    if (mobileControlsQuery.matches) {
+      fitMobileBoardToViewport();
+      return;
+    }
+
+    removeBoardWidthVar();
     if (!window.matchMedia('(min-width: 1061px)').matches) {
-      root.style.removeProperty('--mod-snake-board-width');
       return;
     }
 
@@ -703,7 +784,7 @@ export function mount(container) {
     const maxBoardWidth = Math.max(0, layoutWidth - asideWidth - gap);
     const availableHeight = Math.max(
       0,
-      window.innerHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
+      getViewportHeight() - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
     );
 
     const currentChrome = board.offsetHeight - canvasWrap.offsetHeight;
@@ -740,6 +821,11 @@ export function mount(container) {
     fitBoardToViewport();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     alignPlayfield(reduceMotion ? 'auto' : 'smooth');
+    // Mobile browser toolbars settle after the scroll; refit once the viewport is final.
+    later(() => {
+      fitBoardToViewport();
+      alignPlayfield('auto');
+    }, 360);
   }
 
   function observeCanvas() {
