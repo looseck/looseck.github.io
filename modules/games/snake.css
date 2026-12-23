@@ -21,8 +21,9 @@
 
 .mod-snake-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-columns: minmax(0, var(--mod-snake-board-width, 1fr)) 304px;
   gap: 16px;
+  justify-content: center;
   align-items: start;
 }
 
@@ -1015,6 +1016,7 @@
 @media (max-width: 1060px) {
   .mod-snake-layout {
     grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
   }
 
   .mod-snake-board {

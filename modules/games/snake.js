@@ -233,6 +233,9 @@ export function mount(container) {
 
   const $ = (selector) => container.querySelector(selector);
   const elements = {
+    root: $('.mod-snake-root'),
+    layout: $('.mod-snake-layout'),
+    board: $('.mod-snake-board'),
     canvas: $('#mod-snake-canvas'),
     canvasWrap: $('#mod-snake-canvas-wrap'),
     readyOverlay: $('#mod-snake-ready'),
@@ -292,6 +295,8 @@ export function mount(container) {
   let swipeStart = null;
   let announcementTimer = 0;
   let resizeObserver = null;
+  let fitFrame = 0;
+  const VIEWPORT_FIT_GAP = 10;
 
   resetRound();
   bindEvents();
@@ -299,6 +304,7 @@ export function mount(container) {
   renderHud();
   observeCanvas();
   resizeCanvas();
+  fitBoardToViewport();
   draw(performance.now());
 
   function later(callback, delay) {
@@ -339,6 +345,20 @@ export function mount(container) {
       'blur',
       () => {
         if (state === 'running') pauseGame(true);
+      },
+      { signal }
+    );
+    window.addEventListener(
+      'resize',
+      () => {
+        if (fitFrame) return;
+        fitFrame = window.requestAnimationFrame(() => {
+          fitFrame = 0;
+          fitBoardToViewport();
+          if (state === 'running' || state === 'paused') {
+            alignPlayfield('auto');
+          }
+        });
       },
       { signal }
     );
@@ -386,6 +406,7 @@ export function mount(container) {
   }
 
   function startGame() {
+    const shouldReveal = state !== 'running' && state !== 'paused';
     resetRound();
     state = 'running';
     clearResultState();
@@ -393,6 +414,7 @@ export function mount(container) {
     renderHud();
     draw(performance.now());
     announce('游戏开始。使用方向键、WASD 或滑动棋盘控制霓虹蛇。');
+    if (shouldReveal) revealPlayfield();
 
     cancelAnimationFrame(animationId);
     previousFrame = performance.now();
@@ -620,6 +642,79 @@ export function mount(container) {
 
   function isNativeControl(target) {
     return target instanceof Element && Boolean(target.closest('button, a, summary, input, textarea, select'));
+  }
+
+  function getStickyHeaderBottom() {
+    const header = document.querySelector('.site-header');
+    if (!header) return 0;
+    const style = window.getComputedStyle(header);
+    if (style.position !== 'sticky' && style.position !== 'fixed') return 0;
+    const rect = header.getBoundingClientRect();
+    return Math.max(0, Math.min(rect.bottom, window.innerHeight));
+  }
+
+  function fitBoardToViewport() {
+    if (disposed) return;
+    const { root, layout, board, canvasWrap } = elements;
+    if (!root || !layout || !board || !canvasWrap) return;
+
+    if (!window.matchMedia('(min-width: 1061px)').matches) {
+      root.style.removeProperty('--mod-snake-board-width');
+      return;
+    }
+
+    const boardStyle = window.getComputedStyle(board);
+    const horizontalChrome =
+      (parseFloat(boardStyle.paddingLeft) || 0) +
+      (parseFloat(boardStyle.paddingRight) || 0) +
+      (parseFloat(boardStyle.borderLeftWidth) || 0) +
+      (parseFloat(boardStyle.borderRightWidth) || 0);
+    const layoutStyle = window.getComputedStyle(layout);
+    const gap = parseFloat(layoutStyle.columnGap) || 0;
+    const layoutWidth = layout.getBoundingClientRect().width;
+    const aside = layout.querySelector('.mod-snake-aside');
+    const asideWidth = aside ? aside.getBoundingClientRect().width : 0;
+    const maxBoardWidth = Math.max(0, layoutWidth - asideWidth - gap);
+    const availableHeight = Math.max(
+      0,
+      window.innerHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
+    );
+
+    const currentChrome = board.offsetHeight - canvasWrap.offsetHeight;
+    let canvasSize = Math.min(
+      maxBoardWidth - horizontalChrome,
+      availableHeight - currentChrome
+    );
+    canvasSize = Math.max(200, Math.floor(canvasSize));
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      root.style.setProperty(
+        '--mod-snake-board-width',
+        `${Math.round(canvasSize + horizontalChrome)}px`
+      );
+      const chromeHeight = board.offsetHeight - canvasWrap.offsetHeight;
+      const overflow = chromeHeight + canvasSize - availableHeight;
+      if (overflow <= 0) break;
+      canvasSize = Math.max(200, Math.floor(canvasSize - overflow - 1));
+    }
+  }
+
+  function alignPlayfield(behavior = 'auto') {
+    if (!window.matchMedia('(min-width: 1061px)').matches) return;
+    const rect = elements.board.getBoundingClientRect();
+    const targetTop =
+      window.scrollY + rect.top - getStickyHeaderBottom() - VIEWPORT_FIT_GAP;
+    if (Math.abs(targetTop - window.scrollY) < 2) return;
+    window.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior
+    });
+  }
+
+  function revealPlayfield() {
+    fitBoardToViewport();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    alignPlayfield(reduceMotion ? 'auto' : 'smooth');
   }
 
   function observeCanvas() {
@@ -950,6 +1045,10 @@ export function mount(container) {
     controller.abort();
     cancelAnimationFrame(animationId);
     animationId = 0;
+    if (fitFrame) {
+      cancelAnimationFrame(fitFrame);
+      fitFrame = 0;
+    }
     if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;
