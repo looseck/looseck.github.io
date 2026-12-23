@@ -155,6 +155,10 @@
     widget.setAttribute('aria-label', 'Live2D 看板娘');
     widget.innerHTML = `
       <div class="live2d-widget__plate" aria-hidden="true"></div>
+      <div class="live2d-widget__pad" aria-hidden="true">
+        <span class="live2d-widget__pad-beam"></span>
+        <span class="live2d-widget__pad-ring"></span>
+      </div>
       <div class="live2d-widget__shadow" aria-hidden="true"></div>
       <div class="live2d-widget__hud">
         <span class="live2d-widget__signal" aria-hidden="true"></span>
@@ -201,45 +205,43 @@
   }
 
   function makeMenu() {
+    const toCommand = (id) => `/act ${String(id).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    const renderItem = (command, label, attrs, extraClass = '') => `
+      <button class="live2d-menu__item${extraClass}" type="button" role="menuitem" ${attrs} aria-label="${command} — ${label}">
+        <span class="live2d-menu__cmd"><span class="live2d-menu__sigil" aria-hidden="true">&gt;</span>${command}</span>
+        <span class="live2d-menu__label">${label}</span>
+      </button>
+    `;
+
     menu = document.createElement('div');
     menu.className = 'live2d-menu';
     menu.id = 'live2d-menu';
     menu.hidden = true;
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'Live2D 动作菜单');
+    menu.setAttribute('aria-label', 'Live2D 指令面板');
     menu.innerHTML = `
+      <div class="live2d-menu__bar">
+        <span class="live2d-menu__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="live2d-menu__path">root@geek-base:~$ live2d --menu</span>
+      </div>
       <div class="live2d-menu__head">
-        <p class="live2d-menu__title">ACTION_MENU</p>
+        <p class="live2d-menu__title">ACTION_TERMINAL</p>
         <p class="live2d-menu__eyebrow">大肥鱼 // 10 ACTIONS</p>
       </div>
       <div class="live2d-menu__group">
-        <p class="live2d-menu__group-label">动作 / MOTION</p>
-        ${ACTIONS.map((action) => `
-          <button class="live2d-menu__item" type="button" role="menuitem" data-action="${action.id}">
-            <span>${action.label}</span>
-            <span class="live2d-menu__code">${action.code}</span>
-          </button>
-        `).join('')}
+        <p class="live2d-menu__group-label"># ACT / 动作指令</p>
+        ${ACTIONS.map((action) => renderItem(toCommand(action.id), action.label, `data-action="${action.id}"`)).join('')}
       </div>
       <div class="live2d-menu__group">
-        <p class="live2d-menu__group-label">特殊 / SPECIAL</p>
-        ${SPECIAL_ACTIONS.map((action) => `
-          <button class="live2d-menu__item live2d-menu__item--special" type="button" role="menuitem" data-action="${action.id}">
-            <span>${action.label}</span>
-            <span class="live2d-menu__code">${action.code}</span>
-          </button>
-        `).join('')}
+        <p class="live2d-menu__group-label"># ACT / 特殊指令</p>
+        ${SPECIAL_ACTIONS.map((action) => renderItem(toCommand(action.id), action.label, `data-action="${action.id}"`, ' live2d-menu__item--special')).join('')}
       </div>
       <div class="live2d-menu__divider" aria-hidden="true"></div>
       <div class="live2d-menu__group">
-        <p class="live2d-menu__group-label">控制 / SYSTEM</p>
-        ${UTILITY.map((item) => `
-          <button class="live2d-menu__item${item.danger ? ' live2d-menu__item--danger' : ' live2d-menu__item--utility'}" type="button" role="menuitem" data-menu="${item.id}">
-            <span>${item.label}</span>
-            <span class="live2d-menu__code">${item.code}</span>
-          </button>
-        `).join('')}
+        <p class="live2d-menu__group-label"># SYS / 系统指令</p>
+        ${UTILITY.map((item) => renderItem(`/sys ${item.id}`, item.label, `data-menu="${item.id}"`, item.danger ? ' live2d-menu__item--danger' : '')).join('')}
       </div>
+      <p class="live2d-menu__foot">ESC 关闭 · ↑↓ 选择 · Enter 执行</p>
     `;
     document.body.append(menu);
   }
@@ -302,22 +304,88 @@
     statusEl.dataset.tone = tone || '';
   }
 
-  function positionBubble() {
-    if (!bubble || bubble.hidden) return;
-    const rect = widget.getBoundingClientRect();
-    const width = bubble.offsetWidth;
-    const height = bubble.offsetHeight;
-    const margin = 8;
-    let left = rect.left + Math.min(24, rect.width * 0.08);
-    let top = rect.top - height - 14;
-
-    if (top < margin) {
-      top = Math.min(rect.top + 52, viewport().h - height - margin);
+  function bubbleAnchor() {
+    const stageRect = stage.getBoundingClientRect();
+    let bounds = null;
+    try {
+      bounds = ready && model && model.getBounds ? model.getBounds() : null;
+    } catch (error) {
+      bounds = null;
     }
 
-    left = clamp(left, margin, viewport().w - width - margin);
+    if (bounds && bounds.width > 0 && bounds.height > 0) {
+      // PIXI bounds use renderer CSS pixels, so they map 1:1 to the stage.
+      return {
+        stageRect,
+        headTop: stageRect.top + bounds.y,
+        centerX: stageRect.left + bounds.x + bounds.width * 0.5,
+        headLeft: stageRect.left + bounds.x + bounds.width * 0.22,
+        headRight: stageRect.left + bounds.x + bounds.width * 0.78,
+        boundsLeft: stageRect.left + bounds.x,
+        boundsWidth: bounds.width
+      };
+    }
+
+    return {
+      stageRect,
+      headTop: stageRect.top + stageRect.height * 0.12,
+      centerX: stageRect.left + stageRect.width * 0.5,
+      headLeft: stageRect.left + stageRect.width * 0.25,
+      headRight: stageRect.left + stageRect.width * 0.75,
+      boundsLeft: stageRect.left + stageRect.width * 0.2,
+      boundsWidth: stageRect.width * 0.6
+    };
+  }
+
+  function positionBubble() {
+    if (!bubble || bubble.hidden) return;
+    const width = bubble.offsetWidth;
+    const height = bubble.offsetHeight;
+    const view = viewport();
+    const widgetRect = widget.getBoundingClientRect();
+    const anchor = bubbleAnchor();
+    const margin = 8;
+    const gap = 10;
+    const sideY = anchor.headTop + anchor.stageRect.height * 0.03;
+
+    let left;
+    let top;
+    let placement;
+
+    // Prefer sitting right beside the head on the left, where the page is open
+    // on desktop. Fall back to above the widget, then the right side.
+    const leftSide = anchor.headLeft - width - gap;
+    const above = widgetRect.top - height - gap;
+    const rightSide = anchor.headRight + gap;
+
+    if (leftSide >= margin) {
+      placement = 'left';
+      left = leftSide;
+      top = sideY;
+    } else if (above >= margin) {
+      placement = 'top';
+      left = anchor.centerX - width * 0.5;
+      top = above;
+    } else if (rightSide + width <= view.w - margin) {
+      placement = 'right';
+      left = rightSide;
+      top = sideY;
+    } else {
+      placement = 'top';
+      left = anchor.centerX - width * 0.5;
+      top = Math.max(margin, Math.min(above, view.h - height - margin));
+    }
+
+    left = clamp(left, margin, view.w - width - margin);
+    top = clamp(top, margin, view.h - height - margin);
+
+    const tailX = clamp(anchor.centerX - left, 18, Math.max(18, width - 18));
+    const tailY = clamp(sideY + 20 - top, 18, Math.max(18, height - 18));
+    bubble.dataset.placement = placement;
     bubble.style.left = `${Math.round(left)}px`;
     bubble.style.top = `${Math.round(top)}px`;
+    bubble.style.setProperty('--tail-x', `${Math.round(tailX)}px`);
+    bubble.style.setProperty('--tail-y', `${Math.round(tailY)}px`);
   }
 
   function hideBubble(immediate) {
@@ -338,12 +406,19 @@
     if (!bubble || !text) return;
     window.clearTimeout(bubbleTimer);
     window.clearTimeout(bubbleHideTimer);
-    bubble.textContent = text;
+    const meta = document.createElement('span');
+    meta.className = 'live2d-bubble__meta';
+    meta.setAttribute('aria-hidden', 'true');
+    meta.textContent = 'SYS.LOG // LIVE2D';
+    const line = document.createElement('span');
+    line.className = 'live2d-bubble__line';
+    line.textContent = text;
+    bubble.replaceChildren(meta, line);
     bubble.hidden = false;
     bubble.classList.remove('is-visible');
     positionBubble();
 
-    // Restart the Q-spring animation for repeated lines.
+    // Restart the terminal log entrance for repeated lines.
     void bubble.offsetWidth;
     bubble.classList.add('is-visible');
     bubbleTimer = window.setTimeout(() => hideBubble(false), 3000);
