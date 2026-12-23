@@ -143,7 +143,7 @@ const TEMPLATE = `
       </div>
 
       <aside class="mod-snake-aside">
-        <section class="mod-snake-panel" aria-labelledby="mod-snake-controls-title">
+        <section class="mod-snake-panel mod-snake-panel--controls" aria-labelledby="mod-snake-controls-title">
           <div class="mod-snake-panel-head">
             <h3 class="mod-snake-panel-title" id="mod-snake-controls-title">CONTROL_DECK</h3>
             <span class="mod-snake-panel-note">触控方向键</span>
@@ -163,6 +163,7 @@ const TEMPLATE = `
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 10 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
+          <div class="mod-snake-control-actions" id="mod-snake-control-actions"></div>
           <p class="mod-snake-panel-copy">方向键 / WASD 移动，空格暂停。<br>手机可在棋盘上滑动，最高分会保存在本机。</p>
         </section>
 
@@ -246,6 +247,9 @@ export function mount(container) {
     pauseLabel: $('#mod-snake-pause-label'),
     pauseIcon: $('#mod-snake-pause-icon'),
     resetButton: $('#mod-snake-reset'),
+    toolbar: $('.mod-snake-toolbar'),
+    actions: $('.mod-snake-actions'),
+    controlActions: $('#mod-snake-control-actions'),
     statusPill: $('.mod-snake-status'),
     statusLabel: $('.mod-snake-status-label'),
     score: $('#mod-snake-score'),
@@ -297,14 +301,16 @@ export function mount(container) {
   let resizeObserver = null;
   let fitFrame = 0;
   const VIEWPORT_FIT_GAP = 10;
+  const mobileControlsQuery = window.matchMedia('(max-width: 680px)');
 
   resetRound();
   bindEvents();
+  syncControlLayout();
   updateUI();
   renderHud();
   observeCanvas();
-  resizeCanvas();
   fitBoardToViewport();
+  resizeCanvas();
   draw(performance.now());
 
   function later(callback, delay) {
@@ -359,6 +365,15 @@ export function mount(container) {
             alignPlayfield('auto');
           }
         });
+      },
+      { signal }
+    );
+    mobileControlsQuery.addEventListener(
+      'change',
+      () => {
+        syncControlLayout();
+        fitBoardToViewport();
+        if (state === 'running' || state === 'paused') alignPlayfield('auto');
       },
       { signal }
     );
@@ -644,6 +659,17 @@ export function mount(container) {
     return target instanceof Element && Boolean(target.closest('button, a, summary, input, textarea, select'));
   }
 
+  function syncControlLayout() {
+    const { actions, toolbar, controlActions } = elements;
+    if (!actions || !toolbar || !controlActions) return;
+
+    if (mobileControlsQuery.matches) {
+      if (actions.parentElement !== controlActions) controlActions.append(actions);
+    } else if (actions.parentElement !== toolbar) {
+      toolbar.append(actions);
+    }
+  }
+
   function getStickyHeaderBottom() {
     const header = document.querySelector('.site-header');
     if (!header) return 0;
@@ -700,7 +726,6 @@ export function mount(container) {
   }
 
   function alignPlayfield(behavior = 'auto') {
-    if (!window.matchMedia('(min-width: 1061px)').matches) return;
     const rect = elements.board.getBoundingClientRect();
     const targetTop =
       window.scrollY + rect.top - getStickyHeaderBottom() - VIEWPORT_FIT_GAP;
