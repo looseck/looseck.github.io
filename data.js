@@ -19,12 +19,15 @@ export const GAMES = [
   },
   {
     id: "number-merge",
-    title: "极简 2048",
-    summary: "在 4×4 网格中滑动合并数字方块，向 2048 出发。模块仍在组装中。",
-    tags: ["键盘", "触屏", "数字合并"],
-    status: "wip",
+    title: "霓虹 2048",
+    summary: "在 4×4 霓虹数字网格中滑动合并相同方块，冲击 2048 终极核心并刷新最高分。",
+    tags: ["数字合并", "键盘 / 触屏", "本地最高分"],
+    status: "available",
+    featured: true,
     order: 2,
     accent: "#b08cff",
+    cover: "assets/covers/number-merge.svg",
+    coverAlt: "霓虹 2048 数字网格封面",
   },
 ];
 

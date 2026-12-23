@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="霓虹 2048">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1424"/>
+      <stop offset="1" stop-color="#04070e"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#64e7ff" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#64e7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#b08cff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#b08cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tile2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#163548"/>
+      <stop offset="1" stop-color="#07111d"/>
+    </linearGradient>
+    <linearGradient id="tile8" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#263d7d"/>
+      <stop offset="1" stop-color="#0a122e"/>
+    </linearGradient>
+    <linearGradient id="tile16" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#423179"/>
+      <stop offset="1" stop-color="#130d2b"/>
+    </linearGradient>
+    <linearGradient id="tile64" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#702c66"/>
+      <stop offset="1" stop-color="#260e2a"/>
+    </linearGradient>
+    <linearGradient id="tile2048" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c4"/>
+      <stop offset=".44" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#64e7ff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="225" fill="url(#bg)"/>
+  <circle cx="310" cy="42" r="130" fill="url(#glowCyan)"/>
+  <circle cx="86" cy="196" r="120" fill="url(#glowViolet)"/>
+
+  <g opacity=".16" stroke="#64e7ff" stroke-width="1">
+    <path d="M0 45h400M0 90h400M0 135h400M0 180h400"/>
+    <path d="M50 0v225M100 0v225M150 0v225M200 0v225M250 0v225M300 0v225M350 0v225"/>
+  </g>
+
+  <g transform="translate(70 22)">
+    <rect x="-12" y="-12" width="252" height="202" rx="22" fill="#060b14" fill-opacity=".88" stroke="#64e7ff" stroke-opacity=".2"/>
+    <rect x="2" y="2" width="224" height="174" rx="14" fill="#040912" stroke="#64e7ff" stroke-opacity=".16"/>
+
+    <rect x="14" y="14" width="42" height="42" rx="9" fill="url(#tile2)" stroke="#64e7ff" stroke-opacity=".34"/>
+    <text x="35" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="19" font-weight="800" fill="#a9efff">2</text>
+
+    <rect x="64" y="14" width="42" height="42" rx="9" fill="#143d66" stroke="#5dafff" stroke-opacity=".42"/>
+    <text x="85" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="19" font-weight="800" fill="#b9e0ff">4</text>
+
+    <rect x="114" y="14" width="42" height="42" rx="9" fill="url(#tile8)" stroke="#5d8dff" stroke-opacity=".56"/>
+    <text x="135" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="19" font-weight="800" fill="#d3e4ff">8</text>
+
+    <rect x="164" y="14" width="50" height="42" rx="9" fill="url(#tile16)" stroke="#a78bfa" stroke-opacity=".62"/>
+    <text x="189" y="41" text-anchor="middle" font-family="Consolas, monospace" font-size="17" font-weight="800" fill="#ece2ff">16</text>
+
+    <rect x="14" y="64" width="42" height="42" rx="9" fill="#2f234f" stroke="#c084fc" stroke-opacity=".52"/>
+    <text x="35" y="91" text-anchor="middle" font-family="Consolas, monospace" font-size="17" font-weight="800" fill="#f5e3ff">32</text>
+
+    <rect x="64" y="64" width="42" height="42" rx="9" fill="url(#tile64)" stroke="#ff72cd" stroke-opacity=".62"/>
+    <text x="85" y="91" text-anchor="middle" font-family="Consolas, monospace" font-size="17" font-weight="800" fill="#ffe2f7">64</text>
+
+    <rect x="114" y="64" width="50" height="42" rx="9" fill="#7d2b4c" stroke="#ff668f" stroke-opacity=".64"/>
+    <text x="139" y="90" text-anchor="middle" font-family="Consolas, monospace" font-size="15" font-weight="800" fill="#ffd9e4">128</text>
+
+    <rect x="172" y="64" width="42" height="42" rx="9" fill="#7f481a" stroke="#ffb55e" stroke-opacity=".64"/>
+    <text x="193" y="90" text-anchor="middle" font-family="Consolas, monospace" font-size="15" font-weight="800" fill="#ffe7c2">256</text>
+
+    <rect x="14" y="114" width="42" height="42" rx="9" fill="#875f14" stroke="#ffd166" stroke-opacity=".66"/>
+    <text x="35" y="140" text-anchor="middle" font-family="Consolas, monospace" font-size="15" font-weight="800" fill="#fff1b8">512</text>
+
+    <rect x="64" y="114" width="56" height="42" rx="9" fill="#0d5f52" stroke="#74ffd0" stroke-opacity=".66"/>
+    <text x="92" y="140" text-anchor="middle" font-family="Consolas, monospace" font-size="14" font-weight="800" fill="#c8fff2">1024</text>
+
+    <rect x="128" y="110" width="94" height="50" rx="11" fill="url(#tile2048)" stroke="#ffffff" stroke-opacity=".78" stroke-width="1.5"/>
+    <text x="175" y="142" text-anchor="middle" font-family="Consolas, monospace" font-size="21" font-weight="800" fill="#04131c">2048</text>
+  </g>
+
+  <g transform="translate(318 150)" opacity=".78">
+    <rect x="0" y="0" width="58" height="24" rx="6" fill="#050a14" stroke="#64e7ff" stroke-opacity=".35"/>
+    <text x="29" y="15.5" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" letter-spacing="1.2" fill="#64e7ff">4×4 GRID</text>
+    <rect x="0" y="30" width="58" height="24" rx="6" fill="#050a14" stroke="#b08cff" stroke-opacity=".35"/>
+    <text x="29" y="45.5" text-anchor="middle" font-family="Consolas, monospace" font-size="8.2" letter-spacing="1.2" fill="#d4c2ff">NEXT: 2048</text>
+  </g>
+</svg>

@@ -1,12 +1,988 @@
-export const id = 'number-merge';
-export const title = '极简 2048';
-export const status = 'wip';
+import { readNumber, writeNumber } from '../../shared/storage.js';
 
-/*
- * Reserved module entry.
- * The router intentionally does not import or mount WIP modules.
- * Implement the real game here later and keep the same id/title exports.
- */
-export function mount() {
-  return () => {};
+export const id = 'number-merge';
+export const title = '霓虹 2048';
+export const status = 'available';
+
+const SIZE = 4;
+const WIN_VALUE = 2048;
+const BEST_KEY = 'mod-number-merge-best';
+const ANIM_MS = 120;
+const SWIPE_THRESHOLD = 24;
+const VIEWPORT_FIT_GAP = 10;
+const MAX_GRID_WIDTH = 500;
+const MIN_GRID_WIDTH = 170;
+const TIGHT_GRID_WIDTH = 272;
+
+const DIRECTIONS = Object.freeze({
+  up: Object.freeze({ dr: -1, dc: 0, name: 'up' }),
+  down: Object.freeze({ dr: 1, dc: 0, name: 'down' }),
+  left: Object.freeze({ dr: 0, dc: -1, name: 'left' }),
+  right: Object.freeze({ dr: 0, dc: 1, name: 'right' })
+});
+
+const KEY_DIRECTIONS = Object.freeze({
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyA: 'left',
+  KeyD: 'right'
+});
+
+const STATE_LABELS = Object.freeze({
+  idle: '待机',
+  active: '运行中',
+  won: '已达成',
+  over: '已结束'
+});
+
+function buildCellsMarkup() {
+  return Array.from({ length: SIZE * SIZE }, () => '<span class="mod-number-merge-cell"></span>').join('');
+}
+
+const TEMPLATE = `
+  <div class="mod-number-merge-root">
+    <div class="mod-number-merge-layout">
+      <section class="mod-number-merge-board" aria-label="2048 游戏区域">
+        <header class="mod-number-merge-board-head">
+          <div class="mod-number-merge-ident">
+            <span class="mod-number-merge-ident-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3.2" y="3.2" width="7.4" height="7.4" rx="1.8" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="13.4" y="3.2" width="7.4" height="7.4" rx="1.8" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="3.2" y="13.4" width="7.4" height="7.4" rx="1.8" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M14.4 18.6h3.2a1.6 1.6 0 0 0 0-3.2h-2a1.6 1.6 0 0 1 0-3.2h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div class="mod-number-merge-ident-copy">
+              <p class="mod-number-merge-code">PUZZLE_002 // GRID_4x4</p>
+              <p class="mod-number-merge-name">MERGE_2048.EXE</p>
+            </div>
+          </div>
+
+          <div class="mod-number-merge-status" data-state="idle">
+            <span class="mod-number-merge-status-dot" aria-hidden="true"></span>
+            <span class="mod-number-merge-status-label">待机</span>
+          </div>
+        </header>
+
+        <dl class="mod-number-merge-scores" aria-label="本局数据">
+          <div class="mod-number-merge-score mod-number-merge-score--primary">
+            <dt class="mod-number-merge-score-label">SCORE</dt>
+            <dd class="mod-number-merge-score-cell"><span class="mod-number-merge-score-value" id="mod-number-merge-score">0</span></dd>
+          </div>
+          <div class="mod-number-merge-score mod-number-merge-score--best">
+            <dt class="mod-number-merge-score-label">BEST</dt>
+            <dd class="mod-number-merge-score-cell"><span class="mod-number-merge-score-value" id="mod-number-merge-best">0</span></dd>
+          </div>
+          <div class="mod-number-merge-score">
+            <dt class="mod-number-merge-score-label">MOVES</dt>
+            <dd class="mod-number-merge-score-cell"><span class="mod-number-merge-score-value" id="mod-number-merge-moves">0</span></dd>
+          </div>
+          <div class="mod-number-merge-score">
+            <dt class="mod-number-merge-score-label">TOP</dt>
+            <dd class="mod-number-merge-score-cell"><span class="mod-number-merge-score-value" id="mod-number-merge-top">0</span></dd>
+          </div>
+        </dl>
+
+        <div class="mod-number-merge-stage">
+          <div class="mod-number-merge-grid" id="mod-number-merge-grid" role="img" aria-label="4×4 数字网格，使用方向键、WASD 或在棋盘上滑动来合并数字">
+            <div class="mod-number-merge-cells" id="mod-number-merge-cells" aria-hidden="true">${buildCellsMarkup()}</div>
+            <div class="mod-number-merge-tile-layer" id="mod-number-merge-tile-layer" aria-hidden="true"></div>
+          </div>
+
+          <div class="mod-number-merge-overlay" id="mod-number-merge-ready">
+            <p class="mod-number-merge-overlay-code">SYSTEM_READY // GRID_4x4</p>
+            <h3 class="mod-number-merge-overlay-title">接入数字网格</h3>
+            <p class="mod-number-merge-overlay-copy">滑动合并相同数字，每次合成都会获得分数。冲击 2048 终极核心，看看你能走多远。</p>
+            <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-start" type="button">
+              启动 2048
+              <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="mod-number-merge-overlay mod-number-merge-overlay--win" id="mod-number-merge-win" role="dialog" aria-labelledby="mod-number-merge-win-title" hidden>
+            <p class="mod-number-merge-overlay-code">TARGET_REACHED // 2048</p>
+            <h3 class="mod-number-merge-overlay-title" id="mod-number-merge-win-title">2048 <span>已达成</span></h3>
+            <p class="mod-number-merge-overlay-copy">核心已点亮。你可以继续挑战更高分数，或者开启新一局。</p>
+            <div class="mod-number-merge-overlay-actions">
+              <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-continue" type="button">继续挑战</button>
+              <button class="mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-win-new" type="button">新游戏</button>
+            </div>
+          </div>
+
+          <div class="mod-number-merge-overlay mod-number-merge-overlay--over" id="mod-number-merge-over" role="dialog" aria-labelledby="mod-number-merge-over-title" hidden>
+            <p class="mod-number-merge-overlay-code">GRID_LOCKED // NO_MOVES</p>
+            <h3 class="mod-number-merge-overlay-title" id="mod-number-merge-over-title">网格<span>已锁死</span></h3>
+            <p class="mod-number-merge-overlay-copy" id="mod-number-merge-over-copy">没有可以移动的方块了。再来一局，或者撤销上一步。</p>
+            <div class="mod-number-merge-overlay-actions">
+              <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-retry" type="button">再来一局</button>
+              <button class="mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-over-undo" type="button">撤销一步</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="mod-number-merge-aside">
+        <section class="mod-number-merge-panel mod-number-merge-panel--controls" aria-labelledby="mod-number-merge-controls-title">
+          <div class="mod-number-merge-panel-head">
+            <h3 class="mod-number-merge-panel-title" id="mod-number-merge-controls-title">CONTROL_DECK</h3>
+            <span class="mod-number-merge-panel-note">指令面板</span>
+          </div>
+          <div class="mod-number-merge-actions">
+            <button class="mod-number-merge-button mod-number-merge-button--primary mod-number-merge-button--compact" id="mod-number-merge-new" type="button">
+              <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12a7 7 0 1 0 2.2-5.1M5 5v4.2h4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              新游戏
+            </button>
+            <button class="mod-number-merge-button mod-number-merge-button--ghost mod-number-merge-button--compact" id="mod-number-merge-undo" type="button" disabled>
+              <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M9 7 4.5 11.5 9 16M5 11.5h8.5a5 5 0 0 1 0 10H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              撤销一步
+            </button>
+          </div>
+          <p class="mod-number-merge-panel-copy">方向键 / WASD 移动方块<br>手机可直接在棋盘上滑动，最高分会保存在本机。</p>
+        </section>
+
+        <section class="mod-number-merge-panel" aria-labelledby="mod-number-merge-rules-title">
+          <div class="mod-number-merge-panel-head">
+            <h3 class="mod-number-merge-panel-title" id="mod-number-merge-rules-title">MISSION_BRIEF</h3>
+            <span class="mod-number-merge-panel-note">合成规则</span>
+          </div>
+          <ul class="mod-number-merge-rules-list">
+            <li class="mod-number-merge-rule">
+              <span class="mod-number-merge-rule-index" aria-hidden="true">01</span>
+              <span>每次滑动，所有方块都会朝同一个方向移动，直到被边界或其他方块挡住。</span>
+            </li>
+            <li class="mod-number-merge-rule">
+              <span class="mod-number-merge-rule-index" aria-hidden="true">02</span>
+              <span>两个相同数字相撞会合并成它们的和，每个方块每回合只参与一次合并。</span>
+            </li>
+            <li class="mod-number-merge-rule">
+              <span class="mod-number-merge-rule-index" aria-hidden="true">03</span>
+              <span>每次有效移动后会出现一个新方块。合成 <strong class="mod-number-merge-strong">2048</strong> 即达成目标，之后仍可继续挑战。</span>
+            </li>
+          </ul>
+          <div class="mod-number-merge-target" aria-label="目标方块 2048">
+            <span class="mod-number-merge-target-label">TARGET_CORE</span>
+            <span class="mod-number-merge-target-chip">2048</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <p class="mod-number-merge-sr-only" id="mod-number-merge-announcement" aria-live="polite"></p>
+  </div>
+`;
+
+export function mount(container) {
+  container.innerHTML = TEMPLATE;
+
+  const $ = (selector) => container.querySelector(selector);
+  const elements = {
+    root: $('.mod-number-merge-root'),
+    layout: $('.mod-number-merge-layout'),
+    board: $('.mod-number-merge-board'),
+    aside: $('.mod-number-merge-aside'),
+    controlPanel: $('.mod-number-merge-panel--controls'),
+    grid: $('#mod-number-merge-grid'),
+    cells: $('#mod-number-merge-cells'),
+    tileLayer: $('#mod-number-merge-tile-layer'),
+    readyOverlay: $('#mod-number-merge-ready'),
+    winOverlay: $('#mod-number-merge-win'),
+    overOverlay: $('#mod-number-merge-over'),
+    overCopy: $('#mod-number-merge-over-copy'),
+    startButton: $('#mod-number-merge-start'),
+    newButton: $('#mod-number-merge-new'),
+    undoButton: $('#mod-number-merge-undo'),
+    continueButton: $('#mod-number-merge-continue'),
+    winNewButton: $('#mod-number-merge-win-new'),
+    retryButton: $('#mod-number-merge-retry'),
+    overUndoButton: $('#mod-number-merge-over-undo'),
+    statusPill: $('.mod-number-merge-status'),
+    statusLabel: $('.mod-number-merge-status-label'),
+    score: $('#mod-number-merge-score'),
+    best: $('#mod-number-merge-best'),
+    moves: $('#mod-number-merge-moves'),
+    top: $('#mod-number-merge-top'),
+    announcement: $('#mod-number-merge-announcement')
+  };
+
+  if (!elements.grid || !elements.tileLayer) {
+    container.innerHTML = '<p class="mod-number-merge-load-error" role="alert">当前浏览器环境不完整，无法启动 2048。</p>';
+    return () => container.replaceChildren();
+  }
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timers = new Set();
+  const tilesById = new Map();
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mobileLayoutQuery = window.matchMedia('(max-width: 680px)');
+  const desktopLayoutQuery = window.matchMedia('(min-width: 681px)');
+
+  let disposed = false;
+  let state = 'idle';
+  let board = createEmptyBoard();
+  let score = 0;
+  let moves = 0;
+  let bestScore = Math.max(0, Math.floor(readNumber(BEST_KEY, 0)));
+  let hasWon = false;
+  let tileSequence = 0;
+  let undoState = null;
+  let animating = false;
+  let moveTimer = 0;
+  let swipeStart = null;
+  let gridMetrics = { size: 0, gap: 0, cell: 0 };
+  let resizeObserver = null;
+  let fitFrame = 0;
+
+  init();
+
+  function init() {
+    bindEvents();
+    measureGrid();
+    observeGrid();
+    prepareIdleBoard();
+  }
+
+  function later(callback, delay) {
+    const timer = window.setTimeout(() => {
+      timers.delete(timer);
+      if (!disposed) callback();
+    }, delay);
+    timers.add(timer);
+    return timer;
+  }
+
+  function bindEvents() {
+    elements.startButton.addEventListener('click', startFromReady, { signal });
+    elements.newButton.addEventListener('click', () => startNewGame({ reveal: true }), { signal });
+    elements.undoButton.addEventListener('click', undoMove, { signal });
+    elements.continueButton.addEventListener('click', continueAfterWin, { signal });
+    elements.winNewButton.addEventListener('click', () => startNewGame({ reveal: false }), { signal });
+    elements.retryButton.addEventListener('click', () => startNewGame({ reveal: false }), { signal });
+    elements.overUndoButton.addEventListener('click', undoMove, { signal });
+
+    elements.grid.addEventListener('pointerdown', handlePointerDown, { signal });
+    elements.grid.addEventListener('pointerup', handlePointerUp, { signal });
+    elements.grid.addEventListener('pointercancel', clearSwipe, { signal });
+    elements.grid.addEventListener('lostpointercapture', clearSwipe, { signal });
+
+    document.addEventListener('keydown', handleKeyDown, { signal });
+    window.addEventListener('resize', scheduleViewportFit, { signal });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleViewportFit, { signal });
+    }
+
+    mobileLayoutQuery.addEventListener(
+      'change',
+      () => {
+        fitBoardToViewport();
+        if (state !== 'idle') alignPlayfield('auto');
+      },
+      { signal }
+    );
+
+    desktopLayoutQuery.addEventListener(
+      'change',
+      () => {
+        fitBoardToViewport();
+        if (state !== 'idle') alignPlayfield('auto');
+      },
+      { signal }
+    );
+  }
+
+  function createEmptyBoard() {
+    return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  }
+
+  function prepareIdleBoard() {
+    board = createEmptyBoard();
+    score = 0;
+    moves = 0;
+    hasWon = false;
+    tileSequence = 0;
+    undoState = null;
+    tilesById.clear();
+    elements.tileLayer.replaceChildren();
+    spawnRandomTile({ animate: false });
+    spawnRandomTile({ animate: false });
+    state = 'idle';
+    fitBoardToViewport();
+    renderHud();
+    updateUI();
+  }
+
+  function startFromReady() {
+    if (state !== 'idle') return;
+    state = 'active';
+    updateUI();
+    announce('游戏开始。使用方向键、WASD 或滑动棋盘移动方块。');
+    revealPlayfield();
+  }
+
+  function startNewGame({ reveal = true } = {}) {
+    if (disposed) return;
+    cancelPendingMove();
+    board = createEmptyBoard();
+    score = 0;
+    moves = 0;
+    hasWon = false;
+    tileSequence = 0;
+    undoState = null;
+    tilesById.clear();
+    elements.tileLayer.replaceChildren();
+    spawnRandomTile({ animate: false });
+    spawnRandomTile({ animate: false });
+    state = 'active';
+    renderHud();
+    updateUI();
+    announce('新游戏开始。');
+    if (reveal) revealPlayfield();
+  }
+
+  function cancelPendingMove() {
+    if (moveTimer) {
+      window.clearTimeout(moveTimer);
+      timers.delete(moveTimer);
+      moveTimer = 0;
+    }
+    animating = false;
+  }
+
+  function handleKeyDown(event) {
+    if (disposed) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTypingTarget(event.target)) return;
+
+    const dirName = KEY_DIRECTIONS[event.code];
+    if (!dirName) return;
+    if (state !== 'active') return;
+
+    event.preventDefault();
+    if (!event.repeat) move(dirName);
+  }
+
+  function handlePointerDown(event) {
+    if (state !== 'active' || animating || !event.isPrimary) return;
+    if (event.target instanceof Element && event.target.closest('button')) return;
+
+    swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    try {
+      elements.grid.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Swipe still works without pointer capture.
+    }
+  }
+
+  function handlePointerUp(event) {
+    if (!swipeStart || event.pointerId !== swipeStart.id) return;
+    const start = swipeStart;
+    clearSwipe();
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD) return;
+    if (state !== 'active' || animating) return;
+
+    const dirName =
+      Math.abs(deltaX) > Math.abs(deltaY)
+        ? deltaX > 0 ? 'right' : 'left'
+        : deltaY > 0 ? 'down' : 'up';
+
+    move(dirName);
+  }
+
+  function clearSwipe() {
+    swipeStart = null;
+  }
+
+  function isTypingTarget(target) {
+    return (
+      target instanceof Element &&
+      Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+    );
+  }
+
+  function getLineCoords(direction) {
+    const lines = [];
+    if (direction === 'left' || direction === 'right') {
+      for (let r = 0; r < SIZE; r += 1) {
+        const line = [];
+        for (let i = 0; i < SIZE; i += 1) {
+          line.push([r, direction === 'left' ? i : SIZE - 1 - i]);
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+
+    for (let c = 0; c < SIZE; c += 1) {
+      const line = [];
+      for (let i = 0; i < SIZE; i += 1) {
+        line.push([direction === 'up' ? i : SIZE - 1 - i, c]);
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  function move(direction) {
+    if (state !== 'active' || animating || !DIRECTIONS[direction]) return false;
+
+    const snapshot = captureState();
+    const newBoard = createEmptyBoard();
+    const lineCoords = getLineCoords(direction);
+    const removed = [];
+    const merged = [];
+    let moved = false;
+
+    for (const row of board) {
+      for (const tile of row) {
+        if (!tile) continue;
+        tile.mergeLocked = false;
+        tile.pendingValue = 0;
+        tile.removedInto = null;
+      }
+    }
+
+    for (const line of lineCoords) {
+      const inLine = [];
+      for (const [r, c] of line) {
+        const tile = board[r][c];
+        if (tile) inLine.push(tile);
+      }
+      if (!inLine.length) continue;
+
+      const kept = [];
+      for (const tile of inLine) {
+        const last = kept[kept.length - 1];
+        if (last && last.value === tile.value && !last.mergeLocked) {
+          last.mergeLocked = true;
+          last.pendingValue = last.value * 2;
+          tile.removedInto = last;
+          removed.push(tile);
+          merged.push(last);
+          score += last.pendingValue;
+          moved = true;
+        } else {
+          kept.push(tile);
+        }
+      }
+
+      for (let index = 0; index < kept.length; index += 1) {
+        const [r, c] = line[index];
+        const tile = kept[index];
+        if (tile.row !== r || tile.col !== c) moved = true;
+        tile.targetRow = r;
+        tile.targetCol = c;
+        newBoard[r][c] = tile;
+      }
+    }
+
+    if (!moved) {
+      for (const row of board) {
+        for (const tile of row) {
+          if (!tile) continue;
+          tile.mergeLocked = false;
+          tile.pendingValue = 0;
+          tile.removedInto = null;
+        }
+      }
+      return false;
+    }
+
+    for (const tile of removed) {
+      const survivor = tile.removedInto;
+      tile.targetRow = survivor.targetRow;
+      tile.targetCol = survivor.targetCol;
+    }
+
+    undoState = snapshot;
+    moves += 1;
+    if (score > bestScore) {
+      bestScore = score;
+      writeNumber(BEST_KEY, bestScore);
+    }
+    renderHud({ popScore: true });
+    board = newBoard;
+
+    for (const row of board) {
+      for (const tile of row) {
+        if (!tile) continue;
+        tile.row = tile.targetRow;
+        tile.col = tile.targetCol;
+        positionTile(tile);
+      }
+    }
+    for (const tile of removed) {
+      tile.row = tile.targetRow;
+      tile.col = tile.targetCol;
+      if (tile.el) tile.el.style.zIndex = '1';
+      positionTile(tile);
+    }
+    for (const tile of merged) {
+      if (tile.el) tile.el.style.zIndex = '2';
+    }
+
+    if (prefersReducedMotion) {
+      settleMove(removed, merged);
+    } else {
+      animating = true;
+      updateUI();
+      moveTimer = later(() => {
+        moveTimer = 0;
+        settleMove(removed, merged);
+      }, ANIM_MS);
+    }
+    return true;
+  }
+
+  function settleMove(removed, merged) {
+    for (const tile of removed) {
+      if (tile.el) tile.el.remove();
+      tilesById.delete(tile.id);
+    }
+
+    for (const tile of merged) {
+      if (tile.pendingValue) {
+        tile.value = tile.pendingValue;
+        tile.pendingValue = 0;
+        updateTileValue(tile);
+        pulseTile(tile);
+      }
+      tile.mergeLocked = false;
+    }
+
+    for (const row of board) {
+      for (const tile of row) {
+        if (!tile) continue;
+        tile.mergeLocked = false;
+        tile.pendingValue = 0;
+        tile.removedInto = null;
+      }
+    }
+
+    animating = false;
+    spawnRandomTile({ animate: true });
+    renderHud();
+
+    if (!hasWon && getMaxTile() >= WIN_VALUE) {
+      hasWon = true;
+      state = 'won';
+      updateUI();
+      announce('恭喜达成 2048！可以继续挑战更高分数。');
+      focusButton(elements.continueButton);
+    } else if (!hasMoves()) {
+      state = 'over';
+      updateUI();
+      announce(`没有可以移动的方块了。本局得分 ${score} 分。`);
+      focusButton(elements.retryButton);
+    } else {
+      updateUI();
+    }
+  }
+
+  function continueAfterWin() {
+    if (state !== 'won') return;
+    state = 'active';
+    updateUI();
+    if (!hasMoves()) {
+      state = 'over';
+      updateUI();
+      announce('没有可以移动的方块了。');
+      focusButton(elements.retryButton);
+    } else {
+      announce('继续挑战。');
+    }
+  }
+
+  function undoMove() {
+    if (!undoState || animating || state === 'idle' || state === 'won') return;
+    cancelPendingMove();
+
+    const snapshot = undoState;
+    undoState = null;
+    board = createEmptyBoard();
+    tilesById.clear();
+    elements.tileLayer.replaceChildren();
+    score = snapshot.score;
+    moves = snapshot.moves;
+    hasWon = snapshot.hasWon;
+
+    for (let r = 0; r < SIZE; r += 1) {
+      for (let c = 0; c < SIZE; c += 1) {
+        const value = snapshot.grid[r][c];
+        if (!value) continue;
+        const tile = createTile(value, r, c, { animate: false });
+        board[r][c] = tile;
+      }
+    }
+
+    state = 'active';
+    renderHud();
+    updateUI();
+    announce('已撤销上一步。');
+  }
+
+  function captureState() {
+    return {
+      grid: board.map((row) => row.map((tile) => (tile ? tile.value : 0))),
+      score,
+      moves,
+      hasWon
+    };
+  }
+
+  function spawnRandomTile({ animate = true } = {}) {
+    const free = [];
+    for (let r = 0; r < SIZE; r += 1) {
+      for (let c = 0; c < SIZE; c += 1) {
+        if (!board[r][c]) free.push([r, c]);
+      }
+    }
+    if (!free.length) return null;
+
+    const [r, c] = free[Math.floor(Math.random() * free.length)];
+    const value = Math.random() < 0.9 ? 2 : 4;
+    const tile = createTile(value, r, c, { animate });
+    board[r][c] = tile;
+    return tile;
+  }
+
+  function createTile(value, row, col, { animate = false } = {}) {
+    const el = document.createElement('div');
+    el.className = 'mod-number-merge-tile';
+    el.style.zIndex = '2';
+
+    const inner = document.createElement('div');
+    inner.className = 'mod-number-merge-tile-inner';
+    if (animate) inner.classList.add('mod-number-merge-tile-inner--spawn');
+
+    const valueEl = document.createElement('span');
+    valueEl.className = 'mod-number-merge-tile-value';
+    valueEl.textContent = String(value);
+    inner.append(valueEl);
+    el.append(inner);
+
+    const tile = {
+      id: ++tileSequence,
+      value,
+      row,
+      col,
+      el,
+      inner,
+      valueEl
+    };
+    applyTileValueAttrs(tile);
+    tilesById.set(tile.id, tile);
+    elements.tileLayer.append(el);
+    positionTile(tile);
+
+    if (animate) {
+      later(() => inner.classList.remove('mod-number-merge-tile-inner--spawn'), 220);
+    }
+    return tile;
+  }
+
+  function applyTileValueAttrs(tile) {
+    const text = String(tile.value);
+    tile.el.dataset.value = text;
+    tile.el.dataset.digits = String(text.length);
+    if (tile.value > WIN_VALUE) {
+      tile.el.dataset.tier = 'super';
+    } else {
+      delete tile.el.dataset.tier;
+    }
+  }
+
+  function updateTileValue(tile) {
+    applyTileValueAttrs(tile);
+    tile.valueEl.textContent = String(tile.value);
+  }
+
+  function pulseTile(tile) {
+    if (!tile.inner) return;
+    tile.inner.classList.remove('mod-number-merge-tile-inner--merged');
+    void tile.inner.offsetWidth;
+    tile.inner.classList.add('mod-number-merge-tile-inner--merged');
+    later(() => tile.inner?.classList.remove('mod-number-merge-tile-inner--merged'), 240);
+  }
+
+  function getMaxTile() {
+    let max = 0;
+    for (const row of board) {
+      for (const tile of row) {
+        if (tile && tile.value > max) max = tile.value;
+      }
+    }
+    return max;
+  }
+
+  function hasMoves() {
+    for (let r = 0; r < SIZE; r += 1) {
+      for (let c = 0; c < SIZE; c += 1) {
+        const tile = board[r][c];
+        if (!tile) return true;
+        if (r + 1 < SIZE && board[r + 1][c] && board[r + 1][c].value === tile.value) return true;
+        if (c + 1 < SIZE && board[r][c + 1] && board[r][c + 1].value === tile.value) return true;
+      }
+    }
+    return false;
+  }
+
+  function renderHud(options = {}) {
+    setMetric(elements.score, score);
+    setMetric(elements.best, bestScore);
+    setMetric(elements.moves, moves);
+    setMetric(elements.top, getMaxTile());
+
+    if (options.popScore) {
+      elements.score.classList.remove('mod-number-merge-score-pulse');
+      void elements.score.offsetWidth;
+      elements.score.classList.add('mod-number-merge-score-pulse');
+    }
+  }
+
+  function setMetric(element, value) {
+    if (!element) return;
+    const text = String(Math.max(0, value));
+    element.textContent = text;
+    element.dataset.digits = String(text.length);
+  }
+
+  function updateUI() {
+    const busy = animating;
+    elements.statusPill.dataset.state = state;
+    elements.statusLabel.textContent = STATE_LABELS[state] || '待机';
+    elements.readyOverlay.hidden = state !== 'idle';
+    elements.winOverlay.hidden = state !== 'won';
+    elements.overOverlay.hidden = state !== 'over';
+    elements.undoButton.disabled = !undoState || busy || state === 'idle' || state === 'won';
+    elements.overUndoButton.disabled = !undoState || busy;
+    elements.overCopy.textContent = undoState
+      ? '没有可以移动的方块了。再来一局，或者撤销上一步。'
+      : '没有可以移动的方块了。再来一局，重新整理数字网格。';
+  }
+
+  function focusButton(button) {
+    if (!button) return;
+    later(() => button.focus({ preventScroll: true }), 30);
+  }
+
+  function announce(message) {
+    if (!elements.announcement) return;
+    elements.announcement.textContent = '';
+    later(() => {
+      if (elements.announcement) elements.announcement.textContent = message;
+    }, 40);
+  }
+
+  function measureGrid() {
+    if (!elements.grid || !elements.cells) return;
+    const rect = elements.grid.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const cellStyles = window.getComputedStyle(elements.cells);
+    const gap =
+      parseFloat(cellStyles.columnGap) ||
+      parseFloat(cellStyles.gap) ||
+      0;
+    const cell = (rect.width - gap * (SIZE - 1)) / SIZE;
+    gridMetrics = { size: rect.width, gap, cell };
+    elements.grid.style.setProperty('--mod-number-merge-grid-size', `${rect.width}px`);
+
+    for (const tile of tilesById.values()) {
+      positionTile(tile);
+    }
+  }
+
+  function positionTile(tile) {
+    if (!tile || !tile.el || gridMetrics.size <= 0) return;
+    const x = tile.col * (gridMetrics.cell + gridMetrics.gap);
+    const y = tile.row * (gridMetrics.cell + gridMetrics.gap);
+    tile.el.style.width = `${gridMetrics.cell}px`;
+    tile.el.style.height = `${gridMetrics.cell}px`;
+    tile.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+
+  function observeGrid() {
+    if (!('ResizeObserver' in window)) {
+      window.addEventListener('resize', measureGrid, { signal });
+      return;
+    }
+    resizeObserver = new ResizeObserver(measureGrid);
+    resizeObserver.observe(elements.grid);
+  }
+
+  function getViewportHeight() {
+    const viewport = window.visualViewport;
+    if (viewport && Number.isFinite(viewport.height) && viewport.height > 0) {
+      return viewport.height;
+    }
+    return window.innerHeight;
+  }
+
+  function getStickyHeaderBottom() {
+    const header = document.querySelector('.site-header');
+    if (!header) return 0;
+    const style = window.getComputedStyle(header);
+    if (style.position !== 'sticky' && style.position !== 'fixed') return 0;
+    const rect = header.getBoundingClientRect();
+    return Math.max(0, Math.min(rect.bottom, getViewportHeight()));
+  }
+
+  function fitBoardToViewport() {
+    if (disposed) return;
+    const { root, layout, board, grid, aside, controlPanel } = elements;
+    if (!root || !layout || !board || !grid) return;
+    if (grid.offsetWidth <= 0) return;
+
+    const hChrome = Math.max(0, board.offsetWidth - grid.offsetWidth);
+    const viewportHeight = getViewportHeight();
+    const availableHeight = Math.max(
+      0,
+      viewportHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
+    );
+
+    if (!desktopLayoutQuery.matches) {
+      if (mobileLayoutQuery.matches) {
+        fitMobileBoard({ hChrome, availableHeight });
+      } else {
+        root.style.removeProperty('--mod-number-merge-board-width');
+        root.classList.remove('mod-number-merge-root--tight');
+      }
+      return;
+    }
+
+    root.classList.remove('mod-number-merge-root--tight');
+    const layoutWidth = layout.getBoundingClientRect().width;
+    const asideWidth = aside ? aside.getBoundingClientRect().width : 0;
+    const columnGap = parseFloat(window.getComputedStyle(layout).columnGap) || 0;
+    const maxGridByWidth = Math.min(
+      MAX_GRID_WIDTH,
+      Math.max(0, layoutWidth - asideWidth - columnGap - hChrome)
+    );
+    const vChrome = Math.max(0, board.offsetHeight - grid.offsetHeight);
+    let gridSize = Math.max(
+      MIN_GRID_WIDTH,
+      Math.floor(Math.min(maxGridByWidth, availableHeight - vChrome))
+    );
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      root.style.setProperty(
+        '--mod-number-merge-board-width',
+        `${Math.round(gridSize + hChrome)}px`
+      );
+      const measuredChrome = Math.max(0, board.offsetHeight - grid.offsetHeight);
+      const overflow = measuredChrome + gridSize - availableHeight;
+      if (overflow <= 0) break;
+      const next = Math.max(MIN_GRID_WIDTH, Math.floor(gridSize - overflow - 1));
+      if (next === gridSize) break;
+      gridSize = next;
+    }
+  }
+
+  function fitMobileBoard({ hChrome, availableHeight }) {
+    const { root, layout, board, grid, controlPanel } = elements;
+    const layoutWidth = layout.getBoundingClientRect().width;
+    if (layoutWidth <= 0) return;
+
+    const rowGap = parseFloat(window.getComputedStyle(layout).rowGap) || 0;
+    const controlsHeight = controlPanel ? controlPanel.getBoundingClientRect().height : 0;
+    const maxGridByWidth = Math.max(
+      0,
+      Math.min(layoutWidth, MAX_GRID_WIDTH + hChrome) - hChrome
+    );
+    const budget = availableHeight - controlsHeight - rowGap;
+
+    root.classList.remove('mod-number-merge-root--tight');
+    const regularChrome = Math.max(0, board.offsetHeight - grid.offsetHeight);
+    const regularGrid = Math.floor(Math.min(maxGridByWidth, budget - regularChrome));
+    const tight = regularGrid < TIGHT_GRID_WIDTH;
+    root.classList.toggle('mod-number-merge-root--tight', tight);
+
+    const measuredChrome = tight
+      ? Math.max(0, board.offsetHeight - grid.offsetHeight)
+      : regularChrome;
+    let gridSize = Math.max(
+      MIN_GRID_WIDTH,
+      Math.floor(Math.min(maxGridByWidth, budget - measuredChrome))
+    );
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      root.style.setProperty(
+        '--mod-number-merge-board-width',
+        `${Math.round(gridSize + hChrome)}px`
+      );
+      const chromeHeight = Math.max(0, board.offsetHeight - grid.offsetHeight);
+      const next = Math.max(
+        MIN_GRID_WIDTH,
+        Math.floor(Math.min(maxGridByWidth, budget - chromeHeight))
+      );
+      if (next === gridSize) break;
+      gridSize = next;
+    }
+
+    if (tight) root.classList.add('mod-number-merge-root--tight');
+  }
+
+  function scheduleViewportFit() {
+    if (fitFrame) return;
+    fitFrame = window.requestAnimationFrame(() => {
+      fitFrame = 0;
+      fitBoardToViewport();
+      if (state !== 'idle') alignPlayfield('auto');
+    });
+  }
+
+  function alignPlayfield(behavior = 'auto') {
+    const rect = elements.board.getBoundingClientRect();
+    const targetTop =
+      window.scrollY + rect.top - getStickyHeaderBottom() - VIEWPORT_FIT_GAP;
+    if (Math.abs(targetTop - window.scrollY) < 2) return;
+    window.scrollTo({ top: Math.max(0, targetTop), behavior });
+  }
+
+  function revealPlayfield() {
+    fitBoardToViewport();
+    alignPlayfield(prefersReducedMotion ? 'auto' : 'smooth');
+    // Mobile browser toolbars settle after scrolling; refit against the final viewport.
+    later(() => {
+      fitBoardToViewport();
+      alignPlayfield('auto');
+    }, 360);
+  }
+
+  function cleanup() {
+    if (disposed) return;
+    disposed = true;
+    controller.abort();
+    if (fitFrame) {
+      window.cancelAnimationFrame(fitFrame);
+      fitFrame = 0;
+    }
+    if (moveTimer) {
+      window.clearTimeout(moveTimer);
+      moveTimer = 0;
+    }
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    timers.forEach((timer) => window.clearTimeout(timer));
+    timers.clear();
+    tilesById.clear();
+    container.replaceChildren();
+  }
+
+  return cleanup;
 }
