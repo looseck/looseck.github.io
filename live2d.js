@@ -78,6 +78,21 @@
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const compact = window.matchMedia('(max-width: 720px)').matches;
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const saveData = Boolean(connection && connection.saveData);
+  const slowConnection = Boolean(connection && /(^|-)2g$/.test(connection.effectiveType || ''));
+  const lowData = saveData || slowConnection;
+  // A visitor who explicitly hid the companion should not have it come back on
+  // the next page load; an explicit "show" also overrides the compact default.
+  const VISIBILITY_KEY = 'live2d-companion-visibility';
+  const storedVisibility = (() => {
+    try {
+      const value = window.localStorage.getItem(VISIBILITY_KEY);
+      return value === 'hidden' || value === 'visible' ? value : null;
+    } catch (error) {
+      return null;
+    }
+  })();
   const root = document.documentElement;
 
   let widget;
@@ -94,7 +109,11 @@
   let failed = false;
   let initialised = false;
   let initScheduled = false;
-  let manualHidden = compact;
+  let manualHidden = storedVisibility === 'hidden'
+    ? true
+    : storedVisibility === 'visible'
+      ? false
+      : (compact || lowData);
   let statusTimer = 0;
   let lastAction = '';
   let renderFrame = 0;
@@ -619,6 +638,7 @@
     cancelQueuedClick();
     hideBubble(true);
     manualHidden = true;
+    try { window.localStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
     widget.classList.add('is-hidden');
     restore.hidden = false;
     pause();
@@ -628,6 +648,7 @@
   function showWidget() {
     if (!widget || routeShouldHide()) return;
     manualHidden = false;
+    try { window.localStorage.setItem(VISIBILITY_KEY, 'visible'); } catch (error) { /* storage unavailable */ }
     restore.hidden = true;
     widget.classList.remove('is-hidden');
     layoutWidget(false);
@@ -988,9 +1009,12 @@
     app.stop();
     app.ticker.maxFPS = compact || reducedMotion ? 30 : 60;
 
-    const modelUrls = compact
+    const highDetail = !compact && !lowData && (window.devicePixelRatio || 1) >= 1.5;
+    const modelUrls = compact || lowData
       ? ['assets/live2d/model-1k.json']
-      : ['assets/live2d/model-hd.json', 'assets/live2d/model-2k.json'];
+      : highDetail
+        ? ['assets/live2d/model-hd.json', 'assets/live2d/model-2k.json']
+        : ['assets/live2d/model-2k.json', 'assets/live2d/model-1k.json'];
     let lastModelError = null;
 
     for (const modelUrl of modelUrls) {
@@ -1052,7 +1076,7 @@
   function init() {
     if (!document.body) return;
     makeWidget();
-    if (compact) {
+    if (manualHidden) {
       widget.classList.add('is-hidden');
       restore.hidden = false;
     }

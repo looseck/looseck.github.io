@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05070d">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E%3Cpath d='M18 20l14 12-14 12' stroke='%2364e7ff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 44h14' stroke='%23b08cff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>404 · 坐标丢失 | MY GEEK BASE</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(600px 420px at 18% 12%, rgba(46, 140, 255, 0.22), transparent 70%),
+        radial-gradient(620px 460px at 86% 88%, rgba(176, 140, 255, 0.2), transparent 70%),
+        #05070d;
+      color: #f2f7ff;
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+    .panel {
+      width: min(680px, 100%);
+      padding: 40px 36px;
+      border: 1px solid rgba(100, 231, 255, 0.22);
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, rgba(18, 28, 46, 0.92), rgba(8, 13, 24, 0.94));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .signal {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 13px; letter-spacing: 0.14em; color: #ff8a9b;
+      margin-bottom: 18px;
+    }
+    .signal::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: #ff8a9b; box-shadow: 0 0 12px rgba(255, 138, 155, 0.8);
+    }
+    .code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: clamp(72px, 18vw, 128px);
+      font-weight: 800; line-height: 1;
+      letter-spacing: 0.02em;
+      background: linear-gradient(100deg, #64e7ff 5%, #8fb4ff 50%, #b08cff 96%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    h1 { margin-top: 18px; font-size: 22px; letter-spacing: 0.02em; }
+    p { margin-top: 12px; color: #9db0c9; line-height: 1.75; font-size: 15px; }
+    .console {
+      margin-top: 22px; padding: 14px 16px;
+      border: 1px solid rgba(100, 231, 255, 0.16);
+      border-radius: 12px;
+      background: rgba(3, 7, 14, 0.72);
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 13px; color: #b9ecff; line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .console b { color: #4ee6a8; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    a.btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 10px;
+      border: 1px solid rgba(100, 231, 255, 0.4);
+      background: linear-gradient(100deg, #64e7ff, #a9b8ff);
+      color: #041018; font-weight: 700; font-size: 15px;
+      text-decoration: none;
+    }
+    a.btn.ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: #d7e6f7;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    a.btn:focus-visible { outline: 2px solid #64e7ff; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <p class="signal">ERROR_404 // ROUTE_NOT_FOUND</p>
+    <div class="code">404</div>
+    <h1>这个坐标不在基地里</h1>
+    <p>你访问的页面不存在，或者已经被移出地图。检查一下地址，或者直接返回基地重新出发。</p>
+    <div class="console">$ locate <span id="path">/</span><br><b>→ 未找到对应节点</b></div>
+    <div class="actions">
+      <a class="btn" href="/">返回基地 →</a>
+      <a class="btn ghost" href="/#arcade">去游戏大厅</a>
+      <a class="btn ghost" href="/#tools">打开工具箱</a>
+    </div>
+  </main>
+  <script>
+    document.getElementById('path').textContent = decodeURIComponent(location.pathname) || '/';
+  </script>
+</body>
+</html>

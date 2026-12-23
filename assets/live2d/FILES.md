@@ -25,7 +25,7 @@
 | `Actions/Shy.motion3.json` | 害羞 |
 | `Actions/Heart.motion3.json` | 爱心眼 |
 | `Actions/Angry.motion3.json` | 生气 |
-| `Animation/IDLE.motion3.json` | 待机循环动作 |
+| `Animation/IDLE.motion3.json` | 待机循环动作（8 秒，参数曲线合成） |
 
 ## 建议保留（不直接加载）
 

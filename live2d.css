@@ -58,14 +58,14 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  left: 8px;
   z-index: 3;
   display: flex;
+  max-width: calc(100% - 16px);
   min-width: 0;
   align-items: center;
   gap: 7px;
   height: 30px;
-  padding: 0 5px 0 9px;
+  padding: 0 5px 0 10px;
   color: var(--muted);
   background: rgba(6, 10, 18, 0.88);
   border: 1px solid var(--line);

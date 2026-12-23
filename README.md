@@ -25,6 +25,8 @@ python -m http.server 8000
 
 非法 hash 会自动回退到 `#portals`。切换视图时会清理上一个模块，然后回到页首、更新标题并聚焦当前 `h2`。
 
+页面切换时，旧视图先叠上一层约 220ms 的暗色遮罩，新视图从下方 16px 处淡入并上浮；整个进入动画约 440ms。顶部导航的当前项使用独立的高亮层做淡入/缩放过渡，不改变导航尺寸。系统开启“减少动态效果”时会跳过这些动画，直接切换。
+
 ## Live2D 看板娘
 
 页面右下角有一个全局 Live2D 看板娘，它不属于任何 hash 视图。桌面端默认显示；移动端首次打开默认隐藏，只保留右下角“看板娘”按钮，点击后才加载模型。首页、列表页和工具页会保留角色；进入 `#game/{id}` 游戏详情时自动收起，避免遮挡棋盘和触控区域，离开游戏后自动恢复。
@@ -41,7 +43,9 @@ python -m http.server 8000
 实现要点：
 
 - `live2d.js` 在页面 `load` 后通过 `requestIdleCallback` 才加载 `vendor/live2d/` 下的 PixiJS、Cubism Core 和 pixi-live2d-display，不阻塞首屏；模型和纹理之后才请求。如果直接打开游戏详情，角色和运行时都不会加载，离开游戏后才开始懒加载。
-- 桌面优先加载 `assets/live2d/model-hd.json` 和 `tex-hd/` 高分辨率 WebP；加载失败自动回退到 `model-2k.json`。移动端在用户点击“看板娘”后才加载 `model-1k.json` 和 `tex-1k/`，默认不请求任何 Live2D 资源。桌面画布至少按 1.5 倍分辨率渲染，减少缩放造成的发虚。
+- 纹理分三档按设备选择：移动端或开启“省流量”/ 2G 网络时用 `model-1k.json`（约 0.7 MB）；普通桌面默认用 `model-2k.json`（约 1.6 MB），失败回退 `model-1k.json`；只有 `devicePixelRatio >= 1.5` 的高分屏才用 `model-hd.json`（约 3.9 MB），失败回退 `model-2k.json`。`navigator.connection.saveData` 或 2G 网络下默认不自动加载，只显示右下角“看板娘”按钮。
+- 显示/隐藏偏好写入 `localStorage`（`live2d-companion-visibility`）：用户点过“隐藏角色”后刷新不会自动弹出；移动端点过“显示”后，下次打开也按用户选择显示。
+- 模型清单不再引用不存在的 `Exp3/` 表情文件；待机动作 `Animation/IDLE.motion3.json` 由 7 条参数曲线合成（8 秒循环，角度、身体微摆与呼吸），确保 `Idle` 循环真正生效。
 - 修正后的 4K 源图备份在 `assets/live2d/backup/texture_00.current.png`；`texture_00.png` 右上角的黑色鼻影已擦除，HD/2K/1K WebP 均由修正后的原图重新导出。
 - `texture_00` 的鼻影修复只清除透明贴图区中的黑色长条，保留眼部、脸部轮廓和灰色鼻影；备份目录保留当前 4K 版本，便于后续重新导出。
 - `assets/live2d/Actions/` 是 10 个动作的一次性副本（7 个手部动作 + 3 个特殊动作，`Meta.Loop = false`）；原始 `Animation/` 文件没有改动。`Idle` 仍循环播放。
@@ -55,7 +59,7 @@ python -m http.server 8000
 - 没有 WebGL 或模型加载失败时只隐藏小组件，不抛页面级异常；动画失败不会影响其他页面功能。
 - 控件支持键盘：聚焦角色后 `Enter` / `Space` 播放随机动作，`Shift+F10` 或菜单键打开菜单。
 
-模型清单只新增了 `Motions` / `Expressions` 引用，角色参数和物理未改写；仅擦除了 `texture_00` 中导致黑鼻的透明贴图区域。特殊动作使用 motion3 参数曲线；Exp3 表情仍保留在清单中，后续可以继续接入独立的表情菜单。点击区域、气泡文案和动作池定义在 `live2d.js` 顶部的 `REGIONS` / `ACTION_LINES` 中，调整区域阈值时同步更新这里即可。
+模型清单只保留 `Motions` 引用，角色参数和物理未改写；仅擦除了 `texture_00` 中导致黑鼻的透明贴图区域。`Exp3/` 下 23 个表情源文件没有随仓库提交，清单中对应引用已移除；日后把表情文件补回来，可以再在菜单里接入独立表情入口。点击区域、气泡文案和动作池定义在 `live2d.js` 顶部的 `REGIONS` / `ACTION_LINES` 中，调整区域阈值时同步更新这里即可。
 
 ## 电费自动采集
 
@@ -153,16 +157,22 @@ GitHub Pages 对 CSS 有约 10 分钟的缓存。部署后如果看到的仍是�
 
 ```text
 index.html                     唯一入口和 6 个 data-view 视图
-app.js                         hash 路由、排序、卡片渲染、模块加载
+app.js                         hash 路由、排序、卡片渲染、模块 JS/CSS 按需加载
 data.js                        GAMES / TOOLS 元数据（唯一数据源）
 style.css                      站点级样式、视图壳、共用卡片样式
 live2d.js                      看板娘加载、动作菜单、拖拽惯性/边缘反弹
 live2d.css                     看板娘、动作菜单、恢复按钮样式
+manifest.webmanifest           PWA 清单（安装到桌面）
+404.html                       同风格 404 页面
+robots.txt / sitemap.xml       搜索引擎与站点地图
+assets/og-cover.png            1200×630 分享封面图
+assets/icons/                  PWA 图标（192 / 512 / apple-touch-icon）
 scrape.py                      服务器端余额抓取、JSON 校验与原子写入
 data.json                      自动采集的历史余额（由 Action 更新）
 .github/workflows/scrape.yml   每 2 小时运行一次的 GitHub Actions
 vendor/live2d/                 懒加载的 PixiJS / Cubism Core / 显示插件
 assets/live2d/                 模型、物理、动作、表情、HD/2K/1K WebP 纹理
+assets/live2d/Animation/       IDLE.motion3.json（8 秒循环待机动作）
 assets/live2d/FILES.md         运行时必需文件与可选源文件清单
 shared/
   dom.js                       HTML 转义等共享工具
@@ -182,8 +192,16 @@ preview/                       界面预览图
 1. 在 `data.js` 的 `GAMES` 或 `TOOLS` 中增加元数据，`id` 必须与模块文件名一致。
 2. 在 `app.js` 的 `GAME_MODULES` 或 `TOOL_MODULES` 中注册动态 `import()`。
 3. 新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 返回清理函数。
-4. 模块样式必须使用 `.mod-{module}-*` 前缀，并在 `index.html` 中按需加载 CSS。
+4. 模块样式必须使用 `.mod-{module}-*` 前缀，并在 `app.js` 的 `MODULE_STYLES` 里登记样式路径——进入模块详情时才会注入 `<link>`，不再写进 `index.html`。`style.css` 和 `live2d.css` 是首屏全局样式，仍留在 `index.html`。
 5. 清理函数需要释放事件监听、定时器、RAF 和请求。
+
+## 分享卡片、PWA 与站点文件
+
+- `index.html` 头部包含 canonical、Open Graph 与 Twitter Card 元信息；分享封面为 `assets/og-cover.png`（1200×630）。
+- `manifest.webmanifest` 与 `assets/icons/` 下的 PNG 图标支持“添加到主屏幕”；`apple-touch-icon.png` 为 180×180。
+- `404.html` 是 GitHub Pages 的兜底页，未知路径会落到这里，提供返回基地、游戏大厅、工具箱的入口。
+- `robots.txt` 与 `sitemap.xml` 只收录首页；hash 路由的 `#arcade`、`#tools` 等由前端切换，不占用独立 URL。
+- 暂未注册 Service Worker：GitHub Pages 自带约 10 分钟缓存，叠加离线缓存容易看到旧版本。
 
 ## 样式
 

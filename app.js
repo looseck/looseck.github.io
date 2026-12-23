@@ -17,6 +17,49 @@ const TOOL_MODULES = Object.freeze({
   electricity: () => import('./modules/tools/electricity.js')
 });
 
+// Module stylesheets are injected only when their detail route is opened, so
+// the landing page is not blocked by styles for modules the visitor never uses.
+const MODULE_STYLES = Object.freeze({
+  game: {
+    snake: 'modules/games/snake.css',
+    'number-merge': 'modules/games/number-merge.css'
+  },
+  tool: {
+    electricity: 'modules/tools/electricity.css'
+  }
+});
+
+const pendingStyles = new Map();
+
+function loadModuleStyle(kind, id) {
+  const href = MODULE_STYLES[kind]?.[id];
+  if (!href) return Promise.resolve();
+
+  if (pendingStyles.has(href)) return pendingStyles.get(href);
+
+  const promise = new Promise((resolve) => {
+    const existing = document.querySelector(`link[data-module-style="${href}"]`);
+    if (existing) {
+      resolve();
+      return;
+    }
+
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.dataset.moduleStyle = href;
+    link.onload = () => resolve();
+    link.onerror = () => {
+      console.warn(`[MY GEEK BASE] Failed to load stylesheet: ${href}`);
+      resolve();
+    };
+    document.head.append(link);
+  });
+
+  pendingStyles.set(href, promise);
+  return promise;
+}
+
 const BASE_TITLE = '数字基地';
 const VIEW_NAMES = {
   portals: '首页',
@@ -48,6 +91,9 @@ const zhCollator = new Intl.Collator('zh-CN', {
 
 let cleanupCurrent = null;
 let routeVersion = 0;
+let viewLeaveTimer = 0;
+let viewEnterTimer = 0;
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* --------------------------------------------------------------------------
    Sorting
@@ -251,9 +297,8 @@ export function renderModule(kind, id) {
     return;
   }
 
-  Promise.resolve()
-    .then(() => loader())
-    .then((module) => {
+  Promise.all([loadModuleStyle(kind, id), loader()])
+    .then(([, module]) => {
       if (currentVersion !== routeVersion) return;
 
       if (
@@ -400,6 +445,8 @@ export function setDocumentTitle(view, slug) {
 
 export function route() {
   const currentVersion = ++routeVersion;
+  const previousView = document.body.dataset.view || null;
+  const previousSection = previousView ? sections.get(previousView) : null;
 
   // Always clean the previous module before switching DOM or views.
   cleanupModule();
@@ -417,9 +464,62 @@ export function route() {
   }
 
   const activeView = parsed.view;
+  const activeSection = sections.get(activeView);
+  const isViewChange = Boolean(previousView && previousView !== activeView && !prefersReducedMotion);
+
+  window.clearTimeout(viewLeaveTimer);
+  window.clearTimeout(viewEnterTimer);
+
   sections.forEach((section, name) => {
-    section.hidden = name !== activeView;
+    if (name === activeView) return;
+
+    if (isViewChange && name === previousView && !section.hidden) {
+      section.classList.remove('is-entering');
+      section.classList.add('is-leaving');
+      section.inert = true;
+      section.setAttribute('inert', '');
+      section.setAttribute('aria-hidden', 'true');
+      return;
+    }
+
+    section.classList.remove('is-entering', 'is-leaving');
+    section.hidden = true;
+    section.inert = false;
+    section.removeAttribute('inert');
+    section.removeAttribute('aria-hidden');
   });
+
+  if (activeSection) {
+    activeSection.hidden = false;
+    activeSection.inert = false;
+    activeSection.removeAttribute('inert');
+    activeSection.removeAttribute('aria-hidden');
+    activeSection.classList.remove('is-leaving');
+
+    if (isViewChange) {
+      activeSection.classList.remove('is-entering');
+      void activeSection.offsetWidth;
+      activeSection.classList.add('is-entering');
+      viewEnterTimer = window.setTimeout(() => {
+        if (currentVersion === routeVersion) {
+          activeSection.classList.remove('is-entering');
+        }
+      }, 460);
+    } else {
+      activeSection.classList.remove('is-entering');
+    }
+  }
+
+  if (isViewChange && previousSection) {
+    viewLeaveTimer = window.setTimeout(() => {
+      if (currentVersion !== routeVersion) return;
+      previousSection.hidden = true;
+      previousSection.classList.remove('is-leaving');
+      previousSection.inert = false;
+      previousSection.removeAttribute('inert');
+      previousSection.removeAttribute('aria-hidden');
+    }, 240);
+  }
 
   if (activeView === 'arcade') {
     renderCardList(gameList, GAMES, 'game');
@@ -443,7 +543,6 @@ export function route() {
 
   setDocumentTitle(activeView, parsed.id);
 
-  const activeSection = sections.get(activeView);
   const heading = activeSection?.querySelector('h2[tabindex="-1"]');
   if (heading) {
     heading.focus({ preventScroll: true });
