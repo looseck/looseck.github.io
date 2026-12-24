@@ -21,6 +21,8 @@ python -m http.server 8000
 | `#game/{id}` | 游戏详情 |
 | `#tools` | 工具箱卡片列表 |
 | `#tool/{id}` | 工具详情 |
+| `#gallery` | 立绘馆：角色立绘列表（筛选 / 搜索） |
+| `#gallery/{heroId}` | 立绘馆：角色立绘详情（如 `#gallery/streamer_girl`） |
 | `#about` | 关于我 |
 
 非法 hash 会自动回退到 `#portals`。切换视图时会清理上一个模块，然后回到页首、更新标题并聚焦当前 `h2`。
@@ -32,9 +34,39 @@ python -m http.server 8000
 - `#game/snake` 霓虹贪吃蛇：Canvas 渲染，支持键盘方向键 / WASD、触屏滑动与虚拟方向键；桌面和手机短屏都会在启动后自动适配可视区域，控制面板在手机端合并为单一容器。
 - `#game/number-merge` 霓虹 2048：4×4 数字网格，支持方向键 / WASD、鼠标 / 触屏滑动、新游戏、单步撤销、本地最高分（`mod-number-merge-best`）、合成 2048 后继续挑战以及无路可走时的结束与撤销。启动后同样会按桌面两栏或手机单列自适应棋盘尺寸，手机端分数栏压缩为四列，按钮保持大触控区。
 
+## 立绘馆
+
+`#gallery` 是《坎公骑冠剑》角色立绘展示模块：173 位角色、328 套 Spine 骨骼立绘（330 个「角色-套」组合，个别角色共用同一套素材），以「列表页 → 详情页」的形态接入，和游戏大厅共用同一套 hash 路由、视图切换动画与滚动逻辑。入口是顶级导航第 4 项「04 立绘馆」（「05 关于我」顺延为最后一项）和首页第 4 张入口卡（`portal-card--gallery`，mint 强调色）。
+
+### 列表页（`#gallery`）
+
+- 左栏筛选面板（桌面端吸顶，可点击标题折叠）：搜索框（匹配中文名 / 英文名 / 角色 id）、职业（战士 / 射手 / 辅助 / 坦克）、初始星级（3 / 2 / 1 星）、属性 chips（全部 / 火 / 水 / 土 / 光 / 暗 / 虚）、实时计数 `x / 173 位角色` 与「重置」。
+- 右侧自适应卡片网格（`auto-fill, minmax(152px, 1fr)`，桌面约 5 列、手机 2 列）：卡片封面为本地 `assets/gallery/covers/<heroId>.webp`（300×400 透明 WebP，共 173 张约 4 MB），由本地已下载的 Spine 立绘离线渲染首套形态的首帧得到，清晰不糊；原站 36px `portraits.webp` 精灵表只在封面加载失败时按需加载兜底。卡片带属性配色、`HERO_xxx` 编号与立绘套数角标。
+- 卡片链接为 `#gallery/{heroId}`，可直接分享单角色链接；筛选条件在模块存活期间保留，从详情点「← 返回立绘馆」会恢复列表滚动位置。
+- 列表页底部有数据来源与非商业声明（原站 GTLibrary 链接、GitHub 源仓库链接）。
+
+### 详情页（`#gallery/{heroId}`）
+
+- 左侧（桌面端吸顶）保留与列表页共用的同一套筛选面板，以及「MATCHED // 筛选结果」角色列表：筛选条件实时生效，点击结果行或右侧「上一 / 下一角色」会原地切换角色（`history.pushState` 更新 hash，不丢筛选条件、不打断当前滚动位置，直接刷新或分享链接也能定位到该角色）。窄屏下筛选面板默认折叠，展开后显示筛选框与匹配列表，选中角色后自动收起并回到舞台。
+- 详情页顶部角色简介为三枚标签（属性 / 职业 / 初始 ★★★）+ 大号中文名 + 英文名；14 位没有英文名数据的角色自动省略英文名行。六属性配色沿用原站色卡：火 `#e4a17d`、水 `#80b9df`、土 `#a7bc81`、光 `#dfc777`、暗 `#b69edb`、虚 `#adb5c4`，按下态属性筛选按钮为 `12%` 同色底 + 实色描边。
+- 中间 3:4 舞台（`overflow: hidden`，宽度 `min(100%, 470px, 66vh)`）：背景图 + WebGL 画布 + 状态层；右侧控制栏依次是「立绘形态」按钮组、「动画」chips（待机 / 入场）、暂停 / 复位、缩放滑杆（50%–200%）、角色档案、上一 / 下一角色。
+- 同一角色多套立绘（原版 / 晋升 / 日服 / 开花 / 时装等；文件名带 `_kong` 的走 `resources/illust-jp/`，其余走 `gtasset/assets/illust/`）以按钮组切换，切换时释放旧 atlas 与贴图并重置缩放；`illust_china_hero_girl` 的 PNG 文件名与原图集不同，数据里用 `png` 字段做了别名。`illust_twins_android`（双胞胎机器人妮芙缇原版立绘）的 `.atlas` / `.bytes` 按原站 `resources.js` 的别名改走 `resources/spine-recovered/` 修复版（`gtasset` 里的原文件无法被 Spine 3.8 解析），贴图仍走 `gtasset`；其列表封面也已改用原版立绘渲染。
+- 渲染管线沿用单角色查看器已验证的参数：贴图本身就是预乘 alpha，上传时 **`UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`**（不能再压暗一次）、`renderer.premultipliedAlpha = true`、混合 `ONE / ONE_MINUS_SRC_ALPHA`、2× 超采样画布（上限 4096，放大时同步提高底片分辨率），因此人物身上不会出现接缝黑线。
+- 取景与原站一致：在动画 t=0 帧按 `figureBounds` 只量身体部件（排除 fx / particle 等特效层与低透明度、非 Normal 混合的 slot），身体框宽占 92%、高占 90%；背景图 `object-fit: cover; object-position: 50% 100%`，和立绘共用同一套 `translate(pan) scale(zoom)`。
+- 交互照搬原站 SpinePreview：滚轮以盒子中心为锚点缩放（50%–200%）、按住拖动平移（不设范围限制，超出舞台裁掉不显示）、方向键每次微调 20px、`+`/`-` 缩放、`Home` 或 `0` 复位；滑杆与舞台读数同步。
+- 旋转设备或调整窗口时由 `ResizeObserver` 重新计算画布尺寸；离开详情或切换路由时 `cleanup` 会取消 RAF、abort 未完成的请求、`dispose` atlas / renderer / shader 并 `loseContext`。
+
+### 素材加载（外链，不占本仓库）
+
+- 本仓库只放元数据 `modules/gallery/gallery-data.js`（66 KB）、运行时 `vendor/spine-webgl.js` 和 173 张列表封面 `assets/gallery/covers/*.webp`（约 4 MB），1.22 GB 的立绘源文件不入库。
+- 原站 GitHub Pages 只托管小文件：`resources/previews/portraits.json|.webp` 和 `gtwiki/backgrounds/*.png` 优先走 `https://crystal203.github.io/gtlibrary/`；bulk 资源（`.atlas` / `.bytes` / 图集 `.png`）不在 Pages 上，按 `fastly.jsdelivr.net` → `gcore.jsdelivr.net` → `testingcf.jsdelivr.net` → `cdn.jsdelivr.net` → `raw.githubusercontent.com` 的顺序回退，单次 7 秒超时、整轮失败后再重试一轮，并记住上一次成功的镜像。
+- 全部请求走 CORS fetch / blob，贴图经 blob URL 解码后交给 WebGL；切换形态或离开页面时 `AbortController` 会中断未完成的请求。
+- 如果所有镜像都不可达，舞台会显示「资源节点不可达」和「重试」按钮，不影响站点其他模块。
+- 版权说明：立绘与背景素材版权归《坎公骑冠剑》（Kong Studios / Kakao Games 等）所有，这里仅通过原站公开 CDN 外链做个人非商发展示。
+
 ## Live2D 看板娘
 
-页面右下角有一个全局 Live2D 看板娘，它不属于任何 hash 视图。桌面端默认显示；移动端首次打开默认隐藏，只保留右下角“看板娘”按钮，点击后才加载模型。首页、列表页和工具页会保留角色；进入 `#game/{id}` 游戏详情时自动收起，避免遮挡棋盘和触控区域，离开游戏后自动恢复。
+页面右下角有一个全局 Live2D 看板娘，它不属于任何 hash 视图。桌面端默认显示；移动端首次打开默认隐藏，只保留右下角“看板娘”按钮，点击后才加载模型。首页、列表页和工具页会保留角色；进入 `#game/{id}` 游戏详情或 `#gallery` 立绘馆时自动收起，避免遮挡棋盘、触控区域和立绘舞台，离开后自动恢复。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -169,7 +201,7 @@ GitHub Pages 对 CSS 有约 10 分钟的缓存。部署后如果看到的仍是�
 ## 文件结构
 
 ```text
-index.html                     唯一入口和 6 个 data-view 视图
+index.html                     唯一入口和 7 个 data-view 视图
 app.js                         hash 路由、排序、卡片渲染、模块 JS/CSS 按需加载
 data.js                        GAMES / TOOLS 元数据（唯一数据源）
 style.css                      站点级样式、视图壳、共用卡片样式
@@ -184,6 +216,7 @@ scrape.py                      服务器端余额抓取、JSON 校验与原子�
 data.json                      自动采集的历史余额（由 Action 更新）
 .github/workflows/scrape.yml   每 2 小时运行一次的 GitHub Actions
 vendor/live2d/                 懒加载的 PixiJS / Cubism Core / 显示插件
+vendor/spine-webgl.js          Spine 3.8 WebGL 运行时（进立绘馆详情时才注入 <script>）
 assets/live2d/                 模型、物理、动作、表情、HD/2K/1K WebP 纹理
 assets/live2d/Animation/       IDLE.motion3.json（8 秒循环待机动作）
 assets/live2d/FILES.md         运行时必需文件与可选源文件清单
@@ -196,9 +229,13 @@ modules/
     number-merge.js / .css     霓虹 2048（方向键 / WASD / 滑动、单步撤销、最高分持久化）
   tools/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
+  gallery/
+    gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
+    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台与缩放拖拽
 assets/covers/snake.webp       贪吃蛇封面图
 assets/covers/number-merge.svg 2048 封面图
-preview/                       界面预览图
+assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
+preview/                       界面预览图（含 gallery-*.png）
 ```
 
 ## 增加模块
@@ -208,6 +245,7 @@ preview/                       界面预览图
 3. 新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 返回清理函数。
 4. 模块样式必须使用 `.mod-{module}-*` 前缀，并在 `app.js` 的 `MODULE_STYLES` 里登记样式路径——进入模块详情时才会注入 `<link>`，不再写进 `index.html`。`style.css` 和 `live2d.css` 是首屏全局样式，仍留在 `index.html`。
 5. 清理函数需要释放事件监听、定时器、RAF 和请求。
+6. 立绘馆是唯一不走 `data.js` 的模块：`app.js` 用 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时渲染列表页和详情页，样式同样按需注入 `modules/gallery/gallery.css`。
 
 ## 分享卡片、PWA 与站点文件
 

@@ -554,7 +554,8 @@
   }
 
   function routeShouldHide() {
-    return window.location.hash.startsWith('#game/');
+    const hash = window.location.hash;
+    return hash.startsWith('#game/') || hash === '#gallery' || hash.startsWith('#gallery/');
   }
 
   function syncRoute() {

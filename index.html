@@ -64,8 +64,11 @@
         <a class="nav-link" href="#tools" data-nav="tools">
           <span class="nav-link__index">03</span>工具箱
         </a>
+        <a class="nav-link" href="#gallery" data-nav="gallery">
+          <span class="nav-link__index">04</span>立绘馆
+        </a>
         <a class="nav-link" href="#about" data-nav="about">
-          <span class="nav-link__index">04</span>关于我
+          <span class="nav-link__index">05</span>关于我
         </a>
       </nav>
 
@@ -170,7 +173,7 @@
             <p class="eyebrow eyebrow--accent">ACCESS_POINTS // 模块入口</p>
             <h2 class="section-title" id="portals-title" tabindex="-1">选择你的<span class="section-title__accent">入口</span></h2>
           </div>
-          <p class="section-note">三个坐标，一条航线。<br>所有模块从同一个基地出发。</p>
+          <p class="section-note">四个坐标，一条航线。<br>所有模块从同一个基地出发。</p>
         </div>
 
         <div class="portal-grid">
@@ -279,6 +282,43 @@
               </span>
             </div>
           </a>
+
+          <!-- 04 / Gallery -->
+          <a class="portal-card portal-card--gallery" href="#gallery" aria-label="进入立绘馆，查看坎公骑冠剑角色立绘">
+            <span class="portal-card__watermark" aria-hidden="true">04</span>
+            <div class="portal-card__top">
+              <span class="portal-card__code">MODULE_04 // GALLERY</span>
+              <span class="tag tag--live"><span class="tag__dot" aria-hidden="true"></span>ONLINE</span>
+            </div>
+
+            <span class="portal-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.4" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M3.6 16.4 8.4 11l3.6 3.8 2.8-2.9 5.7 5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="15.7" cy="8.6" r="1.35" stroke="currentColor" stroke-width="1.4"/>
+              </svg>
+            </span>
+
+            <div class="portal-card__content">
+              <p class="portal-card__kicker">ART_ZONE</p>
+              <h3 class="portal-card__title">立绘馆</h3>
+              <p class="portal-card__desc">坎公骑冠剑角色立绘档案。173 位角色、328 套 Spine 骨骼立绘，支持筛选检索、缩放拖拽与形态切换。</p>
+              <div class="portal-card__meta" aria-hidden="true">
+                <span>173 HEROES</span>
+                <span>328 SETS</span>
+                <span>SPINE 3.8</span>
+              </div>
+            </div>
+
+            <div class="portal-card__foot">
+              <span>进入立绘馆</span>
+              <span class="portal-card__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+          </a>
         </div>
 
         <div class="expansion-note">
@@ -317,6 +357,11 @@
     <!-- VIEW: tool detail -->
     <section class="view view--detail" data-view="tool" hidden>
       <div id="tool-view-root"></div>
+    </section>
+
+    <!-- VIEW: gallery (list + detail share one routed root) -->
+    <section class="view view--catalog" data-view="gallery" aria-labelledby="gallery-title" hidden>
+      <div class="container view-shell" id="gallery-view-root"></div>
     </section>
 
     <!-- VIEW: about -->

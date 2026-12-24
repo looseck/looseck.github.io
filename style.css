@@ -1020,8 +1020,17 @@ svg {
 
 .portal-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 17px;
+}
+
+/* 桌面端给右下角固定的 Live2D 看板娘让出右侧空间，避免第 4 张入口卡被挡住 */
+@media (min-width: 981px) {
+  .portal-grid {
+    --portal-widget-w: clamp(240px, 27vw, 380px);
+    --portal-side-margin: max(20px, calc((100vw - 1120px) / 2));
+    padding-right: max(0px, calc(var(--portal-widget-w) + 40px - var(--portal-side-margin)));
+  }
 }
 
 .portal-card {
@@ -1060,6 +1069,10 @@ svg {
 
 .portal-card:nth-child(3) {
   animation-delay: 200ms;
+}
+
+.portal-card:nth-child(4) {
+  animation-delay: 270ms;
 }
 
 .portal-card::before {
@@ -1119,6 +1132,11 @@ svg {
 .portal-card--about {
   --accent: var(--pink);
   --accent-rgb: var(--pink-rgb);
+}
+
+.portal-card--gallery {
+  --accent: var(--mint);
+  --accent-rgb: var(--mint-rgb);
 }
 
 .portal-card--soon {
@@ -1705,12 +1723,11 @@ svg {
   filter: drop-shadow(0 0 32px rgba(var(--cyan-rgb), 0.12));
 }
 
-.view-title:focus-visible,
-.about-title:focus-visible,
-#portals-title:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 8px;
-  border-radius: 4px;
+/* 路由加载后会把焦点移到页面标题（h2[tabindex="-1"]，不在 Tab 顺序里）；
+   标题不显示整圈焦点框，避免刷新或直达 URL 时标题被青框包住 */
+h2[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .view-subtitle {

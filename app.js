@@ -17,6 +17,10 @@ const TOOL_MODULES = Object.freeze({
   electricity: () => import('./modules/tools/electricity.js')
 });
 
+// 立绘馆：一份数据文件 + 一个路由模块，同时承载列表（#gallery）与详情（#gallery/{heroId}）。
+const GALLERY_STYLES = 'modules/gallery/gallery.css';
+const GALLERY_MODULE = () => import('./modules/gallery/gallery.js');
+
 // Module stylesheets are injected only when their detail route is opened, so
 // the landing page is not blocked by styles for modules the visitor never uses.
 const MODULE_STYLES = Object.freeze({
@@ -31,8 +35,7 @@ const MODULE_STYLES = Object.freeze({
 
 const pendingStyles = new Map();
 
-function loadModuleStyle(kind, id) {
-  const href = MODULE_STYLES[kind]?.[id];
+function loadStyleHref(href) {
   if (!href) return Promise.resolve();
 
   if (pendingStyles.has(href)) return pendingStyles.get(href);
@@ -60,6 +63,10 @@ function loadModuleStyle(kind, id) {
   return promise;
 }
 
+function loadModuleStyle(kind, id) {
+  return loadStyleHref(MODULE_STYLES[kind]?.[id]);
+}
+
 const BASE_TITLE = '数字基地';
 const VIEW_NAMES = {
   portals: '首页',
@@ -67,7 +74,8 @@ const VIEW_NAMES = {
   game: '游戏详情',
   tools: '工具箱',
   tool: '工具详情',
-  about: '关于我'
+  about: '关于我',
+  gallery: '立绘馆'
 };
 
 const sections = new Map(
@@ -81,6 +89,7 @@ const gameList = document.getElementById('game-list');
 const toolList = document.getElementById('tool-list');
 const gameViewRoot = document.getElementById('game-view-root');
 const toolViewRoot = document.getElementById('tool-view-root');
+const galleryViewRoot = document.getElementById('gallery-view-root');
 const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
 
@@ -379,6 +388,43 @@ function setDetailError(root, listRoute, listLabel, title, message) {
   });
 }
 
+/* --------------------------------------------------------------------------
+   Gallery (立绘馆): list + detail share one module; detail id is a hero slug.
+   -------------------------------------------------------------------------- */
+
+function renderGallery(heroId) {
+  const root = galleryViewRoot;
+  if (!root) return;
+
+  root.innerHTML = '<p class="module-load-state" role="status">正在加载立绘馆…</p>';
+
+  const currentVersion = routeVersion;
+  Promise.all([loadStyleHref(GALLERY_STYLES), GALLERY_MODULE()])
+    .then(([, module]) => {
+      if (currentVersion !== routeVersion) return;
+      if (!module || module.id !== 'gallery' || typeof module.mount !== 'function') {
+        throw new Error('Gallery module metadata does not match the registry.');
+      }
+
+      const cleanup = module.mount(root, { heroId: heroId || null });
+      if (typeof cleanup !== 'function') {
+        throw new Error('Gallery mount(container, context) must return a cleanup function.');
+      }
+
+      if (currentVersion !== routeVersion) {
+        cleanup();
+        return;
+      }
+
+      cleanupCurrent = cleanup;
+    })
+    .catch((error) => {
+      if (currentVersion !== routeVersion) return;
+      console.error('[MY GEEK BASE] Failed to mount gallery:', error);
+      root.innerHTML = '<p class="module-load-state module-load-state--error" role="alert">立绘馆模块加载失败，请刷新页面后重试。</p>';
+    });
+}
+
 function cleanupModule() {
   if (typeof cleanupCurrent === 'function') {
     try {
@@ -409,6 +455,14 @@ export function parseHash(hashValue = window.location.hash) {
   if (rawHash === 'about') {
     return { view: 'about', id: null, invalid: false };
   }
+  if (rawHash === 'gallery') {
+    return { view: 'gallery', id: null, invalid: false };
+  }
+
+  const galleryMatch = rawHash.match(/^gallery\/([a-z0-9_]+)$/);
+  if (galleryMatch) {
+    return { view: 'gallery', id: galleryMatch[1], invalid: false };
+  }
 
   const gameMatch = rawHash.match(/^game\/([a-z][a-z-]*)$/);
   if (gameMatch) {
@@ -429,6 +483,7 @@ export function setDocumentTitle(view, slug) {
   if (view === 'arcade') title = '游戏大厅 · 数字基地';
   if (view === 'tools') title = '工具箱 · 数字基地';
   if (view === 'about') title = '关于我 · 数字基地';
+  if (view === 'gallery') title = slug ? '立绘馆 · 数字基地' : '立绘馆 · 数字基地';
 
   if (view === 'game') {
     const item = GAMES.find((entry) => entry.id === slug);
@@ -452,6 +507,7 @@ export function route() {
   cleanupModule();
   if (gameViewRoot) gameViewRoot.replaceChildren();
   if (toolViewRoot) toolViewRoot.replaceChildren();
+  if (galleryViewRoot) galleryViewRoot.replaceChildren();
 
   const parsed = parseHash();
 
@@ -530,6 +586,9 @@ export function route() {
   if (activeView === 'game' || activeView === 'tool') {
     renderModule(activeView, parsed.id);
   }
+  if (activeView === 'gallery') {
+    renderGallery(parsed.id);
+  }
 
   updateNav(activeView);
 
@@ -586,8 +645,8 @@ function initSkipLink() {
 }
 
 function init() {
-  if (sections.size !== 6) {
-    console.error('[MY GEEK BASE] Expected 6 data-view sections.');
+  if (sections.size !== 7) {
+    console.error('[MY GEEK BASE] Expected 7 data-view sections.');
   }
 
   gameList?.addEventListener('error', handleCardImageError, true);
