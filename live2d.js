@@ -1,7 +1,8 @@
 /* ==========================================================================
    Live2D companion
    Lazy-loaded, pointer-draggable, with inertia and viewport-edge bounce.
-   No framework or build step; the vendor runtime is loaded only after idle.
+   No framework or build step; the model and vendor runtime load only after the
+   visitor clicks the launcher.
    ========================================================================== */
 
 (() => {
@@ -82,12 +83,13 @@
   const saveData = Boolean(connection && connection.saveData);
   const slowConnection = Boolean(connection && /(^|-)2g$/.test(connection.effectiveType || ''));
   const lowData = saveData || slowConnection;
-  // A visitor who explicitly hid the companion should not have it come back on
-  // the next page load; an explicit "show" also overrides the compact default.
+  // Visibility is remembered only for the current tab session. Every fresh
+  // visit starts with the lightweight launcher, so the 15 MB model is not
+  // fetched until the visitor explicitly asks for the companion.
   const VISIBILITY_KEY = 'live2d-companion-visibility';
   const storedVisibility = (() => {
     try {
-      const value = window.localStorage.getItem(VISIBILITY_KEY);
+      const value = window.sessionStorage.getItem(VISIBILITY_KEY);
       return value === 'hidden' || value === 'visible' ? value : null;
     } catch (error) {
       return null;
@@ -109,11 +111,7 @@
   let failed = false;
   let initialised = false;
   let initScheduled = false;
-  let manualHidden = storedVisibility === 'hidden'
-    ? true
-    : storedVisibility === 'visible'
-      ? false
-      : (compact || lowData);
+  let manualHidden = storedVisibility !== 'visible';
   let statusTimer = 0;
   let lastAction = '';
   let renderFrame = 0;
@@ -147,6 +145,17 @@
   // A single click still feels immediate, but a burst of clicks collapses into
   // one action after the pointer stops.
   const CLICK_DEBOUNCE = 260;
+
+  function setRestoreMode(mode) {
+    if (!restore) return;
+    const retry = mode === 'retry';
+    const eyebrow = restore.querySelector('.live2d-restore__eyebrow');
+    const label = restore.querySelector('.live2d-restore__label');
+    if (eyebrow) eyebrow.textContent = retry ? 'RETRY' : 'LIVE2D';
+    if (label) label.textContent = retry ? '重试加载' : '看板娘';
+    restore.setAttribute('aria-label', retry ? '重试加载 Live2D 看板娘' : '加载 Live2D 看板娘');
+    restore.title = retry ? '上次加载失败，点击重试' : '点击加载 Live2D 看板娘';
+  }
 
   function makeWidget() {
     widget = document.createElement('div');
@@ -195,9 +204,20 @@
     restore.className = 'live2d-restore';
     restore.type = 'button';
     restore.hidden = true;
-    restore.setAttribute('aria-label', '显示 Live2D 看板娘');
-    restore.title = '显示 Live2D 看板娘';
-    restore.textContent = '看板娘';
+    restore.innerHTML = `
+      <span class="live2d-restore__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 12c2.4-3.3 5.5-5 9.2-5 2.8 0 5.2 1.5 7.1 4.2-1.9 3-4.3 4.5-7.1 4.5-3.7 0-6.8-1.7-9.2-5Z"></path>
+          <path d="M19.8 11.2 22 8.8v6.4l-2.2-2.4"></path>
+          <circle cx="8" cy="11" r="0.9" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </span>
+      <span class="live2d-restore__copy" aria-hidden="true">
+        <span class="live2d-restore__eyebrow">LIVE2D</span>
+        <span class="live2d-restore__label">看板娘</span>
+      </span>
+    `;
+    setRestoreMode('ready');
 
     document.body.append(widget, restore, bubble);
     widget.classList.add('is-mounted');
@@ -714,23 +734,59 @@
     cancelQueuedClick();
     hideBubble(true);
     manualHidden = true;
-    try { window.localStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
+    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
     widget.classList.add('is-hidden');
     restore.hidden = false;
     pause();
     restore.focus({ preventScroll: true });
   }
 
+  function resetCompanion() {
+    closeMenu(false);
+    stopInertia();
+    cancelQueuedClick();
+    hideBubble(true);
+    if (app) {
+      try {
+        app.destroy(false, { children: true });
+      } catch (error) {
+        // A partially created renderer can fail to tear down; the canvas is
+        // replaced below so the retry always starts from a clean surface.
+      }
+      app = null;
+    }
+    model = null;
+    ready = false;
+    failed = false;
+    initialised = false;
+    initScheduled = false;
+    if (canvas) {
+      const freshCanvas = canvas.cloneNode(false);
+      canvas.replaceWith(freshCanvas);
+      canvas = freshCanvas;
+    }
+    if (widget) {
+      widget.classList.remove('is-failed', 'is-ready', 'is-moving');
+      widget.dataset.ready = 'false';
+    }
+    if (loadingEl) loadingEl.textContent = 'LIVE2D // LOADING';
+    if (statusEl) setStatus('LOADING');
+    if (menuButton) menuButton.disabled = true;
+    setRestoreMode('ready');
+  }
+
   function showWidget() {
     if (!widget || routeShouldHide()) return;
+    if (failed) resetCompanion();
     manualHidden = false;
-    try { window.localStorage.setItem(VISIBILITY_KEY, 'visible'); } catch (error) { /* storage unavailable */ }
+    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'visible'); } catch (error) { /* storage unavailable */ }
     restore.hidden = true;
+    setRestoreMode('ready');
     widget.classList.remove('is-hidden');
     layoutWidget(false);
     resume();
-    if (!initialised && !initScheduled && document.readyState === 'complete') {
-      scheduleInit();
+    if (!initialised && !initScheduled) {
+      scheduleInit(true);
     }
     stage.focus({ preventScroll: true });
   }
@@ -1039,14 +1095,24 @@
   }
 
   function fail(error) {
+    const hadFocus = widget && widget.contains(document.activeElement);
     failed = true;
     ready = false;
+    manualHidden = true;
+    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
     pause();
     if (widget) {
-      widget.classList.add('is-failed');
+      widget.classList.add('is-failed', 'is-hidden');
       if (statusEl) setStatus('OFFLINE', 'error');
       if (loadingEl) loadingEl.textContent = 'LIVE2D // UNAVAILABLE';
       if (menuButton) menuButton.disabled = true;
+    }
+    if (restore) {
+      setRestoreMode('retry');
+      restore.hidden = routeShouldHide();
+      if (!restore.hidden && (hadFocus || document.activeElement === document.body)) {
+        restore.focus({ preventScroll: true });
+      }
     }
     if (window.console && console.warn) {
       console.warn('[Live2D] companion disabled:', error && error.message ? error.message : error);
@@ -1127,13 +1193,13 @@
     }
   }
 
-  function scheduleInit() {
+  function scheduleInit(immediate) {
     if (initialised || initScheduled || routeShouldHide() || manualHidden) return;
     initScheduled = true;
 
     const start = () => {
       initScheduled = false;
-      if (initialised || routeShouldHide()) return;
+      if (initialised || routeShouldHide() || manualHidden) return;
       if (document.hidden) {
         document.addEventListener('visibilitychange', start, { once: true });
         return;
@@ -1142,7 +1208,9 @@
       createModel().catch(fail);
     };
 
-    if ('requestIdleCallback' in window) {
+    if (immediate) {
+      start();
+    } else if ('requestIdleCallback' in window) {
       window.requestIdleCallback(start, { timeout: 1800 });
     } else {
       window.setTimeout(start, 900);
