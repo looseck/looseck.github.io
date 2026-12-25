@@ -738,6 +738,25 @@
     </div>
   </div>
 
+  <dialog
+    class="game-confirm"
+    id="game-switch-confirm"
+    aria-labelledby="game-switch-confirm-title"
+    aria-describedby="game-switch-confirm-desc"
+  >
+    <div class="game-confirm__panel">
+      <p class="game-confirm__kicker">SYSTEM // SWITCH_GUARD</p>
+      <h2 class="game-confirm__title" id="game-switch-confirm-title">当前对局尚未结束</h2>
+      <p class="game-confirm__desc" id="game-switch-confirm-desc">
+        切换到「<strong data-game-confirm-target></strong>」会放弃当前这一局的进度，最高分不会受影响。
+      </p>
+      <div class="game-confirm__actions">
+        <button type="button" class="btn btn--ghost btn--compact" data-game-confirm-cancel>继续游戏</button>
+        <button type="button" class="btn btn--primary btn--compact" data-game-confirm-accept>放弃并切换</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="app.js"></script>
   <script type="module" src="live2d.js"></script>
 </body>

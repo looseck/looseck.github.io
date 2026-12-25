@@ -100,8 +100,12 @@ const galleryViewRoot = document.getElementById('gallery-view-root');
 const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
 const siteHeader = document.querySelector('.site-header');
+const gameSwitchDialog = document.getElementById('game-switch-confirm');
 let navIndicator = null;
 let baseTerminal = null;
+let lastRoute = null;
+let pendingGameSwitchTarget = null;
+let gameWasRunningBeforeConfirm = false;
 
 const zhCollator = new Intl.Collator('zh-CN', {
   sensitivity: 'base',
@@ -289,6 +293,7 @@ export function renderModule(kind, id) {
       summary: '这个坐标没有对应的模块。它可能已经被移除，或者链接拼写有误。',
       status: 'missing',
       tags: [],
+      activeId: id,
       body: '<p class="module-load-state">请返回列表检查可用模块。</p>'
     });
     return;
@@ -306,6 +311,7 @@ export function renderModule(kind, id) {
     summary: item.summary,
     status: item.status,
     tags: item.tags,
+    activeId: item.id,
     body: loadState
   });
 
@@ -313,7 +319,7 @@ export function renderModule(kind, id) {
 
   const loader = registry[id];
   if (typeof loader !== 'function') {
-    setDetailError(root, listRoute, listLabel, '模块未注册', '列表数据与模块注册表不一致，暂时无法进入。');
+    setDetailError(root, listRoute, listLabel, '模块未注册', '列表数据与模块注册表不一致，暂时无法进入。', id);
     return;
   }
 
@@ -349,17 +355,18 @@ export function renderModule(kind, id) {
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
       console.error(`[MY GEEK BASE] Failed to mount ${kind}/${id}:`, error);
-      setDetailError(root, listRoute, listLabel, '模块加载失败', '模块没有正确完成挂载，请返回后重试。');
+      setDetailError(root, listRoute, listLabel, '模块加载失败', '模块没有正确完成挂载，请返回后重试。', id);
     });
 }
 
-function renderDetailShell({ listRoute, listLabel, kicker, title, summary, status, tags, body }) {
+function renderDetailShell({ listRoute, listLabel, kicker, title, summary, status, tags, activeId, body }) {
   const kind = listRoute === '#arcade' ? 'game' : 'tool';
   const statusText = getDetailStatusText(kind, status);
   const isReady = status === 'available';
   const tagsMarkup = (tags || [])
     .map((tag) => `<li class="detail-tag">${escapeHTML(tag)}</li>`)
     .join('');
+  const switcherMarkup = kind === 'game' ? renderGameSwitcher(activeId) : '';
 
   return `
     <div class="container detail-shell">
@@ -373,8 +380,42 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
           <ul class="detail-tags" aria-label="技术标签">${tagsMarkup}</ul>
         </div>
       </header>
+      ${switcherMarkup}
       <div class="detail-mount" data-module-mount>${body}</div>
     </div>
+  `;
+}
+
+function renderGameSwitcher(activeId) {
+  const games = sortItems(GAMES).filter((item) => item && item.status === 'available');
+  const activeIsListed = games.some((item) => item.id === activeId);
+  if (games.length < 2 && activeIsListed) return '';
+  if (games.length === 0) return '';
+
+  const itemsMarkup = games.map((game, index) => {
+    const isCurrent = game.id === activeId;
+    const accent = sanitizeAccent(game.accent);
+    const code = `GAME_${String(index + 1).padStart(2, '0')}`;
+    return `
+      <a
+        class="detail-game-switch__item${isCurrent ? ' is-current' : ''}"
+        href="#game/${escapeHTML(game.id)}"
+        data-game-switch="${escapeHTML(game.id)}"
+        style="--accent: ${accent};"
+        ${isCurrent ? 'aria-current="page"' : ''}
+      >
+        <span class="detail-game-switch__code">${code}</span>
+        <span class="detail-game-switch__name">${escapeHTML(game.title)}</span>
+        ${isCurrent ? '<span class="detail-game-switch__state">当前</span>' : ''}
+      </a>
+    `;
+  }).join('');
+
+  return `
+    <nav class="detail-game-switch" aria-label="切换游戏" data-game-switch-bar>
+      <span class="detail-game-switch__label" aria-hidden="true">GAME_SWITCH // ${String(games.length).padStart(2, '0')}</span>
+      <div class="detail-game-switch__list">${itemsMarkup}</div>
+    </nav>
   `;
 }
 
@@ -385,7 +426,7 @@ function getDetailStatusText(kind, status) {
   return '不可用';
 }
 
-function setDetailError(root, listRoute, listLabel, title, message) {
+function setDetailError(root, listRoute, listLabel, title, message, activeId = null) {
   if (!root) return;
   root.innerHTML = renderDetailShell({
     listRoute,
@@ -395,6 +436,7 @@ function setDetailError(root, listRoute, listLabel, title, message) {
     summary: message,
     status: 'error',
     tags: [],
+    activeId,
     body: `<p class="module-load-state module-load-state--error" role="alert">${escapeHTML(message)}</p>`
   });
 }
@@ -403,7 +445,7 @@ function setDetailError(root, listRoute, listLabel, title, message) {
    Gallery (立绘馆): list + detail share one module; detail id is a hero slug.
    -------------------------------------------------------------------------- */
 
-function renderGallery(heroId) {
+function renderGallery(heroId, { restoreListScroll = false } = {}) {
   const root = galleryViewRoot;
   if (!root) return;
 
@@ -417,7 +459,10 @@ function renderGallery(heroId) {
         throw new Error('Gallery module metadata does not match the registry.');
       }
 
-      const cleanup = module.mount(root, { heroId: heroId || null });
+      const cleanup = module.mount(root, {
+        heroId: heroId || null,
+        restoreListScroll: restoreListScroll === true
+      });
       if (typeof cleanup !== 'function') {
         throw new Error('Gallery mount(container, context) must return a cleanup function.');
       }
@@ -513,14 +558,30 @@ export function route() {
   const currentVersion = ++routeVersion;
   const previousView = document.body.dataset.view || null;
   const previousSection = previousView ? sections.get(previousView) : null;
+  const parsed = parseHash();
+  const previousRoute = lastRoute;
+  lastRoute = parsed;
+  const restoreGalleryListScroll = Boolean(
+    previousRoute &&
+      previousRoute.view === 'gallery' &&
+      previousRoute.id &&
+      parsed.view === 'gallery' &&
+      !parsed.id
+  );
+
+  // A history navigation while the switch guard is open should not leave a
+  // stale dialog over the next route or resume a disposed game module.
+  if (gameSwitchDialog?.open) {
+    pendingGameSwitchTarget = null;
+    gameWasRunningBeforeConfirm = false;
+    gameSwitchDialog.close('route');
+  }
 
   // Always clean the previous module before switching DOM or views.
   cleanupModule();
   if (gameViewRoot) gameViewRoot.replaceChildren();
   if (toolViewRoot) toolViewRoot.replaceChildren();
   if (galleryViewRoot) galleryViewRoot.replaceChildren();
-
-  const parsed = parseHash();
 
   if (parsed.invalid) {
     // Normalize invalid hashes through the hash itself, not a hand-rolled
@@ -598,18 +659,20 @@ export function route() {
     renderModule(activeView, parsed.id);
   }
   if (activeView === 'gallery') {
-    renderGallery(parsed.id);
+    renderGallery(parsed.id, { restoreListScroll: restoreGalleryListScroll });
   }
 
   updateNav(activeView);
 
   if (currentVersion !== routeVersion) return;
 
-  const root = document.documentElement;
-  const previousScrollBehavior = root.style.scrollBehavior;
-  root.style.scrollBehavior = 'auto';
-  window.scrollTo(0, 0);
-  root.style.scrollBehavior = previousScrollBehavior;
+  if (!restoreGalleryListScroll) {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = previousScrollBehavior;
+  }
   syncHeaderScroll();
 
   setDocumentTitle(activeView, parsed.id);
@@ -680,6 +743,134 @@ function initSkipLink() {
   });
 }
 
+function getCurrentGameId() {
+  return lastRoute && lastRoute.view === 'game' ? lastRoute.id : null;
+}
+
+function navigateToGame(targetId) {
+  if (!targetId) return;
+  const nextHash = `#game/${encodeURIComponent(targetId)}`;
+  if (window.location.hash === nextHash) return;
+  window.location.hash = nextHash;
+}
+
+function closeGameSwitchConfirm(accepted) {
+  if (!gameSwitchDialog || !gameSwitchDialog.open) {
+    pendingGameSwitchTarget = null;
+    gameWasRunningBeforeConfirm = false;
+    return;
+  }
+  gameSwitchDialog.close(accepted ? 'switch' : 'cancel');
+}
+
+function openGameSwitchConfirm(targetId) {
+  const target = GAMES.find((item) => item.id === targetId);
+  const targetName = target ? target.title : targetId;
+  const api = cleanupCurrent;
+  const canGuard = Boolean(gameSwitchDialog && typeof gameSwitchDialog.showModal === 'function');
+
+  if (!canGuard) {
+    const shouldSwitch = window.confirm(
+      `当前对局尚未结束，切换到「${targetName}」会放弃本局进度。确定切换吗？`
+    );
+    if (shouldSwitch) navigateToGame(targetId);
+    return;
+  }
+
+  if (gameSwitchDialog.open) return;
+
+  pendingGameSwitchTarget = targetId;
+  const targetEl = gameSwitchDialog.querySelector('[data-game-confirm-target]');
+  if (targetEl) targetEl.textContent = targetName;
+
+  gameWasRunningBeforeConfirm = Boolean(
+    typeof api === 'function' &&
+      typeof api.suspend === 'function' &&
+      api.suspend() === true
+  );
+
+  gameSwitchDialog.returnValue = '';
+  document.documentElement.classList.add('is-game-confirm-open');
+  gameSwitchDialog.showModal();
+  const cancelButton = gameSwitchDialog.querySelector('[data-game-confirm-cancel]');
+  cancelButton?.focus({ preventScroll: true });
+}
+
+function initGameSwitcher() {
+  if (gameViewRoot) {
+    gameViewRoot.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-game-switch]');
+      if (!(link instanceof HTMLAnchorElement)) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const targetId = link.dataset.gameSwitch;
+      if (!targetId) return;
+
+      if (targetId === getCurrentGameId()) {
+        event.preventDefault();
+        return;
+      }
+
+      const api = cleanupCurrent;
+      const inProgress = Boolean(
+        typeof api === 'function' &&
+          typeof api.isInProgress === 'function' &&
+          api.isInProgress() === true
+      );
+      if (!inProgress) return;
+
+      event.preventDefault();
+      openGameSwitchConfirm(targetId);
+    });
+  }
+
+  if (!gameSwitchDialog) return;
+
+  gameSwitchDialog.addEventListener('click', (event) => {
+    if (event.target === gameSwitchDialog) closeGameSwitchConfirm(false);
+  });
+  gameSwitchDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeGameSwitchConfirm(false);
+  });
+  gameSwitchDialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('is-game-confirm-open');
+    const targetId = pendingGameSwitchTarget;
+    const accepted = gameSwitchDialog.returnValue === 'switch';
+    pendingGameSwitchTarget = null;
+
+    if (accepted && targetId) {
+      gameWasRunningBeforeConfirm = false;
+      navigateToGame(targetId);
+      return;
+    }
+
+    if (gameWasRunningBeforeConfirm) {
+      gameWasRunningBeforeConfirm = false;
+      const api = cleanupCurrent;
+      if (typeof api === 'function' && typeof api.resume === 'function') {
+        api.resume();
+      }
+    }
+  });
+
+  gameSwitchDialog.querySelector('[data-game-confirm-cancel]')?.addEventListener('click', () => {
+    closeGameSwitchConfirm(false);
+  });
+  gameSwitchDialog.querySelector('[data-game-confirm-accept]')?.addEventListener('click', () => {
+    closeGameSwitchConfirm(true);
+  });
+}
+
 function init() {
   if (sections.size !== 7) {
     console.error('[MY GEEK BASE] Expected 7 data-view sections.');
@@ -691,6 +882,7 @@ function init() {
   installPageTitles3D();
   baseTerminal = initBaseTerminal();
   initCommandPalette();
+  initGameSwitcher();
   navIndicator = initNavIndicator();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);

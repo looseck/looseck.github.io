@@ -985,5 +985,7 @@ export function mount(container) {
     container.replaceChildren();
   }
 
+  cleanup.isInProgress = () => state === 'active' || state === 'won';
+
   return cleanup;
 }

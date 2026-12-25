@@ -54,14 +54,80 @@ const ANIM_LABELS = {
    -------------------------------------------------------------------------- */
 
 const filter = { query: '', element: 'all', role: 'all', stars: 'all', favoritesOnly: false };
-let listScroll = 0;
-let pendingListScroll = null;
+const LIST_RETURN_KEY = 'mod-gallery-list-return-v1';
+let savedListPosition = readListReturnState();
 let portraitPromise = null;
 let portraitState = null; // { imageUrl, width, height, frames: Map<name, {x,y,w,h}> }
 
 const FAVORITES_KEY = 'mod-gallery-favorites-v1';
 const HERO_IDS = new Set(HEROES.map((hero) => hero.id));
 let favorites = loadFavorites();
+
+function readListReturnState() {
+  try {
+    const raw = window.sessionStorage.getItem(LIST_RETURN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Number.isFinite(parsed.scrollY)) return null;
+    return {
+      scrollY: Math.max(0, parsed.scrollY),
+      heroId: typeof parsed.heroId === 'string' ? parsed.heroId : null,
+      offset: Number.isFinite(parsed.offset) ? parsed.offset : null
+    };
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeListReturnState(state) {
+  try {
+    window.sessionStorage.setItem(LIST_RETURN_KEY, JSON.stringify(state));
+  } catch (error) {
+    // Scroll memory is a convenience only; private mode can keep it in memory.
+  }
+}
+
+function saveListPosition(heroId = null, card = null) {
+  const offset = card ? card.getBoundingClientRect().top : null;
+  savedListPosition = {
+    scrollY: Math.max(0, window.scrollY),
+    heroId: heroId || null,
+    offset: Number.isFinite(offset) ? offset : null
+  };
+  writeListReturnState(savedListPosition);
+}
+
+function applySavedListScroll(grid, state) {
+  let target = state ? state.scrollY : 0;
+  if (state && state.heroId) {
+    const card = Array.from(grid.querySelectorAll('.mod-gallery-card')).find(
+      (item) => item.dataset.hero === state.heroId
+    );
+    if (card && Number.isFinite(state.offset)) {
+      const cardTop = card.getBoundingClientRect().top + window.scrollY;
+      target = cardTop - state.offset;
+    }
+  }
+
+  const rootEl = document.documentElement;
+  const maxScroll = Math.max(0, rootEl.scrollHeight - window.innerHeight);
+  target = Math.max(0, Math.min(target, maxScroll));
+
+  const previousBehavior = rootEl.style.scrollBehavior;
+  rootEl.style.scrollBehavior = 'auto';
+  window.scrollTo(0, target);
+  rootEl.style.scrollBehavior = previousBehavior;
+}
+
+function restoreListScrollAfterRender(root, grid) {
+  const state = savedListPosition;
+  const run = () => {
+    if (!grid.isConnected || !root.isConnected) return;
+    applySavedListScroll(grid, state);
+  };
+  // Double rAF: wait until the freshly rendered grid has a stable layout.
+  requestAnimationFrame(() => requestAnimationFrame(run));
+}
 
 const EXPORT_RATIOS = {
   '3:4': { label: '3:4', hint: '舞台原图', sizes: { hd: [1080, 1440], uhd: [2160, 2880] }, video: [1080, 1440], preview: [360, 480] },
@@ -871,7 +937,7 @@ function renderHeroCard(hero) {
   `;
 }
 
-function mountList(root) {
+function mountList(root, { restoreListScroll = false } = {}) {
   root.innerHTML = `
     <div class="mod-gallery-root mod-gallery-list">
       <a class="view-back" href="#portals">← 返回基地</a>
@@ -954,8 +1020,10 @@ function mountList(root) {
       if (filter.favoritesOnly && !active) renderResults();
       return;
     }
-    if (event.target.closest('.mod-gallery-card__link')) {
-      listScroll = window.scrollY;
+    const cardLink = event.target.closest('.mod-gallery-card__link');
+    if (cardLink) {
+      const card = cardLink.closest('.mod-gallery-card');
+      saveListPosition(card?.dataset.hero || null, card);
     }
   });
 
@@ -965,7 +1033,7 @@ function mountList(root) {
       showGalleryToast('当前筛选下没有可随机的角色');
       return;
     }
-    listScroll = window.scrollY;
+    saveListPosition();
     if (event.isTrusted) sparkBurst(randomBtn, { count: 5 });
     const go = () => {
       window.location.hash = `#gallery/${encodeURIComponent(pick.id)}`;
@@ -980,13 +1048,9 @@ function mountList(root) {
     randomTimer = setTimeout(go, 140);
   });
 
-  // 从详情返回时恢复列表滚动位置
-  if (pendingListScroll != null) {
-    const target = pendingListScroll;
-    pendingListScroll = null;
-    requestAnimationFrame(() => {
-      window.scrollTo(0, target);
-    });
+  // 从详情返回时恢复列表滚动位置（等待新列表完成布局）
+  if (restoreListScroll) {
+    restoreListScrollAfterRender(root, grid);
   }
 
   const onStorage = (event) => {
@@ -3071,14 +3135,6 @@ function mountDetail(root, heroId) {
   };
   window.addEventListener('storage', onStorage);
 
-  // 从详情返回列表时恢复滚动位置
-  const backLink = root.querySelector('#mod-gallery-back');
-  if (backLink) {
-    backLink.addEventListener('click', () => {
-      pendingListScroll = listScroll;
-    });
-  }
-
   // 徽标 / 键盘焦点落在标题上
   const heading = root.querySelector('#gallery-detail-title');
   if (heading && document.activeElement === document.body) {
@@ -3109,11 +3165,13 @@ export const status = 'available';
 
 /**
  * @param {HTMLElement} root     （#gallery-view-root）
- * @param {{ heroId?: string|null }} context
+ * @param {{ heroId?: string|null, restoreListScroll?: boolean }} context
  * @returns {() => void} cleanup
  */
 export function mount(root, context = {}) {
   if (!(root instanceof HTMLElement)) return () => {};
   const heroId = context.heroId || null;
-  return heroId ? mountDetail(root, heroId) : mountList(root);
+  return heroId
+    ? mountDetail(root, heroId)
+    : mountList(root, { restoreListScroll: context.restoreListScroll === true });
 }

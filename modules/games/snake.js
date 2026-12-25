@@ -1181,5 +1181,15 @@ export function mount(container) {
     container.replaceChildren();
   }
 
+  cleanup.isInProgress = () => state === 'running' || state === 'paused';
+  cleanup.suspend = () => {
+    if (state !== 'running') return false;
+    pauseGame(true);
+    return true;
+  };
+  cleanup.resume = () => {
+    if (!disposed && state === 'paused') resumeGame();
+  };
+
   return cleanup;
 }
