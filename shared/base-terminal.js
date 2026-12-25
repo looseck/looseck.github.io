@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Base terminal — homepage status HUD
+   Base terminal — about page status HUD
    --------------------------------------------------------------------------
    Local-only widget: clock, greeting, build day, module counts, time-left
    progress and a quote-of-the-day. No network requests, no continuous rAF.
    A single timeout aligned to the next minute refreshes the panel, and it is
-   paused while the homepage is hidden or the tab is in the background.
+   paused while the about view is hidden or the tab is in the background.
    ========================================================================== */
 
 import { GAMES, TOOLS, SITE_FACTS } from '../data.js';
@@ -137,7 +137,7 @@ export function initBaseTerminal() {
     ])
   );
 
-  let active = document.body.dataset.view === 'portals';
+  let active = document.body.dataset.view === 'about';
   let timer = 0;
 
   function renderProgress() {
@@ -195,7 +195,7 @@ export function initBaseTerminal() {
   }
 
   function setActive(view) {
-    const nextActive = view === 'portals';
+    const nextActive = view === 'about';
     if (nextActive === active) {
       if (nextActive && !timer) schedule();
       return;

@@ -345,9 +345,10 @@
             <div class="portal-card__content">
               <p class="portal-card__kicker">IDENTITY_FILE</p>
               <h3 class="portal-card__title">关于我</h3>
-              <p class="portal-card__desc">基地建造者、深夜玩家，以及一份关于这个数字空间的简短档案。</p>
+              <p class="portal-card__desc">基地 README、实时状态终端与建造日志，记录这个数字空间是怎么搭起来的。</p>
               <div class="portal-card__meta" aria-hidden="true">
-                <span>PERSONAL</span>
+                <span>README</span>
+                <span>TERMINAL</span>
                 <span>BUILD_LOG</span>
               </div>
             </div>
@@ -370,95 +371,7 @@
         </div>
       </div>
 
-      <section class="section container terminal-section" id="base-terminal" aria-labelledby="terminal-title">
-        <div class="section-heading">
-          <div class="section-heading__copy">
-            <p class="eyebrow eyebrow--accent">SYS_STATUS // BASE_TERMINAL</p>
-            <h2 class="section-title" id="terminal-title">基地<span class="section-title__accent">终端</span></h2>
-          </div>
-          <p class="section-note">实时状态、时间进度与每日一言。<br>全部在本地计算，不依赖第三方接口。</p>
-        </div>
 
-        <div class="terminal-card" data-base-terminal>
-          <div class="terminal-card__bar">
-            <span class="console-bar__dot console-bar__dot--red" aria-hidden="true"></span>
-            <span class="console-bar__dot console-bar__dot--amber" aria-hidden="true"></span>
-            <span class="console-bar__dot console-bar__dot--green" aria-hidden="true"></span>
-            <span class="terminal-card__path">root@geek-base:~/status</span>
-            <time class="terminal-card__clock" data-terminal-clock>--:--</time>
-          </div>
-
-          <div class="terminal-card__body">
-            <div class="terminal-card__overview">
-              <p class="terminal-card__prompt" aria-hidden="true"><span>$</span> status --brief</p>
-              <p class="terminal-card__greeting" data-terminal-greeting>欢迎回到基地。</p>
-
-              <dl class="terminal-card__stats">
-                <div>
-                  <dt>LOCAL_TIME</dt>
-                  <dd data-terminal-date>--</dd>
-                </div>
-                <div>
-                  <dt>BUILD_DAY</dt>
-                  <dd data-terminal-uptime>--</dd>
-                </div>
-                <div>
-                  <dt>MODULES</dt>
-                  <dd data-terminal-modules>--</dd>
-                </div>
-                <div>
-                  <dt>STATUS</dt>
-                  <dd class="is-online">ONLINE</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="terminal-card__side">
-              <section class="terminal-block" aria-labelledby="terminal-progress-title">
-                <h3 class="terminal-block__title" id="terminal-progress-title">TIME_LEFT <span>时间进度</span></h3>
-
-                <div class="terminal-progress" data-progress="year">
-                  <div class="terminal-progress__head">
-                    <span>YEAR</span>
-                    <strong data-progress-label>--</strong>
-                  </div>
-                  <div class="terminal-progress__track" role="progressbar" aria-label="本年已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
-                    <span data-progress-fill></span>
-                  </div>
-                </div>
-
-                <div class="terminal-progress" data-progress="month">
-                  <div class="terminal-progress__head">
-                    <span>MONTH</span>
-                    <strong data-progress-label>--</strong>
-                  </div>
-                  <div class="terminal-progress__track" role="progressbar" aria-label="本月已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
-                    <span data-progress-fill></span>
-                  </div>
-                </div>
-
-                <div class="terminal-progress" data-progress="week">
-                  <div class="terminal-progress__head">
-                    <span>WEEK</span>
-                    <strong data-progress-label>--</strong>
-                  </div>
-                  <div class="terminal-progress__track" role="progressbar" aria-label="本周已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
-                    <span data-progress-fill></span>
-                  </div>
-                </div>
-              </section>
-
-              <section class="terminal-block terminal-block--quote" aria-labelledby="terminal-quote-title">
-                <h3 class="terminal-block__title" id="terminal-quote-title">DAILY_QUOTE <span>每日一言</span></h3>
-                <blockquote class="terminal-quote">
-                  <p data-terminal-quote>“保持好奇，持续构建。”</p>
-                  <cite data-terminal-quote-source>—— MY GEEK BASE</cite>
-                </blockquote>
-              </section>
-            </div>
-          </div>
-        </div>
-      </section>
     </section>
 
     <!-- VIEW: arcade list -->
@@ -505,15 +418,38 @@
           <div class="about-copy">
             <p class="eyebrow eyebrow--accent">IDENTITY_FILE // README.md</p>
             <h2 class="about-title" id="about-title" tabindex="-1">关于这个<span>基地</span></h2>
-            <p>
-              你好，我是这个基地的建造者。这里是我的数字自留地：存放游戏、实用工具，也存放一些还没命名的想法。
+            <p class="about-lede">
+              一个单人维护的原生 Web 项目：没有框架、没有团队，也没有固定更新排期。这里只放我自己会反复打开的东西——小游戏、小工具和立绘档案。
             </p>
-            <p>
-              整站使用原生 HTML、CSS 与 JavaScript 搭建，没有框架负重。视觉可以很未来，结构必须保持简单——让每一个新模块都能干净地接入。
-            </p>
-            <p>
-              当前基地仍在持续加载：小游戏、实用工具、立绘档案，以及一些围绕终端体验的小实验。所有模块按需加载，不使用的功能不会阻塞首页。
-            </p>
+
+            <dl class="about-facts" aria-label="基地说明">
+              <div>
+                <dt><span>$</span> stack</dt>
+                <dd>原生 HTML / CSS / ES Modules，无框架、无构建步骤，改完直接 push。</dd>
+              </div>
+              <div>
+                <dt><span>$</span> deploy</dt>
+                <dd>GitHub Pages 静态托管；电费余额由 GitHub Actions 每两小时自动同步。</dd>
+              </div>
+              <div>
+                <dt><span>$</span> loading</dt>
+                <dd>游戏、工具、立绘和命令面板按需加载；不打开的功能不下载、不运行。</dd>
+              </div>
+              <div>
+                <dt><span>$</span> rule</dt>
+                <dd>先让功能跑起来，再处理手感、适配和性能；每次改动都记进下面的建造日志。</dd>
+              </div>
+            </dl>
+
+            <div class="about-now" aria-label="当前状态">
+              <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
+              <ul>
+                <li><span>NOW</span>继续补小工具与移动端细节</li>
+                <li><span>LAST</span>2026.12.25 · 基地终端 / 命令面板 / 性能优化</li>
+                <li><span>NEXT</span>独立基地日志模块</li>
+              </ul>
+            </div>
+
             <div class="about-chips" aria-label="技术栈">
               <span class="about-chip">HTML5</span>
               <span class="about-chip">CSS3</span>
@@ -565,60 +501,93 @@
           </aside>
         </div>
 
-        <section class="about-block" id="about-projects" aria-labelledby="about-projects-title">
+        <section class="about-block" id="base-terminal" aria-labelledby="terminal-title">
           <div class="about-block__head">
             <div>
-              <p class="eyebrow eyebrow--accent">PROJECTS // BASE_MODULES</p>
-              <h3 class="about-block__title" id="about-projects-title">基地的<span>模块</span></h3>
+              <p class="eyebrow eyebrow--accent">SYS_STATUS // BASE_TERMINAL</p>
+              <h3 class="about-block__title" id="terminal-title">基地<span>终端</span></h3>
             </div>
-            <p class="about-block__note">全部原生构建，按需加载。</p>
+            <p class="about-block__note">实时状态、时间进度与每日一言。<br>全部在本地计算，不依赖第三方接口。</p>
           </div>
 
-          <div class="about-projects">
-            <a class="about-project about-project--arcade" href="#arcade">
-              <div class="about-project__top">
-                <span class="about-project__code">MODULE_01</span>
-                <span class="about-project__status">02 READY</span>
-              </div>
-              <h4 class="about-project__title">游戏大厅</h4>
-              <p class="about-project__desc">霓虹贪吃蛇与霓虹 2048。支持键盘、触屏与手机滑动，分数与最高分记录保存在本地。</p>
-              <ul class="about-project__tags" aria-label="技术标签">
-                <li>Canvas</li>
-                <li>原生 JS</li>
-                <li>触屏</li>
-              </ul>
-              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
-            </a>
+          <div class="terminal-card" data-base-terminal>
+            <div class="terminal-card__bar">
+              <span class="console-bar__dot console-bar__dot--red" aria-hidden="true"></span>
+              <span class="console-bar__dot console-bar__dot--amber" aria-hidden="true"></span>
+              <span class="console-bar__dot console-bar__dot--green" aria-hidden="true"></span>
+              <span class="terminal-card__path">root@geek-base:~/status</span>
+              <time class="terminal-card__clock" data-terminal-clock>--:--</time>
+            </div>
 
-            <a class="about-project about-project--utility" href="#tools">
-              <div class="about-project__top">
-                <span class="about-project__code">MODULE_02</span>
-                <span class="about-project__status">01 READY</span>
-              </div>
-              <h4 class="about-project__title">工具箱</h4>
-              <p class="about-project__desc">电费管家自动同步电表余额，展示今日用量与昨日同期对比，把日常数据收进一个安静的面板。</p>
-              <ul class="about-project__tags" aria-label="技术标签">
-                <li>自动采集</li>
-                <li>今日用量</li>
-                <li>两日对比</li>
-              </ul>
-              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
-            </a>
+            <div class="terminal-card__body">
+              <div class="terminal-card__overview">
+                <p class="terminal-card__prompt" aria-hidden="true"><span>$</span> status --brief</p>
+                <p class="terminal-card__greeting" data-terminal-greeting>欢迎回到基地。</p>
 
-            <a class="about-project about-project--gallery" href="#gallery">
-              <div class="about-project__top">
-                <span class="about-project__code">MODULE_03</span>
-                <span class="about-project__status">173 HEROES</span>
+                <dl class="terminal-card__stats">
+                  <div>
+                    <dt>LOCAL_TIME</dt>
+                    <dd data-terminal-date>--</dd>
+                  </div>
+                  <div>
+                    <dt>BUILD_DAY</dt>
+                    <dd data-terminal-uptime>--</dd>
+                  </div>
+                  <div>
+                    <dt>MODULES</dt>
+                    <dd data-terminal-modules>--</dd>
+                  </div>
+                  <div>
+                    <dt>STATUS</dt>
+                    <dd class="is-online">ONLINE</dd>
+                  </div>
+                </dl>
               </div>
-              <h4 class="about-project__title">立绘馆</h4>
-              <p class="about-project__desc">坎公骑冠剑角色立绘档案。支持筛选检索、收藏、随机漫游、缩放拖拽、形态切换与壁纸导出。</p>
-              <ul class="about-project__tags" aria-label="技术标签">
-                <li>Spine</li>
-                <li>WebGL</li>
-                <li>MP4 导出</li>
-              </ul>
-              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
-            </a>
+
+              <div class="terminal-card__side">
+                <section class="terminal-block" aria-labelledby="terminal-progress-title">
+                  <h3 class="terminal-block__title" id="terminal-progress-title">TIME_LEFT <span>时间进度</span></h3>
+
+                  <div class="terminal-progress" data-progress="year">
+                    <div class="terminal-progress__head">
+                      <span>YEAR</span>
+                      <strong data-progress-label>--</strong>
+                    </div>
+                    <div class="terminal-progress__track" role="progressbar" aria-label="本年已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                      <span data-progress-fill></span>
+                    </div>
+                  </div>
+
+                  <div class="terminal-progress" data-progress="month">
+                    <div class="terminal-progress__head">
+                      <span>MONTH</span>
+                      <strong data-progress-label>--</strong>
+                    </div>
+                    <div class="terminal-progress__track" role="progressbar" aria-label="本月已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                      <span data-progress-fill></span>
+                    </div>
+                  </div>
+
+                  <div class="terminal-progress" data-progress="week">
+                    <div class="terminal-progress__head">
+                      <span>WEEK</span>
+                      <strong data-progress-label>--</strong>
+                    </div>
+                    <div class="terminal-progress__track" role="progressbar" aria-label="本周已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                      <span data-progress-fill></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="terminal-block terminal-block--quote" aria-labelledby="terminal-quote-title">
+                  <h3 class="terminal-block__title" id="terminal-quote-title">DAILY_QUOTE <span>每日一言</span></h3>
+                  <blockquote class="terminal-quote">
+                    <p data-terminal-quote>“保持好奇，持续构建。”</p>
+                    <cite data-terminal-quote-source>—— MY GEEK BASE</cite>
+                  </blockquote>
+                </section>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -639,7 +608,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">基地终端与命令面板</h4>
-                <p>新增首页实时状态、时间进度与本地每日一言；上线 Ctrl/Cmd+K 全局命令面板；关于页重做为 README + 项目 + 建造日志。</p>
+                <p>新增实时状态、时间进度与本地每日一言的基地终端（现已迁入关于页）；上线 Ctrl/Cmd+K 全局命令面板；关于页重做为 README + 基地终端 + 建造日志，并去掉与首页重复的模块卡。</p>
               </div>
             </li>
             <li class="build-log__item">

@@ -1600,6 +1600,8 @@ svg {
 .about-console {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
   align-self: stretch;
   padding: 16px;
   overflow: hidden;
@@ -1648,6 +1650,10 @@ svg {
 }
 
 .console-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
   padding: 8px 0 3px;
   margin: 0;
 }
@@ -3880,11 +3886,11 @@ body {
 }
 
 /* ==========================================================================
-   18. Base terminal (homepage)
+   18. Base terminal (about page)
    ========================================================================== */
 
-.terminal-section {
-  padding-top: clamp(46px, 6vw, 78px);
+/* Homepage content now ends after the portal grid; the terminal lives on #about. */
+.view--portals {
   padding-bottom: clamp(34px, 4.5vw, 58px);
 }
 
@@ -4118,7 +4124,7 @@ body {
 }
 
 /* ==========================================================================
-   19. About page — README, projects & build log
+   19. About page — README, terminal & build log
    ========================================================================== */
 
 .about-block {
@@ -4158,146 +4164,88 @@ body {
   text-align: right;
 }
 
-.about-projects {
+.about-copy > p.about-lede {
+  max-width: 58ch;
+  margin: 18px 0 0;
+  color: #aebfd4;
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+
+.about-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 14px;
+  margin: 1.15rem 0 0;
+  border-top: 1px solid rgba(154, 199, 255, 0.12);
 }
 
-.about-project {
-  --accent: var(--cyan);
-  --accent-rgb: var(--cyan-rgb);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  padding: 1.15rem 1.2rem 1.05rem;
-  overflow: hidden;
-  color: var(--text);
-  background:
-    radial-gradient(110% 85% at 10% -10%, rgba(255, 255, 255, 0.1), transparent 46%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 38%, transparent 60%),
-    radial-gradient(100% 80% at 100% 100%, rgba(var(--accent-rgb), 0.08), transparent 64%),
-    linear-gradient(180deg, rgba(14, 23, 40, 0.74), rgba(5, 9, 17, 0.88));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  box-shadow:
-    0 16px 38px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.11);
-  transition:
-    transform 300ms var(--ease-out),
-    border-color 250ms ease,
-    box-shadow 300ms ease;
+.about-facts > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.58rem 0;
+  border-bottom: 1px solid rgba(154, 199, 255, 0.1);
 }
 
-.about-project--utility {
-  --accent: var(--violet);
-  --accent-rgb: var(--violet-rgb);
-}
-
-.about-project--gallery {
-  --accent: var(--mint);
-  --accent-rgb: var(--mint-rgb);
-}
-
-.about-project::before {
-  position: absolute;
-  top: 0;
-  left: 18%;
-  width: 34%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.85), transparent);
-  content: "";
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  .about-project:hover {
-    border-color: rgba(var(--accent-rgb), 0.32);
-    box-shadow:
-      0 22px 46px rgba(0, 0, 0, 0.32),
-      0 0 26px rgba(var(--accent-rgb), 0.07),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    transform: translateY(-3px);
-  }
-
-  .about-project:hover .about-project__link span {
-    transform: translateX(3px);
-  }
-}
-
-.about-project:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.85);
-  outline-offset: 3px;
-}
-
-.about-project__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  color: #7e90a7;
+.about-facts dt {
+  margin: 0;
+  color: var(--cyan);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-}
-
-.about-project__status {
-  color: var(--accent);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
-.about-project__title {
-  margin: 0.75rem 0 0;
-  color: #f0f8ff;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.about-facts dt span {
+  margin-right: 0.25rem;
+  color: var(--mint);
 }
 
-.about-project__desc {
-  margin: 0.45rem 0 0;
-  color: #96a7bd;
+.about-facts dd {
+  margin: 0;
+  color: #93a5bb;
   font-size: 0.86rem;
   line-height: 1.75;
 }
 
-.about-project__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+.about-now {
+  margin-top: 1rem;
+  padding: 0.8rem 0.9rem;
+  background: rgba(3, 7, 13, 0.52);
+  border: 1px solid rgba(154, 199, 255, 0.12);
+  border-left: 2px solid rgba(var(--mint-rgb), 0.55);
+  border-radius: 10px;
+}
+
+.about-now__title {
+  margin: 0 0 0.45rem;
+  color: var(--mint);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+}
+
+.about-now ul {
+  display: grid;
+  gap: 0.28rem;
   padding: 0;
-  margin: 0.9rem 0 0;
+  margin: 0;
   list-style: none;
 }
 
-.about-project__tags li {
-  padding: 0.18rem 0.42rem;
-  color: #8193a9;
-  background: rgba(255, 255, 255, 0.028);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 5px;
+.about-now li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.6rem;
+  color: #93a5bb;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  line-height: 1.4;
+  font-size: 0.74rem;
+  line-height: 1.65;
 }
 
-.about-project__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: auto;
-  padding-top: 1rem;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.04em;
-}
-
-.about-project__link span {
-  transition: transform 220ms var(--ease-out);
+.about-now li span {
+  color: #6f8299;
+  letter-spacing: 0.08em;
 }
 
 .build-log {
@@ -4787,8 +4735,18 @@ html.is-command-open {
     font-size: 0.96rem;
   }
 
-  .about-projects {
+  .about-facts > div {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .about-now li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .about-now li span {
+    font-size: 0.66rem;
   }
 
   .build-log__item {
@@ -4876,9 +4834,7 @@ html.is-command-open {
 
   .terminal-progress__track span,
   .command-item,
-  .command-item__arrow,
-  .about-project,
-  .about-project__link span {
+  .command-item__arrow {
     transition: none !important;
   }
 }

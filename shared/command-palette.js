@@ -14,9 +14,9 @@ const NAV_ITEMS = Object.freeze([
     type: 'nav',
     badge: 'NAV',
     title: '首页',
-    subtitle: '返回基地 · 查看基地终端与每日一言',
+    subtitle: '返回基地 · 模块入口与站点说明',
     hash: '#portals',
-    keywords: 'home portals 首页 基地 入口 终端 每日一言',
+    keywords: 'home portals 首页 基地 入口 门户',
     accent: '#64e7ff'
   },
   {
@@ -50,9 +50,9 @@ const NAV_ITEMS = Object.freeze([
     type: 'nav',
     badge: 'NAV',
     title: '关于我',
-    subtitle: 'README.md · 基地模块 · 建造日志',
+    subtitle: 'README.md · 基地终端 · 建造日志',
     hash: '#about',
-    keywords: 'about readme 关于 关于我 档案 日志 build log',
+    keywords: 'about readme 关于 关于我 档案 日志 基地终端 每日一言 build log',
     accent: '#ff72cd'
   }
 ]);
