@@ -83,18 +83,6 @@
   const saveData = Boolean(connection && connection.saveData);
   const slowConnection = Boolean(connection && /(^|-)2g$/.test(connection.effectiveType || ''));
   const lowData = saveData || slowConnection;
-  // Visibility is remembered only for the current tab session. Every fresh
-  // visit starts with the lightweight launcher, so the 15 MB model is not
-  // fetched until the visitor explicitly asks for the companion.
-  const VISIBILITY_KEY = 'live2d-companion-visibility';
-  const storedVisibility = (() => {
-    try {
-      const value = window.sessionStorage.getItem(VISIBILITY_KEY);
-      return value === 'hidden' || value === 'visible' ? value : null;
-    } catch (error) {
-      return null;
-    }
-  })();
   const root = document.documentElement;
 
   let widget;
@@ -111,7 +99,9 @@
   let failed = false;
   let initialised = false;
   let initScheduled = false;
-  let manualHidden = storedVisibility !== 'visible';
+  // Every page load starts hidden on desktop and mobile. The model stays behind
+  // the launcher and is only fetched after an explicit click in this page view.
+  let manualHidden = true;
   let statusTimer = 0;
   let lastAction = '';
   let renderFrame = 0;
@@ -736,7 +726,6 @@
     cancelQueuedClick();
     hideBubble(true);
     manualHidden = true;
-    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
     widget.classList.add('is-hidden');
     restore.hidden = false;
     pause();
@@ -781,7 +770,6 @@
     if (!widget || routeShouldHide()) return;
     if (failed) resetCompanion();
     manualHidden = false;
-    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'visible'); } catch (error) { /* storage unavailable */ }
     restore.hidden = true;
     setRestoreMode('ready');
     widget.classList.remove('is-hidden');
@@ -1102,7 +1090,6 @@
     failed = true;
     ready = false;
     manualHidden = true;
-    try { window.sessionStorage.setItem(VISIBILITY_KEY, 'hidden'); } catch (error) { /* storage unavailable */ }
     pause();
     if (widget) {
       widget.classList.add('is-failed', 'is-hidden');
