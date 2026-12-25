@@ -828,14 +828,14 @@
 .mod-electricity-recharge-note {
   margin: 0.65rem 0 0;
   color: #7f90a4;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem * var(--reading-scale, 1));
   line-height: 1.7;
 }
 
 .mod-electricity-live-note {
   margin: 1rem 0 0;
   color: #7f90a4;
-  font-size: 0.8rem;
+  font-size: calc(0.8rem * var(--reading-scale, 1));
   line-height: 1.75;
 }
 

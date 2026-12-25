@@ -9,6 +9,18 @@
 import { GAMES, TOOLS } from '../data.js';
 import { escapeHTML, prefersReducedMotion } from './dom.js';
 
+const SYSTEM_ITEMS = Object.freeze([
+  {
+    type: 'action',
+    badge: 'SYS',
+    title: '外观设置',
+    subtitle: '主题强调色 · 阅读字号 · 高对比纯色阅读',
+    action: 'appearance',
+    keywords: 'appearance settings theme accent color font size contrast 外观 设置 主题 颜色 字号 阅读 大 特大 高对比 纯色 赛博青 霓虹紫 薄荷绿 琥珀橙 赛博白',
+    accent: '#b08cff'
+  }
+]);
+
 const NAV_ITEMS = Object.freeze([
   {
     type: 'nav',
@@ -57,8 +69,8 @@ const NAV_ITEMS = Object.freeze([
   }
 ]);
 
-const TYPE_ORDER = Object.freeze({ nav: 0, game: 1, tool: 2, hero: 3 });
-const EMPTY_QUERY_LIMIT = 8;
+const TYPE_ORDER = Object.freeze({ action: 0, nav: 1, game: 2, tool: 3, hero: 4 });
+const EMPTY_QUERY_LIMIT = 9;
 const QUERY_RESULT_LIMIT = 14;
 
 function buildStaticItems() {
@@ -82,7 +94,7 @@ function buildStaticItems() {
     accent: item.accent || '#ffd166'
   }));
 
-  return [...NAV_ITEMS, ...games, ...tools];
+  return [...SYSTEM_ITEMS, ...NAV_ITEMS, ...games, ...tools];
 }
 
 function normalize(value) {
@@ -210,7 +222,7 @@ export function initCommandPalette() {
     if (!query) {
       statusEl.textContent =
         heroStatus === 'loading'
-          ? '输入关键词，可搜索导航、游戏、工具与 173 位角色'
+          ? '输入关键词，可搜索导航、外观设置、游戏、工具与 173 位角色'
           : `${staticItems.length + (heroItems?.length || 0)} 个条目可搜索`;
       return;
     }
@@ -336,7 +348,13 @@ export function initCommandPalette() {
 
   function execute(item) {
     if (!item) return;
+    if (item.action === 'appearance') {
+      closePalette({ restoreFocus: false });
+      window.dispatchEvent(new CustomEvent('appearance:open'));
+      return;
+    }
     const targetHash = item.hash;
+    if (!targetHash) return;
     const currentHash = window.location.hash || '#portals';
 
     if (currentHash === targetHash) {

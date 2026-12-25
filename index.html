@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05070d">
   <meta name="color-scheme" content="dark">
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var saved = JSON.parse(window.localStorage.getItem('geekbase.appearance.v1') || '{}') || {};
+        var accents = ['cyan', 'violet', 'mint', 'amber', 'white'];
+        var readings = ['std', 'large', 'xlarge'];
+        root.dataset.accent = accents.indexOf(saved.accent) > -1 ? saved.accent : 'cyan';
+        root.dataset.reading = readings.indexOf(saved.reading) > -1 ? saved.reading : 'std';
+        root.dataset.contrast = saved.contrast === 'high' ? 'high' : 'normal';
+      } catch (error) {}
+    })();
+  </script>
   <meta name="description" content="数字基地：一个集小游戏、实用工具与个人档案于一体的原生极客门户。">
   <title>数字基地 · MY GEEK BASE</title>
   <link rel="canonical" href="https://looseck.github.io/">
@@ -76,6 +89,23 @@
 
       <div class="nav-actions">
         <button
+          class="appearance-trigger"
+          type="button"
+          data-appearance-open
+          aria-haspopup="dialog"
+          aria-controls="appearance-dialog"
+          aria-label="打开外观设置"
+          title="外观设置"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </button>
+
+        <button
           class="cmd-trigger"
           type="button"
           data-command-open
@@ -96,6 +126,22 @@
       </div>
     </div>
   </header>
+
+  <button
+    class="appearance-fab"
+    type="button"
+    data-appearance-open
+    aria-haspopup="dialog"
+    aria-controls="appearance-dialog"
+    aria-label="打开外观设置"
+  >
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+    </svg>
+  </button>
 
   <button
     class="cmd-fab"
@@ -737,6 +783,101 @@
       </div>
     </div>
   </div>
+
+  <dialog
+    class="appearance-dialog"
+    id="appearance-dialog"
+    aria-labelledby="appearance-title"
+  >
+    <div class="appearance-panel">
+      <header class="appearance-head">
+        <div>
+          <p class="appearance-kicker">SYSTEM // APPEARANCE</p>
+          <h2 class="appearance-title" id="appearance-title">外观设置</h2>
+        </div>
+        <button class="appearance-close" type="button" data-appearance-close aria-label="关闭外观设置">
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <section class="appearance-section" aria-labelledby="appearance-accent-label">
+        <div class="appearance-section__head">
+          <h3 id="appearance-accent-label">主题强调色</h3>
+          <p>只改变按钮、导航高亮、焦点与界面点缀，各游戏和模块自己的配色保持不变。</p>
+        </div>
+        <div class="appearance-accent-grid" role="radiogroup" aria-labelledby="appearance-accent-label" data-accent-group>
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="true" data-accent-option="cyan" style="--swatch: #64e7ff; --swatch-2: #6c8dff;">
+            <span class="appearance-swatch__dot" aria-hidden="true"></span>
+            <span class="appearance-swatch__name">赛博青</span>
+            <span class="appearance-swatch__check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="violet" style="--swatch: #b08cff; --swatch-2: #ff72cd;">
+            <span class="appearance-swatch__dot" aria-hidden="true"></span>
+            <span class="appearance-swatch__name">霓虹紫</span>
+            <span class="appearance-swatch__check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="mint" style="--swatch: #74ffd0; --swatch-2: #5fd8ff;">
+            <span class="appearance-swatch__dot" aria-hidden="true"></span>
+            <span class="appearance-swatch__name">薄荷绿</span>
+            <span class="appearance-swatch__check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="amber" style="--swatch: #ffbe73; --swatch-2: #ff8f6b;">
+            <span class="appearance-swatch__dot" aria-hidden="true"></span>
+            <span class="appearance-swatch__name">琥珀橙</span>
+            <span class="appearance-swatch__check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="white" style="--swatch: #eef6ff; --swatch-2: #a9c3e8;">
+            <span class="appearance-swatch__dot" aria-hidden="true"></span>
+            <span class="appearance-swatch__name">赛博白</span>
+            <span class="appearance-swatch__check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="appearance-section" aria-labelledby="appearance-reading-label">
+        <div class="appearance-section__head">
+          <h3 id="appearance-reading-label">阅读字号</h3>
+          <p>放大正文、简介、卡片说明与立绘名称，游戏棋盘和固定控件不受影响。</p>
+        </div>
+        <div class="appearance-segment" role="radiogroup" aria-labelledby="appearance-reading-label" data-reading-group>
+          <button type="button" role="radio" aria-checked="true" data-reading-option="std">
+            <span>标准</span>
+            <small>1.0×</small>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-reading-option="large">
+            <span>大</span>
+            <small>1.15×</small>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-reading-option="xlarge">
+            <span>特大</span>
+            <small>1.3×</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="appearance-section">
+        <div class="appearance-toggle-row">
+          <div>
+            <h3>高对比纯色阅读</h3>
+            <p>关闭流动背景、扫描线与毛玻璃，改用纯色深底、更亮的文字和清晰边框。</p>
+          </div>
+          <button
+            class="appearance-switch"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            data-contrast-toggle
+            aria-label="高对比纯色阅读模式"
+          ></button>
+        </div>
+      </section>
+
+      <footer class="appearance-foot">
+        <p class="appearance-hint" data-appearance-status aria-live="polite">更改会立即生效，并保存在本机浏览器。</p>
+        <button class="btn btn--ghost btn--compact" type="button" data-appearance-reset>恢复默认</button>
+      </footer>
+    </div>
+  </dialog>
 
   <dialog
     class="game-confirm"

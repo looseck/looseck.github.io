@@ -7,6 +7,7 @@ import { installPageTitles3D } from './shared/page-title-3d.js';
 import { initSiteFlow } from './shared/site-flow.js';
 import { initBaseTerminal } from './shared/base-terminal.js';
 import { initCommandPalette } from './shared/command-palette.js';
+import { initAppearance } from './shared/appearance.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -878,6 +879,7 @@ function init() {
 
   initClickFx();
   initSiteFlow();
+  initAppearance();
   initHeroTitle3D();
   installPageTitles3D();
   baseTerminal = initBaseTerminal();

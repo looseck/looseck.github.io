@@ -9,21 +9,17 @@
    ========================================================================== */
 
 import { createExtrudedTitle } from './extruded-title.js';
+import { mixColor, readAccentDepth } from './title-depth.js';
 
 const COMPACT_QUERY = '(max-width: 640px)';
 const TITLE_SELECTOR = '.view-title, .about-title';
 
 const SOLID_NEAR = [54, 106, 188];
 const SOLID_FAR = [7, 16, 38];
-const ACCENT_NEAR = [120, 110, 246];
-const ACCENT_FAR = [26, 20, 74];
+const ACCENT_NEAR_FALLBACK = [120, 110, 246];
+const ACCENT_FAR_FALLBACK = [26, 20, 74];
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-function mixColor(from, to, amount) {
-  const channel = (index) => Math.round(from[index] + (to[index] - from[index]) * amount);
-  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
-}
 
 const compactMedia = window.matchMedia(COMPACT_QUERY);
 const controllers = new Set();
@@ -117,11 +113,14 @@ function enhanceHeading(heading) {
     return { count, step, key: `${count}:${step.toFixed(3)}` };
   }
 
+  const accentDepth = () => readAccentDepth(ACCENT_NEAR_FALLBACK, ACCENT_FAR_FALLBACK);
+
   function rebuildLayers({ count, step }) {
+    const accentPair = accentDepth();
     segments.forEach(({ stack, face, text, accent }) => {
       stack.querySelectorAll('.page-title-3d__layer--back').forEach((node) => node.remove());
-      const near = accent ? ACCENT_NEAR : SOLID_NEAR;
-      const far = accent ? ACCENT_FAR : SOLID_FAR;
+      const near = accent ? accentPair.near : SOLID_NEAR;
+      const far = accent ? accentPair.far : SOLID_FAR;
 
       const fragment = document.createDocumentFragment();
       for (let i = 1; i <= count; i += 1) {
@@ -130,11 +129,24 @@ function enhanceHeading(heading) {
         layer.className = 'page-title-3d__layer page-title-3d__layer--back';
         layer.textContent = text;
         layer.setAttribute('aria-hidden', 'true');
+        layer.dataset.depthT = t.toFixed(4);
         layer.style.setProperty('--title-z', `${(-i * step).toFixed(2)}px`);
         layer.style.setProperty('--back-color', mixColor(near, far, t));
         fragment.append(layer);
       }
       stack.insertBefore(fragment, face);
+    });
+  }
+
+  function refreshDepthColors() {
+    const accentPair = accentDepth();
+    segments.forEach(({ stack, accent }) => {
+      const near = accent ? accentPair.near : SOLID_NEAR;
+      const far = accent ? accentPair.far : SOLID_FAR;
+      stack.querySelectorAll('.page-title-3d__layer--back').forEach((layer) => {
+        const t = Number(layer.dataset.depthT || 0);
+        layer.style.setProperty('--back-color', mixColor(near, far, t));
+      });
     });
   }
 
@@ -153,7 +165,7 @@ function enhanceHeading(heading) {
   });
 
   if (controller) {
-    const record = { heading, controller };
+    const record = { heading, controller, refreshDepthColors };
     controllers.add(record);
     heading._title3dRecord = record;
   }
@@ -211,9 +223,15 @@ export function installPageTitles3D(container = document.getElementById('main') 
 
   observer.observe(container, { childList: true, subtree: true });
 
+  const handleAppearanceChange = () => {
+    controllers.forEach((record) => record.refreshDepthColors?.());
+  };
+  window.addEventListener('appearancechange', handleAppearanceChange);
+
   return {
     destroy() {
       observer.disconnect();
+      window.removeEventListener('appearancechange', handleAppearanceChange);
       if (scanFrame) window.cancelAnimationFrame(scanFrame);
       controllers.forEach((record) => record.controller?.destroy?.());
       controllers.clear();
