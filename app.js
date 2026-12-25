@@ -2,6 +2,7 @@ import { GAMES, TOOLS } from './data.js';
 import { escapeHTML } from './shared/dom.js';
 import { initClickFx } from './shared/click-fx.js';
 import { initHeroTitle3D } from './shared/hero-title-3d.js';
+import { initNavIndicator } from './shared/nav-indicator.js';
 import { installPageTitles3D } from './shared/page-title-3d.js';
 import { initSiteFlow } from './shared/site-flow.js';
 
@@ -97,6 +98,7 @@ const galleryViewRoot = document.getElementById('gallery-view-root');
 const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
 const siteHeader = document.querySelector('.site-header');
+let navIndicator = null;
 
 const zhCollator = new Intl.Collator('zh-CN', {
   sensitivity: 'base',
@@ -626,6 +628,7 @@ function updateNav(view) {
       link.removeAttribute('aria-current');
     }
   });
+  navIndicator?.move(true);
 }
 
 function handleCardImageError(event) {
@@ -682,6 +685,7 @@ function init() {
   initSiteFlow();
   initHeroTitle3D();
   installPageTitles3D();
+  navIndicator = initNavIndicator();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);
   gameList?.addEventListener('load', handleCardImageLoad, true);
