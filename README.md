@@ -62,7 +62,10 @@ python -m http.server 8000
 - 详情页顶部角色简介为三枚标签（属性 / 职业 / 初始 ★★★）+ 大号中文名 + 英文名；14 位没有英文名数据的角色自动省略英文名行。六属性配色沿用原站色卡：火 `#e4a17d`、水 `#80b9df`、土 `#a7bc81`、光 `#dfc777`、暗 `#b69edb`、虚 `#adb5c4`，按下态属性筛选按钮为 `12%` 同色底 + 实色描边。
 - 中间 3:4 舞台（`overflow: hidden`，宽度 `min(100%, 470px, 66vh)`）：背景图 + WebGL 画布 + 状态层；右侧控制栏依次是「立绘形态」按钮组、「动画」chips（待机 / 入场）、暂停 / 复位、缩放滑杆（50%–200%）、角色档案、上一 / 下一角色。
 - 收藏与随机：头部 `.detail-meta` 右侧同一行放「收藏 / 已收藏」和「导出壁纸」两个按钮（手机端不增加行高）；收藏状态与列表页、侧栏筛选、跨窗口同步。
-- 导出高清壁纸：详情页头部「导出壁纸」打开原生 `<dialog>`（桌面居中弹窗，手机底部面板），内置当前形态的实时预览；可选比例与清晰度——3:4 `1080×1440` / `2160×2880`、9:16 `1440×2560` / `2160×3840`、16:9 `2560×1440` / `3840×2160`，输出无损 PNG、默认纯净无字无强制水印；桌面默认 16:9、手机默认 9:16，文件名 `角色名_形态名_宽x高.png`。导出会按当前选中的形态、动画姿态和缩放/平移重新以目标分辨率渲染 Spine 画布（不是截图放大），背景图按舞台 `cover` 规则裁切并沿用平移缩放；背景通过 CORS 依次从原站 Pages 和各镜像拉取并短时缓存，全部失败时回退深色径向渐变并在弹窗内提示。桌面与安卓走 Blob 链接下载；iOS 优先 `navigator.share` 分享文件，不支持或失败时在弹窗内展示结果图并提示「长按图片保存到相册」。超过 WebGL 视口/显存上限时提示改用高清档。
+- 导出高清壁纸：详情页头部「导出壁纸」打开原生 `<dialog>`（桌面居中弹窗，手机底部面板），内置当前形态的实时预览；支持两种格式：
+  - **静态 PNG**：可选比例与清晰度——3:4 `1080×1440` / `2160×2880`、9:16 `1440×2560` / `2160×3840`、9:20 `1080×2400` / `1440×3200`、16:9 `2560×1440` / `3840×2160`，无损 PNG、默认纯净无字无强制水印；桌面默认 16:9、手机默认 9:20；导出按当前形态、当前动画姿态和缩放/平移以目标分辨率重新渲染 Spine 画布（不是截图放大），文件名 `角色名_形态名_宽x高.png`。
+  - **动态视频 MP4（小米 / HyperOS 本地动态壁纸）**：面向手机全屏，固定 1080p 级规格并统一输出静音 H.264（AVC）MP4、30fps、Fast Start（moov 前置），可选 3:4 `1080×1440`、9:16 `1080×1920`、9:20 `1080×2400`、16:9 `1920×1080`；文件名 `角色名_形态名_宽x高_秒数s.mp4`。待机动画自动按完整循环对齐到约 3–6 秒（目标约 4 秒，例如约 1.1 秒循环的待机导出 3.3 秒），避免循环接缝；当前若选了「入场」动画则固定 4 秒、播放一次后停在末帧，面板内以黄色提示建议切回「待机」。逐帧渲染时暂停舞台实时循环并锁定画布尺寸，按固定 30fps 时间线重算缩放/平移、预合成背景，再经 WebCodecs `VideoEncoder` 编码、`vendor/mp4-muxer.mjs` 封装，导出结束恢复原动画与画布。浏览器缺少 `VideoEncoder` 或不支持 H.264 时禁用视频选项并提示改用最新版 Chrome / Edge / 小米浏览器（不退化为 WebM）。桌面与安卓走 Blob 下载；iOS 优先 `navigator.share` 分享 MP4，不支持或失败时在弹窗内用 `<video controls muted loop playsinline>` 预览并提示「长按视频保存到相册」。
+  - 背景图按舞台 `cover` 规则裁切并沿用平移缩放；背景通过 CORS 依次从原站 Pages 和各镜像拉取并短时缓存，全部失败时回退深色径向渐变并在弹窗内提示。动态图片（GIF / 动态 WebP / APNG）暂未实现。超过 WebGL 视口/显存上限时提示改用更低比例/清晰度。
 - 同一角色多套立绘（原版 / 晋升 / 日服 / 开花 / 时装等；文件名带 `_kong` 的走 `resources/illust-jp/`，其余走 `gtasset/assets/illust/`）以按钮组切换，切换时释放旧 atlas 与贴图并重置缩放；`illust_china_hero_girl` 的 PNG 文件名与原图集不同，数据里用 `png` 字段做了别名。`illust_twins_android`（双胞胎机器人妮芙缇原版立绘）的 `.atlas` / `.bytes` 按原站 `resources.js` 的别名改走 `resources/spine-recovered/` 修复版（`gtasset` 里的原文件无法被 Spine 3.8 解析），贴图仍走 `gtasset`；其列表封面也已改用原版立绘渲染。
 - 渲染管线沿用单角色查看器已验证的参数：贴图本身就是预乘 alpha，上传时 **`UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`**（不能再压暗一次）、`renderer.premultipliedAlpha = true`、混合 `ONE / ONE_MINUS_SRC_ALPHA`、2× 超采样画布（上限 4096，放大时同步提高底片分辨率），因此人物身上不会出现接缝黑线。
 - 取景与原站一致：在动画 t=0 帧按 `figureBounds` 只量身体部件（排除 fx / particle 等特效层与低透明度、非 Normal 混合的 slot），身体框宽占 92%、高占 90%；背景图 `object-fit: cover; object-position: 50% 100%`，和立绘共用同一套 `translate(pan) scale(zoom)`。
@@ -268,6 +271,7 @@ data.json                      自动采集的历史余额（由 Action 更新�
 .github/workflows/scrape.yml   每 2 小时运行一次的 GitHub Actions
 vendor/live2d/                 懒加载的 PixiJS / Cubism Core / 显示插件
 vendor/spine-webgl.js          Spine 3.8 WebGL 运行时（进立绘馆详情时才注入 <script>）
+vendor/mp4-muxer.mjs           mp4-muxer 5.2.2（MIT）单文件 ESM，Wallpaper 视频 MP4 封装
 assets/live2d/                 模型、物理、动作、表情、HD/2K/1K WebP 纹理
 assets/live2d/Animation/       IDLE.motion3.json（8 秒循环待机动作）
 assets/live2d/FILES.md         运行时必需文件与可选源文件清单
@@ -288,7 +292,8 @@ modules/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
-    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移与双击放大/复位、角色收藏、随机漫游与高清壁纸导出
+    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移与双击放大/复位、角色收藏、随机漫游与 PNG / MP4 壁纸导出
+    video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.webp       贪吃蛇封面图
 assets/covers/number-merge.svg 2048 封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）

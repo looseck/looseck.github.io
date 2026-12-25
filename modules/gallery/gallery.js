@@ -11,6 +11,7 @@ import { HEROES, SOURCE, PORTRAIT_SHEET, ELEMENTS, ROLES, STARS } from './galler
 import { escapeHTML } from '../../shared/dom.js';
 import { readJSON, writeJSON } from '../../shared/storage.js';
 import { sparkBurst, sparkBurstAt } from '../../shared/click-fx.js';
+import { VIDEO_FPS, VIDEO_TARGET_SECONDS, createMp4Encoder, findAvcConfig } from './video-export.js';
 
 const SPINE_SCRIPT = 'vendor/spine-webgl.js';
 const ASSET_TIMEOUT = 7000;
@@ -63,9 +64,10 @@ const HERO_IDS = new Set(HEROES.map((hero) => hero.id));
 let favorites = loadFavorites();
 
 const EXPORT_RATIOS = {
-  '3:4': { label: '3:4', hint: '舞台原图', sizes: { hd: [1080, 1440], uhd: [2160, 2880] }, preview: [360, 480] },
-  '9:16': { label: '9:16', hint: '手机壁纸', sizes: { hd: [1440, 2560], uhd: [2160, 3840] }, preview: [270, 480] },
-  '16:9': { label: '16:9', hint: '电脑壁纸', sizes: { hd: [2560, 1440], uhd: [3840, 2160] }, preview: [480, 270] }
+  '3:4': { label: '3:4', hint: '舞台原图', sizes: { hd: [1080, 1440], uhd: [2160, 2880] }, video: [1080, 1440], preview: [360, 480] },
+  '9:16': { label: '9:16', hint: '手机壁纸', sizes: { hd: [1440, 2560], uhd: [2160, 3840] }, video: [1080, 1920], preview: [270, 480] },
+  '9:20': { label: '9:20', hint: '手机全屏', sizes: { hd: [1080, 2400], uhd: [1440, 3200] }, video: [1080, 2400], preview: [270, 600] },
+  '16:9': { label: '16:9', hint: '电脑壁纸', sizes: { hd: [2560, 1440], uhd: [3840, 2160] }, video: [1920, 1080], preview: [480, 270] }
 };
 const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -374,12 +376,17 @@ function showGalleryToast(message) {
 function defaultExportRatio() {
   const width = window.innerWidth || document.documentElement.clientWidth || 0;
   const touch = window.matchMedia(TOUCH_UI_QUERY).matches;
-  return width <= 720 || (touch && width <= 900) ? '9:16' : '16:9';
+  return width <= 720 || (touch && width <= 900) ? '9:20' : '16:9';
 }
 
 function exportSize(ratio, quality) {
-  const cfg = EXPORT_RATIOS[ratio] || EXPORT_RATIOS['9:16'];
+  const cfg = EXPORT_RATIOS[ratio] || EXPORT_RATIOS['9:20'];
   return (cfg.sizes[quality] || cfg.sizes.hd).slice();
+}
+
+function videoExportSize(ratio) {
+  const cfg = EXPORT_RATIOS[ratio] || EXPORT_RATIOS['9:20'];
+  return (cfg.video || cfg.sizes.hd).slice();
 }
 
 function safeFilePart(value) {
@@ -1050,6 +1057,7 @@ class SpineStage {
     this.cap = 4096;
 
     this.paused = false;
+    this.captureLock = false;
     this.last = 0;
     this.raf = 0;
     this.destroyed = false;
@@ -1420,7 +1428,7 @@ class SpineStage {
   }
 
   resize() {
-    if (this.destroyed) return;
+    if (this.destroyed || this.captureLock) return;
     const rect = this.stage.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     this.cssW = Math.max(1, rect.width);
@@ -1691,7 +1699,7 @@ class SpineStage {
   loop(now) {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (document.hidden) return;
+    if (document.hidden || this.captureLock) return;
     if (this.viewTween) this._stepViewTween(now);
     if (!this.skeleton) return;
     const dt = this.last ? Math.min((now - this.last) / 1000, 1 / 30) : 0;
@@ -1725,8 +1733,75 @@ class SpineStage {
     this._drawSpineForExport(ctx, width, height);
   }
 
+  getVideoPlan() {
+    const animName = this.animName
+      || (this.data?.animations || []).find((item) => /idle/i.test(item.name))?.name
+      || (this.data?.animations || [])[0]?.name
+      || 'idle';
+    const entry = (this.data?.animations || []).find((item) => item.name === animName);
+    const rawDuration = Number(entry?.duration) || 0;
+    const loop = animName !== 'entrance';
+    let duration = VIDEO_TARGET_SECONDS;
+    let cycles = 1;
+    let loopAligned = false;
+
+    if (loop && rawDuration > 0.2) {
+      cycles = Math.max(1, Math.round(VIDEO_TARGET_SECONDS / rawDuration));
+      duration = cycles * rawDuration;
+      loopAligned = true;
+      // Keep phone encodes light: favour an exact cycle inside ~3–5.5s.
+      if (duration > 6.2) {
+        if (rawDuration <= 5.6) {
+          cycles = Math.max(1, Math.floor(5.6 / rawDuration));
+          duration = cycles * rawDuration;
+        } else {
+          duration = Math.min(rawDuration, 5);
+          cycles = 1;
+          loopAligned = false;
+        }
+      }
+    }
+
+    duration = Math.max(1.5, Math.min(6.5, duration));
+    const frames = Math.max(1, Math.round(duration * VIDEO_FPS));
+    return {
+      animName,
+      loop,
+      cycles,
+      cycleDuration: loopAligned ? rawDuration : 0,
+      loopAligned,
+      fps: VIDEO_FPS,
+      frames,
+      duration: frames / VIDEO_FPS
+    };
+  }
+
+  _renderSpineExportFrame(width, height, panX, panY, unit) {
+    const { gl, shader, batcher, renderer, mvp, skeleton } = this;
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const viewW = width / unit;
+    const viewH = height / unit;
+    const vcx = this.cx - panX / unit;
+    const vcy = this.cy + panY / unit;
+    mvp.ortho2d(vcx - viewW / 2, vcy - viewH / 2, viewW, viewH);
+
+    shader.bind();
+    shader.setUniformi(spine.webgl.Shader.SAMPLER, 0);
+    shader.setUniform4x4f(spine.webgl.Shader.MVP_MATRIX, mvp.values);
+    batcher.begin(shader);
+    renderer.draw(batcher, skeleton);
+    batcher.end();
+    gl.finish();
+  }
+
   _drawSpineForExport(targetCtx, width, height) {
-    const { gl, skeleton, state, shader, batcher, renderer, mvp } = this;
+    const { gl, skeleton, state } = this;
     if (!gl || !skeleton || !state) throw new Error('EXPORT_NOT_READY');
     const oldW = this.canvas.width;
     const oldH = this.canvas.height;
@@ -1746,27 +1821,7 @@ class SpineStage {
 
       state.apply(skeleton);
       skeleton.updateWorldTransform();
-
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.disable(gl.DEPTH_TEST);
-      gl.enable(gl.BLEND);
-      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-      const viewW = width / unit;
-      const viewH = height / unit;
-      const vcx = this.cx - panX / unit;
-      const vcy = this.cy + panY / unit;
-      mvp.ortho2d(vcx - viewW / 2, vcy - viewH / 2, viewW, viewH);
-
-      shader.bind();
-      shader.setUniformi(spine.webgl.Shader.SAMPLER, 0);
-      shader.setUniform4x4f(spine.webgl.Shader.MVP_MATRIX, mvp.values);
-      batcher.begin(shader);
-      renderer.draw(batcher, skeleton);
-      batcher.end();
-      gl.finish();
+      this._renderSpineExportFrame(width, height, panX, panY, unit);
       targetCtx.drawImage(this.canvas, 0, 0, width, height);
     } finally {
       this.canvas.width = oldW;
@@ -1776,6 +1831,91 @@ class SpineStage {
       }
       this.pxPerCss = oldW / Math.max(1, this.cssW);
       if (this.skeleton && !this.destroyed) this.draw(0);
+    }
+  }
+
+  /**
+   * 按固定 30fps 时间线离屏渲染当前动画（待机自动对齐完整循环），
+   * 每帧交给 onFrame 编码；渲染期间暂停舞台实时循环与缩放重排，
+   * 结束后恢复原来的画布、动画与缩放状态。
+   */
+  async renderVideoFrames({ canvas, width, height, bgImg = null, plan = this.getVideoPlan(), onFrame = async () => {}, signal = null }) {
+    if (this.captureLock) throw new Error('EXPORT_BUSY');
+    if (!this.gl || !this.skeleton || !this.state || !this.currentSet) throw new Error('EXPORT_NOT_READY');
+    if (!canvas) throw new Error('EXPORT_CONTEXT_FAILED');
+    const maxDims = this.gl.getParameter(this.gl.MAX_VIEWPORT_DIMS);
+    const maxW = Math.max(2048, (maxDims && maxDims[0]) || 4096);
+    const maxH = Math.max(2048, (maxDims && maxDims[1]) || 4096);
+    if (width > maxW || height > maxH) {
+      const error = new Error('EXPORT_TOO_LARGE');
+      error.name = 'EXPORT_TOO_LARGE';
+      throw error;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+    const targetCtx = canvas.getContext('2d');
+    if (!targetCtx) throw new Error('EXPORT_CONTEXT_FAILED');
+    targetCtx.imageSmoothingEnabled = true;
+    targetCtx.imageSmoothingQuality = 'high';
+
+    const backdrop = document.createElement('canvas');
+    backdrop.width = width;
+    backdrop.height = height;
+    const bctx = backdrop.getContext('2d');
+    if (!bctx) throw new Error('EXPORT_CONTEXT_FAILED');
+    drawExportBackdrop(bctx, width, height, bgImg, this.pan, this.zoom, this.cssW, this.cssH);
+
+    const panX = this.pan.x * (width / this.cssW);
+    const panY = this.pan.y * (height / this.cssH);
+    const unit = Math.min((width * 0.92) / this.boxW, (height * 0.9) / this.boxH) * this.zoom;
+    if (!isFinite(unit) || unit <= 0) throw new Error('EXPORT_RENDER_FAILED');
+
+    const oldAnimName = this.animName;
+    const { skeleton, state } = this;
+    this.captureLock = true;
+    try {
+      this.canvas.width = width;
+      this.canvas.height = height;
+      if (this.canvas.width !== width || this.canvas.height !== height) {
+        const error = new Error('EXPORT_TOO_LARGE');
+        error.name = 'EXPORT_TOO_LARGE';
+        throw error;
+      }
+
+      state.setAnimation(0, plan.animName, plan.loop);
+      state.update(0);
+
+      for (let index = 0; index < plan.frames; index++) {
+        if (this.destroyed || signal?.aborted) {
+          const error = new Error('EXPORT_ABORTED');
+          error.name = 'AbortError';
+          throw error;
+        }
+        state.apply(skeleton);
+        skeleton.updateWorldTransform();
+        this._renderSpineExportFrame(width, height, panX, panY, unit);
+
+        targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+        targetCtx.drawImage(backdrop, 0, 0, width, height);
+        targetCtx.drawImage(this.canvas, 0, 0, width, height);
+
+        await onFrame({ canvas, index, total: plan.frames, time: index / plan.fps });
+        if (index + 1 < plan.frames) state.update(1 / plan.fps);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    } finally {
+      this.captureLock = false;
+      if (!this.destroyed) {
+        const restoreName = oldAnimName || plan.animName;
+        const exists = (this.data?.animations || []).some((item) => item.name === restoreName);
+        this.animName = exists ? restoreName : plan.animName;
+        if (this.state && this.data) {
+          this.state.setAnimation(0, this.animName, this.animName !== 'entrance');
+        }
+        this.resize();
+        if (this.skeleton) this.draw(0);
+      }
     }
   }
 
@@ -2131,8 +2271,9 @@ function exportDialogMarkup() {
 
         <div class="mod-gallery-export__body">
           <div class="mod-gallery-export__preview" id="mod-gallery-export-preview">
-            <canvas class="mod-gallery-export__canvas" id="mod-gallery-export-canvas" width="270" height="480" aria-label="壁纸预览"></canvas>
+            <canvas class="mod-gallery-export__canvas" id="mod-gallery-export-canvas" width="270" height="600" aria-label="壁纸预览"></canvas>
             <img class="mod-gallery-export__result-img" id="mod-gallery-export-result-img" alt="导出的壁纸" hidden>
+            <video class="mod-gallery-export__result-video" id="mod-gallery-export-result-video" controls loop muted playsinline preload="metadata" hidden></video>
             <span class="mod-gallery-export__preview-note" id="mod-gallery-export-preview-note">正在生成预览…</span>
           </div>
 
@@ -2140,11 +2281,23 @@ function exportDialogMarkup() {
             <p class="mod-gallery-export__hero" id="mod-gallery-export-hero"></p>
 
             <div class="mod-gallery-export__group">
-              <p class="mod-gallery-export__label">RATIO // 壁纸比例</p>
-              <div class="mod-gallery-export__options" role="group" aria-label="壁纸比例">${ratioButtons}</div>
+              <p class="mod-gallery-export__label">FORMAT // 导出格式</p>
+              <div class="mod-gallery-export__options mod-gallery-export__options--format" role="group" aria-label="导出格式">
+                <button type="button" class="mod-gallery-export-option" data-export-format="png" aria-pressed="true">
+                  <b>静态 PNG</b><span>单帧无损</span>
+                </button>
+                <button type="button" class="mod-gallery-export-option" data-export-format="video" aria-pressed="false">
+                  <b>动态视频 MP4</b><span data-export-format-meta>静音循环</span>
+                </button>
+              </div>
             </div>
 
             <div class="mod-gallery-export__group">
+              <p class="mod-gallery-export__label">RATIO // 壁纸比例</p>
+              <div class="mod-gallery-export__options mod-gallery-export__options--ratio" role="group" aria-label="壁纸比例">${ratioButtons}</div>
+            </div>
+
+            <div class="mod-gallery-export__group" data-export-quality-group>
               <p class="mod-gallery-export__label">QUALITY // 清晰度</p>
               <div class="mod-gallery-export__options mod-gallery-export__options--quality" role="group" aria-label="清晰度">
                 <button type="button" class="mod-gallery-export-option" data-export-quality="hd" aria-pressed="true">
@@ -2155,8 +2308,9 @@ function exportDialogMarkup() {
                 </button>
               </div>
             </div>
+            <p class="mod-gallery-export__spec" id="mod-gallery-export-video-spec" hidden></p>
 
-            <p class="mod-gallery-export__note">导出当前形态、当前动画姿态与当前缩放平移；切换比例时背景自动裁切填满，立绘保持完整。PNG 无损格式。</p>
+            <p class="mod-gallery-export__note" id="mod-gallery-export-note">导出当前形态、当前动画姿态与当前缩放平移；切换比例时背景自动裁切填满，立绘保持完整。PNG 无损格式。</p>
           </div>
         </div>
 
@@ -2202,49 +2356,160 @@ function setupExportDialog(dialog, getViewerApi) {
     previewCanvas: dialog.querySelector('#mod-gallery-export-canvas'),
     previewNote: dialog.querySelector('#mod-gallery-export-preview-note'),
     resultImg: dialog.querySelector('#mod-gallery-export-result-img'),
+    resultVideo: dialog.querySelector('#mod-gallery-export-result-video'),
     hero: dialog.querySelector('#mod-gallery-export-hero'),
     status: dialog.querySelector('#mod-gallery-export-status'),
+    note: dialog.querySelector('#mod-gallery-export-note'),
+    videoSpec: dialog.querySelector('#mod-gallery-export-video-spec'),
+    qualityGroup: dialog.querySelector('[data-export-quality-group]'),
+    videoMeta: dialog.querySelector('[data-export-format-meta]'),
+    formatButtons: Array.from(dialog.querySelectorAll('[data-export-format]')),
     ratioButtons: Array.from(dialog.querySelectorAll('[data-export-ratio]')),
     qualityButtons: Array.from(dialog.querySelectorAll('[data-export-quality]')),
     sizeLabels: Array.from(dialog.querySelectorAll('[data-export-size]'))
   };
 
+  const videoSupportCache = new Map();
   let ratio = defaultExportRatio();
   let quality = 'hd';
+  let exportFormat = 'png';
   let previewToken = 0;
+  let supportToken = 0;
+  let videoSupport = 'unknown';
   let exporting = false;
   let resultUrl = '';
+  let exportAbort = null;
 
   function currentApi() {
     return getViewerApi();
   }
 
+  function yieldToPaint() {
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
+
+  function currentVideoPlan() {
+    const api = currentApi();
+    return api?.viewer?.getVideoPlan ? api.viewer.getVideoPlan() : null;
+  }
+
+  function videoMetaText() {
+    if (videoSupport === 'checking') return '检测编码支持…';
+    if (videoSupport === 'unsupported') return '当前浏览器不支持';
+    const plan = currentVideoPlan();
+    if (!plan) return '待机循环 · 静音';
+    const mode = plan.loop ? '循环' : '入场';
+    return `${plan.duration.toFixed(1)} 秒 · ${mode} · 静音`;
+  }
+
+  function refreshDisabledState() {
+    const busy = exporting;
+    els.closeBtn.disabled = busy;
+    els.cancelBtn.disabled = busy;
+    els.submitBtn.disabled = busy || (exportFormat === 'video' && videoSupport !== 'ok');
+    for (const button of els.formatButtons) {
+      const isVideo = button.dataset.exportFormat === 'video';
+      button.disabled = busy || (isVideo && videoSupport !== 'ok');
+    }
+    for (const button of [...els.ratioButtons, ...els.qualityButtons]) button.disabled = busy;
+  }
+
+  function setControlsDisabled(disabled) {
+    if (disabled) {
+      els.closeBtn.disabled = true;
+      els.cancelBtn.disabled = true;
+      els.submitBtn.disabled = true;
+      for (const button of [...els.ratioButtons, ...els.qualityButtons, ...els.formatButtons]) button.disabled = true;
+      return;
+    }
+    refreshDisabledState();
+  }
+
   function syncControls() {
     const cfg = EXPORT_RATIOS[ratio];
+    for (const button of els.formatButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.exportFormat === exportFormat));
+    }
     for (const button of els.ratioButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.exportRatio === ratio));
     }
     for (const button of els.qualityButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.exportQuality === quality));
     }
-    for (const label of els.sizeLabels) {
-      const size = cfg.sizes[label.dataset.exportSize] || cfg.sizes.hd;
-      label.textContent = `${size[0]} × ${size[1]}`;
-    }
     els.previewCanvas.style.aspectRatio = `${cfg.preview[0]} / ${cfg.preview[1]}`;
+
+    const isVideo = exportFormat === 'video';
+    if (isVideo) {
+      const [width, height] = videoExportSize(ratio);
+      els.qualityGroup.hidden = true;
+      els.videoSpec.hidden = false;
+      els.videoSpec.textContent = `视频规格：${width} × ${height} · ${VIDEO_FPS}fps · 静音 H.264 MP4`;
+      const plan = currentVideoPlan();
+      if (plan && !plan.loop) {
+        els.note.textContent = `当前选择的是「${ANIM_LABELS[plan.animName] || plan.animName}」动画：视频 ${plan.duration.toFixed(1)} 秒，播放一次后停在末帧；做循环动态壁纸建议关闭面板切回「待机」再导出。`;
+        els.note.classList.add('is-warning');
+      } else if (plan && plan.loop && !plan.loopAligned) {
+        els.note.textContent = `当前待机动画无法在 4 秒附近对齐完整循环，视频截取 ${plan.duration.toFixed(1)} 秒，首尾循环可能略有衔接；${width} × ${height}、${VIDEO_FPS}fps、静音 H.264 MP4。`;
+        els.note.classList.add('is-warning');
+      } else {
+        els.note.textContent = `导出 ${plan ? plan.duration.toFixed(1) : '约 4'} 秒待机循环视频：${width} × ${height}、${VIDEO_FPS}fps、静音 H.264 MP4。待机自动对齐完整循环，适合小米等手机全屏动态壁纸。`;
+        els.note.classList.remove('is-warning');
+      }
+    } else {
+      els.qualityGroup.hidden = false;
+      els.videoSpec.hidden = true;
+      for (const label of els.sizeLabels) {
+        const size = cfg.sizes[label.dataset.exportSize] || cfg.sizes.hd;
+        label.textContent = `${size[0]} × ${size[1]}`;
+      }
+      els.note.textContent = '导出当前形态、当前动画姿态与当前缩放平移；切换比例时背景自动裁切填满，立绘保持完整。PNG 无损格式。';
+      els.note.classList.remove('is-warning');
+    }
+    els.videoMeta.textContent = videoMetaText();
+    if (!exporting) els.submitText.textContent = isVideo ? '生成视频并下载' : '生成并下载';
+    refreshDisabledState();
   }
 
-  function setControlsDisabled(disabled) {
-    els.closeBtn.disabled = disabled;
-    els.cancelBtn.disabled = disabled;
-    els.submitBtn.disabled = disabled;
-    for (const button of [...els.ratioButtons, ...els.qualityButtons]) button.disabled = disabled;
+  function setVideoSupport(ok) {
+    videoSupport = ok ? 'ok' : 'unsupported';
+    const needReset = !ok && exportFormat === 'video';
+    if (needReset) exportFormat = 'png';
+    syncControls();
+    if (needReset) {
+      refreshPreview();
+      els.status.textContent = '当前浏览器不支持该比例的 MP4 视频编码，已切回静态 PNG';
+    }
+  }
+
+  async function refreshVideoSupport() {
+    const token = ++supportToken;
+    const [width, height] = videoExportSize(ratio);
+    const key = `${width}x${height}`;
+    if (videoSupportCache.has(key)) {
+      const cached = videoSupportCache.get(key);
+      setVideoSupport(cached);
+      return cached;
+    }
+    videoSupport = 'checking';
+    els.videoMeta.textContent = videoMetaText();
+    refreshDisabledState();
+    const config = await findAvcConfig({ width, height, fps: VIDEO_FPS }).catch(() => null);
+    if (token !== supportToken) return null;
+    const ok = Boolean(config);
+    videoSupportCache.set(key, ok);
+    setVideoSupport(ok);
+    return ok;
   }
 
   function resetResultView() {
-    dialog.classList.remove('is-ios-result');
+    dialog.classList.remove('is-ios-result', 'is-video-result');
     els.resultImg.hidden = true;
     els.resultImg.removeAttribute('src');
+    if (els.resultVideo) {
+      try { els.resultVideo.pause(); } catch (error) { /* ignore */ }
+      els.resultVideo.hidden = true;
+      els.resultVideo.removeAttribute('src');
+    }
     els.previewCanvas.hidden = false;
     els.previewNote.hidden = false;
     els.submitBtn.hidden = false;
@@ -2256,11 +2521,22 @@ function setupExportDialog(dialog, getViewerApi) {
   }
 
   function showResult(blob, filename) {
+    const isVideo = blob.type.startsWith('video/') || /\.mp4$/i.test(filename);
     resetResultView();
     resultUrl = URL.createObjectURL(blob);
-    els.resultImg.src = resultUrl;
-    els.resultImg.alt = `${filename}，长按保存到相册`;
-    els.resultImg.hidden = false;
+    if (isVideo && els.resultVideo) {
+      els.resultVideo.src = resultUrl;
+      els.resultVideo.hidden = false;
+      dialog.classList.add('is-video-result');
+      try {
+        const play = els.resultVideo.play();
+        if (play && typeof play.catch === 'function') play.catch(() => {});
+      } catch (error) { /* ignore autoplay restrictions */ }
+    } else {
+      els.resultImg.src = resultUrl;
+      els.resultImg.alt = `${filename}，长按保存到相册`;
+      els.resultImg.hidden = false;
+    }
     els.previewCanvas.hidden = true;
     els.previewNote.hidden = true;
     dialog.classList.add('is-ios-result');
@@ -2337,19 +2613,21 @@ function setupExportDialog(dialog, getViewerApi) {
     }
     if (dialog.open) return;
     previewToken++;
+    supportToken++;
     exporting = false;
     ratio = defaultExportRatio();
     quality = 'hd';
+    exportFormat = 'png';
+    videoSupport = 'unknown';
     resetResultView();
     syncControls();
     els.hero.textContent = `${api.hero.name} · ${api.set.label} · ${heroCode(api.hero)}`;
     els.status.textContent = '';
-    els.submitText.textContent = '生成并下载';
-    setControlsDisabled(false);
     dialog.classList.remove('is-busy');
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
     refreshPreview();
+    refreshVideoSupport();
   }
 
   function close(force = false) {
@@ -2367,34 +2645,91 @@ function setupExportDialog(dialog, getViewerApi) {
       return;
     }
 
+    const isVideo = exportFormat === 'video';
+    if (isVideo && videoSupport !== 'ok') {
+      const supported = videoSupport === 'unsupported' ? false : await refreshVideoSupport();
+      if (!supported) {
+        els.status.textContent = '当前浏览器不支持 MP4 视频编码，请用最新版 Chrome / Edge / 小米浏览器重试';
+        return;
+      }
+    }
+
     exporting = true;
     previewToken++;
     dialog.classList.add('is-busy');
     setControlsDisabled(true);
-    els.submitText.textContent = '生成中…';
+    els.submitText.textContent = isVideo ? '生成视频中…' : '生成中…';
     els.status.textContent = '正在准备背景…';
-    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const abort = new AbortController();
+    exportAbort = abort;
+    await yieldToPaint();
 
     try {
       const bgPath = api.set?.bg || '';
       const bgImg = bgPath ? await loadExportBackground(bgPath) : null;
+      if (abort.signal.aborted) return;
       if (!api.ready || !api.viewer) throw new Error('EXPORT_NOT_READY');
-      const [width, height] = exportSize(ratio, quality);
-      els.status.textContent = `正在渲染 ${width} × ${height} …`;
-      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      api.viewer.renderComposite(canvas, width, height, bgImg);
+      const viewer = api.viewer;
+      let blob = null;
+      let filename = '';
+      let mime = 'image/png';
 
-      els.status.textContent = '正在编码 PNG…';
-      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-      const blob = await canvasToBlob(canvas);
-      const filename = `${safeFilePart(api.hero.name)}_${safeFilePart(api.set.label)}_${width}x${height}.png`;
+      if (isVideo) {
+        const [width, height] = videoExportSize(ratio);
+        const plan = viewer.getVideoPlan();
+        els.status.textContent = `正在渲染 ${width} × ${height} · ${plan.fps}fps（${plan.duration.toFixed(1)} 秒）…`;
+        await yieldToPaint();
+
+        const encoder = await createMp4Encoder({ width, height, fps: plan.fps, signal: abort.signal });
+        const canvas = document.createElement('canvas');
+        try {
+          await viewer.renderVideoFrames({
+            canvas,
+            width,
+            height,
+            bgImg,
+            plan,
+            signal: abort.signal,
+            onFrame: async ({ index, total }) => {
+              await encoder.addFrame(canvas, index, index === 0 || index % plan.fps === 0);
+              if (index === 0 || (index + 1) % 4 === 0 || index + 1 === total) {
+                els.status.textContent = `正在渲染并编码 ${index + 1} / ${total} 帧…`;
+              }
+            }
+          });
+          if (abort.signal.aborted) return;
+          if (!api.ready) throw new Error('EXPORT_NOT_READY');
+          els.status.textContent = '正在封装 MP4…';
+          await yieldToPaint();
+          blob = await encoder.finish();
+        } catch (error) {
+          encoder.close();
+          throw error;
+        }
+        mime = 'video/mp4';
+        const secs = plan.duration.toFixed(1).replace(/\.0$/, '');
+        filename = `${safeFilePart(api.hero.name)}_${safeFilePart(api.set.label)}_${width}x${height}_${secs}s.mp4`;
+      } else {
+        const [width, height] = exportSize(ratio, quality);
+        els.status.textContent = `正在渲染 ${width} × ${height} …`;
+        await yieldToPaint();
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        viewer.renderComposite(canvas, width, height, bgImg);
+
+        els.status.textContent = '正在编码 PNG…';
+        await yieldToPaint();
+        blob = await canvasToBlob(canvas);
+        filename = `${safeFilePart(api.hero.name)}_${safeFilePart(api.set.label)}_${width}x${height}.png`;
+      }
+
+      if (abort.signal.aborted) return;
 
       if (IS_IOS) {
-        const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+        const file = typeof File === 'function' ? new File([blob], filename, { type: mime }) : null;
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: filename });
@@ -2403,7 +2738,7 @@ function setupExportDialog(dialog, getViewerApi) {
               sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { rgb: '116, 255, 208', count: 7 });
             }
             close(true);
-            showGalleryToast('已打开系统分享面板，可保存到相册');
+            showGalleryToast(isVideo ? '已打开系统分享面板，可保存视频到相册' : '已打开系统分享面板，可保存到相册');
             return;
           } catch (shareError) {
             if (shareError && shareError.name === 'AbortError') {
@@ -2413,7 +2748,7 @@ function setupExportDialog(dialog, getViewerApi) {
           }
         }
         showResult(blob, filename);
-        els.status.textContent = '已生成，长按图片保存到相册';
+        els.status.textContent = isVideo ? '已生成，长按视频保存到相册' : '已生成，长按图片保存到相册';
         if (trusted) sparkBurst(els.submitBtn, { count: 7 });
         return;
       }
@@ -2425,19 +2760,30 @@ function setupExportDialog(dialog, getViewerApi) {
       triggerBlobDownload(blob, filename);
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
-      showGalleryToast(`壁纸已开始下载：${filename}`);
+      showGalleryToast(isVideo ? `动态壁纸已开始下载：${filename}` : `壁纸已开始下载：${filename}`);
     } catch (error) {
       console.warn('[立绘馆] 导出壁纸失败：', error);
+      if (abort.signal.aborted) return;
       const tooLarge = error?.name === 'EXPORT_TOO_LARGE' || error?.message === 'EXPORT_TOO_LARGE';
-      els.status.textContent = tooLarge
-        ? '当前设备显存不足，请改用高清档重试'
-        : '导出失败，请重试，或改用高清档';
+      const unsupported = error?.name === 'VIDEO_UNSUPPORTED' || error?.message === 'VIDEO_UNSUPPORTED';
+      if (isVideo && unsupported) {
+        els.status.textContent = '当前浏览器不支持 MP4 视频编码，请用最新版 Chrome / Edge / 小米浏览器重试';
+      } else if (isVideo && tooLarge) {
+        els.status.textContent = '当前设备显存不足，请改用 9:16 或 3:4 比例后重试';
+      } else if (isVideo) {
+        els.status.textContent = '视频导出失败，请重试，或改用静态 PNG';
+      } else {
+        els.status.textContent = tooLarge
+          ? '当前设备显存不足，请改用高清档重试'
+          : '导出失败，请重试，或改用高清档';
+      }
     } finally {
+      if (exportAbort === abort) exportAbort = null;
       exporting = false;
       dialog.classList.remove('is-busy');
       setControlsDisabled(false);
       if (dialog.open && !dialog.classList.contains('is-ios-result')) {
-        els.submitText.textContent = '生成并下载';
+        els.submitText.textContent = exportFormat === 'video' ? '生成视频并下载' : '生成并下载';
       }
     }
   }
@@ -2445,6 +2791,25 @@ function setupExportDialog(dialog, getViewerApi) {
   els.closeBtn.addEventListener('click', () => close());
   els.cancelBtn.addEventListener('click', () => close());
   els.submitBtn.addEventListener('click', (event) => doExport(event));
+
+  for (const button of els.formatButtons) {
+    button.addEventListener('click', async () => {
+      if (exporting) return;
+      const next = button.dataset.exportFormat;
+      if (!next || next === exportFormat) return;
+      if (next === 'video' && videoSupport !== 'ok') {
+        const supported = videoSupport === 'unsupported' ? false : await refreshVideoSupport();
+        if (!supported) {
+          els.status.textContent = '当前浏览器不支持 MP4 视频编码，请用最新版 Chrome / Edge / 小米浏览器重试';
+          return;
+        }
+      }
+      exportFormat = next;
+      resetResultView();
+      syncControls();
+      refreshPreview();
+    });
+  }
 
   for (const button of els.ratioButtons) {
     button.addEventListener('click', () => {
@@ -2455,6 +2820,7 @@ function setupExportDialog(dialog, getViewerApi) {
       resetResultView();
       syncControls();
       refreshPreview();
+      refreshVideoSupport();
     });
   }
 
@@ -2478,6 +2844,7 @@ function setupExportDialog(dialog, getViewerApi) {
   dialog.addEventListener('close', () => {
     exporting = false;
     previewToken++;
+    supportToken++;
     dialog.classList.remove('is-busy');
     setControlsDisabled(false);
     resetResultView();
@@ -2489,7 +2856,10 @@ function setupExportDialog(dialog, getViewerApi) {
     close,
     destroy() {
       previewToken++;
+      supportToken++;
       exporting = false;
+      exportAbort?.abort();
+      exportAbort = null;
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
       resetResultView();
     }
