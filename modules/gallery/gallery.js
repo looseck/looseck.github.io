@@ -1212,6 +1212,15 @@ function detailContentMarkup(hero) {
   const formsMarkup = hero.sets.map((set, i) => `
     <button type="button" class="mod-gallery-form" data-set="${i}" aria-pressed="${i === 0}">${escapeHTML(set.label)}</button>
   `).join('');
+  const formOptionsMarkup = hero.sets.map((set, i) => `
+    <option value="${i}">${escapeHTML(set.label)}</option>
+  `).join('');
+  const formPickerMarkup = hero.sets.length > 1
+    ? `<label class="mod-gallery-form-picker">
+         <span class="mod-gallery-form-picker__tag" aria-hidden="true">形态</span>
+         <select class="mod-gallery-form-select" id="mod-gallery-form-select" aria-label="切换立绘形态">${formOptionsMarkup}</select>
+       </label>`
+    : `<span class="mod-gallery-form-picker mod-gallery-form-picker--static"><span class="mod-gallery-form-picker__tag" aria-hidden="true">形态</span><span class="mod-gallery-form-picker__value">${escapeHTML(hero.sets[0].label)}</span></span>`;
 
   const prevMarkup = prevHero
     ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}"><span aria-hidden="true">←</span> ${escapeHTML(prevHero.name)}</a>`
@@ -1224,8 +1233,9 @@ function detailContentMarkup(hero) {
     <div class="mod-gallery-layout">
       <section class="mod-gallery-panel mod-gallery-viewer-panel" aria-label="立绘舞台">
         <div class="mod-gallery-panel-top">
-          <span class="mod-gallery-code">NODE // <b id="mod-gallery-illust-name">…</b></span>
-          <span class="mod-gallery-code">ZOOM <b id="mod-gallery-zoom-readout">100%</b></span>
+          ${formPickerMarkup}
+          <span class="mod-gallery-code mod-gallery-node-code">NODE // <b id="mod-gallery-illust-name">…</b></span>
+          <span class="mod-gallery-code mod-gallery-zoom-code">ZOOM <b id="mod-gallery-zoom-readout">100%</b></span>
         </div>
 
         <div class="mod-gallery-stage" id="mod-gallery-stage" tabindex="0" role="application"
@@ -1244,17 +1254,17 @@ function detailContentMarkup(hero) {
 
       <aside class="mod-gallery-side">
         <section class="mod-gallery-panel mod-gallery-controls" aria-label="立绘控制">
-          <div class="mod-gallery-block">
+          <div class="mod-gallery-block mod-gallery-block--forms">
             <p class="mod-gallery-label">FORMS // 立绘形态</p>
             <div class="mod-gallery-forms" role="group" aria-label="切换立绘形态">${formsMarkup}</div>
           </div>
 
-          <div class="mod-gallery-block">
+          <div class="mod-gallery-block mod-gallery-block--anim">
             <p class="mod-gallery-label">ANIMATION // 动画</p>
             <div class="mod-gallery-anims" role="group" aria-label="动画" id="mod-gallery-anims"></div>
           </div>
 
-          <div class="mod-gallery-block">
+          <div class="mod-gallery-block mod-gallery-block--view">
             <p class="mod-gallery-label">VIEW // 视图</p>
             <div class="mod-gallery-row">
               <button type="button" class="btn btn--ghost btn--compact" id="mod-gallery-pause" aria-pressed="false">暂停</button>
@@ -1318,6 +1328,7 @@ function setupDetailViewer(container, hero) {
   const canvasEl = container.querySelector('.mod-gallery-canvas');
   const statusEl = container.querySelector('.mod-gallery-status');
   const formsBox = container.querySelector('.mod-gallery-forms');
+  const formSelect = container.querySelector('#mod-gallery-form-select');
   const animBox = container.querySelector('#mod-gallery-anims');
   const pauseBtn = container.querySelector('#mod-gallery-pause');
   const resetBtn = container.querySelector('#mod-gallery-reset');
@@ -1350,7 +1361,8 @@ function setupDetailViewer(container, hero) {
     formsBox.querySelectorAll('.mod-gallery-form').forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === currentIndex));
     });
-    illustNameEl.textContent = hero.sets[currentIndex].illust;
+    if (formSelect) formSelect.value = String(currentIndex);
+    if (illustNameEl) illustNameEl.textContent = hero.sets[currentIndex].illust;
   }
 
   function loadSet(index, { force = false } = {}) {
@@ -1375,6 +1387,11 @@ function setupDetailViewer(container, hero) {
     const button = event.target.closest('.mod-gallery-form');
     if (!button) return;
     const index = Number(button.dataset.set);
+    if (Number.isInteger(index)) loadSet(index);
+  });
+
+  formSelect?.addEventListener('change', () => {
+    const index = Number(formSelect.value);
     if (Number.isInteger(index)) loadSet(index);
   });
 
