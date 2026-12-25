@@ -1527,18 +1527,14 @@ svg {
 }
 
 .about-title {
+  max-width: 100%;
   margin: 0;
   font-size: clamp(2rem, 4vw, 3.1rem);
   font-weight: 760;
   letter-spacing: -0.05em;
   line-height: 1.15;
-}
-
-.about-title span {
-  color: transparent;
-  background: linear-gradient(100deg, var(--cyan), var(--violet) 72%, var(--pink));
-  background-clip: text;
-  -webkit-background-clip: text;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
 }
 
 .about-copy > p:not(.eyebrow) {
@@ -1838,14 +1834,81 @@ svg {
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 0.96;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
 }
 
-.view-title span {
+/* Shared 3D page main titles: .view-title and .about-title reuse the home
+   hero extrusion, drag rotation, inertia and click-to-spin interaction. */
+.page-title-3d {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  column-gap: 0;
+  row-gap: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  transform: rotateX(var(--title-rx, 7deg)) rotateY(var(--title-ry, -14deg));
+  transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.page-title-3d.is-dragging {
+  cursor: grabbing;
+}
+
+.page-title-3d__segment {
+  display: block;
+  flex: 0 0 auto;
+  transform-style: preserve-3d;
+}
+
+.page-title-3d__stack {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.page-title-3d__layer {
+  display: block;
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateZ(var(--title-z, 0px));
+}
+
+.page-title-3d__layer--face {
+  position: relative;
+}
+
+.page-title-3d__segment--solid .page-title-3d__layer--face {
+  color: #f0f8ff;
+  text-shadow: 0 0 34px rgba(var(--blue-rgb), 0.18);
+}
+
+.page-title-3d__segment--accent .page-title-3d__layer--face {
   color: transparent;
-  background: linear-gradient(100deg, #e8fcff 2%, var(--cyan) 29%, #9aa9ff 68%, var(--violet) 100%);
-  background-clip: text;
+  background-image: linear-gradient(100deg, #e8fcff 2%, var(--cyan) 29%, #9aa9ff 68%, var(--violet) 100%);
   -webkit-background-clip: text;
-  filter: drop-shadow(0 0 32px rgba(var(--cyan-rgb), 0.12));
+  background-clip: text;
+  background-position: var(--title-light, 44%) 50%;
+  background-size: 180% 100%;
+  -webkit-text-fill-color: transparent;
+}
+
+.about-title .page-title-3d__segment--accent .page-title-3d__layer--face {
+  background-image: linear-gradient(100deg, var(--cyan) 0%, var(--violet) 72%, var(--pink) 100%);
+}
+
+.page-title-3d__layer--back {
+  color: var(--back-color, #1a3566);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
 }
 
 /* 路由加载后会把焦点移到页面标题（h2[tabindex="-1"]，不在 Tab 顺序里）；
@@ -3630,7 +3693,8 @@ body {
     animation: none !important;
   }
 
-  .hero-title__scene {
+  .hero-title__scene,
+  .page-title-3d {
     cursor: default;
   }
 

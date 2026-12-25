@@ -2,6 +2,7 @@ import { GAMES, TOOLS } from './data.js';
 import { escapeHTML } from './shared/dom.js';
 import { initClickFx } from './shared/click-fx.js';
 import { initHeroTitle3D } from './shared/hero-title-3d.js';
+import { installPageTitles3D } from './shared/page-title-3d.js';
 import { initSiteFlow } from './shared/site-flow.js';
 
 /* --------------------------------------------------------------------------
@@ -680,6 +681,7 @@ function init() {
   initClickFx();
   initSiteFlow();
   initHeroTitle3D();
+  installPageTitles3D();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);
   gameList?.addEventListener('load', handleCardImageLoad, true);

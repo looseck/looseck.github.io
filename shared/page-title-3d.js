@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Page title 3D — reuse the home hero extrusion on every page main title
+   --------------------------------------------------------------------------
+   Enhances .view-title (arcade / tools / gallery / module details) and
+   .about-title. Inline <span> accents become gradient faces, plain text
+   becomes the solid face, and each segment receives a Z-axis stack built by
+   the shared extruded-title engine. A MutationObserver picks up titles that
+   are rendered later by lazy modules (gallery, game and tool details).
+   ========================================================================== */
+
+import { createExtrudedTitle } from './extruded-title.js';
+
+const COMPACT_QUERY = '(max-width: 640px)';
+const TITLE_SELECTOR = '.view-title, .about-title';
+
+const SOLID_NEAR = [54, 106, 188];
+const SOLID_FAR = [7, 16, 38];
+const ACCENT_NEAR = [120, 110, 246];
+const ACCENT_FAR = [26, 20, 74];
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function mixColor(from, to, amount) {
+  const channel = (index) => Math.round(from[index] + (to[index] - from[index]) * amount);
+  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+}
+
+const compactMedia = window.matchMedia(COMPACT_QUERY);
+const controllers = new Set();
+let installed = false;
+
+function parseSegments(heading) {
+  const pieces = [];
+  let buffer = '';
+  // Detail titles are dynamic (character names can be very long). Split plain
+  // text into per-character segments so flex-wrap can break onto a second line
+  // instead of overflowing narrow phones. Accent spans stay intact to keep
+  // their shared gradient.
+  const splitChars = heading.classList.contains('detail-title');
+
+  const push = (text, accent) => {
+    if (!text) return;
+    if (splitChars && !accent) {
+      for (const char of text) {
+        pieces.push({ text: /\s/.test(char) ? '\u00a0' : char, accent: false });
+      }
+    } else {
+      pieces.push({ text, accent });
+    }
+  };
+
+  const flush = () => {
+    const text = buffer.trim();
+    push(text, false);
+    buffer = '';
+  };
+
+  for (const node of heading.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      buffer += node.textContent;
+    } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'SPAN') {
+      flush();
+      const text = node.textContent.trim();
+      push(text, true);
+    }
+  }
+  flush();
+  return pieces;
+}
+
+function enhanceHeading(heading) {
+  if (!heading || heading.dataset.title3dReady === '1') return null;
+
+  const pieces = parseSegments(heading);
+  if (!pieces.length) return null;
+
+  const accessible = heading.textContent.replace(/\s+/g, ' ').trim();
+  heading.dataset.title3dReady = '1';
+  heading.classList.add('title-3d-enhanced');
+  if (accessible) heading.setAttribute('aria-label', accessible);
+
+  const srText = document.createElement('span');
+  srText.className = 'sr-only';
+  srText.textContent = accessible;
+
+  const scene = document.createElement('span');
+  scene.className = 'page-title-3d';
+  scene.setAttribute('aria-hidden', 'true');
+
+  const segments = pieces.map((piece) => {
+    const segment = document.createElement('span');
+    segment.className = `page-title-3d__segment page-title-3d__segment--${piece.accent ? 'accent' : 'solid'}`;
+
+    const stack = document.createElement('span');
+    stack.className = 'page-title-3d__stack';
+
+    const face = document.createElement('span');
+    face.className = 'page-title-3d__layer page-title-3d__layer--face';
+    face.textContent = piece.text;
+
+    stack.append(face);
+    segment.append(stack);
+    scene.append(segment);
+    return { ...piece, stack, face };
+  });
+
+  heading.replaceChildren(srText, scene);
+
+  function depthControls() {
+    const fontSize = parseFloat(window.getComputedStyle(heading).fontSize) || 48;
+    const compact = compactMedia.matches;
+    const totalDepth = clamp(fontSize * 0.14, 5.6, 12.5);
+    const targetStep = compact ? 0.55 : 0.8;
+    const maxLayers = compact ? 11 : 15;
+    const count = clamp(Math.round(totalDepth / targetStep), 7, maxLayers);
+    const step = totalDepth / count;
+    return { count, step, key: `${count}:${step.toFixed(3)}` };
+  }
+
+  function rebuildLayers({ count, step }) {
+    segments.forEach(({ stack, face, text, accent }) => {
+      stack.querySelectorAll('.page-title-3d__layer--back').forEach((node) => node.remove());
+      const near = accent ? ACCENT_NEAR : SOLID_NEAR;
+      const far = accent ? ACCENT_FAR : SOLID_FAR;
+
+      const fragment = document.createDocumentFragment();
+      for (let i = 1; i <= count; i += 1) {
+        const t = count > 1 ? (i - 1) / (count - 1) : 0;
+        const layer = document.createElement('span');
+        layer.className = 'page-title-3d__layer page-title-3d__layer--back';
+        layer.textContent = text;
+        layer.setAttribute('aria-hidden', 'true');
+        layer.style.setProperty('--title-z', `${(-i * step).toFixed(2)}px`);
+        layer.style.setProperty('--back-color', mixColor(near, far, t));
+        fragment.append(layer);
+      }
+      stack.insertBefore(fragment, face);
+    });
+  }
+
+  const controller = createExtrudedTitle({
+    root: heading,
+    scene,
+    depthControls,
+    rebuildLayers,
+    baseRX: 7,
+    baseRY: -14,
+    minRX: -22,
+    maxRX: 28,
+    idleDelay: 2400,
+    spinDuration: 640,
+    spinTilt: 4
+  });
+
+  if (controller) {
+    const record = { heading, controller };
+    controllers.add(record);
+    heading._title3dRecord = record;
+  }
+  return controller;
+}
+
+function pruneControllers() {
+  for (const record of [...controllers]) {
+    if (!record.heading.isConnected) {
+      record.controller?.destroy?.();
+      controllers.delete(record);
+    }
+  }
+}
+
+export function installPageTitles3D(container = document.getElementById('main') || document.body) {
+  if (installed || !container) return null;
+  installed = true;
+
+  container.querySelectorAll(TITLE_SELECTOR).forEach((heading) => enhanceHeading(heading));
+  pruneControllers();
+
+  let scanFrame = 0;
+  const pending = new Set();
+  let pruneNeeded = false;
+
+  const flush = () => {
+    scanFrame = 0;
+    if (pruneNeeded) {
+      pruneNeeded = false;
+      pruneControllers();
+    }
+    for (const heading of pending) {
+      pending.delete(heading);
+      if (heading.isConnected) enhanceHeading(heading);
+    }
+  };
+
+  const queue = () => {
+    if (!scanFrame) scanFrame = window.requestAnimationFrame(flush);
+  };
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.type !== 'childList') continue;
+      mutation.addedNodes.forEach((node) => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (node.matches?.(TITLE_SELECTOR)) pending.add(node);
+        node.querySelectorAll?.(TITLE_SELECTOR).forEach((heading) => pending.add(heading));
+      });
+      if (mutation.removedNodes.length) pruneNeeded = true;
+    }
+    if (pending.size || pruneNeeded) queue();
+  });
+
+  observer.observe(container, { childList: true, subtree: true });
+
+  return {
+    destroy() {
+      observer.disconnect();
+      if (scanFrame) window.cancelAnimationFrame(scanFrame);
+      controllers.forEach((record) => record.controller?.destroy?.());
+      controllers.clear();
+      installed = false;
+    }
+  };
+}
