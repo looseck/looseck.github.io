@@ -113,17 +113,17 @@ html[data-accent="amber"] {
   --title-accent-far-rgb: 48, 24, 20;
 }
 
-html[data-accent="white"] {
-  --cyan: #eef6ff;
-  --cyan-rgb: 238, 246, 255;
-  --blue: #a9c3e8;
-  --blue-rgb: 169, 195, 232;
-  --accent-gradient: linear-gradient(100deg, #eef6ff 0%, #c8daf2 62%, #9fb8d8 100%);
-  --accent-btn-gradient: linear-gradient(118deg, #ffffff 0%, #eaf3ff 40%, #b9cbe4 100%);
-  --accent-mark-gradient: linear-gradient(135deg, #ffffff 0%, #eef6ff 44%, #a9c3e8 100%);
-  --accent-title-gradient: linear-gradient(102deg, #ffffff 0%, #f2f8ff 28%, #d7e5f8 54%, #b8cbe6 78%, #9cb3d1 100%);
-  --title-accent-near-rgb: 112, 126, 150;
-  --title-accent-far-rgb: 24, 30, 42;
+html[data-accent="pink"] {
+  --cyan: #ff7ad9;
+  --cyan-rgb: 255, 122, 217;
+  --blue: #ff5a9f;
+  --blue-rgb: 255, 90, 159;
+  --accent-gradient: linear-gradient(100deg, #ff7ad9 0%, #ff5a9f 62%, #ffb3ec 100%);
+  --accent-btn-gradient: linear-gradient(118deg, #ffe6fa 0%, #ff92e1 38%, #ff6aa8 100%);
+  --accent-mark-gradient: linear-gradient(135deg, #ffe6fa 0%, #ff7ad9 44%, #ff5a9f 100%);
+  --accent-title-gradient: linear-gradient(102deg, #fff2fc 0%, #ffb0eb 24%, #ff7ad9 48%, #ff5a9f 74%, #ff3d8a 100%);
+  --title-accent-near-rgb: 198, 86, 160;
+  --title-accent-far-rgb: 60, 18, 48;
 }
 
 html[data-reading="large"] {

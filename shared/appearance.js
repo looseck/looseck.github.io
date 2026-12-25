@@ -9,7 +9,7 @@
 import { readJSON, writeJSON } from './storage.js';
 
 const STORAGE_KEY = 'geekbase.appearance.v1';
-const ACCENT_OPTIONS = Object.freeze(['cyan', 'violet', 'mint', 'amber', 'white']);
+const ACCENT_OPTIONS = Object.freeze(['cyan', 'violet', 'mint', 'amber', 'pink']);
 const READING_OPTIONS = Object.freeze(['std', 'large', 'xlarge']);
 const DEFAULTS = Object.freeze({ accent: 'cyan', reading: 'std', contrast: 'normal' });
 const ACCENT_LABELS = Object.freeze({
@@ -17,7 +17,7 @@ const ACCENT_LABELS = Object.freeze({
   violet: '霓虹紫',
   mint: '薄荷绿',
   amber: '琥珀橙',
-  white: '赛博白'
+  pink: '赛博粉'
 });
 const READING_LABELS = Object.freeze({
   std: '标准',
@@ -28,8 +28,10 @@ const DEFAULT_HINT = '更改会立即生效，并保存在本机浏览器。';
 
 function normalizeAppearance(raw) {
   const source = raw && typeof raw === 'object' ? raw : {};
+  // The former "white" preset was retired in favor of the pink accent.
+  const accent = source.accent === 'white' ? 'pink' : source.accent;
   return {
-    accent: ACCENT_OPTIONS.includes(source.accent) ? source.accent : DEFAULTS.accent,
+    accent: ACCENT_OPTIONS.includes(accent) ? accent : DEFAULTS.accent,
     reading: READING_OPTIONS.includes(source.reading) ? source.reading : DEFAULTS.reading,
     contrast: source.contrast === 'high' ? 'high' : 'normal'
   };

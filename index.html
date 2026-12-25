@@ -10,9 +10,10 @@
       try {
         var root = document.documentElement;
         var saved = JSON.parse(window.localStorage.getItem('geekbase.appearance.v1') || '{}') || {};
-        var accents = ['cyan', 'violet', 'mint', 'amber', 'white'];
+        var accents = ['cyan', 'violet', 'mint', 'amber', 'pink'];
         var readings = ['std', 'large', 'xlarge'];
-        root.dataset.accent = accents.indexOf(saved.accent) > -1 ? saved.accent : 'cyan';
+        var accent = saved.accent === 'white' ? 'pink' : saved.accent;
+        root.dataset.accent = accents.indexOf(accent) > -1 ? accent : 'cyan';
         root.dataset.reading = readings.indexOf(saved.reading) > -1 ? saved.reading : 'std';
         root.dataset.contrast = saved.contrast === 'high' ? 'high' : 'normal';
       } catch (error) {}
@@ -826,9 +827,9 @@
             <span class="appearance-swatch__name">琥珀橙</span>
             <span class="appearance-swatch__check" aria-hidden="true">✓</span>
           </button>
-          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="white" style="--swatch: #eef6ff; --swatch-2: #a9c3e8;">
+          <button type="button" class="appearance-swatch" role="radio" aria-checked="false" data-accent-option="pink" style="--swatch: #ff7ad9; --swatch-2: #ff5a9f;">
             <span class="appearance-swatch__dot" aria-hidden="true"></span>
-            <span class="appearance-swatch__name">赛博白</span>
+            <span class="appearance-swatch__name">赛博粉</span>
             <span class="appearance-swatch__check" aria-hidden="true">✓</span>
           </button>
         </div>
