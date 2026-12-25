@@ -210,6 +210,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   let gl = null;
   let program = null;
   let buffer = null;
+  let positionLocation = -1;
   let uniforms = null;
 
   try {
@@ -239,9 +240,9 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 
-    const position = gl.getAttribLocation(program, 'aPosition');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    positionLocation = gl.getAttribLocation(program, 'aPosition');
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
 
     uniforms = {
       resolution: gl.getUniformLocation(program, 'uResolution'),
@@ -287,7 +288,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     const cssHeight = Math.max(1, window.innerHeight);
     const mobile = cssWidth < 720;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
-    const quality = mobile ? 0.78 : 0.9;
+    const quality = mobile ? 0.72 : 0.75;
     const scale = Math.max(0.5, dpr * quality);
     const nextWidth = Math.max(1, Math.round(cssWidth * scale));
     const nextHeight = Math.max(1, Math.round(cssHeight * scale));
@@ -301,13 +302,9 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   }
 
   function draw(now) {
-    if (!gl || !program || !uniforms) return;
+    if (!gl || !program || !uniforms || positionLocation < 0) return;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    const position = gl.getAttribLocation(program, 'aPosition');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(uniforms.resolution, width, height);
     gl.uniform1f(uniforms.time, elapsed);
     gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
@@ -319,8 +316,10 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     rafId = 0;
     if (!shouldRun()) return;
 
-    const frameInterval = window.innerWidth < 720 ? 1000 / 30 : 0;
-    if (lastDraw && frameInterval && now - lastDraw < frameInterval - 1) {
+    // The current field drifts slowly, so 30fps looks the same while cutting
+    // full-screen fragment work in half on every display refresh rate.
+    const frameInterval = 1000 / 30;
+    if (lastDraw && now - lastDraw < frameInterval - 1) {
       schedule();
       return;
     }
@@ -329,8 +328,10 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     lastDraw = now;
     elapsed += dt;
 
-    pointer.x += (pointerTarget.x - pointer.x) * 0.045;
-    pointer.y += (pointerTarget.y - pointer.y) * 0.045;
+    // Frame-rate independent pointer easing so the ripple keeps its feel at 30fps.
+    const follow = 1 - Math.pow(1 - 0.045, dt * 60);
+    pointer.x += (pointerTarget.x - pointer.x) * follow;
+    pointer.y += (pointerTarget.y - pointer.y) * follow;
 
     draw(now);
     schedule();

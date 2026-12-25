@@ -261,14 +261,13 @@ svg {
   opacity: 0.6;
 }
 
-/* The ambient glows use pre-softened radial gradients instead of animated
-   90px blur filters. This keeps the look but removes giant filtered layers
-   from the scroll path. */
+/* The ambient glows use static pre-softened radial gradients instead of animated
+   blur filters or transform layers. Motion is supplied by the WebGL flow, so
+   the page avoids three full-viewport layers ticking at 60fps. */
 .site-orb {
   position: absolute;
   border-radius: 50%;
   opacity: 0.72;
-  will-change: transform;
 }
 
 .site-orb--one {
@@ -282,7 +281,6 @@ svg {
     rgba(63, 112, 255, 0.12) 38%,
     transparent 72%
   );
-  animation: site-orb-drift-one 28s ease-in-out infinite alternate;
 }
 
 .site-orb--two {
@@ -296,7 +294,6 @@ svg {
     rgba(160, 79, 255, 0.07) 40%,
     transparent 72%
   );
-  animation: site-orb-drift-two 36s ease-in-out infinite alternate;
 }
 
 .site-orb--three {
@@ -310,34 +307,6 @@ svg {
     rgba(var(--cyan-rgb), 0.035) 42%,
     transparent 72%
   );
-  animation: site-orb-drift-three 42s ease-in-out infinite alternate;
-}
-
-@keyframes site-orb-drift-one {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(4vw, 3vw, 0) scale(1.06);
-  }
-}
-
-@keyframes site-orb-drift-two {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-3vw, 4vw, 0) scale(1.05);
-  }
-}
-
-@keyframes site-orb-drift-three {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3vw, -2vw, 0) scale(1.04);
-  }
 }
 
 .site-backdrop::after {
@@ -631,12 +600,13 @@ svg {
 }
 
 .nav-status__dot {
+  --pulse-duration: 2.4s;
+  position: relative;
   width: 6px;
   height: 6px;
   background: currentColor;
   border-radius: 50%;
   box-shadow: 0 0 12px currentColor;
-  animation: signal-pulse 2.4s ease-out infinite;
 }
 
 /* 04. Shared atoms
@@ -778,7 +748,7 @@ svg {
 }
 
 .tag--live .tag__dot {
-  animation: signal-pulse 2s ease-out infinite;
+  --pulse-duration: 2s;
 }
 
 .tag--soon {
@@ -841,12 +811,13 @@ svg {
 }
 
 .hero__status-dot {
+  --pulse-duration: 2.2s;
+  position: relative;
   width: 6px;
   height: 6px;
   background: var(--mint);
   border-radius: 50%;
   box-shadow: 0 0 10px rgba(var(--mint-rgb), 0.9);
-  animation: signal-pulse 2.2s ease-out infinite;
 }
 
 .hero__status-divider {
@@ -1201,6 +1172,9 @@ svg {
   }
 }
 
+/* Faux-glass cards: layered translucent gradients, baked highlights and inset
+   rims. No backdrop-filter, so the flowing background never has to be blurred
+   and re-sampled while scrolling. */
 .portal-card {
   --accent: var(--cyan);
   --accent-rgb: var(--cyan-rgb);
@@ -1212,13 +1186,18 @@ svg {
   overflow: hidden;
   color: var(--text);
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.035), transparent 36%),
-    linear-gradient(180deg, rgba(13, 20, 35, 0.95), rgba(7, 11, 20, 0.97));
-  border: 1px solid var(--line);
+    radial-gradient(125% 92% at 12% -8%, rgba(255, 255, 255, 0.13), transparent 46%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 36%, transparent 58%),
+    radial-gradient(100% 78% at 100% 100%, rgba(var(--accent-rgb), 0.09), transparent 62%),
+    linear-gradient(180deg, rgba(14, 23, 40, 0.72), rgba(5, 9, 17, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.105);
   border-radius: var(--radius-lg);
   box-shadow:
-    0 24px 58px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    0 24px 58px rgba(0, 0, 0, 0.3),
+    0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.035),
+    inset 0 0 24px rgba(var(--accent-rgb), 0.035);
   isolation: isolate;
   transition:
     transform 380ms var(--ease-out),
@@ -1274,7 +1253,13 @@ svg {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(112deg, transparent 32%, rgba(var(--accent-rgb), 0.045) 50%, transparent 64%),
+    linear-gradient(
+      112deg,
+      transparent 27%,
+      rgba(255, 255, 255, 0.06) 43%,
+      rgba(var(--accent-rgb), 0.055) 51%,
+      transparent 68%
+    ),
     repeating-linear-gradient(
       0deg,
       transparent 0,
@@ -1283,7 +1268,7 @@ svg {
       rgba(255, 255, 255, 0.018) 35px
     );
   content: "";
-  opacity: 0.55;
+  opacity: 0.72;
   pointer-events: none;
 }
 
@@ -1992,13 +1977,16 @@ h2[tabindex="-1"]:focus-visible {
   height: 100%;
   overflow: hidden;
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.035), transparent 36%),
-    linear-gradient(180deg, rgba(13, 20, 35, 0.84), rgba(7, 11, 20, 0.92));
-  border: 1px solid var(--line);
+    radial-gradient(120% 84% at 10% -8%, rgba(255, 255, 255, 0.11), transparent 44%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 36%, transparent 56%),
+    radial-gradient(100% 80% at 100% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(14, 23, 40, 0.72), rgba(5, 9, 17, 0.87));
+  border: 1px solid rgba(255, 255, 255, 0.105);
   border-radius: 20px;
   box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    0 22px 54px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   transition:
     transform 320ms var(--ease-out),
     border-color 240ms ease,
@@ -2410,15 +2398,39 @@ h2[tabindex="-1"]:focus-visible {
   }
 }
 
-@keyframes signal-pulse {
+/* Status dots: animate the ring with transform/opacity only. Animating
+   box-shadow forced main-thread style recalc and repaint every frame. */
+.tag__dot {
+  position: relative;
+}
+
+.nav-status__dot::after,
+.hero__status-dot::after,
+.tag__dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px currentColor;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1);
+  will-change: transform, opacity;
+  animation: signal-ring var(--pulse-duration, 2.4s) ease-out infinite;
+}
+
+@keyframes signal-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(var(--mint-rgb), 0.28);
+    opacity: 0.42;
+    transform: scale(1);
   }
   55% {
-    box-shadow: 0 0 0 5px rgba(var(--mint-rgb), 0);
+    opacity: 0;
+    transform: scale(2);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(var(--mint-rgb), 0);
+    opacity: 0;
+    transform: scale(2);
   }
 }
 
@@ -2476,11 +2488,12 @@ h2[tabindex="-1"]:focus-visible {
 
   .portal-card:not(.portal-card--soon):hover {
     z-index: 2;
-    border-color: rgba(var(--accent-rgb), 0.31);
+    border-color: rgba(var(--accent-rgb), 0.34);
     box-shadow:
       0 30px 76px rgba(0, 0, 0, 0.34),
-      0 0 48px rgba(var(--accent-rgb), 0.07),
-      inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      0 0 48px rgba(var(--accent-rgb), 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 0 24px rgba(var(--accent-rgb), 0.04);
     transform: translateY(-7px);
   }
 
@@ -3732,7 +3745,6 @@ body {
   }
 
   .ticker__track,
-  .site-orb,
   .hero-title-stage,
   .portal-card,
   .module-card {
