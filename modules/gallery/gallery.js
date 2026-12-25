@@ -28,6 +28,13 @@ const DRAG_THRESHOLD = 8;
 const DOUBLE_TAP_MS = 420;
 const DOUBLE_TAP_DISTANCE = 28;
 const DOUBLE_TAP_ZOOM = 2;
+const SEARCH_DEBOUNCE_MS = 130;
+const RESULT_STAGGER_LIMIT = 10;
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function prefersReducedMotion() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
 
 // 原站 resources.js 的别名修复：这两套骨架的原始文件在 gtasset 里无法解析，
 // 原站实际加载的是 resources/spine-recovered/ 下的修复版本（贴图仍走 gtasset）。
@@ -308,47 +315,136 @@ function filterPanelMarkup({ open = true } = {}) {
       </summary>
 
       <div class="mod-gallery-filter-body">
-        <label class="mod-gallery-search">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
-            <path d="m15.6 15.6 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
-          <span class="sr-only">搜索角色</span>
-          <input type="search" id="mod-gallery-search" placeholder="搜索角色" autocomplete="off" spellcheck="false" value="${escapeHTML(filter.query)}">
-        </label>
-
-        <div class="mod-gallery-select-row">
-          <label class="mod-gallery-select">
-            <span>职业</span>
-            <span class="mod-gallery-select__wrap">
-              <select id="mod-gallery-role" aria-label="职业">
-                <option value="all">全部职业</option>
-                ${ROLES.map((role) => `<option value="${escapeHTML(role)}"${filter.role === role ? ' selected' : ''}>${escapeHTML(role)}</option>`).join('')}
-              </select>
-            </span>
+        <div class="mod-gallery-filter-inner">
+          <label class="mod-gallery-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
+              <path d="m15.6 15.6 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span class="sr-only">搜索角色</span>
+            <input type="search" id="mod-gallery-search" placeholder="搜索角色" autocomplete="off" spellcheck="false" value="${escapeHTML(filter.query)}">
           </label>
-          <label class="mod-gallery-select">
-            <span>初始星级</span>
-            <span class="mod-gallery-select__wrap">
-              <select id="mod-gallery-stars" aria-label="初始星级">
-                <option value="all">全部星级</option>
-                ${STARS.map((star) => `<option value="${star}"${String(filter.stars) === String(star) ? ' selected' : ''}>${star} 星</option>`).join('')}
-              </select>
-            </span>
-          </label>
-        </div>
 
-        <div class="mod-gallery-elements" role="group" aria-label="属性">
-          ${elementButtons}
-        </div>
+          <div class="mod-gallery-select-row">
+            <label class="mod-gallery-select">
+              <span>职业</span>
+              <span class="mod-gallery-select__wrap">
+                <select id="mod-gallery-role" aria-label="职业">
+                  <option value="all">全部职业</option>
+                  ${ROLES.map((role) => `<option value="${escapeHTML(role)}"${filter.role === role ? ' selected' : ''}>${escapeHTML(role)}</option>`).join('')}
+                </select>
+              </span>
+            </label>
+            <label class="mod-gallery-select">
+              <span>初始星级</span>
+              <span class="mod-gallery-select__wrap">
+                <select id="mod-gallery-stars" aria-label="初始星级">
+                  <option value="all">全部星级</option>
+                  ${STARS.map((star) => `<option value="${star}"${String(filter.stars) === String(star) ? ' selected' : ''}>${star} 星</option>`).join('')}
+                </select>
+              </span>
+            </label>
+          </div>
 
-        <div class="mod-gallery-count-row">
-          <span id="mod-gallery-count" role="status" aria-live="polite"></span>
-          <button type="button" class="mod-gallery-reset" id="mod-gallery-filter-reset">重置</button>
+          <div class="mod-gallery-elements" role="group" aria-label="属性">
+            ${elementButtons}
+          </div>
+
+          <div class="mod-gallery-count-row">
+            <span id="mod-gallery-count" role="status" aria-live="polite"></span>
+            <button type="button" class="mod-gallery-reset" id="mod-gallery-filter-reset">重置</button>
+          </div>
         </div>
       </div>
     </details>
   `;
+}
+
+/**
+ * Smooth height/opacity accordion for the native <details> filter panel.
+ * Native details toggling is left intact for reduced-motion users.
+ */
+function bindFilterAccordion(panel) {
+  const head = panel.querySelector('.mod-gallery-filter-head');
+  const body = panel.querySelector('.mod-gallery-filter-body');
+  const inner = panel.querySelector('.mod-gallery-filter-inner');
+  if (!head || !body || !inner) return;
+
+  const motionQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+  let logicalOpen = panel.open;
+  let settleTimer = 0;
+  panel.classList.toggle('is-open', logicalOpen);
+
+  function clearInlineMotion() {
+    body.style.height = '';
+    body.style.opacity = '';
+  }
+
+  function settle(open) {
+    clearTimeout(settleTimer);
+    settleTimer = 0;
+    panel.dataset.filterAnimating = '0';
+    panel.classList.remove('is-expanding', 'is-collapsing');
+    logicalOpen = open;
+    panel.open = open;
+    panel.classList.toggle('is-open', open);
+    clearInlineMotion();
+  }
+
+  function animateTo(nextOpen) {
+    const rendered = panel.open && body.getClientRects().length > 0;
+    const startHeight = rendered ? body.getBoundingClientRect().height : 0;
+    const startOpacity = rendered ? Number.parseFloat(getComputedStyle(body).opacity) || 0 : 0;
+
+    clearTimeout(settleTimer);
+    logicalOpen = nextOpen;
+    panel.dataset.filterAnimating = '1';
+    panel.classList.toggle('is-open', nextOpen);
+    panel.classList.toggle('is-expanding', nextOpen);
+    panel.classList.toggle('is-collapsing', !nextOpen);
+
+    if (nextOpen && !panel.open) {
+      panel.open = true;
+      body.style.transition = 'none';
+      body.style.height = '0px';
+      body.style.opacity = '0';
+      void body.offsetHeight;
+      body.style.transition = '';
+    } else if (rendered) {
+      body.style.height = `${startHeight}px`;
+      body.style.opacity = String(startOpacity);
+      void body.offsetHeight;
+    }
+
+    body.style.height = `${nextOpen ? inner.offsetHeight : 0}px`;
+    body.style.opacity = nextOpen ? '1' : '0';
+    settleTimer = setTimeout(() => settle(nextOpen), 290);
+  }
+
+  panel.addEventListener('toggle', () => {
+    if (panel.dataset.filterAnimating === '1') return;
+    logicalOpen = panel.open;
+    panel.classList.toggle('is-open', panel.open);
+    if (!panel.open) clearInlineMotion();
+  });
+
+  head.addEventListener('click', (event) => {
+    if (motionQuery.matches) return;
+    event.preventDefault();
+    animateTo(!logicalOpen);
+  });
+
+  panel._filterAccordion = {
+    closeImmediately() {
+      clearTimeout(settleTimer);
+      settleTimer = 0;
+      panel.dataset.filterAnimating = '0';
+      panel.classList.remove('is-expanding', 'is-collapsing', 'is-open');
+      logicalOpen = false;
+      panel.open = false;
+      clearInlineMotion();
+    }
+  };
 }
 
 /**
@@ -366,6 +462,8 @@ function bindFilterPanel(panel, onChange) {
   const elementBox = panel.querySelector('.mod-gallery-elements');
   const countEl = panel.querySelector('#mod-gallery-count');
 
+  bindFilterAccordion(panel);
+
   function syncUI() {
     if (document.activeElement !== searchInput) searchInput.value = filter.query;
     roleSelect.value = filter.role;
@@ -381,25 +479,41 @@ function bindFilterPanel(panel, onChange) {
     onChange();
   }
 
+  let searchTimer = 0;
+  function cancelSearchTimer() {
+    if (!searchTimer) return;
+    clearTimeout(searchTimer);
+    searchTimer = 0;
+  }
+
   searchInput.addEventListener('input', () => {
     filter.query = searchInput.value;
-    emit();
+    cancelSearchTimer();
+    searchTimer = setTimeout(() => {
+      searchTimer = 0;
+      if (!panel.isConnected) return;
+      emit();
+    }, SEARCH_DEBOUNCE_MS);
   });
   roleSelect.addEventListener('change', () => {
+    cancelSearchTimer();
     filter.role = roleSelect.value;
     emit();
   });
   starsSelect.addEventListener('change', () => {
+    cancelSearchTimer();
     filter.stars = starsSelect.value;
     emit();
   });
   elementBox.addEventListener('click', (event) => {
     const button = event.target.closest('.mod-gallery-el-btn');
     if (!button) return;
+    cancelSearchTimer();
     filter.element = button.dataset.element;
     emit();
   });
   resetButton.addEventListener('click', () => {
+    cancelSearchTimer();
     filter.query = '';
     filter.element = 'all';
     filter.role = 'all';
@@ -430,7 +544,29 @@ function creditMarkup() {
   `;
 }
 
+function markCoverLoaded(img) {
+  if (img.complete && img.naturalWidth > 0) img.classList.add('is-loaded');
+}
+
+function animateResultItems(container, selector) {
+  if (prefersReducedMotion()) return;
+  const items = container.querySelectorAll(selector);
+  const limit = Math.min(items.length, RESULT_STAGGER_LIMIT);
+  for (let i = 0; i < limit; i++) {
+    items[i].style.setProperty('--enter-index', String(i));
+    items[i].classList.add('is-enter');
+  }
+}
+
 function wireCoverFallback(grid) {
+  // 清晰封面加载完成淡入
+  grid.addEventListener('load', (event) => {
+    const img = event.target;
+    if (img instanceof HTMLImageElement && img.classList.contains('mod-gallery-card__cover')) {
+      img.classList.add('is-loaded');
+    }
+  }, true);
+
   // 清晰封面加载失败时，按需拉取原站 36px 精灵表替换为像素头像兜底
   grid.addEventListener('error', (event) => {
     const img = event.target;
@@ -515,6 +651,8 @@ function mountList(root) {
     grid.innerHTML = list.map(renderHeroCard).join('');
     grid.hidden = list.length === 0;
     emptyEl.hidden = list.length > 0;
+    grid.querySelectorAll('.mod-gallery-card__cover').forEach(markCoverLoaded);
+    animateResultItems(grid, '.mod-gallery-card');
   }
 
   bindFilterPanel(filterPanel, renderResults);
@@ -593,6 +731,8 @@ class SpineStage {
     this.raf = 0;
     this.destroyed = false;
     this.fatal = null;
+    this.statusTimer = 0;
+    this.viewTween = null;
 
     this.abort = new AbortController();
     const { signal } = this.abort;
@@ -718,6 +858,7 @@ class SpineStage {
     stage.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (pointers.size >= 2) return;
+      this.cancelViewTween();
       pointers.set(event.pointerId, {
         x: event.clientX,
         y: event.clientY,
@@ -781,6 +922,7 @@ class SpineStage {
       const moves = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
       if (moves[event.key]) {
         event.preventDefault();
+        this.cancelViewTween();
         this.pan.x += moves[event.key][0];
         this.pan.y += moves[event.key][1];
       } else if (event.key === 'Home' || event.key === '0') {
@@ -803,12 +945,28 @@ class SpineStage {
   setStatus(kind, message) {
     const el = this.statusEl;
     if (!el) return;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = 0;
+
     if (kind === 'ready') {
-      el.hidden = true;
-      el.className = 'mod-gallery-status';
-      el.replaceChildren();
+      this.stage.classList.remove('is-form-switching');
+      if (el.hidden) return;
+      const finish = () => {
+        el.hidden = true;
+        el.className = 'mod-gallery-status';
+        el.replaceChildren();
+        this.statusTimer = 0;
+      };
+      if (prefersReducedMotion()) {
+        finish();
+        return;
+      }
+      el.className = 'mod-gallery-status is-leaving';
+      this.statusTimer = setTimeout(finish, 170);
       return;
     }
+
+    if (kind === 'error') this.stage.classList.remove('is-form-switching');
     el.hidden = false;
     el.className = `mod-gallery-status is-${kind}`;
     if (kind === 'loading') {
@@ -841,6 +999,7 @@ class SpineStage {
   }
 
   setZoom(value, anchor = null) {
+    this.cancelViewTween();
     const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
     if (!isFinite(next)) return;
     if (anchor && next !== this.zoom) {
@@ -854,6 +1013,7 @@ class SpineStage {
   }
 
   setView(zoom, pan) {
+    this.cancelViewTween();
     const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
     if (!isFinite(next)) return;
     this.zoom = next;
@@ -865,10 +1025,48 @@ class SpineStage {
     this.syncZoomUI();
   }
 
+  cancelViewTween() {
+    this.viewTween = null;
+  }
+
+  _stepViewTween(now) {
+    const tween = this.viewTween;
+    if (!tween) return;
+    const progress = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
+    const eased = 1 - Math.pow(1 - progress, 3);
+    this.zoom = tween.fromZoom + (1 - tween.fromZoom) * eased;
+    this.pan.x = tween.fromX * (1 - eased);
+    this.pan.y = tween.fromY * (1 - eased);
+    if (progress >= 1) {
+      this.zoom = 1;
+      this.pan.x = 0;
+      this.pan.y = 0;
+      this.viewTween = null;
+    }
+    this.syncBacking();
+    this.syncZoomUI();
+  }
+
   resetView() {
-    this.pan.x = 0;
-    this.pan.y = 0;
-    this.setZoom(1);
+    this.cancelViewTween();
+    const alreadyHome = Math.abs(this.zoom - 1) < 0.001
+      && Math.abs(this.pan.x) < 0.5
+      && Math.abs(this.pan.y) < 0.5;
+    if (prefersReducedMotion() || alreadyHome) {
+      this.zoom = 1;
+      this.pan.x = 0;
+      this.pan.y = 0;
+      this.syncBacking();
+      this.syncZoomUI();
+      return;
+    }
+    this.viewTween = {
+      start: performance.now(),
+      duration: 220,
+      fromZoom: this.zoom,
+      fromX: this.pan.x,
+      fromY: this.pan.y
+    };
   }
 
   setPaused(value) {
@@ -1062,6 +1260,7 @@ class SpineStage {
     if (!this.gl) throw new Error('当前浏览器无法使用 WebGL');
 
     // 立即隐藏旧背景，避免形态切换时背景错配一帧
+    if (this.skeleton) this.stage.classList.add('is-form-switching');
     this.bgEl.hidden = true;
     this.bgEl.removeAttribute('src');
     this.setStatus('loading', `> loading ${set.illust} …`);
@@ -1084,6 +1283,7 @@ class SpineStage {
 
     this._applySkeleton(atlasText, skelBuf, texture.img);
     URL.revokeObjectURL(texture.url);
+    this.stage.classList.remove('is-form-switching');
     this.setStatus('ready', '');
 
     // 背景图不阻塞主体：先显示立绘，背景到了再叠上
@@ -1143,7 +1343,9 @@ class SpineStage {
   loop(now) {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (document.hidden || !this.skeleton) return;
+    if (document.hidden) return;
+    if (this.viewTween) this._stepViewTween(now);
+    if (!this.skeleton) return;
     const dt = this.last ? Math.min((now - this.last) / 1000, 1 / 30) : 0;
     this.last = now;
     this.draw(dt);
@@ -1152,6 +1354,8 @@ class SpineStage {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.cancelViewTween();
+    clearTimeout(this.statusTimer);
     cancelAnimationFrame(this.raf);
     if (this.resizeObserver) this.resizeObserver.disconnect();
     this.abort.abort();
@@ -1492,12 +1696,20 @@ function mountDetail(root, heroId) {
   let currentHeroId = initialHero ? initialHero.id : null;
   let cleanupViewer = () => {};
   let destroyed = false;
+  let switchTimer = 0;
+  let switchToken = 0;
 
   function renderHeroList() {
     const list = filteredHeroes();
     heroListEl.innerHTML = list.map((hero) => heroRowMarkup(hero, hero.id === currentHeroId)).join('');
     heroListEl.hidden = list.length === 0;
     heroEmptyEl.hidden = list.length > 0;
+    animateResultItems(heroListEl, '.mod-gallery-hero-row');
+  }
+
+  function renderHeroContent(hero) {
+    contentEl.innerHTML = detailContentMarkup(hero);
+    cleanupViewer = setupDetailViewer(contentEl, hero);
   }
 
   function syncActiveRow() {
@@ -1515,6 +1727,9 @@ function mountDetail(root, heroId) {
     if (!hero) return;
     if (hero.id === currentHeroId && contentEl.childElementCount) return;
 
+    clearTimeout(switchTimer);
+    switchTimer = 0;
+    const token = ++switchToken;
     cleanupViewer();
     cleanupViewer = () => {};
     currentHeroId = hero.id;
@@ -1531,13 +1746,34 @@ function mountDetail(root, heroId) {
     detailRoot.dataset.hero = hero.id;
     detailRoot.dataset.element = hero.element;
     headEl.innerHTML = detailHeaderMarkup(hero);
-    contentEl.innerHTML = detailContentMarkup(hero);
-    cleanupViewer = setupDetailViewer(contentEl, hero);
+    if (!prefersReducedMotion()) {
+      headEl.classList.remove('is-hero-enter');
+      void headEl.offsetWidth;
+      headEl.classList.add('is-hero-enter');
+    }
     syncActiveRow();
 
-    if (collapse && filterPanel) filterPanel.open = false;
+    if (collapse && filterPanel) {
+      if (filterPanel._filterAccordion) filterPanel._filterAccordion.closeImmediately();
+      else filterPanel.open = false;
+    }
     if (scroll) window.scrollTo(0, 0);
     if (collapse) contentEl.scrollIntoView({ block: 'start', behavior: 'auto' });
+
+    const canFade = !prefersReducedMotion() && contentEl.childElementCount > 0;
+    if (!canFade) {
+      contentEl.classList.remove('is-switching-out');
+      renderHeroContent(hero);
+      return;
+    }
+
+    contentEl.classList.add('is-switching-out');
+    switchTimer = setTimeout(() => {
+      switchTimer = 0;
+      if (destroyed || token !== switchToken) return;
+      renderHeroContent(hero);
+      contentEl.classList.remove('is-switching-out');
+    }, 105);
   }
 
   // 左侧筛选面板与列表页共用同一份 filter 状态，筛选结果实时刷新
@@ -1582,6 +1818,10 @@ function mountDetail(root, heroId) {
 
   return () => {
     destroyed = true;
+    switchToken++;
+    clearTimeout(switchTimer);
+    switchTimer = 0;
+    contentEl.classList.remove('is-switching-out');
     cleanupViewer();
     cleanupViewer = () => {};
   };
