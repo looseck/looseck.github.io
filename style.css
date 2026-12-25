@@ -228,6 +228,20 @@ svg {
   pointer-events: none;
 }
 
+/* Flowing neon current field (WebGL canvas, falls back to the CSS orbs). */
+.site-flow {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.site-flow.is-unavailable {
+  display: none;
+}
+
 .site-grid {
   position: absolute;
   inset: 0;
@@ -247,6 +261,7 @@ svg {
   position: absolute;
   border-radius: 50%;
   opacity: 0.72;
+  will-change: transform;
 }
 
 .site-orb--one {
@@ -260,6 +275,7 @@ svg {
     rgba(63, 112, 255, 0.12) 38%,
     transparent 72%
   );
+  animation: site-orb-drift-one 28s ease-in-out infinite alternate;
 }
 
 .site-orb--two {
@@ -273,6 +289,7 @@ svg {
     rgba(160, 79, 255, 0.07) 40%,
     transparent 72%
   );
+  animation: site-orb-drift-two 36s ease-in-out infinite alternate;
 }
 
 .site-orb--three {
@@ -286,6 +303,34 @@ svg {
     rgba(var(--cyan-rgb), 0.035) 42%,
     transparent 72%
   );
+  animation: site-orb-drift-three 42s ease-in-out infinite alternate;
+}
+
+@keyframes site-orb-drift-one {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4vw, 3vw, 0) scale(1.06);
+  }
+}
+
+@keyframes site-orb-drift-two {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-3vw, 4vw, 0) scale(1.05);
+  }
+}
+
+@keyframes site-orb-drift-three {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3vw, -2vw, 0) scale(1.04);
+  }
 }
 
 .site-backdrop::after {
@@ -764,37 +809,82 @@ svg {
   background: var(--line-strong);
 }
 
-.hero-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: 0.2em;
+.hero-title-stage {
   max-width: 1100px;
   margin: 26px auto 0;
+  padding: 10px 6px 18px;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
+  animation: fade-rise 850ms 80ms var(--ease-out) backwards;
+}
+
+.hero-title {
+  margin: 0;
   font-family: var(--font-display);
   font-size: clamp(3.15rem, 10.6vw, 8.5rem);
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 0.83;
+  text-align: center;
   text-transform: uppercase;
-  animation: fade-rise 850ms 80ms var(--ease-out) backwards;
+}
+
+.hero-title__scene {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.2em;
+  row-gap: 0;
+  max-width: 100%;
+  margin: 0 auto;
+  transform: rotateX(var(--title-rx, 8deg)) rotateY(var(--title-ry, -16deg));
+  transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.hero-title__scene.is-dragging {
+  cursor: grabbing;
 }
 
 .hero-title__word {
   display: block;
+  flex: 0 0 auto;
+  transform-style: preserve-3d;
 }
 
-.hero-title__word--solid {
+.hero-title__stack {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.hero-title__layer {
+  display: block;
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateZ(var(--title-z, 0px));
+}
+
+.hero-title__layer--face {
+  position: relative;
+}
+
+.hero-title__word--solid .hero-title__layer--face {
   color: #f0f8ff;
   text-shadow:
-    0 0 62px rgba(var(--blue-rgb), 0.15),
-    0 2px 0 rgba(255, 255, 255, 0.05);
+    0 0 46px rgba(var(--blue-rgb), 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-.hero-title__word--accent {
+.hero-title__word--accent .hero-title__layer--face {
   color: transparent;
-  background: linear-gradient(
+  background-image: linear-gradient(
     102deg,
     #ecfdff 0%,
     #77e9ff 23%,
@@ -802,11 +892,17 @@ svg {
     #c194ff 75%,
     #ff80d5 100%
   );
-  background-clip: text;
   -webkit-background-clip: text;
-  background-position: 42% 50%;
+  background-clip: text;
+  background-position: var(--title-light, 44%) 50%;
   background-size: 180% 100%;
-  filter: drop-shadow(0 0 34px rgba(var(--cyan-rgb), 0.16));
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-title__layer--back {
+  color: var(--back-color, #1a3566);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
 }
 
 .hero__rule {
@@ -2619,10 +2715,17 @@ h2[tabindex="-1"]:focus-visible {
     font-size: 0.7188rem;
   }
 
-  .hero-title {
+  .hero-title-stage {
     margin-top: 22px;
+    padding: 8px 4px 14px;
+  }
+
+  .hero-title {
     font-size: clamp(2.95rem, 14vw, 4.4rem);
     line-height: 0.86;
+  }
+
+  .hero-title__scene {
     row-gap: 0.03em;
   }
 
@@ -3521,10 +3624,14 @@ body {
 
   .ticker__track,
   .site-orb,
-  .hero-title__word--accent,
+  .hero-title-stage,
   .portal-card,
   .module-card {
     animation: none !important;
+  }
+
+  .hero-title__scene {
+    cursor: default;
   }
 
   .module-card__img {

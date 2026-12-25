@@ -33,6 +33,7 @@
 
   <!-- Ambient background -->
   <div class="site-backdrop" aria-hidden="true">
+    <canvas class="site-flow" data-site-flow></canvas>
     <div class="site-grid"></div>
     <div class="site-orb site-orb--one"></div>
     <div class="site-orb site-orb--two"></div>
@@ -90,10 +91,23 @@
           <span class="hero__status-extra">VISITOR ACCESS GRANTED</span>
         </div>
 
-        <h1 class="hero-title" id="hero-title">
-          <span class="hero-title__word hero-title__word--solid">MY GEEK</span>
-          <span class="hero-title__word hero-title__word--accent">BASE</span>
-        </h1>
+        <div class="hero-title-stage" data-title-3d>
+          <h1 class="hero-title" id="hero-title" aria-label="MY GEEK BASE">
+            <span class="sr-only">MY GEEK BASE</span>
+            <span class="hero-title__scene" aria-hidden="true">
+              <span class="hero-title__word hero-title__word--solid" data-title-word>
+                <span class="hero-title__stack" data-title-stack>
+                  <span class="hero-title__layer hero-title__layer--face">MY GEEK</span>
+                </span>
+              </span>
+              <span class="hero-title__word hero-title__word--accent" data-title-word>
+                <span class="hero-title__stack" data-title-stack>
+                  <span class="hero-title__layer hero-title__layer--face">BASE</span>
+                </span>
+              </span>
+            </span>
+          </h1>
+        </div>
 
         <div class="hero__rule" aria-hidden="true">
           <span class="hero__rule-diamond"></span>
