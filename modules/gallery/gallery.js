@@ -9,6 +9,7 @@
 
 import { HEROES, SOURCE, PORTRAIT_SHEET, ELEMENTS, ROLES, STARS } from './gallery-data.js';
 import { escapeHTML } from '../../shared/dom.js';
+import { readJSON, writeJSON } from '../../shared/storage.js';
 
 const SPINE_SCRIPT = 'vendor/spine-webgl.js';
 const ASSET_TIMEOUT = 7000;
@@ -50,11 +51,28 @@ const ANIM_LABELS = {
    Module-level state (kept while the ES module stays loaded)
    -------------------------------------------------------------------------- */
 
-const filter = { query: '', element: 'all', role: 'all', stars: 'all' };
+const filter = { query: '', element: 'all', role: 'all', stars: 'all', favoritesOnly: false };
 let listScroll = 0;
 let pendingListScroll = null;
 let portraitPromise = null;
 let portraitState = null; // { imageUrl, width, height, frames: Map<name, {x,y,w,h}> }
+
+const FAVORITES_KEY = 'mod-gallery-favorites-v1';
+const HERO_IDS = new Set(HEROES.map((hero) => hero.id));
+let favorites = loadFavorites();
+
+const EXPORT_RATIOS = {
+  '3:4': { label: '3:4', hint: '舞台原图', sizes: { hd: [1080, 1440], uhd: [2160, 2880] }, preview: [360, 480] },
+  '9:16': { label: '9:16', hint: '手机壁纸', sizes: { hd: [1440, 2560], uhd: [2160, 3840] }, preview: [270, 480] },
+  '16:9': { label: '16:9', hint: '电脑壁纸', sizes: { hd: [2560, 1440], uhd: [3840, 2160] }, preview: [480, 270] }
+};
+const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const exportBackgroundCache = new Map();
+const exportBackgroundPending = new Map();
+let galleryToastEl = null;
+let galleryToastTimer = 0;
 
 /* --------------------------------------------------------------------------
    Remote assets: strict mirror fallback (same spirit as the original site)
@@ -264,6 +282,213 @@ function elementBadge(element) {
   return `<span class="mod-gallery-el" data-element="${escapeHTML(element)}">${escapeHTML(element)}</span>`;
 }
 
+/* --------------------------------------------------------------------------
+   Favorites (localStorage, per hero)
+   -------------------------------------------------------------------------- */
+
+function normalizeFavoriteIds(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.filter((id) => {
+    if (typeof id !== 'string' || !HERO_IDS.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function loadFavorites() {
+  return new Set(normalizeFavoriteIds(readJSON(FAVORITES_KEY, [])));
+}
+
+function persistFavorites() {
+  writeJSON(FAVORITES_KEY, Array.from(favorites));
+}
+
+function isFavorite(heroId) {
+  return favorites.has(heroId);
+}
+
+function toggleFavorite(heroId) {
+  if (!HERO_IDS.has(heroId)) return false;
+  const added = !favorites.has(heroId);
+  if (added) favorites.add(heroId);
+  else favorites.delete(heroId);
+  persistFavorites();
+  return added;
+}
+
+function syncFavoriteButton(button, heroName, active) {
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(active));
+  button.setAttribute('aria-label', `${active ? '取消收藏' : '收藏'}${heroName}`);
+  button.title = active ? '取消收藏' : '收藏';
+  const icon = button.querySelector('[data-favorite-icon]');
+  if (icon) icon.textContent = active ? '♥' : '♡';
+  const text = button.querySelector('[data-favorite-text]');
+  if (text) text.textContent = active ? '已收藏' : '收藏';
+}
+
+function popFavoriteButton(button) {
+  if (!button || prefersReducedMotion()) return;
+  button.classList.remove('is-popping');
+  void button.offsetWidth;
+  button.classList.add('is-popping');
+  button.addEventListener('animationend', () => button.classList.remove('is-popping'), { once: true });
+}
+
+/* --------------------------------------------------------------------------
+   Random pick + lightweight toast
+   -------------------------------------------------------------------------- */
+
+function pickRandomHero(pool, excludeId = null) {
+  const candidates = excludeId ? pool.filter((hero) => hero.id !== excludeId) : pool;
+  if (!candidates.length) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function showGalleryToast(message) {
+  if (!message) return;
+  if (!galleryToastEl || !galleryToastEl.isConnected) {
+    galleryToastEl = document.createElement('div');
+    galleryToastEl.className = 'mod-gallery-toast';
+    galleryToastEl.setAttribute('role', 'status');
+    galleryToastEl.setAttribute('aria-live', 'polite');
+    document.body.append(galleryToastEl);
+  }
+  galleryToastEl.textContent = message;
+  galleryToastEl.classList.remove('is-show');
+  void galleryToastEl.offsetWidth;
+  galleryToastEl.classList.add('is-show');
+  clearTimeout(galleryToastTimer);
+  galleryToastTimer = setTimeout(() => {
+    galleryToastEl?.classList.remove('is-show');
+    galleryToastTimer = 0;
+  }, 2600);
+}
+
+/* --------------------------------------------------------------------------
+   Export helpers
+   -------------------------------------------------------------------------- */
+
+function defaultExportRatio() {
+  const width = window.innerWidth || document.documentElement.clientWidth || 0;
+  const touch = window.matchMedia(TOUCH_UI_QUERY).matches;
+  return width <= 720 || (touch && width <= 900) ? '9:16' : '16:9';
+}
+
+function exportSize(ratio, quality) {
+  const cfg = EXPORT_RATIOS[ratio] || EXPORT_RATIOS['9:16'];
+  return (cfg.sizes[quality] || cfg.sizes.hd).slice();
+}
+
+function safeFilePart(value) {
+  return String(value || '')
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'gallery';
+}
+
+function loadExportBackground(path) {
+  if (!path) return Promise.resolve(null);
+  if (exportBackgroundCache.has(path)) return Promise.resolve(exportBackgroundCache.get(path));
+  if (exportBackgroundPending.has(path)) return exportBackgroundPending.get(path);
+
+  const task = (async () => {
+    const bases = [SOURCE.pages, ...SOURCE.mirrors];
+    for (const base of bases) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      try {
+        const response = await fetch(base + path, {
+          signal: ctrl.signal,
+          mode: 'cors',
+          credentials: 'omit'
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        try {
+          return await loadImageElement(url, null, 5000);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      } catch (error) {
+        // 尝试下一个镜像
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  })().then((img) => {
+    exportBackgroundCache.set(path, img);
+    exportBackgroundPending.delete(path);
+    if (exportBackgroundCache.size > 4) {
+      const oldest = exportBackgroundCache.keys().next().value;
+      exportBackgroundCache.delete(oldest);
+    }
+    return img;
+  }).catch(() => {
+    exportBackgroundCache.set(path, null);
+    exportBackgroundPending.delete(path);
+    return null;
+  });
+
+  exportBackgroundPending.set(path, task);
+  return task;
+}
+
+function canvasToBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('EXPORT_BLOB_FAILED'));
+      }, 'image/png');
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+function drawExportBackdrop(ctx, width, height, bgImg, pan, zoom, cssW, cssH) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const glow = ctx.createRadialGradient(
+    width / 2, height * 0.32, 0,
+    width / 2, height * 0.32, Math.max(width, height) * 0.75
+  );
+  glow.addColorStop(0, '#16233c');
+  glow.addColorStop(0.62, '#0a1120');
+  glow.addColorStop(1, '#060a14');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  if (!bgImg) return;
+  const iw = bgImg.naturalWidth || bgImg.width || 0;
+  const ih = bgImg.naturalHeight || bgImg.height || 0;
+  if (!iw || !ih) return;
+
+  // 与舞台上 <img> 的 object-fit: cover; object-position: 50% 100% 保持一致
+  const cover = Math.max(width / iw, height / ih);
+  const dw = iw * cover;
+  const dh = ih * cover;
+  const dx = (width - dw) / 2;
+  const dy = height - dh;
+  const panX = (pan?.x || 0) * (width / Math.max(1, cssW));
+  const panY = (pan?.y || 0) * (height / Math.max(1, cssH));
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+
+  ctx.save();
+  ctx.translate(width / 2 + panX, height / 2 + panY);
+  ctx.scale(z, z);
+  ctx.translate(-width / 2, -height / 2);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bgImg, dx, dy, dw, dh);
+  ctx.restore();
+}
+
 /* ==========================================================================
    LIST VIEW
    ========================================================================== */
@@ -286,6 +511,7 @@ function avatarInlineStyle(hero) {
 function filteredHeroes() {
   const query = filter.query.trim().toLowerCase();
   return HEROES.filter((hero) => {
+    if (filter.favoritesOnly && !favorites.has(hero.id)) return false;
     if (filter.element !== 'all' && hero.element !== filter.element) return false;
     if (filter.role !== 'all' && hero.role !== filter.role) return false;
     if (filter.stars !== 'all' && String(hero.stars) !== String(filter.stars)) return false;
@@ -352,7 +578,12 @@ function filterPanelMarkup({ open = true } = {}) {
 
           <div class="mod-gallery-count-row">
             <span id="mod-gallery-count" role="status" aria-live="polite"></span>
-            <button type="button" class="mod-gallery-reset" id="mod-gallery-filter-reset">重置</button>
+            <div class="mod-gallery-count-actions">
+              <button type="button" class="mod-gallery-fav-filter" id="mod-gallery-fav-filter" aria-pressed="false">
+                <span aria-hidden="true">♥</span>只看收藏<span class="mod-gallery-fav-filter__count">0</span>
+              </button>
+              <button type="button" class="mod-gallery-reset" id="mod-gallery-filter-reset">重置</button>
+            </div>
           </div>
         </div>
       </div>
@@ -459,6 +690,8 @@ function bindFilterPanel(panel, onChange) {
   const roleSelect = panel.querySelector('#mod-gallery-role');
   const starsSelect = panel.querySelector('#mod-gallery-stars');
   const resetButton = panel.querySelector('#mod-gallery-filter-reset');
+  const favFilterButton = panel.querySelector('#mod-gallery-fav-filter');
+  const favCountEl = panel.querySelector('.mod-gallery-fav-filter__count');
   const elementBox = panel.querySelector('.mod-gallery-elements');
   const countEl = panel.querySelector('#mod-gallery-count');
 
@@ -471,6 +704,8 @@ function bindFilterPanel(panel, onChange) {
     elementBox.querySelectorAll('.mod-gallery-el-btn').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.element === filter.element));
     });
+    if (favFilterButton) favFilterButton.setAttribute('aria-pressed', String(filter.favoritesOnly));
+    if (favCountEl) favCountEl.textContent = String(favorites.size);
     if (countEl) countEl.textContent = `${filteredHeroes().length} / ${HEROES.length} 位角色`;
   }
 
@@ -512,12 +747,18 @@ function bindFilterPanel(panel, onChange) {
     filter.element = button.dataset.element;
     emit();
   });
+  favFilterButton?.addEventListener('click', () => {
+    cancelSearchTimer();
+    filter.favoritesOnly = !filter.favoritesOnly;
+    emit();
+  });
   resetButton.addEventListener('click', () => {
     cancelSearchTimer();
     filter.query = '';
     filter.element = 'all';
     filter.role = 'all';
     filter.stars = 'all';
+    filter.favoritesOnly = false;
     searchInput.value = '';
     emit();
   });
@@ -596,6 +837,7 @@ function wireCoverFallback(grid) {
 
 function renderHeroCard(hero) {
   const label = `${hero.name}，${hero.element}属性${hero.role}，初始${hero.stars}星，共${hero.sets.length}套立绘`;
+  const active = isFavorite(hero.id);
   return `
     <li class="mod-gallery-card" data-hero="${escapeHTML(hero.id)}" data-element="${escapeHTML(hero.element)}">
       <a class="mod-gallery-card__link" href="#gallery/${encodeURIComponent(hero.id)}" aria-label="${escapeHTML(label)}">
@@ -613,6 +855,10 @@ function renderHeroCard(hero) {
           </span>
         </span>
       </a>
+      <button type="button" class="mod-gallery-fav" data-favorite-id="${escapeHTML(hero.id)}"
+              aria-pressed="${active}" aria-label="${active ? '取消收藏' : '收藏'}${escapeHTML(hero.name)}" title="${active ? '取消收藏' : '收藏'}">
+        <span data-favorite-icon aria-hidden="true">${active ? '♥' : '♡'}</span>
+      </button>
     </li>
   `;
 }
@@ -633,8 +879,21 @@ function mountList(root) {
         ${filterPanelMarkup({ open: !window.matchMedia(COMPACT_LIST_QUERY).matches })}
 
         <div class="mod-gallery-results">
+          <div class="mod-gallery-results-bar">
+            <p class="mod-gallery-results-label">RESULT // 角色列表</p>
+            <button type="button" class="mod-gallery-random-btn" id="mod-gallery-random">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+                <circle cx="15" cy="15" r="1.2" fill="currentColor"/>
+                <circle cx="15" cy="9" r="1.2" fill="currentColor"/>
+                <circle cx="9" cy="15" r="1.2" fill="currentColor"/>
+              </svg>
+              <span>随机逛一位</span>
+            </button>
+          </div>
           <ul class="mod-gallery-grid" id="mod-gallery-grid" aria-label="角色立绘列表"></ul>
-          <p class="mod-gallery-empty" id="mod-gallery-empty" hidden>没有符合条件的角色。<br>调整筛选条件，或点「重置」回到全部 173 位。</p>
+          <p class="mod-gallery-empty" id="mod-gallery-empty" hidden></p>
         </div>
       </div>
 
@@ -645,24 +904,70 @@ function mountList(root) {
   const grid = root.querySelector('#mod-gallery-grid');
   const emptyEl = root.querySelector('#mod-gallery-empty');
   const filterPanel = root.querySelector('.mod-gallery-filters');
+  const randomBtn = root.querySelector('#mod-gallery-random');
+  let randomTimer = 0;
+
+  function renderEmpty() {
+    if (filter.favoritesOnly && favorites.size === 0) {
+      emptyEl.innerHTML = '还没有收藏角色。<br>点卡片右下角的心形按钮，把喜欢的角色收进来。';
+    } else if (filter.favoritesOnly) {
+      emptyEl.innerHTML = '收藏里没有符合当前筛选的角色。<br>调整筛选条件，或关闭「只看收藏」。';
+    } else {
+      emptyEl.innerHTML = '没有符合条件的角色。<br>调整筛选条件，或点「重置」回到全部 173 位。';
+    }
+  }
 
   function renderResults() {
     const list = filteredHeroes();
     grid.innerHTML = list.map(renderHeroCard).join('');
     grid.hidden = list.length === 0;
     emptyEl.hidden = list.length > 0;
+    if (list.length === 0) renderEmpty();
     grid.querySelectorAll('.mod-gallery-card__cover').forEach(markCoverLoaded);
     animateResultItems(grid, '.mod-gallery-card');
   }
 
-  bindFilterPanel(filterPanel, renderResults);
+  const syncFilterUI = bindFilterPanel(filterPanel, renderResults);
   renderResults();
   wireCoverFallback(grid);
 
   grid.addEventListener('click', (event) => {
+    const favoriteButton = event.target.closest('.mod-gallery-fav');
+    if (favoriteButton) {
+      event.preventDefault();
+      const heroId = favoriteButton.dataset.favoriteId;
+      const hero = HEROES.find((item) => item.id === heroId);
+      if (!hero) return;
+      const active = toggleFavorite(heroId);
+      syncFavoriteButton(favoriteButton, hero.name, active);
+      popFavoriteButton(favoriteButton);
+      syncFilterUI();
+      if (filter.favoritesOnly && !active) renderResults();
+      return;
+    }
     if (event.target.closest('.mod-gallery-card__link')) {
       listScroll = window.scrollY;
     }
+  });
+
+  randomBtn.addEventListener('click', () => {
+    const pick = pickRandomHero(filteredHeroes());
+    if (!pick) {
+      showGalleryToast('当前筛选下没有可随机的角色');
+      return;
+    }
+    listScroll = window.scrollY;
+    const go = () => {
+      window.location.hash = `#gallery/${encodeURIComponent(pick.id)}`;
+    };
+    if (prefersReducedMotion()) {
+      go();
+      return;
+    }
+    randomBtn.disabled = true;
+    randomBtn.classList.add('is-spinning');
+    clearTimeout(randomTimer);
+    randomTimer = setTimeout(go, 140);
   });
 
   // 从详情返回时恢复列表滚动位置
@@ -674,13 +979,27 @@ function mountList(root) {
     });
   }
 
+  const onStorage = (event) => {
+    if (event.key !== FAVORITES_KEY && event.key !== null) return;
+    favorites = loadFavorites();
+    syncFilterUI();
+    grid.querySelectorAll('.mod-gallery-fav').forEach((button) => {
+      const hero = HEROES.find((item) => item.id === button.dataset.favoriteId);
+      if (hero) syncFavoriteButton(button, hero.name, isFavorite(hero.id));
+    });
+    if (filter.favoritesOnly) renderResults();
+  };
+  window.addEventListener('storage', onStorage);
+
   const heading = root.querySelector('#gallery-title');
   if (heading && (document.activeElement === document.body || !root.contains(document.activeElement))) {
     heading.focus({ preventScroll: true });
   }
 
   return () => {
-    // 事件都绑在 root 内部节点上，root 清空后自动释放；这里无需额外清理
+    clearTimeout(randomTimer);
+    randomTimer = 0;
+    window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -713,6 +1032,7 @@ class SpineStage {
     this.state = null;
     this.data = null;
     this.animName = null;
+    this.currentSet = null;
 
     this.zoom = 1;
     this.pan = { x: 0, y: 0 };
@@ -1281,6 +1601,7 @@ class SpineStage {
   async loadSet(set, signal) {
     if (this.fatal) throw new Error(this.fatal);
     if (!this.gl) throw new Error('当前浏览器无法使用 WebGL');
+    this.currentSet = null;
 
     // 立即隐藏旧背景，避免形态切换时背景错配一帧
     if (this.skeleton) this.stage.classList.add('is-form-switching');
@@ -1305,6 +1626,7 @@ class SpineStage {
     }
 
     this._applySkeleton(atlasText, skelBuf, texture.img);
+    this.currentSet = set;
     URL.revokeObjectURL(texture.url);
     this.stage.classList.remove('is-form-switching');
     this.setStatus('ready', '');
@@ -1374,6 +1696,86 @@ class SpineStage {
     this.draw(dt);
   }
 
+  /**
+   * 把当前形态、当前动画姿态、当前缩放平移与背景合成为一张目标尺寸的壁纸。
+   * 不是把屏幕画布截图放大：会按目标分辨率重新渲染 WebGL，再与背景图合成。
+   */
+  renderComposite(targetCanvas, width, height, bgImg = null) {
+    if (!this.gl) throw new Error('当前浏览器无法使用 WebGL');
+    if (!this.skeleton || !this.state || !this.currentSet) throw new Error('立绘尚未加载完成');
+    const maxDims = this.gl.getParameter(this.gl.MAX_VIEWPORT_DIMS);
+    const maxW = Math.max(2048, (maxDims && maxDims[0]) || 4096);
+    const maxH = Math.max(2048, (maxDims && maxDims[1]) || 4096);
+    if (width > maxW || height > maxH) {
+      const error = new Error('EXPORT_TOO_LARGE');
+      error.name = 'EXPORT_TOO_LARGE';
+      throw error;
+    }
+
+    targetCanvas.width = width;
+    targetCanvas.height = height;
+    const ctx = targetCanvas.getContext('2d');
+    if (!ctx) throw new Error('EXPORT_CONTEXT_FAILED');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    drawExportBackdrop(ctx, width, height, bgImg, this.pan, this.zoom, this.cssW, this.cssH);
+    this._drawSpineForExport(ctx, width, height);
+  }
+
+  _drawSpineForExport(targetCtx, width, height) {
+    const { gl, skeleton, state, shader, batcher, renderer, mvp } = this;
+    if (!gl || !skeleton || !state) throw new Error('EXPORT_NOT_READY');
+    const oldW = this.canvas.width;
+    const oldH = this.canvas.height;
+    try {
+      this.canvas.width = width;
+      this.canvas.height = height;
+      if (this.canvas.width !== width || this.canvas.height !== height) {
+        const error = new Error('EXPORT_TOO_LARGE');
+        error.name = 'EXPORT_TOO_LARGE';
+        throw error;
+      }
+
+      const panX = this.pan.x * (width / this.cssW);
+      const panY = this.pan.y * (height / this.cssH);
+      const unit = Math.min((width * 0.92) / this.boxW, (height * 0.9) / this.boxH) * this.zoom;
+      if (!isFinite(unit) || unit <= 0) throw new Error('EXPORT_RENDER_FAILED');
+
+      state.apply(skeleton);
+      skeleton.updateWorldTransform();
+
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      const viewW = width / unit;
+      const viewH = height / unit;
+      const vcx = this.cx - panX / unit;
+      const vcy = this.cy + panY / unit;
+      mvp.ortho2d(vcx - viewW / 2, vcy - viewH / 2, viewW, viewH);
+
+      shader.bind();
+      shader.setUniformi(spine.webgl.Shader.SAMPLER, 0);
+      shader.setUniform4x4f(spine.webgl.Shader.MVP_MATRIX, mvp.values);
+      batcher.begin(shader);
+      renderer.draw(batcher, skeleton);
+      batcher.end();
+      gl.finish();
+      targetCtx.drawImage(this.canvas, 0, 0, width, height);
+    } finally {
+      this.canvas.width = oldW;
+      this.canvas.height = oldH;
+      if (this.gl) {
+        this.gl.viewport(0, 0, oldW, oldH);
+      }
+      this.pxPerCss = oldW / Math.max(1, this.cssW);
+      if (this.skeleton && !this.destroyed) this.draw(0);
+    }
+  }
+
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
@@ -1383,6 +1785,7 @@ class SpineStage {
     if (this.resizeObserver) this.resizeObserver.disconnect();
     this.abort.abort();
     this._disposeSkeleton();
+    this.currentSet = null;
     try {
       this.renderer?.dispose?.();
       this.batcher?.dispose?.();
@@ -1421,6 +1824,15 @@ function detailHeaderMarkup(hero) {
         <li class="detail-tag">CDN STREAM</li>
         <li class="detail-tag">3:4 STAGE</li>
       </ul>
+      <div class="mod-gallery-head-actions">
+        <button type="button" class="mod-gallery-head-btn mod-gallery-head-btn--fav" data-detail-favorite="${escapeHTML(hero.id)}"
+                aria-pressed="${isFavorite(hero.id)}" aria-label="${isFavorite(hero.id) ? '取消收藏' : '收藏'}${escapeHTML(hero.name)}" title="${isFavorite(hero.id) ? '取消收藏' : '收藏'}">
+          <span data-favorite-icon aria-hidden="true">${isFavorite(hero.id) ? '♥' : '♡'}</span><span data-favorite-text>${isFavorite(hero.id) ? '已收藏' : '收藏'}</span>
+        </button>
+        <button type="button" class="mod-gallery-head-btn mod-gallery-head-btn--export" data-export-open>
+          <span aria-hidden="true">⤓</span><span>导出壁纸</span>
+        </button>
+      </div>
     </div>
   `;
 }
@@ -1518,6 +1930,16 @@ function detailContentMarkup(hero) {
 
         <nav class="mod-gallery-pager" aria-label="角色切换">
           ${prevMarkup}
+          <button type="button" class="btn btn--ghost btn--compact mod-gallery-random-detail" id="mod-gallery-random-detail" aria-label="随机切换一位角色" title="从当前筛选结果中随机一位">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+              <circle cx="15" cy="15" r="1.2" fill="currentColor"/>
+              <circle cx="15" cy="9" r="1.2" fill="currentColor"/>
+              <circle cx="9" cy="15" r="1.2" fill="currentColor"/>
+            </svg>
+            <span>随机</span>
+          </button>
           ${nextMarkup}
         </nav>
         <p class="mod-gallery-index-line" aria-hidden="true">${heroCode(hero)} · ${hero.sets.length} SETS · ${escapeHTML(hero.element)} / ${escapeHTML(hero.role)}</p>
@@ -1671,11 +2093,393 @@ function setupDetailViewer(container, hero) {
       statusEl.innerHTML = '<span class="mod-gallery-status-text">Spine 渲染引擎加载失败，请刷新后重试</span>';
     });
 
-  return () => {
+  const cleanup = () => {
     destroyed = true;
     if (loadController) loadController.abort();
     if (viewer) viewer.destroy();
     viewer = null;
+  };
+  cleanup.api = {
+    get hero() { return hero; },
+    get set() { return hero.sets[currentIndex] || null; },
+    get viewer() { return viewer; },
+    get ready() { return Boolean(!destroyed && viewer && viewer.skeleton && viewer.currentSet); }
+  };
+  return cleanup;
+}
+
+function exportDialogMarkup() {
+  const ratioButtons = Object.entries(EXPORT_RATIOS).map(([key, cfg]) => `
+    <button type="button" class="mod-gallery-export-option" data-export-ratio="${key}" aria-pressed="false">
+      <b>${cfg.label}</b><span>${cfg.hint}</span>
+    </button>
+  `).join('');
+
+  return `
+    <dialog class="mod-gallery-export" id="mod-gallery-export" aria-labelledby="mod-gallery-export-title">
+      <div class="mod-gallery-export__panel">
+        <header class="mod-gallery-export__head">
+          <div>
+            <p class="mod-gallery-export__eyebrow">EXPORT // WALLPAPER</p>
+            <h3 class="mod-gallery-export__title" id="mod-gallery-export-title">导出高清壁纸</h3>
+          </div>
+          <button type="button" class="mod-gallery-export__close" id="mod-gallery-export-close" aria-label="关闭导出面板">×</button>
+        </header>
+
+        <div class="mod-gallery-export__body">
+          <div class="mod-gallery-export__preview" id="mod-gallery-export-preview">
+            <canvas class="mod-gallery-export__canvas" id="mod-gallery-export-canvas" width="270" height="480" aria-label="壁纸预览"></canvas>
+            <img class="mod-gallery-export__result-img" id="mod-gallery-export-result-img" alt="导出的壁纸" hidden>
+            <span class="mod-gallery-export__preview-note" id="mod-gallery-export-preview-note">正在生成预览…</span>
+          </div>
+
+          <div class="mod-gallery-export__controls">
+            <p class="mod-gallery-export__hero" id="mod-gallery-export-hero"></p>
+
+            <div class="mod-gallery-export__group">
+              <p class="mod-gallery-export__label">RATIO // 壁纸比例</p>
+              <div class="mod-gallery-export__options" role="group" aria-label="壁纸比例">${ratioButtons}</div>
+            </div>
+
+            <div class="mod-gallery-export__group">
+              <p class="mod-gallery-export__label">QUALITY // 清晰度</p>
+              <div class="mod-gallery-export__options mod-gallery-export__options--quality" role="group" aria-label="清晰度">
+                <button type="button" class="mod-gallery-export-option" data-export-quality="hd" aria-pressed="true">
+                  <b>高清</b><span data-export-size="hd">—</span>
+                </button>
+                <button type="button" class="mod-gallery-export-option" data-export-quality="uhd" aria-pressed="false">
+                  <b>超清</b><span data-export-size="uhd">—</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="mod-gallery-export__note">导出当前形态、当前动画姿态与当前缩放平移；切换比例时背景自动裁切填满，立绘保持完整。PNG 无损格式。</p>
+          </div>
+        </div>
+
+        <footer class="mod-gallery-export__foot">
+          <p class="mod-gallery-export__legal">仅限个人非商业使用，角色素材版权归原权利方所有。</p>
+          <div class="mod-gallery-export__foot-row">
+            <p class="mod-gallery-export__status" id="mod-gallery-export-status" role="status" aria-live="polite"></p>
+            <div class="mod-gallery-export__actions">
+              <button type="button" class="btn btn--ghost btn--compact" id="mod-gallery-export-cancel">取消</button>
+              <button type="button" class="mod-gallery-export__submit" id="mod-gallery-export-submit">
+                <span class="mod-gallery-export__spinner" aria-hidden="true"></span>
+                <span data-export-submit-text>生成并下载</span>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </dialog>
+  `;
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function setupExportDialog(dialog, getViewerApi) {
+  if (!dialog) return { open() {}, destroy() {} };
+
+  const els = {
+    closeBtn: dialog.querySelector('#mod-gallery-export-close'),
+    cancelBtn: dialog.querySelector('#mod-gallery-export-cancel'),
+    submitBtn: dialog.querySelector('#mod-gallery-export-submit'),
+    submitText: dialog.querySelector('[data-export-submit-text]'),
+    preview: dialog.querySelector('#mod-gallery-export-preview'),
+    previewCanvas: dialog.querySelector('#mod-gallery-export-canvas'),
+    previewNote: dialog.querySelector('#mod-gallery-export-preview-note'),
+    resultImg: dialog.querySelector('#mod-gallery-export-result-img'),
+    hero: dialog.querySelector('#mod-gallery-export-hero'),
+    status: dialog.querySelector('#mod-gallery-export-status'),
+    ratioButtons: Array.from(dialog.querySelectorAll('[data-export-ratio]')),
+    qualityButtons: Array.from(dialog.querySelectorAll('[data-export-quality]')),
+    sizeLabels: Array.from(dialog.querySelectorAll('[data-export-size]'))
+  };
+
+  let ratio = defaultExportRatio();
+  let quality = 'hd';
+  let previewToken = 0;
+  let exporting = false;
+  let resultUrl = '';
+
+  function currentApi() {
+    return getViewerApi();
+  }
+
+  function syncControls() {
+    const cfg = EXPORT_RATIOS[ratio];
+    for (const button of els.ratioButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.exportRatio === ratio));
+    }
+    for (const button of els.qualityButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.exportQuality === quality));
+    }
+    for (const label of els.sizeLabels) {
+      const size = cfg.sizes[label.dataset.exportSize] || cfg.sizes.hd;
+      label.textContent = `${size[0]} × ${size[1]}`;
+    }
+    els.previewCanvas.style.aspectRatio = `${cfg.preview[0]} / ${cfg.preview[1]}`;
+  }
+
+  function setControlsDisabled(disabled) {
+    els.closeBtn.disabled = disabled;
+    els.cancelBtn.disabled = disabled;
+    els.submitBtn.disabled = disabled;
+    for (const button of [...els.ratioButtons, ...els.qualityButtons]) button.disabled = disabled;
+  }
+
+  function resetResultView() {
+    dialog.classList.remove('is-ios-result');
+    els.resultImg.hidden = true;
+    els.resultImg.removeAttribute('src');
+    els.previewCanvas.hidden = false;
+    els.previewNote.hidden = false;
+    els.submitBtn.hidden = false;
+    els.cancelBtn.textContent = '取消';
+    if (resultUrl) {
+      URL.revokeObjectURL(resultUrl);
+      resultUrl = '';
+    }
+  }
+
+  function showResult(blob, filename) {
+    resetResultView();
+    resultUrl = URL.createObjectURL(blob);
+    els.resultImg.src = resultUrl;
+    els.resultImg.alt = `${filename}，长按保存到相册`;
+    els.resultImg.hidden = false;
+    els.previewCanvas.hidden = true;
+    els.previewNote.hidden = true;
+    dialog.classList.add('is-ios-result');
+    els.submitBtn.hidden = true;
+    els.cancelBtn.textContent = '完成';
+  }
+
+  function drawPreview(img) {
+    const api = currentApi();
+    if (!api || !api.ready || !api.viewer) return false;
+    const cfg = EXPORT_RATIOS[ratio];
+    try {
+      api.viewer.renderComposite(els.previewCanvas, cfg.preview[0], cfg.preview[1], img);
+      return true;
+    } catch (error) {
+      console.warn('[立绘馆] 壁纸预览生成失败：', error);
+      return false;
+    }
+  }
+
+  function refreshPreview() {
+    if (!dialog.open) return;
+    const api = currentApi();
+    if (!api || !api.ready || !api.viewer) {
+      els.previewNote.hidden = false;
+      els.previewNote.textContent = '立绘尚未加载完成';
+      return;
+    }
+    const token = ++previewToken;
+    const bgPath = api.set?.bg || '';
+    const hasCachedBg = Boolean(bgPath && exportBackgroundCache.has(bgPath));
+    const cached = hasCachedBg ? exportBackgroundCache.get(bgPath) : null;
+    els.previewNote.hidden = false;
+    els.previewNote.textContent = '正在生成预览…';
+    if (!drawPreview(cached || null)) {
+      els.previewNote.textContent = '预览生成失败，请关闭后重试';
+      return;
+    }
+    if (!bgPath) {
+      els.previewNote.hidden = true;
+      els.previewNote.textContent = '';
+      return;
+    }
+    if (hasCachedBg) {
+      if (cached) {
+        els.previewNote.hidden = true;
+        els.previewNote.textContent = '';
+      } else {
+        els.previewNote.textContent = '背景图加载失败，将使用深色渐变兜底';
+      }
+    } else {
+      els.previewNote.textContent = '正在加载背景…';
+    }
+
+    loadExportBackground(bgPath).then((img) => {
+      if (token !== previewToken || !dialog.open) return;
+      if (!img) {
+        els.previewNote.hidden = false;
+        els.previewNote.textContent = '背景图加载失败，将使用深色渐变兜底';
+        return;
+      }
+      if (drawPreview(img)) {
+        els.previewNote.hidden = true;
+        els.previewNote.textContent = '';
+      }
+    });
+  }
+
+  function open() {
+    const api = currentApi();
+    if (!api || !api.ready) {
+      showGalleryToast('立绘还在加载中，请稍等片刻再导出');
+      return;
+    }
+    if (dialog.open) return;
+    previewToken++;
+    exporting = false;
+    ratio = defaultExportRatio();
+    quality = 'hd';
+    resetResultView();
+    syncControls();
+    els.hero.textContent = `${api.hero.name} · ${api.set.label} · ${heroCode(api.hero)}`;
+    els.status.textContent = '';
+    els.submitText.textContent = '生成并下载';
+    setControlsDisabled(false);
+    dialog.classList.remove('is-busy');
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    refreshPreview();
+  }
+
+  function close(force = false) {
+    if (exporting && !force) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  async function doExport() {
+    if (exporting) return;
+    const api = currentApi();
+    if (!api || !api.ready || !api.viewer) {
+      els.status.textContent = '立绘尚未加载完成';
+      return;
+    }
+
+    exporting = true;
+    previewToken++;
+    dialog.classList.add('is-busy');
+    setControlsDisabled(true);
+    els.submitText.textContent = '生成中…';
+    els.status.textContent = '正在准备背景…';
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+    try {
+      const bgPath = api.set?.bg || '';
+      const bgImg = bgPath ? await loadExportBackground(bgPath) : null;
+      if (!api.ready || !api.viewer) throw new Error('EXPORT_NOT_READY');
+      const [width, height] = exportSize(ratio, quality);
+      els.status.textContent = `正在渲染 ${width} × ${height} …`;
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      api.viewer.renderComposite(canvas, width, height, bgImg);
+
+      els.status.textContent = '正在编码 PNG…';
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      const blob = await canvasToBlob(canvas);
+      const filename = `${safeFilePart(api.hero.name)}_${safeFilePart(api.set.label)}_${width}x${height}.png`;
+
+      if (IS_IOS) {
+        const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: filename });
+            close(true);
+            showGalleryToast('已打开系统分享面板，可保存到相册');
+            return;
+          } catch (shareError) {
+            if (shareError && shareError.name === 'AbortError') {
+              els.status.textContent = '已取消分享，可再次点击生成并保存';
+              return;
+            }
+          }
+        }
+        showResult(blob, filename);
+        els.status.textContent = '已生成，长按图片保存到相册';
+        return;
+      }
+
+      triggerBlobDownload(blob, filename);
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+      showGalleryToast(`壁纸已开始下载：${filename}`);
+    } catch (error) {
+      console.warn('[立绘馆] 导出壁纸失败：', error);
+      const tooLarge = error?.name === 'EXPORT_TOO_LARGE' || error?.message === 'EXPORT_TOO_LARGE';
+      els.status.textContent = tooLarge
+        ? '当前设备显存不足，请改用高清档重试'
+        : '导出失败，请重试，或改用高清档';
+    } finally {
+      exporting = false;
+      dialog.classList.remove('is-busy');
+      setControlsDisabled(false);
+      if (dialog.open && !dialog.classList.contains('is-ios-result')) {
+        els.submitText.textContent = '生成并下载';
+      }
+    }
+  }
+
+  els.closeBtn.addEventListener('click', () => close());
+  els.cancelBtn.addEventListener('click', () => close());
+  els.submitBtn.addEventListener('click', doExport);
+
+  for (const button of els.ratioButtons) {
+    button.addEventListener('click', () => {
+      if (exporting) return;
+      const next = button.dataset.exportRatio;
+      if (!next || next === ratio) return;
+      ratio = next;
+      resetResultView();
+      syncControls();
+      refreshPreview();
+    });
+  }
+
+  for (const button of els.qualityButtons) {
+    button.addEventListener('click', () => {
+      if (exporting) return;
+      const next = button.dataset.exportQuality;
+      if (!next || next === quality) return;
+      quality = next;
+      resetResultView();
+      syncControls();
+    });
+  }
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog && !exporting) close();
+  });
+  dialog.addEventListener('cancel', (event) => {
+    if (exporting) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    exporting = false;
+    previewToken++;
+    dialog.classList.remove('is-busy');
+    setControlsDisabled(false);
+    resetResultView();
+    els.status.textContent = '';
+  });
+
+  return {
+    open,
+    close,
+    destroy() {
+      previewToken++;
+      exporting = false;
+      if (dialog.open && typeof dialog.close === 'function') dialog.close();
+      resetResultView();
+    }
   };
 }
 
@@ -1705,6 +2509,7 @@ function mountDetail(root, heroId) {
         <div class="mod-gallery-detail-content" id="mod-gallery-detail-content"></div>
       </div>
 
+      ${exportDialogMarkup()}
       ${creditMarkup()}
     </div>
   `;
@@ -1715,24 +2520,34 @@ function mountDetail(root, heroId) {
   const heroListEl = root.querySelector('#mod-gallery-hero-list');
   const heroEmptyEl = root.querySelector('#mod-gallery-hero-empty');
   const filterPanel = root.querySelector('.mod-gallery-filters');
+  const exportDialog = root.querySelector('#mod-gallery-export');
 
   let currentHeroId = initialHero ? initialHero.id : null;
   let cleanupViewer = () => {};
+  let viewerApi = null;
   let destroyed = false;
   let switchTimer = 0;
   let switchToken = 0;
+
+  const exportPanel = setupExportDialog(exportDialog, () => viewerApi);
 
   function renderHeroList() {
     const list = filteredHeroes();
     heroListEl.innerHTML = list.map((hero) => heroRowMarkup(hero, hero.id === currentHeroId)).join('');
     heroListEl.hidden = list.length === 0;
     heroEmptyEl.hidden = list.length > 0;
+    if (list.length === 0) {
+      heroEmptyEl.textContent = filter.favoritesOnly
+        ? (favorites.size === 0 ? '还没有收藏角色，先到列表页点卡片上的心形按钮' : '收藏里没有符合当前筛选的角色')
+        : '没有符合条件的角色';
+    }
     animateResultItems(heroListEl, '.mod-gallery-hero-row');
   }
 
   function renderHeroContent(hero) {
     contentEl.innerHTML = detailContentMarkup(hero);
     cleanupViewer = setupDetailViewer(contentEl, hero);
+    viewerApi = cleanupViewer.api || null;
   }
 
   function syncActiveRow() {
@@ -1755,6 +2570,7 @@ function mountDetail(root, heroId) {
     const token = ++switchToken;
     cleanupViewer();
     cleanupViewer = () => {};
+    viewerApi = null;
     currentHeroId = hero.id;
 
     if (push) {
@@ -1800,20 +2616,54 @@ function mountDetail(root, heroId) {
   }
 
   // 左侧筛选面板与列表页共用同一份 filter 状态，筛选结果实时刷新
-  bindFilterPanel(filterPanel, renderHeroList);
+  const syncFilterUI = bindFilterPanel(filterPanel, renderHeroList);
   renderHeroList();
 
   if (initialHero) {
     contentEl.innerHTML = detailContentMarkup(initialHero);
     cleanupViewer = setupDetailViewer(contentEl, initialHero);
+    viewerApi = cleanupViewer.api || null;
   } else {
     contentEl.innerHTML = `
       <p class="module-load-state"><strong>没有找到角色「${escapeHTML(heroId || '')}」</strong><span>这个编号没有对应的角色立绘，可能是链接拼写有误。可以从左侧筛选结果里直接挑一位角色，或返回立绘馆。</span></p>
     `;
   }
 
-  // 侧栏结果行与「上一 / 下一角色」都走原地切换，筛选框和滚动位置不丢
+  // 收藏 / 导出 / 随机 / 侧栏结果行与「上一 / 下一角色」事件代理
   detailRoot.addEventListener('click', (event) => {
+    const favoriteButton = event.target.closest('[data-detail-favorite]');
+    if (favoriteButton) {
+      event.preventDefault();
+      const hero = HEROES.find((item) => item.id === favoriteButton.dataset.detailFavorite);
+      if (!hero) return;
+      const active = toggleFavorite(hero.id);
+      syncFavoriteButton(favoriteButton, hero.name, active);
+      popFavoriteButton(favoriteButton);
+      syncFilterUI();
+      renderHeroList();
+      return;
+    }
+
+    if (event.target.closest('[data-export-open]')) {
+      event.preventDefault();
+      exportPanel.open();
+      return;
+    }
+
+    const randomButton = event.target.closest('#mod-gallery-random-detail');
+    if (randomButton) {
+      event.preventDefault();
+      const pool = filteredHeroes();
+      const pick = pickRandomHero(pool, currentHeroId);
+      if (!pick) {
+        showGalleryToast(pool.length ? '当前筛选下只有当前这一位角色' : '当前筛选下没有可随机的角色');
+        return;
+      }
+      showGalleryToast(`随机到：${pick.name}`);
+      openHero(pick.id, { push: true, scroll: true });
+      return;
+    }
+
     const link = event.target.closest('a[data-hero-link]');
     if (!link || event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1824,6 +2674,17 @@ function mountDetail(root, heroId) {
     const wide = window.matchMedia(WIDE_DETAIL_QUERY).matches;
     openHero(nextId, { push: true, scroll: !fromSidebar, collapse: fromSidebar && !wide });
   });
+
+  const onStorage = (event) => {
+    if (event.key !== FAVORITES_KEY && event.key !== null) return;
+    favorites = loadFavorites();
+    syncFilterUI();
+    renderHeroList();
+    const favoriteButton = headEl.querySelector('[data-detail-favorite]');
+    const hero = HEROES.find((item) => item.id === currentHeroId);
+    if (favoriteButton && hero) syncFavoriteButton(favoriteButton, hero.name, isFavorite(hero.id));
+  };
+  window.addEventListener('storage', onStorage);
 
   // 从详情返回列表时恢复滚动位置
   const backLink = root.querySelector('#mod-gallery-back');
@@ -1844,9 +2705,12 @@ function mountDetail(root, heroId) {
     switchToken++;
     clearTimeout(switchTimer);
     switchTimer = 0;
+    window.removeEventListener('storage', onStorage);
+    exportPanel.destroy();
     contentEl.classList.remove('is-switching-out');
     cleanupViewer();
     cleanupViewer = () => {};
+    viewerApi = null;
   };
 }
 
