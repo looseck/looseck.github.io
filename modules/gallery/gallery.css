@@ -1632,6 +1632,7 @@
 }
 
 .mod-gallery-export__panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: min(88svh, 760px);

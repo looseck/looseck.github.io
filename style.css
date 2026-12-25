@@ -3360,7 +3360,149 @@ body {
 }
 
 /* ==========================================================================
-   15. Reduced motion
+   15. Click feedback (restrained mode)
+   ========================================================================== */
+
+.click-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout style paint;
+}
+
+.click-fx-ripple {
+  position: fixed;
+  top: var(--fx-y, 0);
+  left: var(--fx-x, 0);
+  width: var(--fx-size, 96px);
+  height: var(--fx-size, 96px);
+  margin: calc(var(--fx-size, 96px) / -2) 0 0 calc(var(--fx-size, 96px) / -2);
+  background: radial-gradient(
+    circle,
+    rgba(var(--fx-rgb, 100, 231, 255), 0.22) 0%,
+    rgba(var(--fx-rgb, 100, 231, 255), 0.07) 46%,
+    rgba(var(--fx-rgb, 100, 231, 255), 0) 70%
+  );
+  border: 1px solid rgba(var(--fx-rgb, 100, 231, 255), 0.45);
+  border-radius: 50%;
+  box-shadow: 0 0 16px rgba(var(--fx-rgb, 100, 231, 255), 0.09);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.16);
+  animation: click-fx-ripple 420ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  will-change: transform, opacity;
+}
+
+.click-fx-ripple--dialog {
+  position: absolute;
+  z-index: 8;
+}
+
+.click-fx-pulse {
+  position: fixed;
+  top: var(--fx-y, 0);
+  left: var(--fx-x, 0);
+  width: var(--fx-size, 280px);
+  height: var(--fx-size, 280px);
+  margin: calc(var(--fx-size, 280px) / -2) 0 0 calc(var(--fx-size, 280px) / -2);
+  background: radial-gradient(
+    circle,
+    rgba(var(--fx-rgb, 100, 231, 255), 0.06) 0%,
+    rgba(var(--fx-rgb, 100, 231, 255), 0.02) 38%,
+    transparent 68%
+  );
+  border: 1px solid rgba(var(--fx-rgb, 100, 231, 255), 0.18);
+  border-radius: 50%;
+  box-shadow: 0 0 26px rgba(var(--fx-rgb, 100, 231, 255), 0.045);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.26);
+  animation: click-fx-pulse 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.click-fx-sparks {
+  position: absolute;
+  top: var(--fx-y, 0);
+  left: var(--fx-x, 0);
+  z-index: 8;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.click-fx-sparks--dialog {
+  position: absolute;
+}
+
+.click-fx-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--fx-s, 4px);
+  height: var(--fx-s, 4px);
+  background: rgb(var(--fx-rgb, 116, 255, 208));
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(var(--fx-rgb, 116, 255, 208), 0.65);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) translate(0, 0) scale(0.35);
+  animation: click-fx-spark 440ms cubic-bezier(0.16, 1, 0.3, 1) var(--fx-delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+.click-fx-spark:nth-child(3n) {
+  width: calc(var(--fx-s, 4px) + 3px);
+  height: 2px;
+  border-radius: 2px;
+}
+
+@keyframes click-fx-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.16);
+  }
+  55% {
+    opacity: 0.48;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes click-fx-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.26);
+  }
+  18% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes click-fx-spark {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.35);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--fx-dx, 0), var(--fx-dy, 0)) scale(0.25);
+  }
+}
+
+/* ==========================================================================
+   16. Reduced motion
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
@@ -3406,5 +3548,12 @@ body {
   .module-card__arrow,
   .module-card:hover .module-card__arrow {
     transform: none !important;
+  }
+
+  .click-fx-layer,
+  .click-fx-ripple,
+  .click-fx-pulse,
+  .click-fx-sparks {
+    display: none !important;
   }
 }

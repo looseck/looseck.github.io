@@ -1,5 +1,6 @@
 import { GAMES, TOOLS } from './data.js';
 import { escapeHTML } from './shared/dom.js';
+import { initClickFx } from './shared/click-fx.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -674,6 +675,7 @@ function init() {
     console.error('[MY GEEK BASE] Expected 7 data-view sections.');
   }
 
+  initClickFx();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);
   gameList?.addEventListener('load', handleCardImageLoad, true);

@@ -10,6 +10,7 @@
 import { HEROES, SOURCE, PORTRAIT_SHEET, ELEMENTS, ROLES, STARS } from './gallery-data.js';
 import { escapeHTML } from '../../shared/dom.js';
 import { readJSON, writeJSON } from '../../shared/storage.js';
+import { sparkBurst, sparkBurstAt } from '../../shared/click-fx.js';
 
 const SPINE_SCRIPT = 'vendor/spine-webgl.js';
 const ASSET_TIMEOUT = 7000;
@@ -941,6 +942,7 @@ function mountList(root) {
       const active = toggleFavorite(heroId);
       syncFavoriteButton(favoriteButton, hero.name, active);
       popFavoriteButton(favoriteButton);
+      if (active && event.isTrusted) sparkBurst(favoriteButton, { count: 6, rgb: '255, 124, 168' });
       syncFilterUI();
       if (filter.favoritesOnly && !active) renderResults();
       return;
@@ -957,6 +959,7 @@ function mountList(root) {
       return;
     }
     listScroll = window.scrollY;
+    if (event.isTrusted) sparkBurst(randomBtn, { count: 5 });
     const go = () => {
       window.location.hash = `#gallery/${encodeURIComponent(pick.id)}`;
     };
@@ -2355,8 +2358,9 @@ function setupExportDialog(dialog, getViewerApi) {
     else dialog.removeAttribute('open');
   }
 
-  async function doExport() {
+  async function doExport(event) {
     if (exporting) return;
+    const trusted = Boolean(event?.isTrusted);
     const api = currentApi();
     if (!api || !api.ready || !api.viewer) {
       els.status.textContent = '立绘尚未加载完成';
@@ -2394,6 +2398,10 @@ function setupExportDialog(dialog, getViewerApi) {
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: filename });
+            if (trusted) {
+              const rect = els.submitBtn.getBoundingClientRect();
+              sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { rgb: '116, 255, 208', count: 7 });
+            }
             close(true);
             showGalleryToast('已打开系统分享面板，可保存到相册');
             return;
@@ -2406,9 +2414,14 @@ function setupExportDialog(dialog, getViewerApi) {
         }
         showResult(blob, filename);
         els.status.textContent = '已生成，长按图片保存到相册';
+        if (trusted) sparkBurst(els.submitBtn, { count: 7 });
         return;
       }
 
+      if (trusted) {
+        const rect = els.submitBtn.getBoundingClientRect();
+        sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { rgb: '116, 255, 208', count: 7 });
+      }
       triggerBlobDownload(blob, filename);
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
@@ -2431,7 +2444,7 @@ function setupExportDialog(dialog, getViewerApi) {
 
   els.closeBtn.addEventListener('click', () => close());
   els.cancelBtn.addEventListener('click', () => close());
-  els.submitBtn.addEventListener('click', doExport);
+  els.submitBtn.addEventListener('click', (event) => doExport(event));
 
   for (const button of els.ratioButtons) {
     button.addEventListener('click', () => {
@@ -2639,6 +2652,7 @@ function mountDetail(root, heroId) {
       const active = toggleFavorite(hero.id);
       syncFavoriteButton(favoriteButton, hero.name, active);
       popFavoriteButton(favoriteButton);
+      if (active && event.isTrusted) sparkBurst(favoriteButton, { count: 6, rgb: '255, 124, 168' });
       syncFilterUI();
       renderHeroList();
       return;
@@ -2659,6 +2673,7 @@ function mountDetail(root, heroId) {
         showGalleryToast(pool.length ? '当前筛选下只有当前这一位角色' : '当前筛选下没有可随机的角色');
         return;
       }
+      if (event.isTrusted) sparkBurst(randomButton, { count: 5 });
       showGalleryToast(`随机到：${pick.name}`);
       openHero(pick.id, { push: true, scroll: true });
       return;
