@@ -209,6 +209,10 @@ export function mount(container) {
   let liveRequestId = 0;
   let pricePerKwh = readPrice();
   let lastRendered = null;
+  let renderedRechargeKeys = null;
+  let syncPulseTimer = 0;
+  const numberAnimations = new Map();
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   init();
 
@@ -389,19 +393,18 @@ export function mount(container) {
     if (!options.preserveStatus) {
       refs.liveUpdated.textContent = `最后更新 ${latest.time}`;
     }
-    refs.balance.textContent = formatMoney(latest.balance);
+    setAnimatedNumber(refs.balance, latest.balance, formatMoney);
     refs.balanceKwh.textContent = `≈ ${formatKwh(latest.balance / pricePerKwh)} 度`;
     refs.low.hidden = !isLow;
 
-    refs.today.textContent = analysis.todayUsed === null ? '—' : formatMoney(analysis.todayUsed);
+    setAnimatedNumber(refs.today, analysis.todayUsed, formatMoney);
     refs.todayKwh.textContent =
       analysis.todayUsed === null
         ? '≈ — 度'
         : `≈ ${formatKwh(analysis.todayUsed / pricePerKwh)} 度`;
     refs.compare.textContent = compare.text;
     refs.compare.dataset.trend = compare.trend;
-    refs.yesterdaySame.textContent =
-      analysis.yesterdaySame === null ? '—' : formatMoney(analysis.yesterdaySame);
+    setAnimatedNumber(refs.yesterdaySame, analysis.yesterdaySame, formatMoney);
     refs.yesterdayTotal.textContent =
       analysis.yesterdayTotal === null ? '昨日全天 —' : `昨日全天 ${formatMoney(analysis.yesterdayTotal)}`;
     refs.legendToday.textContent =
@@ -412,10 +415,12 @@ export function mount(container) {
       analysis.cutoffMinute === null ? '今日暂无采集' : `截至 ${formatMinute(analysis.cutoffMinute)}`;
 
     renderSecondaryMetrics(analysis);
-    renderRecharges(analysis);
+    renderRecharges(analysis, mode, !options.preserveStatus);
     renderUsageChart(analysis);
     if (!options.preserveStatus) {
+      const isLiveSuccess = mode === 'live';
       setLiveState(mode === 'live' ? 'live' : 'cached', mode === 'live' ? '已同步' : '已缓存');
+      if (isLiveSuccess) pulseSyncedCard();
     }
   }
 
@@ -433,22 +438,22 @@ export function mount(container) {
       refs.runwayNote.textContent = '需至少 1 天完整记录';
     }
 
-    refs.week.textContent = week.used === null ? '—' : formatMoney(week.used);
+    setAnimatedNumber(refs.week, week.used, formatMoney);
     refs.weekCompare.textContent = week.compare.text;
     refs.weekCompare.dataset.trend = week.compare.trend;
 
-    refs.month.textContent = month.used === null ? '—' : formatMoney(month.used);
+    setAnimatedNumber(refs.month, month.used, formatMoney);
     refs.monthCompare.textContent = month.compare.text;
     refs.monthCompare.dataset.trend = month.compare.trend;
 
-    refs.average.textContent = dailyAverage === null ? '—' : `${formatMoney(dailyAverage)}/天`;
+    setAnimatedNumber(refs.average, dailyAverage, (value) => `${formatMoney(value)}/天`);
     refs.averageNote.textContent =
       dailyAverage === null
         ? '数据积累中'
         : `近 ${dailyAverageDays} 天日均 · ≈ ${formatKwh(dailyAverage / pricePerKwh)} 度/天`;
   }
 
-  function renderRecharges(analysis) {
+  function renderRecharges(analysis, mode, animate) {
     const { recharges } = analysis;
     refs.since.textContent =
       analysis.sinceLastRecharge === null
@@ -458,9 +463,31 @@ export function mount(container) {
     refs.rechargeEmpty.hidden = recharges.length > 0;
 
     const shown = recharges.slice(-MAX_RECHARGES_SHOWN).reverse();
-    shown.forEach((item) => {
+    const keys = shown.map((item) => `${item.time}|${item.amount}|${item.balance}`);
+    const isFirstPopulate = renderedRechargeKeys === null;
+    const newKeys = new Set();
+    if (!isFirstPopulate) {
+      keys.forEach((key) => {
+        if (!renderedRechargeKeys.has(key)) newKeys.add(key);
+      });
+    }
+    const canAnimateRows = animate && !motionPreference.matches;
+
+    shown.forEach((item, index) => {
+      const key = keys[index];
       const row = document.createElement('li');
       row.className = 'mod-electricity-recharge-item';
+
+      const isFirstRow = animate && isFirstPopulate;
+      const isNewRow = animate && mode === 'live' && newKeys.has(key);
+      if (canAnimateRows && (isFirstRow || isNewRow)) {
+        row.classList.add('is-enter');
+        if (isNewRow) {
+          row.classList.add('is-new');
+        } else {
+          row.style.setProperty('--row-i', String(Math.min(index, MAX_RECHARGES_SHOWN - 1)));
+        }
+      }
 
       const time = document.createElement('span');
       time.className = 'mod-electricity-recharge-time';
@@ -477,6 +504,8 @@ export function mount(container) {
       row.append(time, amount, balance);
       refs.rechargeList.append(row);
     });
+
+    renderedRechargeKeys = new Set(keys);
 
     if (recharges.length > shown.length) {
       const more = document.createElement('li');
@@ -503,6 +532,8 @@ export function mount(container) {
     refs.since.textContent = '自上次充值已用 —';
     refs.rechargeList.replaceChildren();
     refs.rechargeEmpty.hidden = false;
+    renderedRechargeKeys = null;
+    resetAnimatedNumbers();
   }
 
   function showLoadingState() {
@@ -556,6 +587,73 @@ export function mount(container) {
     refs.liveRefresh.disabled = isBusy;
     refs.liveRefresh.setAttribute('aria-busy', String(isBusy));
     refs.liveRefreshLabel.textContent = isBusy ? '同步中' : '同步';
+  }
+
+  function cancelNumberAnimation(el) {
+    const frame = numberAnimations.get(el);
+    if (frame) cancelAnimationFrame(frame);
+    numberAnimations.delete(el);
+    el.classList.remove('is-counting');
+  }
+
+  function resetAnimatedNumbers() {
+    numberAnimations.forEach((frame) => cancelAnimationFrame(frame));
+    numberAnimations.clear();
+    container.querySelectorAll('.is-counting').forEach((el) => el.classList.remove('is-counting'));
+    [refs.today, refs.yesterdaySame, refs.balance, refs.week, refs.month, refs.average].forEach((el) => {
+      delete el.dataset.numberValue;
+    });
+  }
+
+  function setAnimatedNumber(el, value, format) {
+    cancelNumberAnimation(el);
+    if (value === null || !Number.isFinite(value)) {
+      delete el.dataset.numberValue;
+      el.textContent = '—';
+      return;
+    }
+
+    const rawPrevious = el.dataset.numberValue;
+    const previous = rawPrevious === undefined ? null : Number(rawPrevious);
+    el.dataset.numberValue = String(value);
+    const finalText = format(value);
+    if (
+      motionPreference.matches
+      || (previous !== null && Math.abs(previous - value) < 0.0005)
+    ) {
+      el.textContent = finalText;
+      return;
+    }
+
+    const from = previous === null ? 0 : previous;
+    const duration = 560;
+    const startTime = performance.now();
+    el.classList.add('is-counting');
+
+    const step = (now) => {
+      const progress = Math.min(1, Math.max(0, (now - startTime) / duration));
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = format(from + (value - from) * eased);
+      if (progress < 1) {
+        numberAnimations.set(el, requestAnimationFrame(step));
+        return;
+      }
+      numberAnimations.delete(el);
+      el.classList.remove('is-counting');
+      el.textContent = finalText;
+    };
+    numberAnimations.set(el, requestAnimationFrame(step));
+  }
+
+  function pulseSyncedCard() {
+    clearTimeout(syncPulseTimer);
+    refs.liveSection.classList.remove('is-synced');
+    void refs.liveSection.offsetWidth;
+    refs.liveSection.classList.add('is-synced');
+    syncPulseTimer = window.setTimeout(() => {
+      refs.liveSection.classList.remove('is-synced');
+      syncPulseTimer = 0;
+    }, 780);
   }
 
   function analyzeUsage(liveRecords) {
@@ -951,6 +1049,10 @@ export function mount(container) {
       liveAbortController.abort();
       liveAbortController = null;
     }
+    clearTimeout(syncPulseTimer);
+    syncPulseTimer = 0;
+    numberAnimations.forEach((frame) => cancelAnimationFrame(frame));
+    numberAnimations.clear();
     liveLoading = false;
     controller.abort();
     container.replaceChildren();

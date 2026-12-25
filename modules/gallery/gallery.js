@@ -840,7 +840,17 @@ class SpineStage {
       ) {
         lastTap = null;
         if (this.zoom <= 1.05) {
-          this.setZoom(Math.max(DOUBLE_TAP_ZOOM, this.zoom), stagePoint(event.clientX, event.clientY));
+          const nextZoom = Math.min(MAX_ZOOM, Math.max(DOUBLE_TAP_ZOOM, this.zoom));
+          const anchor = stagePoint(event.clientX, event.clientY);
+          const k = nextZoom / this.zoom;
+          this.animateViewTo(
+            nextZoom,
+            {
+              x: anchor.x * (1 - k) + this.pan.x * k,
+              y: anchor.y * (1 - k) + this.pan.y * k
+            },
+            240
+          );
         } else {
           this.resetView();
         }
@@ -1034,39 +1044,52 @@ class SpineStage {
     if (!tween) return;
     const progress = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
     const eased = 1 - Math.pow(1 - progress, 3);
-    this.zoom = tween.fromZoom + (1 - tween.fromZoom) * eased;
-    this.pan.x = tween.fromX * (1 - eased);
-    this.pan.y = tween.fromY * (1 - eased);
+    this.zoom = tween.fromZoom + (tween.toZoom - tween.fromZoom) * eased;
+    this.pan.x = tween.fromX + (tween.toX - tween.fromX) * eased;
+    this.pan.y = tween.fromY + (tween.toY - tween.fromY) * eased;
     if (progress >= 1) {
-      this.zoom = 1;
-      this.pan.x = 0;
-      this.pan.y = 0;
+      this.zoom = tween.toZoom;
+      this.pan.x = tween.toX;
+      this.pan.y = tween.toY;
       this.viewTween = null;
     }
     this.syncBacking();
     this.syncZoomUI();
   }
 
-  resetView() {
+  animateViewTo(zoom, pan = null, duration = 220) {
     this.cancelViewTween();
-    const alreadyHome = Math.abs(this.zoom - 1) < 0.001
-      && Math.abs(this.pan.x) < 0.5
-      && Math.abs(this.pan.y) < 0.5;
-    if (prefersReducedMotion() || alreadyHome) {
-      this.zoom = 1;
-      this.pan.x = 0;
-      this.pan.y = 0;
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    if (!isFinite(nextZoom)) return;
+    const nextPan = {
+      x: pan && Number.isFinite(pan.x) ? pan.x : 0,
+      y: pan && Number.isFinite(pan.y) ? pan.y : 0
+    };
+    const alreadyThere = Math.abs(this.zoom - nextZoom) < 0.001
+      && Math.abs(this.pan.x - nextPan.x) < 0.5
+      && Math.abs(this.pan.y - nextPan.y) < 0.5;
+    if (prefersReducedMotion() || alreadyThere) {
+      this.zoom = nextZoom;
+      this.pan.x = nextPan.x;
+      this.pan.y = nextPan.y;
       this.syncBacking();
       this.syncZoomUI();
       return;
     }
     this.viewTween = {
       start: performance.now(),
-      duration: 220,
+      duration,
       fromZoom: this.zoom,
       fromX: this.pan.x,
-      fromY: this.pan.y
+      fromY: this.pan.y,
+      toZoom: nextZoom,
+      toX: nextPan.x,
+      toY: nextPan.y
     };
+  }
+
+  resetView() {
+    this.animateViewTo(1, { x: 0, y: 0 }, 220);
   }
 
   setPaused(value) {

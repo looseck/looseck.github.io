@@ -321,6 +321,13 @@ svg {
   background: linear-gradient(180deg, rgba(5, 7, 13, 0.86), rgba(5, 7, 13, 0));
   content: "";
   pointer-events: none;
+  transition:
+    opacity 320ms ease,
+    background 320ms ease;
+}
+
+.site-header.is-scrolled::before {
+  background: linear-gradient(180deg, rgba(5, 7, 13, 0.97) 0%, rgba(5, 7, 13, 0.72) 58%, rgba(5, 7, 13, 0) 100%);
 }
 
 .nav-shell {
@@ -339,6 +346,21 @@ svg {
   box-shadow:
     0 18px 48px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    background 320ms ease,
+    border-color 320ms ease,
+    box-shadow 320ms ease;
+}
+
+.site-header.is-scrolled .nav-shell {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.055), transparent 35%),
+    rgba(5, 9, 16, 0.985);
+  border-color: rgba(var(--cyan-rgb), 0.2);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.44),
+    0 6px 24px rgba(var(--cyan-rgb), 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .nav-shell::before {
@@ -1060,23 +1082,23 @@ svg {
     transform 380ms var(--ease-out),
     border-color 300ms ease,
     box-shadow 380ms ease;
-  animation: fade-rise 750ms var(--ease-out) backwards;
+  animation: fade-rise 600ms var(--ease-out) backwards;
 }
 
 .portal-card:nth-child(1) {
-  animation-delay: 60ms;
+  animation-delay: 40ms;
 }
 
 .portal-card:nth-child(2) {
-  animation-delay: 130ms;
+  animation-delay: 100ms;
 }
 
 .portal-card:nth-child(3) {
-  animation-delay: 200ms;
+  animation-delay: 160ms;
 }
 
 .portal-card:nth-child(4) {
-  animation-delay: 270ms;
+  animation-delay: 220ms;
 }
 
 .portal-card::before {
@@ -1199,6 +1221,9 @@ svg {
     0 0 30px rgba(var(--accent-rgb), 0.055),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
   place-items: center;
+  transition:
+    transform 240ms var(--ease-out),
+    box-shadow 280ms ease;
 }
 
 .portal-card__icon svg {
@@ -1773,6 +1798,19 @@ h2[tabindex="-1"]:focus-visible {
     transform 320ms var(--ease-out),
     border-color 240ms ease,
     box-shadow 320ms ease;
+  animation: module-card-in 460ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 55ms);
+}
+
+@keyframes module-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .module-card::before {
@@ -1855,6 +1893,16 @@ h2[tabindex="-1"]:focus-visible {
   height: 100%;
   object-fit: cover;
   filter: saturate(0.92) contrast(1.03);
+  opacity: 0;
+  transform: scale(1.015);
+  transition:
+    opacity 420ms ease,
+    transform 700ms var(--ease-out);
+}
+
+.module-card__img.is-loaded {
+  opacity: 1;
+  transform: none;
 }
 
 .module-card__media-grid {
@@ -2244,6 +2292,7 @@ h2[tabindex="-1"]:focus-visible {
     box-shadow:
       0 0 36px rgba(var(--accent-rgb), 0.12),
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transform: scale(1.04);
   }
 
   .module-card:not(.module-card--wip):hover {
@@ -2271,6 +2320,37 @@ h2[tabindex="-1"]:focus-visible {
     0 24px 70px rgba(0, 0, 0, 0.35),
     0 0 45px rgba(var(--accent-rgb), 0.1);
   transform: translateY(-4px);
+}
+
+/* Touch and mouse press feedback: quick press-in, spring back via base transition. */
+.portal-card:not(.portal-card--soon):active {
+  border-color: rgba(var(--accent-rgb), 0.46);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.28),
+    0 0 32px rgba(var(--accent-rgb), 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+.portal-card:not(.portal-card--soon):active .portal-card__icon {
+  transform: scale(0.94);
+}
+
+.module-card:not(.module-card--wip):active {
+  border-color: var(--accent);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+@media (hover: none) {
+  .portal-card:not(.portal-card--soon):active,
+  .module-card:not(.module-card--wip):active {
+    transform: scale(0.985);
+  }
 }
 
 /* ==========================================================================
@@ -3299,15 +3379,28 @@ body {
 
   .ticker__track,
   .site-orb,
-  .hero-title__word--accent {
+  .hero-title__word--accent,
+  .portal-card,
+  .module-card {
     animation: none !important;
+  }
+
+  .module-card__img {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 
   .portal-card,
   .portal-card:hover,
   .portal-card:focus-visible,
+  .portal-card:active,
+  .portal-card__icon,
+  .portal-card:hover .portal-card__icon,
+  .portal-card:active .portal-card__icon,
   .module-card,
   .module-card:hover,
+  .module-card:active,
   .portal-card__arrow,
   .portal-card:hover .portal-card__arrow,
   .module-card__arrow,

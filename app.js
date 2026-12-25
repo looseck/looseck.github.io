@@ -92,6 +92,7 @@ const toolViewRoot = document.getElementById('tool-view-root');
 const galleryViewRoot = document.getElementById('gallery-view-root');
 const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
+const siteHeader = document.querySelector('.site-header');
 
 const zhCollator = new Intl.Collator('zh-CN', {
   sensitivity: 'base',
@@ -102,6 +103,7 @@ let cleanupCurrent = null;
 let routeVersion = 0;
 let viewLeaveTimer = 0;
 let viewEnterTimer = 0;
+let headerScrollFrame = 0;
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* --------------------------------------------------------------------------
@@ -599,6 +601,7 @@ export function route() {
   root.style.scrollBehavior = 'auto';
   window.scrollTo(0, 0);
   root.style.scrollBehavior = previousScrollBehavior;
+  syncHeaderScroll();
 
   setDocumentTitle(activeView, parsed.id);
 
@@ -629,6 +632,28 @@ function handleCardImageError(event) {
   image.hidden = true;
 }
 
+function handleCardImageLoad(event) {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.classList.contains('module-card__img')) {
+    return;
+  }
+  image.classList.add('is-loaded');
+}
+
+function syncHeaderScroll() {
+  if (headerScrollFrame) {
+    window.cancelAnimationFrame(headerScrollFrame);
+    headerScrollFrame = 0;
+  }
+  if (!siteHeader) return;
+  siteHeader.classList.toggle('is-scrolled', window.scrollY > 12);
+}
+
+function queueHeaderScrollSync() {
+  if (headerScrollFrame) return;
+  headerScrollFrame = window.requestAnimationFrame(syncHeaderScroll);
+}
+
 function initSkipLink() {
   if (!skipLink) return;
   skipLink.addEventListener('click', (event) => {
@@ -651,6 +676,10 @@ function init() {
 
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);
+  gameList?.addEventListener('load', handleCardImageLoad, true);
+  toolList?.addEventListener('load', handleCardImageLoad, true);
+  window.addEventListener('scroll', queueHeaderScrollSync, { passive: true });
+  window.addEventListener('resize', queueHeaderScrollSync, { passive: true });
   initSkipLink();
 
   window.addEventListener('hashchange', route);
