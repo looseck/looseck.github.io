@@ -44,3 +44,9 @@ export const TOOLS = [
     cover: "assets/covers/electricity.svg",
   },
 ];
+
+// 首页基地终端与关于页共用的站点事实数据。
+export const SITE_FACTS = Object.freeze({
+  launchedAt: "2026-10-27",
+  galleryHeroes: 173,
+});

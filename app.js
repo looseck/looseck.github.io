@@ -5,6 +5,8 @@ import { initHeroTitle3D } from './shared/hero-title-3d.js';
 import { initNavIndicator } from './shared/nav-indicator.js';
 import { installPageTitles3D } from './shared/page-title-3d.js';
 import { initSiteFlow } from './shared/site-flow.js';
+import { initBaseTerminal } from './shared/base-terminal.js';
+import { initCommandPalette } from './shared/command-palette.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -99,6 +101,7 @@ const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
 const siteHeader = document.querySelector('.site-header');
 let navIndicator = null;
+let baseTerminal = null;
 
 const zhCollator = new Intl.Collator('zh-CN', {
   sensitivity: 'base',
@@ -617,6 +620,7 @@ export function route() {
   }
 
   document.body.dataset.view = activeView;
+  baseTerminal?.setActive(activeView);
 }
 
 function updateNav(view) {
@@ -685,6 +689,8 @@ function init() {
   initSiteFlow();
   initHeroTitle3D();
   installPageTitles3D();
+  baseTerminal = initBaseTerminal();
+  initCommandPalette();
   navIndicator = initNavIndicator();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);

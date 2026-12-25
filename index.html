@@ -74,12 +74,40 @@
         </a>
       </nav>
 
-      <span class="nav-status" aria-label="站点在线">
-        <span class="nav-status__dot" aria-hidden="true"></span>
-        ONLINE
-      </span>
+      <div class="nav-actions">
+        <button
+          class="cmd-trigger"
+          type="button"
+          data-command-open
+          aria-haspopup="dialog"
+          aria-controls="command-palette"
+          aria-expanded="false"
+          aria-label="打开命令面板，搜索模块、游戏、工具与角色（Ctrl+K）"
+        >
+          <span class="cmd-trigger__icon" aria-hidden="true">&gt;_</span>
+          <span class="cmd-trigger__label">搜索</span>
+          <kbd class="cmd-trigger__kbd" data-command-kbd>Ctrl K</kbd>
+        </button>
+
+        <span class="nav-status" aria-label="站点在线">
+          <span class="nav-status__dot" aria-hidden="true"></span>
+          ONLINE
+        </span>
+      </div>
     </div>
   </header>
+
+  <button
+    class="cmd-fab"
+    type="button"
+    data-command-open
+    aria-haspopup="dialog"
+    aria-controls="command-palette"
+    aria-expanded="false"
+    aria-label="打开命令面板，搜索模块、游戏、工具与角色"
+  >
+    <span aria-hidden="true">&gt;_</span>
+  </button>
 
   <main class="site-main" id="main" tabindex="-1">
     <!-- VIEW: portals -->
@@ -341,6 +369,96 @@
           <span class="expansion-note__code">SYS_EXPANDABLE</span>
         </div>
       </div>
+
+      <section class="section container terminal-section" id="base-terminal" aria-labelledby="terminal-title">
+        <div class="section-heading">
+          <div class="section-heading__copy">
+            <p class="eyebrow eyebrow--accent">SYS_STATUS // BASE_TERMINAL</p>
+            <h2 class="section-title" id="terminal-title">基地<span class="section-title__accent">终端</span></h2>
+          </div>
+          <p class="section-note">实时状态、时间进度与每日一言。<br>全部在本地计算，不依赖第三方接口。</p>
+        </div>
+
+        <div class="terminal-card" data-base-terminal>
+          <div class="terminal-card__bar">
+            <span class="console-bar__dot console-bar__dot--red" aria-hidden="true"></span>
+            <span class="console-bar__dot console-bar__dot--amber" aria-hidden="true"></span>
+            <span class="console-bar__dot console-bar__dot--green" aria-hidden="true"></span>
+            <span class="terminal-card__path">root@geek-base:~/status</span>
+            <time class="terminal-card__clock" data-terminal-clock>--:--</time>
+          </div>
+
+          <div class="terminal-card__body">
+            <div class="terminal-card__overview">
+              <p class="terminal-card__prompt" aria-hidden="true"><span>$</span> status --brief</p>
+              <p class="terminal-card__greeting" data-terminal-greeting>欢迎回到基地。</p>
+
+              <dl class="terminal-card__stats">
+                <div>
+                  <dt>LOCAL_TIME</dt>
+                  <dd data-terminal-date>--</dd>
+                </div>
+                <div>
+                  <dt>BUILD_DAY</dt>
+                  <dd data-terminal-uptime>--</dd>
+                </div>
+                <div>
+                  <dt>MODULES</dt>
+                  <dd data-terminal-modules>--</dd>
+                </div>
+                <div>
+                  <dt>STATUS</dt>
+                  <dd class="is-online">ONLINE</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="terminal-card__side">
+              <section class="terminal-block" aria-labelledby="terminal-progress-title">
+                <h3 class="terminal-block__title" id="terminal-progress-title">TIME_LEFT <span>时间进度</span></h3>
+
+                <div class="terminal-progress" data-progress="year">
+                  <div class="terminal-progress__head">
+                    <span>YEAR</span>
+                    <strong data-progress-label>--</strong>
+                  </div>
+                  <div class="terminal-progress__track" role="progressbar" aria-label="本年已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                    <span data-progress-fill></span>
+                  </div>
+                </div>
+
+                <div class="terminal-progress" data-progress="month">
+                  <div class="terminal-progress__head">
+                    <span>MONTH</span>
+                    <strong data-progress-label>--</strong>
+                  </div>
+                  <div class="terminal-progress__track" role="progressbar" aria-label="本月已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                    <span data-progress-fill></span>
+                  </div>
+                </div>
+
+                <div class="terminal-progress" data-progress="week">
+                  <div class="terminal-progress__head">
+                    <span>WEEK</span>
+                    <strong data-progress-label>--</strong>
+                  </div>
+                  <div class="terminal-progress__track" role="progressbar" aria-label="本周已过时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+                    <span data-progress-fill></span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="terminal-block terminal-block--quote" aria-labelledby="terminal-quote-title">
+                <h3 class="terminal-block__title" id="terminal-quote-title">DAILY_QUOTE <span>每日一言</span></h3>
+                <blockquote class="terminal-quote">
+                  <p data-terminal-quote>“保持好奇，持续构建。”</p>
+                  <cite data-terminal-quote-source>—— MY GEEK BASE</cite>
+                </blockquote>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- VIEW: arcade list -->
@@ -382,9 +500,10 @@
     <section class="view view--about" data-view="about" aria-labelledby="about-title" hidden>
       <div class="container view-shell">
         <a class="view-back" href="#portals">← 返回基地</a>
+
         <div class="about-panel glass">
           <div class="about-copy">
-            <p class="eyebrow eyebrow--accent">IDENTITY_FILE // ABOUT</p>
+            <p class="eyebrow eyebrow--accent">IDENTITY_FILE // README.md</p>
             <h2 class="about-title" id="about-title" tabindex="-1">关于这个<span>基地</span></h2>
             <p>
               你好，我是这个基地的建造者。这里是我的数字自留地：存放游戏、实用工具，也存放一些还没命名的想法。
@@ -392,12 +511,16 @@
             <p>
               整站使用原生 HTML、CSS 与 JavaScript 搭建，没有框架负重。视觉可以很未来，结构必须保持简单——让每一个新模块都能干净地接入。
             </p>
+            <p>
+              当前基地仍在持续加载：小游戏、实用工具、立绘档案，以及一些围绕终端体验的小实验。所有模块按需加载，不使用的功能不会阻塞首页。
+            </p>
             <div class="about-chips" aria-label="技术栈">
               <span class="about-chip">HTML5</span>
               <span class="about-chip">CSS3</span>
               <span class="about-chip">VANILLA_JS</span>
               <span class="about-chip">ES_MODULES</span>
               <span class="about-chip">RESPONSIVE</span>
+              <span class="about-chip">GITHUB_PAGES</span>
             </div>
           </div>
 
@@ -406,7 +529,7 @@
               <span class="console-bar__dot console-bar__dot--red"></span>
               <span class="console-bar__dot console-bar__dot--amber"></span>
               <span class="console-bar__dot console-bar__dot--green"></span>
-              <span class="console-bar__path">~/geek-base/config</span>
+              <span class="console-bar__path">~/geek-base/README.md</span>
             </div>
             <dl class="console-list">
               <div>
@@ -422,8 +545,16 @@
                 <dd>VANILLA_HTML_CSS_JS</dd>
               </div>
               <div>
-                <dt>ROUTE</dt>
+                <dt>DEPLOY</dt>
+                <dd>GITHUB_PAGES</dd>
+              </div>
+              <div>
+                <dt>ROUTER</dt>
                 <dd>HASH_ROUTER</dd>
+              </div>
+              <div>
+                <dt>BUILD</dt>
+                <dd>PHASE_03</dd>
               </div>
               <div>
                 <dt>STATUS</dt>
@@ -433,6 +564,146 @@
             <p class="console-quote">Stay curious. Keep building.<span class="console-quote__cursor" aria-hidden="true"></span></p>
           </aside>
         </div>
+
+        <section class="about-block" id="about-projects" aria-labelledby="about-projects-title">
+          <div class="about-block__head">
+            <div>
+              <p class="eyebrow eyebrow--accent">PROJECTS // BASE_MODULES</p>
+              <h3 class="about-block__title" id="about-projects-title">基地的<span>模块</span></h3>
+            </div>
+            <p class="about-block__note">全部原生构建，按需加载。</p>
+          </div>
+
+          <div class="about-projects">
+            <a class="about-project about-project--arcade" href="#arcade">
+              <div class="about-project__top">
+                <span class="about-project__code">MODULE_01</span>
+                <span class="about-project__status">02 READY</span>
+              </div>
+              <h4 class="about-project__title">游戏大厅</h4>
+              <p class="about-project__desc">霓虹贪吃蛇与霓虹 2048。支持键盘、触屏与手机滑动，分数与最高分记录保存在本地。</p>
+              <ul class="about-project__tags" aria-label="技术标签">
+                <li>Canvas</li>
+                <li>原生 JS</li>
+                <li>触屏</li>
+              </ul>
+              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="about-project about-project--utility" href="#tools">
+              <div class="about-project__top">
+                <span class="about-project__code">MODULE_02</span>
+                <span class="about-project__status">01 READY</span>
+              </div>
+              <h4 class="about-project__title">工具箱</h4>
+              <p class="about-project__desc">电费管家自动同步电表余额，展示今日用量与昨日同期对比，把日常数据收进一个安静的面板。</p>
+              <ul class="about-project__tags" aria-label="技术标签">
+                <li>自动采集</li>
+                <li>今日用量</li>
+                <li>两日对比</li>
+              </ul>
+              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="about-project about-project--gallery" href="#gallery">
+              <div class="about-project__top">
+                <span class="about-project__code">MODULE_03</span>
+                <span class="about-project__status">173 HEROES</span>
+              </div>
+              <h4 class="about-project__title">立绘馆</h4>
+              <p class="about-project__desc">坎公骑冠剑角色立绘档案。支持筛选检索、收藏、随机漫游、缩放拖拽、形态切换与壁纸导出。</p>
+              <ul class="about-project__tags" aria-label="技术标签">
+                <li>Spine</li>
+                <li>WebGL</li>
+                <li>MP4 导出</li>
+              </ul>
+              <span class="about-project__link">进入模块 <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="about-block" id="about-log" aria-labelledby="about-log-title">
+          <div class="about-block__head">
+            <div>
+              <p class="eyebrow eyebrow--accent">BUILD_LOG // CHANGELOG</p>
+              <h3 class="about-block__title" id="about-log-title">建造<span>日志</span></h3>
+            </div>
+            <p class="about-block__note">记录这个基地是怎么一点点搭起来的。</p>
+          </div>
+
+          <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-25">2026.12.25</time>
+                <span class="build-log__tag">PHASE_03</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">基地终端与命令面板</h4>
+                <p>新增首页实时状态、时间进度与本地每日一言；上线 Ctrl/Cmd+K 全局命令面板；关于页重做为 README + 项目 + 建造日志。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-25">2026.12.25</time>
+                <span class="build-log__tag">PERF</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">性能优化与仿玻璃卡片</h4>
+                <p>去掉高开销的状态呼吸阴影动画，流动背景降到 30fps；首页与列表卡片换成不使用 backdrop-filter 的仿玻璃视觉。Live2D 看板娘改为默认隐藏、点击后再加载。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-25">2026.12.25</time>
+                <span class="build-log__tag">VISUAL</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">视觉系统升级</h4>
+                <p>首页 3D 立体标题、蓝黑霓虹流动背景、烟熏玻璃导航与滑动指示圈，以及全站克制版点击反馈。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-25">2026.12.25</time>
+                <span class="build-log__tag">GALLERY</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">立绘馆上线</h4>
+                <p>接入 173 位角色的 Spine 骨骼立绘，支持筛选检索、收藏、随机漫游、双击放大与静态壁纸 / MP4 动态视频导出。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-25">2026.12.25</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">游戏大厅上线</h4>
+                <p>霓虹贪吃蛇与霓虹 2048 先后接入，完成电脑端完整布局与手机端紧凑布局适配。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-11-13">2026.11.13</time>
+                <span class="build-log__tag">UTILITY</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">电费管家接入</h4>
+                <p>接入电费余额自动同步，开始记录每日用量与昨日同期对比。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-10-27">2026.10.27</time>
+                <span class="build-log__tag">INIT</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">基地奠基</h4>
+                <p>建立 GitHub Pages 静态仓库，确定原生 HTML / CSS / JS、ES Modules 与 hash 路由的基础结构。</p>
+              </div>
+            </li>
+          </ol>
+        </section>
       </div>
     </section>
   </main>
@@ -447,10 +718,56 @@
       <div class="footer-meta">
         <span>DESIGNED IN THE DARK</span>
         <span>HTML / CSS / JS</span>
-        <span>BUILD 02</span>
+        <span>BUILD 03</span>
       </div>
     </div>
   </footer>
+
+  <!-- Command palette -->
+  <div class="command-palette" id="command-palette" data-command-palette hidden>
+    <div class="command-palette__scrim" data-command-close></div>
+    <div class="command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title">
+      <div class="command-dialog__head">
+        <p class="command-dialog__title" id="command-title">
+          <span class="command-dialog__prompt" aria-hidden="true">&gt;_</span>
+          <span>COMMAND_PALETTE</span>
+        </p>
+        <button class="command-dialog__close" type="button" data-command-close aria-label="关闭命令面板">
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+
+      <div class="command-dialog__search">
+        <span class="command-dialog__sigil" aria-hidden="true">$</span>
+        <input
+          class="command-dialog__input"
+          data-command-input
+          type="search"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-results"
+          aria-autocomplete="list"
+          aria-label="搜索模块、游戏、工具或立绘角色"
+          placeholder="输入模块、游戏、工具或角色名…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="go"
+        >
+      </div>
+
+      <ul class="command-results" id="command-results" data-command-results role="listbox" aria-label="命令搜索结果"></ul>
+
+      <div class="command-dialog__foot">
+        <div class="command-dialog__hints" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+          <span><kbd>Enter</kbd> 打开</span>
+          <span><kbd>Esc</kbd> 关闭</span>
+        </div>
+        <span class="command-dialog__status" data-command-status aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="app.js"></script>
   <script type="module" src="live2d.js"></script>
