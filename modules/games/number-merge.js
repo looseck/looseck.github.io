@@ -227,6 +227,7 @@ export function mount(container) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobileLayoutQuery = window.matchMedia('(max-width: 680px)');
   const desktopLayoutQuery = window.matchMedia('(min-width: 681px)');
+  const shortLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
 
   let disposed = false;
   let state = 'idle';
@@ -853,7 +854,7 @@ export function mount(container) {
       viewportHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
     );
 
-    if (!desktopLayoutQuery.matches) {
+    if (!desktopLayoutQuery.matches && !shortLandscapeQuery.matches) {
       if (mobileLayoutQuery.matches) {
         fitMobileBoard({ hChrome, availableHeight });
       } else {

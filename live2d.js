@@ -78,7 +78,7 @@
   ];
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = window.matchMedia('(max-width: 720px), (orientation: landscape) and (max-height: 520px)').matches;
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const saveData = Boolean(connection && connection.saveData);
   const slowConnection = Boolean(connection && /(^|-)2g$/.test(connection.effectiveType || ''));
@@ -575,7 +575,9 @@
 
   function routeShouldHide() {
     const hash = window.location.hash;
-    return hash.startsWith('#game/') || hash === '#gallery' || hash.startsWith('#gallery/');
+    const compactViewport = window.matchMedia('(max-width: 720px), (orientation: landscape) and (max-height: 520px)').matches;
+    if (hash.startsWith('#game/') || hash === '#gallery' || hash.startsWith('#gallery/')) return true;
+    return compactViewport && (hash === '#tools' || hash.startsWith('#tool/') || hash === '#about');
   }
 
   function syncRoute() {
@@ -1044,6 +1046,7 @@
       closeMenu(false);
       layoutWidget(false);
       scheduleFit();
+      syncRoute();
     }, { passive: true });
 
     window.addEventListener('scroll', () => {

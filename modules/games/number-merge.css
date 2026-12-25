@@ -1038,6 +1038,72 @@
   }
 }
 
+/* Short landscape phones: board beside compact controls so both fit the viewport. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-number-merge-layout {
+    grid-template-columns: minmax(0, var(--mod-number-merge-board-width, 300px)) minmax(210px, 250px);
+    justify-content: center;
+    align-items: start;
+    gap: 10px;
+  }
+
+  .mod-number-merge-board {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .mod-number-merge-board-head {
+    display: none;
+  }
+
+  .mod-number-merge-scores {
+    margin-bottom: 6px;
+  }
+
+  .mod-number-merge-score {
+    padding: 0.22rem 0.3rem;
+  }
+
+  .mod-number-merge-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .mod-number-merge-panel:not(.mod-number-merge-panel--controls) {
+    display: none;
+  }
+
+  .mod-number-merge-panel--controls {
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .mod-number-merge-panel--controls .mod-number-merge-panel-head,
+  .mod-number-merge-panel--controls .mod-number-merge-panel-copy {
+    display: none;
+  }
+
+  .mod-number-merge-panel--controls .mod-number-merge-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .mod-number-merge-panel--controls .mod-number-merge-button {
+    min-height: 44px;
+    padding: 0 0.6rem;
+    border-radius: 11px;
+    font-size: 0.84rem;
+  }
+
+  .mod-number-merge-panel--controls .mod-number-merge-button-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mod-number-merge-tile,
   .mod-number-merge-button,

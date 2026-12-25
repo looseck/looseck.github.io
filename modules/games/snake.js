@@ -304,7 +304,7 @@ export function mount(container) {
   const VIEWPORT_FIT_GAP = 10;
   const MOBILE_MIN_CANVAS = 168;
   const MOBILE_TIGHT_CANVAS = 268;
-  const mobileControlsQuery = window.matchMedia('(max-width: 680px)');
+  const mobileControlsQuery = window.matchMedia('(max-width: 680px), (orientation: landscape) and (max-height: 520px)');
 
   resetRound();
   bindEvents();
@@ -716,9 +716,16 @@ export function mount(container) {
       0,
       viewportHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
     );
-    const controlsHeight = controlPanel.getBoundingClientRect().height;
-    const maxBoardCanvas = Math.max(0, Math.min(layoutWidth, 800) - horizontalChrome);
-    const heightBudget = availableHeight - controlsHeight - rowGap;
+    const shortLandscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+    const columnGap = parseFloat(layoutStyle.columnGap) || 0;
+    const aside = layout.querySelector('.mod-snake-aside');
+    const asideWidth = shortLandscape && aside ? aside.getBoundingClientRect().width : 0;
+    const controlsHeight = shortLandscape ? 0 : controlPanel.getBoundingClientRect().height;
+    const widthBudget = shortLandscape
+      ? Math.max(0, layoutWidth - asideWidth - columnGap)
+      : Math.min(layoutWidth, 800);
+    const maxBoardCanvas = Math.max(0, widthBudget - horizontalChrome);
+    const heightBudget = availableHeight - controlsHeight - (shortLandscape ? 0 : rowGap);
 
     // Measure the regular header first, then decide once whether compact mode is needed.
     root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');

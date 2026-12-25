@@ -1030,7 +1030,7 @@
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
   .mod-snake-board {
     padding: 12px;
     border-radius: 19px;
@@ -1333,7 +1333,7 @@
   font-size: 0.95rem;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
   .mod-snake-board {
     padding: 1rem;
   }
@@ -1363,7 +1363,7 @@
 /* Mobile gameplay dock: compact single-row score strip, no keyboard hint row,
    and pause/restart grouped beside the touch D-pad in one panel. */
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
   .mod-snake-layout {
     grid-template-columns: minmax(0, 1fr);
     justify-content: stretch;
@@ -1623,6 +1623,94 @@
     min-height: 56px;
     padding: 0 0.4rem;
     font-size: 0.88rem;
+  }
+
+  .mod-snake-control-actions .mod-snake-button-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Short landscape phones: board beside the D-pad so both fit a 360-430px tall viewport. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-snake-layout {
+    grid-template-columns: minmax(0, auto) minmax(220px, 260px);
+    justify-content: center;
+    align-items: start;
+    gap: 10px;
+  }
+
+  .mod-snake-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mod-snake-panel:not(.mod-snake-panel--controls) {
+    display: none;
+  }
+
+  .mod-snake-board {
+    width: var(--mod-snake-board-width, auto);
+    max-width: 100%;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .mod-snake-board-head {
+    display: none;
+  }
+
+  .mod-snake-scores {
+    margin-bottom: 6px;
+  }
+
+  .mod-snake-score {
+    padding: 0.24rem 0.44rem;
+  }
+
+  .mod-snake-score-cell {
+    font-size: 0.92rem;
+  }
+
+  .mod-snake-panel--controls {
+    grid-template-columns: 146px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .mod-snake-dpad {
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 4px;
+  }
+
+  .mod-snake-dpad-button {
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+  }
+
+  .mod-snake-dpad-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mod-snake-dpad-core {
+    border-radius: 11px;
+  }
+
+  .mod-snake-control-actions .mod-snake-actions {
+    gap: 6px;
+  }
+
+  .mod-snake-control-actions .mod-snake-button {
+    min-height: 46px;
+    padding: 0 0.5rem;
+    border-radius: 11px;
+    font-size: 0.84rem;
   }
 
   .mod-snake-control-actions .mod-snake-button-icon {

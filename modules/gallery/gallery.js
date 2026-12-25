@@ -22,6 +22,12 @@ const SOURCE_LINKS = {
   repo: 'https://github.com/crystal203/crystal203.github.io'
 };
 const WIDE_DETAIL_QUERY = '(min-width: 1101px)';
+const COMPACT_LIST_QUERY = '(max-width: 720px)';
+const TOUCH_UI_QUERY = '(hover: none), (pointer: coarse)';
+const DRAG_THRESHOLD = 8;
+const DOUBLE_TAP_MS = 420;
+const DOUBLE_TAP_DISTANCE = 28;
+const DOUBLE_TAP_ZOOM = 2;
 
 // 原站 resources.js 的别名修复：这两套骨架的原始文件在 gtasset 里无法解析，
 // 原站实际加载的是 resources/spine-recovered/ 下的修复版本（贴图仍走 gtasset）。
@@ -488,7 +494,7 @@ function mountList(root) {
       </header>
 
       <div class="mod-gallery-browser">
-        ${filterPanelMarkup({ open: true })}
+        ${filterPanelMarkup({ open: !window.matchMedia(COMPACT_LIST_QUERY).matches })}
 
         <div class="mod-gallery-results">
           <ul class="mod-gallery-grid" id="mod-gallery-grid" aria-label="角色立绘列表"></ul>
@@ -620,36 +626,156 @@ class SpineStage {
 
   _bindEvents(signal) {
     const { stage } = this;
+    const pointers = new Map();
+    let drag = null;
+    let pinch = null;
+    let lastTap = null;
+
+    const stagePoint = (clientX, clientY) => {
+      const rect = stage.getBoundingClientRect();
+      return {
+        x: clientX - rect.left - rect.width / 2,
+        y: clientY - rect.top - rect.height / 2
+      };
+    };
+
+    const pointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const pointerMidpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+    const beginPinch = () => {
+      const pair = Array.from(pointers.values()).slice(0, 2);
+      if (pair.length < 2) return;
+      const mid = pointerMidpoint(pair[0], pair[1]);
+      pinch = {
+        dist: Math.max(1, pointerDistance(pair[0], pair[1])),
+        zoom: this.zoom,
+        pan: { x: this.pan.x, y: this.pan.y },
+        mid: stagePoint(mid.x, mid.y)
+      };
+      lastTap = null;
+      drag = null;
+      stage.classList.remove('is-dragging');
+      stage.classList.add('is-pinching');
+    };
+
+    const finishPointer = (event, cancelled = false) => {
+      const point = pointers.get(event.pointerId);
+      if (!point) return;
+      pointers.delete(event.pointerId);
+      try {
+        if (stage.hasPointerCapture?.(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+      } catch (error) { /* ignore */ }
+
+      if (pointers.size >= 2) {
+        beginPinch();
+        return;
+      }
+
+      const wasPinch = Boolean(pinch);
+      pinch = null;
+      stage.classList.remove('is-pinching');
+
+      if (pointers.size === 1) {
+        const [id, remaining] = Array.from(pointers.entries())[0];
+        drag = { id, x: remaining.x, y: remaining.y, moved: false };
+        stage.classList.add('is-dragging');
+        return;
+      }
+
+      const wasDrag = drag;
+      drag = null;
+      stage.classList.remove('is-dragging');
+      if (cancelled || wasPinch) return;
+
+      const now = performance.now();
+      const elapsed = now - point.startTime;
+      const movedDistance = Math.hypot(point.x - point.startX, point.y - point.startY);
+      const isTap = !(wasDrag && wasDrag.moved) && elapsed <= 360 && movedDistance <= DRAG_THRESHOLD;
+      if (!isTap) return;
+
+      if (
+        lastTap
+        && now - lastTap.time <= DOUBLE_TAP_MS
+        && Math.hypot(event.clientX - lastTap.clientX, event.clientY - lastTap.clientY) <= DOUBLE_TAP_DISTANCE
+      ) {
+        lastTap = null;
+        if (this.zoom <= 1.05) {
+          this.setZoom(Math.max(DOUBLE_TAP_ZOOM, this.zoom), stagePoint(event.clientX, event.clientY));
+        } else {
+          this.resetView();
+        }
+        return;
+      }
+      lastTap = { time: now, clientX: event.clientX, clientY: event.clientY };
+    };
 
     stage.addEventListener('wheel', (event) => {
       event.preventDefault();
       const dy = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-      this.setZoom(this.zoom * Math.exp(-dy * 0.001));
+      this.setZoom(this.zoom * Math.exp(-dy * 0.001), stagePoint(event.clientX, event.clientY));
     }, { passive: false, signal });
 
-    let drag = null;
     stage.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (pointers.size >= 2) return;
+      pointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        startX: event.clientX,
+        startY: event.clientY,
+        startTime: performance.now()
+      });
       try { stage.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
-      stage.classList.add('is-dragging');
+
+      if (pointers.size === 1) {
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+        stage.classList.add('is-dragging');
+      } else {
+        beginPinch();
+      }
     }, { signal });
 
     stage.addEventListener('pointermove', (event) => {
+      const point = pointers.get(event.pointerId);
+      if (!point) return;
+      point.x = event.clientX;
+      point.y = event.clientY;
+
+      if (pointers.size >= 2) {
+        if (!pinch) beginPinch();
+        if (!pinch) return;
+        const pair = Array.from(pointers.values()).slice(0, 2);
+        const distance = Math.max(1, pointerDistance(pair[0], pair[1]));
+        const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinch.zoom * (distance / pinch.dist)));
+        const mid = pointerMidpoint(pair[0], pair[1]);
+        const center = stagePoint(mid.x, mid.y);
+        const k = zoom / pinch.zoom;
+        this.setView(zoom, {
+          x: center.x - (pinch.mid.x - pinch.pan.x) * k,
+          y: center.y - (pinch.mid.y - pinch.pan.y) * k
+        });
+        return;
+      }
+
       if (!drag || drag.id !== event.pointerId) return;
-      this.pan.x += event.clientX - drag.x;
-      this.pan.y += event.clientY - drag.y;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (dx === 0 && dy === 0) return;
+      this.pan.x += dx;
+      this.pan.y += dy;
       drag.x = event.clientX;
       drag.y = event.clientY;
+      if (
+        Math.abs(event.clientX - point.startX) > DRAG_THRESHOLD
+        || Math.abs(event.clientY - point.startY) > DRAG_THRESHOLD
+      ) {
+        drag.moved = true;
+      }
     }, { signal });
 
-    const endDrag = () => {
-      drag = null;
-      stage.classList.remove('is-dragging');
-    };
-    stage.addEventListener('pointerup', endDrag, { signal });
-    stage.addEventListener('pointercancel', endDrag, { signal });
-    stage.addEventListener('lostpointercapture', endDrag, { signal });
+    stage.addEventListener('pointerup', (event) => finishPointer(event, false), { signal });
+    stage.addEventListener('pointercancel', (event) => finishPointer(event, true), { signal });
+    stage.addEventListener('lostpointercapture', (event) => finishPointer(event, true), { signal });
 
     stage.addEventListener('keydown', (event) => {
       const moves = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
@@ -714,10 +840,27 @@ class SpineStage {
     this.onZoom(this.zoom);
   }
 
-  setZoom(value) {
+  setZoom(value, anchor = null) {
     const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
     if (!isFinite(next)) return;
+    if (anchor && next !== this.zoom) {
+      const k = next / this.zoom;
+      this.pan.x = anchor.x * (1 - k) + this.pan.x * k;
+      this.pan.y = anchor.y * (1 - k) + this.pan.y * k;
+    }
     this.zoom = next;
+    this.syncBacking();
+    this.syncZoomUI();
+  }
+
+  setView(zoom, pan) {
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    if (!isFinite(next)) return;
+    this.zoom = next;
+    if (pan) {
+      this.pan.x = pan.x;
+      this.pan.y = pan.y;
+    }
     this.syncBacking();
     this.syncZoomUI();
   }
@@ -1059,6 +1202,12 @@ function detailContentMarkup(hero) {
   const index = HEROES.indexOf(hero);
   const prevHero = index > 0 ? HEROES[index - 1] : null;
   const nextHero = index < HEROES.length - 1 ? HEROES[index + 1] : null;
+  const touchUI = window.matchMedia(TOUCH_UI_QUERY).matches;
+  const mouseHint = '滚轮缩放 · 按住拖动 · 方向键微调 · Home 复位';
+  const touchHint = '双指缩放 · 拖动平移 · 双击放大/复位';
+  const ariaHint = touchUI
+    ? '双指缩放，单指拖动平移，双击放大或复位'
+    : '鼠标滚轮缩放，按住拖动平移，方向键微调，Home 复位';
 
   const formsMarkup = hero.sets.map((set, i) => `
     <button type="button" class="mod-gallery-form" data-set="${i}" aria-pressed="${i === 0}">${escapeHTML(set.label)}</button>
@@ -1080,14 +1229,17 @@ function detailContentMarkup(hero) {
         </div>
 
         <div class="mod-gallery-stage" id="mod-gallery-stage" tabindex="0" role="application"
-             aria-label="${escapeHTML(hero.name)} 立绘，鼠标滚轮缩放，按住拖动平移，方向键微调，Home 复位"
-             title="滚轮缩放 · 按住拖动 · 方向键微调 · Home 复位">
+             aria-label="${escapeHTML(hero.name)} 立绘，${ariaHint}"
+             title="${touchUI ? touchHint : mouseHint}">
           <img class="mod-gallery-bg" alt="" aria-hidden="true" draggable="false" hidden>
           <canvas class="mod-gallery-canvas"></canvas>
           <div class="mod-gallery-status" role="status"></div>
         </div>
 
-        <p class="mod-gallery-hint">滚轮缩放 · 按住拖动 · 方向键微调 · Home 复位</p>
+        <p class="mod-gallery-hint">
+          <span class="mod-gallery-hint__touch">${touchHint}</span>
+          <span class="mod-gallery-hint__mouse">${mouseHint}</span>
+        </p>
       </section>
 
       <aside class="mod-gallery-side">

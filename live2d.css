@@ -789,7 +789,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
   .live2d-widget {
     width: clamp(184px, 50vw, 240px);
     height: clamp(286px, 44vh, 380px);
@@ -839,27 +839,40 @@
   }
 
   .live2d-restore {
-    right: 10px;
-    bottom: 10px;
-    min-height: 44px;
-    gap: 8px;
-    padding: 5px 14px 5px 6px;
-    border-radius: 13px;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    min-height: 48px;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 14px;
+  }
+
+  .live2d-restore__copy {
+    display: none;
   }
 
   .live2d-restore__icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
   }
 
   .live2d-restore__icon svg {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
   }
 
   .live2d-restore__label {
     font-size: 0.74rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .live2d-widget {
+    width: clamp(150px, 28vw, 200px);
+    height: clamp(200px, 62vh, 280px);
   }
 }
 

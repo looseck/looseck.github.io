@@ -620,6 +620,7 @@
 
 .mod-gallery-detail-content {
   min-width: 0;
+  scroll-margin-top: calc(var(--header-offset, 112px) + 10px);
 }
 
 /* 筛选结果：详情页实时切换角色用的紧凑列表 */
@@ -828,7 +829,8 @@
   -webkit-user-select: none;
 }
 
-.mod-gallery-stage.is-dragging {
+.mod-gallery-stage.is-dragging,
+.mod-gallery-stage.is-pinching {
   cursor: grabbing;
 }
 
@@ -931,6 +933,20 @@
   letter-spacing: 0.09em;
   line-height: 1.6;
   text-align: center;
+}
+
+.mod-gallery-hint__touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .mod-gallery-hint__touch {
+    display: inline;
+  }
+
+  .mod-gallery-hint__mouse {
+    display: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1274,6 +1290,7 @@
   .mod-gallery-el-btn {
     padding: 0 2px;
     font-size: 0.72rem;
+    height: 44px;
   }
 
   .mod-gallery-viewer-panel {
@@ -1286,8 +1303,202 @@
   }
 
   .mod-gallery-hint {
-    font-size: 0.55rem;
-    letter-spacing: 0.05em;
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+  }
+}
+
+/* Mobile touch ergonomics for the gallery detail / list controls. */
+@media (max-width: 720px) {
+  .mod-gallery-filter-head {
+    min-height: 44px;
+    margin: -8px -6px -4px;
+    padding: 8px 6px;
+    border-radius: 10px;
+  }
+
+  .mod-gallery-search input,
+  .mod-gallery-select select {
+    height: 44px;
+    font-size: 1rem;
+  }
+
+  .mod-gallery-select {
+    gap: 4px;
+  }
+
+  .mod-gallery-el-btn {
+    height: 44px;
+    font-size: 0.76rem;
+  }
+
+  .mod-gallery-reset {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 0.82rem;
+  }
+
+  .mod-gallery-form {
+    min-height: 44px;
+    font-size: 0.86rem;
+  }
+
+  .mod-gallery-chip {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+  }
+
+  .mod-gallery-anims {
+    min-height: 40px;
+  }
+
+  .mod-gallery-row .btn,
+  .mod-gallery-pager .btn {
+    min-height: 44px;
+  }
+
+  .mod-gallery-zoom input[type="range"] {
+    height: 32px;
+  }
+
+  .mod-gallery-zoom {
+    font-size: 0.82rem;
+  }
+
+  .mod-gallery-zoom output {
+    font-size: 0.82rem;
+  }
+
+  .mod-gallery-hero-row {
+    min-height: 56px;
+    padding: 7px 8px;
+  }
+}
+
+/* Compact gallery detail header on phones so the 3:4 stage is visible above the fold. */
+@media (max-width: 600px) {
+  .mod-gallery-detail .view-back {
+    margin-bottom: 8px;
+  }
+
+  .mod-gallery-head {
+    padding-bottom: 10px;
+  }
+
+  .mod-gallery-head-tags {
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  .mod-gallery-head-tag {
+    min-height: 24px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+
+  .mod-gallery-head .detail-title {
+    font-size: clamp(1.85rem, 9vw, 2.45rem);
+    line-height: 1.08;
+  }
+
+  .mod-gallery-head-en {
+    margin-top: 4px;
+    font-size: 0.78rem;
+  }
+
+  .mod-gallery-head .detail-meta {
+    gap: 0;
+    margin-top: 7px;
+  }
+
+  .mod-gallery-head .detail-tags {
+    display: none;
+  }
+
+  .mod-gallery-detail-browser {
+    gap: 10px;
+  }
+
+  .mod-gallery-detail-sidebar {
+    gap: 8px;
+  }
+
+  .mod-gallery-detail-sidebar .mod-gallery-filters {
+    padding: 5px 10px;
+    border-radius: 16px;
+  }
+
+  .mod-gallery-detail-sidebar .mod-gallery-filter-head {
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+
+  .mod-gallery-viewer-panel {
+    gap: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mod-gallery-filter-head .mod-gallery-label {
+    font-size: 0.48rem;
+  }
+
+  .mod-gallery-filter-head .mod-gallery-live {
+    font-size: 0.48rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-gallery-detail-browser {
+    grid-template-columns: minmax(150px, 180px) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .mod-gallery-detail-sidebar {
+    position: static;
+    gap: 8px;
+  }
+
+  .mod-gallery-detail .view-back {
+    min-height: 34px;
+    margin-bottom: 4px;
+  }
+
+  .mod-gallery-head {
+    padding-bottom: 6px;
+  }
+
+  .mod-gallery-head-tags {
+    margin-bottom: 4px;
+  }
+
+  .mod-gallery-head .detail-title {
+    font-size: clamp(1.5rem, 3.4vw, 1.9rem);
+    line-height: 1.08;
+  }
+
+  .mod-gallery-head-en {
+    display: none;
+  }
+
+  .mod-gallery-head .detail-meta {
+    margin-top: 4px;
+  }
+
+  .mod-gallery-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+    align-items: start;
+    gap: 10px;
+  }
+
+  .mod-gallery-stage {
+    width: min(100%, 68vh);
+    max-width: 100%;
+  }
+
+  .mod-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   }
 }
 
