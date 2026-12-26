@@ -62,7 +62,7 @@ const TEMPLATE = `
 
       <div class="mod-electricity-update">
         <span class="mod-electricity-live-state" id="mod-electricity-live-state" data-state="loading">同步中</span>
-        <span class="mod-electricity-live-updated" id="mod-electricity-live-updated" aria-live="polite">正在同步自动余额…</span>
+        <span class="mod-electricity-live-updated" id="mod-electricity-live-updated" aria-live="polite"><span class="mod-electricity-updated-full">正在同步自动余额…</span><span class="mod-electricity-updated-short">同步中</span></span>
       </div>
 
       <div class="mod-electricity-metrics">
@@ -186,8 +186,14 @@ export function mount(container) {
   const $ = (selector) => container.querySelector(selector);
   const refs = {
     liveSection: $('#mod-electricity-live'),
+    todayCard: $('.mod-electricity-metric--today'),
     liveState: $('#mod-electricity-live-state'),
     liveUpdated: $('#mod-electricity-live-updated'),
+    liveUpdatedFull: $('#mod-electricity-live-updated .mod-electricity-updated-full'),
+    liveUpdatedShort: $('#mod-electricity-live-updated .mod-electricity-updated-short'),
+    liveHead: $('.mod-electricity-live-head'),
+    headActions: $('.mod-electricity-head-actions'),
+    liveUpdateBlock: $('.mod-electricity-update'),
     liveRefresh: $('#mod-electricity-refresh'),
     liveRefreshLabel: $('#mod-electricity-refresh-label'),
     today: $('#mod-electricity-today'),
@@ -240,10 +246,13 @@ export function mount(container) {
   let syncPulseTimer = 0;
   const numberAnimations = new Map();
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobileLayout = window.matchMedia('(max-width: 600px)');
 
   init();
 
   function init() {
+    syncMobileControls();
+    mobileLayout.addEventListener('change', syncMobileControls, { signal });
     refs.price.value = formatPriceInput(pricePerKwh);
     refs.price.addEventListener('change', handlePriceChange, { signal });
     refs.price.addEventListener('blur', () => {
@@ -260,6 +269,28 @@ export function mount(container) {
       refs.rechargeSection.classList.toggle('is-open', !isOpen);
     }, { signal });
     loadLiveBalance();
+  }
+
+  function syncMobileControls() {
+    if (mobileLayout.matches) {
+      if (refs.headActions.parentElement !== refs.todayCard) {
+        refs.todayCard.append(refs.liveUpdateBlock, refs.headActions);
+      }
+      return;
+    }
+    if (refs.headActions.parentElement !== refs.liveHead) {
+      refs.liveHead.appendChild(refs.headActions);
+      refs.liveHead.insertAdjacentElement('afterend', refs.liveUpdateBlock);
+    }
+  }
+
+  function setLiveUpdated(fullText, shortText = fullText) {
+    refs.liveUpdatedFull.textContent = fullText;
+    refs.liveUpdatedShort.textContent = shortText;
+  }
+
+  function shortLiveTime(time) {
+    return time.slice(5);
   }
 
   function readPrice() {
@@ -353,7 +384,7 @@ export function mount(container) {
 
     if (cached) {
       const latest = cached.records[cached.records.length - 1];
-      refs.liveUpdated.textContent = `最后更新 ${latest.time} · 正在检查更新`;
+      setLiveUpdated(`最后更新 ${latest.time} · 正在检查更新`, '正在检查更新');
     } else {
       showLoadingState();
     }
@@ -395,7 +426,7 @@ export function mount(container) {
         const latest = cached.records[cached.records.length - 1];
         renderLiveData(cached.records, 'cached');
         setLiveState('error', '同步失败');
-        refs.liveUpdated.textContent = `同步失败 · 缓存至 ${latest.time}`;
+        setLiveUpdated(`同步失败 · 缓存至 ${latest.time}`, `缓存至 ${shortLiveTime(latest.time)}`);
       } else {
         const missing = error.status === 404 || error.code === 'empty';
         showEmptyState(
@@ -423,7 +454,7 @@ export function mount(container) {
 
     refs.liveSection.classList.toggle('mod-electricity-live--low', isLow);
     if (!options.preserveStatus) {
-      refs.liveUpdated.textContent = `最后更新 ${latest.time}`;
+      setLiveUpdated(`最后更新 ${latest.time}`, shortLiveTime(latest.time));
     }
     setAnimatedNumber(refs.balance, latest.balance, formatMoney);
     refs.balanceKwh.textContent = `≈ ${formatKwh(latest.balance / pricePerKwh)} 度`;
@@ -584,7 +615,7 @@ export function mount(container) {
   }
 
   function showLoadingState() {
-    refs.liveUpdated.textContent = '正在同步自动余额…';
+    setLiveUpdated('正在同步自动余额…', '正在同步…');
     refs.today.textContent = '—';
     refs.compare.textContent = '数据积累中';
     refs.compare.dataset.trend = 'none';
@@ -605,7 +636,7 @@ export function mount(container) {
   }
 
   function showEmptyState(message, state, statusText, chartMessage) {
-    refs.liveUpdated.textContent = message;
+    setLiveUpdated(message, state === 'waiting' ? '等待采集' : '请稍后重试');
     refs.today.textContent = '—';
     refs.compare.textContent = '等待数据';
     refs.compare.dataset.trend = 'none';
