@@ -495,6 +495,12 @@ function cleanupModule() {
   cleanupCurrent = null;
 }
 
+function resetModuleViewClasses(section) {
+  if (!(section instanceof HTMLElement)) return;
+  const moduleClasses = Array.from(section.classList).filter((name) => name.startsWith('mod-'));
+  if (moduleClasses.length) section.classList.remove(...moduleClasses);
+}
+
 /* --------------------------------------------------------------------------
    Routing
    -------------------------------------------------------------------------- */
@@ -582,8 +588,8 @@ export function route() {
 
   // Always clean module listeners/timers before switching view classes.
   // Keep its last DOM frame until the leave transition ends: clearing a tall
-  // dynamic view synchronously collapses its leaving section to padding, and
-  // its opaque transition background then flashes as a short black bar.
+  // dynamic view synchronously collapses its leaving section to padding and
+  // causes a visible jump during the cross-fade.
   cleanupModule();
 
   if (parsed.invalid) {
@@ -597,16 +603,18 @@ export function route() {
   const activeView = parsed.view;
   const activeSection = sections.get(activeView);
   const isViewChange = Boolean(previousView && previousView !== activeView && !prefersReducedMotion);
-  const dynamicRoots = {
-    game: gameViewRoot,
-    tool: toolViewRoot,
-    gallery: galleryViewRoot
+  const dynamicViews = {
+    game: { root: gameViewRoot, section: sections.get('game') },
+    tool: { root: toolViewRoot, section: sections.get('tool') },
+    gallery: { root: galleryViewRoot, section: sections.get('gallery') }
   };
   const shouldDeferLeaveDom = isViewChange && Boolean(previousSection);
-  const leavingDynamicRoot = shouldDeferLeaveDom ? dynamicRoots[previousView] : null;
+  const leavingDynamicView = shouldDeferLeaveDom ? dynamicViews[previousView] : null;
 
-  Object.values(dynamicRoots).forEach((root) => {
-    if (root && root !== leavingDynamicRoot) root.replaceChildren();
+  Object.values(dynamicViews).forEach(({ root, section }) => {
+    if (!root || root === leavingDynamicView?.root) return;
+    root.replaceChildren();
+    resetModuleViewClasses(section);
   });
 
   window.clearTimeout(viewLeaveTimer);
@@ -646,7 +654,7 @@ export function route() {
         if (currentVersion === routeVersion) {
           activeSection.classList.remove('is-entering');
         }
-      }, 460);
+      }, 300);
     } else {
       activeSection.classList.remove('is-entering');
     }
@@ -660,8 +668,9 @@ export function route() {
       previousSection.inert = false;
       previousSection.removeAttribute('inert');
       previousSection.removeAttribute('aria-hidden');
-      if (leavingDynamicRoot?.isConnected) leavingDynamicRoot.replaceChildren();
-    }, 240);
+      if (leavingDynamicView?.root?.isConnected) leavingDynamicView.root.replaceChildren();
+      resetModuleViewClasses(previousSection);
+    }, 200);
   }
 
   if (activeView === 'arcade') {

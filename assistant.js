@@ -9,6 +9,7 @@ import { GAMES, TOOLS, SITE_FACTS } from './data.js';
 const MOBILE_QUERY = '(max-width: 960px), (orientation: landscape) and (max-height: 520px)';
 const PEEK_MS = 5000;
 const IMAGE_URL = new URL('assets/fatfish/fatfish.webp', document.baseURI).href;
+const AVATAR_URL = new URL('assets/fatfish/notify-done.png', document.baseURI).href;
 const QUICK_QUESTIONS = ['有哪些游戏？', '立绘馆怎么用？', '外观设置怎么调？', '最近更新了什么？'];
 
 const ALIASES = {
@@ -301,7 +302,7 @@ function makeMobileEntries() {
   peek.hidden = true;
   peek.setAttribute('aria-label', '打开大肥鱼本地问答');
   peek.setAttribute('aria-controls', 'assistant-panel');
-  peek.innerHTML = `<img src="${IMAGE_URL}" alt="" width="460" height="994" decoding="async">`;
+  peek.innerHTML = `<img src="${AVATAR_URL}" alt="" width="192" height="192" decoding="async">`;
 }
 
 function makePanel() {
@@ -313,7 +314,7 @@ function makePanel() {
     <div class="assistant-panel__shell" tabindex="-1">
       <header class="assistant-panel__head">
         <span class="assistant-panel__avatar" aria-hidden="true">
-          <img src="${IMAGE_URL}" alt="" width="460" height="994" decoding="async">
+          <img src="${AVATAR_URL}" alt="" width="192" height="192" decoding="async">
         </span>
         <span class="assistant-panel__ident">
           <span class="assistant-panel__kicker">FATFISH // LOCAL_FAQ</span>
@@ -328,7 +329,7 @@ function makePanel() {
       </header>
       <div class="assistant-panel__body" id="assistant-scroll">
         <div class="assistant-welcome" id="assistant-welcome">
-          <img class="assistant-welcome__art" src="${IMAGE_URL}" alt="大肥鱼立绘" width="64" height="64" decoding="async">
+          <img class="assistant-welcome__art" src="${AVATAR_URL}" alt="大肥鱼头像" width="64" height="64" decoding="async">
           <div class="assistant-welcome__copy">
             <p class="assistant-welcome__kicker">NO_API // OFFLINE_FAQ</p>
             <p class="assistant-welcome__text">我是大肥鱼。现在不联网，只靠本地 FAQ 回答站点里的内容，可以先从下面的问题试试。</p>
@@ -373,10 +374,10 @@ function appendMessage(role, text, links = []) {
     avatar.className = 'assistant-message__avatar';
     avatar.setAttribute('aria-hidden', 'true');
     const img = document.createElement('img');
-    img.src = IMAGE_URL;
+    img.src = AVATAR_URL;
     img.alt = '';
-    img.width = 460;
-    img.height = 994;
+    img.width = 192;
+    img.height = 192;
     img.decoding = 'async';
     avatar.append(img);
     row.append(avatar);

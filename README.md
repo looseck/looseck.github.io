@@ -27,7 +27,7 @@ python -m http.server 8000
 
 非法 hash 会自动回退到 `#portals`。切换视图时会清理上一个模块，然后回到页首、更新标题并聚焦当前 `h2`；只有从立绘馆详情返回立绘馆列表时例外，会恢复离开列表前的页码、滚动位置与点开的卡片。
 
-页面切换时，旧视图先叠上一层约 220ms 的暗色遮罩，新视图从下方 16px 处淡入并上浮；整个进入动画约 440ms。系统开启“减少动态效果”时会跳过这些动画，直接切换。
+页面切换时旧视图以约 170ms 淡出并轻微上移 6px，新视图从下方 10px 处同时淡入上浮（进入动画约 260ms），两者透明交叉进行，不再叠不透明暗色遮罩；离场约 200ms 后旧视图隐藏并清空动态容器。系统开启“减少动态效果”时会跳过这些动画，直接切换。
 
 ### 顶部导航：滑动指示圈、手机抽屉与烟熏玻璃
 
@@ -49,7 +49,7 @@ python -m http.server 8000
 - 顶部档案为单栏居中的 `README.md` 阅读顺序：`IDENTITY_FILE // README.md` 眉题、一句话定位（说明本站是用 AI 许愿式编程搭出来的：用户负责许愿、提要求和把关，AI 负责写代码、改样式和跑测试，保留“反复打开的小游戏、小工具和立绘档案”的定位）、4 条 `$ stack / $ deploy / $ loading / $ rule` 事实说明（原生栈与部署、按需加载、迭代规则）、`$ cat NOW.md` 当前状态块（NOW / LAST / NEXT）与 6 个技术栈标签；右侧 `README.md` 终端配置卡已移除。
 - 首页去掉 3D 标题上方的 `NODE_01 · ONLINE` 状态胶囊，以及底部整块命令行 HUD（原 `$ root@looseck:~$ explore --all-modules` 终端条与 `ARCADE / STACK / STATUS` 三列统计），只保留 3D 标题与入口按钮；已同步清理 `.hero__status*`、`.hero-hud*` / `.hud-stat*` 与 `.about-console` / `.console-list*` / `.console-quote*` 等死样式（`.console-bar__dot` 仍由基地终端复用）。
 - 与首页入口卡重复的「基地的模块」项目卡已移除；关于页阅读顺序为 README → 基地终端 → 建造日志。
-- 建造日志时间线（13 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与仿玻璃卡片 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简 → 电费管家手机端分层改版 → 立绘馆切页黑条修复；手机端自动折叠为日期标签在上、正文在下的单列布局。
+- 建造日志时间线（13 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与仿玻璃卡片 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简 → 电费管家手机端分层改版 → 动态模块切页黑块修复；手机端自动折叠为日期标签在上、正文在下的单列布局。
 - 原 `.about-title` 结构保持不变，页面 3D 标题增强与焦点逻辑继续生效。
 
 ### 全局命令面板（Ctrl/Cmd+K、`/` 或按钮）
@@ -104,7 +104,7 @@ python -m http.server 8000
 - 渲染管线沿用单角色查看器已验证的参数：贴图本身就是预乘 alpha，上传时 **`UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`**（不能再压暗一次）、`renderer.premultipliedAlpha = true`、混合 `ONE / ONE_MINUS_SRC_ALPHA`、2× 超采样画布（上限 4096，放大时同步提高底片分辨率），因此人物身上不会出现接缝黑线。
 - 取景与原站一致：在动画 t=0 帧按 `figureBounds` 只量身体部件（排除 fx / particle 等特效层与低透明度、非 Normal 混合的 slot），身体框宽占 92%、高占 90%；背景图 `object-fit: cover; object-position: 50% 100%`，和立绘共用同一套 `translate(pan) scale(zoom)`。
 - 交互照搬原站 SpinePreview：滚轮以盒子中心为锚点缩放（50%–200%）、按住拖动平移（不设范围限制，超出舞台裁掉不显示）、方向键每次微调 20px、`+`/`-` 缩放、`Home` 或 `0` 复位；双击在 100% 与 200% 之间切换（放大以双击落点为锚点，两个方向都走 220–240ms 补间），滑杆与舞台读数同步。
-- 旋转设备或调整窗口时由 `ResizeObserver` 重新计算画布尺寸；离开详情或切换路由时 `cleanup` 会取消 RAF、abort 未完成的请求、`dispose` atlas / renderer / shader 并 `loseContext`。
+- 旋转设备或调整窗口时由 `ResizeObserver` 重新计算画布尺寸；离开详情或切换路由时 `cleanup` 会立即取消 RAF、abort 未完成的请求并断开 Observer，但把 atlas / renderer / shader 的 `dispose` 和 `loseContext` 延后约 360ms：路由会让离场视图保留最后一帧约 200ms 交叉淡出，若同步丢失 WebGL 上下文，画布会瞬间变成一块亮白/灰白矩形；延迟释放既保留了自然淡出的最后一帧，也不影响随后回收显存。
 
 ### 素材加载（外链，不占本仓库）
 
@@ -128,7 +128,7 @@ python -m http.server 8000
 - **标题交互**：鼠标或手指按住横向拖动旋转 `rotateY`（约 0.42°/px）、纵向拖动限制在 `rotateX -24°~30°`；位移超过 5px 才判定为拖动，否则松手触发 680ms 的 `easeOutCubic` 360° 快速旋转；拖动松手带惯性，停止约 2.6 秒后缓动回正面，避免标题长时间歪掉。缓动与惯性按真实帧间隔换算，30Hz 手机与 60/120Hz 屏幕手感一致。触屏设 `touch-action: pan-y`：横向拖动旋转标题、纵向滑动照常滚动页面。
 - **减弱动效**：`prefers-reduced-motion: reduce` 下保留静态立体层和默认角度，不挂动画循环、不响应拖动/点击，光标恢复默认；从中途切换系统设置也会立即停住并复位。
 - **流动背景（`shared/site-flow.js`）**：纯 WebGL（不引入 Three.js）全屏三角形 + 单片段着色器，3 层 3D Simplex Noise 生成缓慢流动的高度场，叠加主 / 次等高线式霓虹流线、极光晕染、指针附近的柔和波纹与光斑；配色为青 `#57e0ff` → 蓝 `#4d78ff` → 紫 `#a870ff` → 少量粉。背景画布在 `.site-backdrop` 内、网格和光斑之下，`pointer-events: none`，不影响任何内容点击。
-- **性能与降级**：画布内部分辨率独立于 CSS 尺寸（桌面 `min(DPR,1) × 0.75`，手机 `min(DPR,1) × 0.72`，390×844 手机约 281×608），全平台限制在 30fps；指针平滑改为与帧率无关的指数缓动，顶点属性位置与缓冲只在初始化时设置；`document.hidden` 或进入 `#game/*` 游戏路由时暂停渲染，返回后恢复；`prefers-reduced-motion` 时清空画布并停止循环；WebGL 不可用或上下文丢失时自动隐藏画布。`.site-orb` 光斑保留为静态预软化 `radial-gradient` 光晕，不再产生全屏 60fps 位移合成层。画布使用普通 alpha 混合而非 `mix-blend-mode`，避免与 3D 标题合成层产生矩形接缝。
+- **性能与降级**：画布内部分辨率独立于 CSS 尺寸（桌面 `min(DPR,1) × 0.75`，手机 `min(DPR,1) × 0.72`，390×844 手机约 281×608），固定 60fps（120Hz 屏幕按 60fps 节流）；指针平滑为与帧率无关的指数缓动，顶点属性位置与缓冲只在初始化时设置；所有路由（包括 `#game/*` 游戏页面）都继续渲染背景，只有 `document.hidden` 标签页隐藏时暂停并在返回后恢复；`prefers-reduced-motion` 时清空画布并停止循环；WebGL 不可用或上下文丢失时自动隐藏画布。`.site-orb` 光斑保留为静态预软化 `radial-gradient` 光晕，不再产生全屏 60fps 位移合成层。画布使用普通 alpha 混合而非 `mix-blend-mode`，避免与 3D 标题合成层产生矩形接缝。
 - 未照搬参考站的纸面黑白风格，只借用「噪声高度场 + 等高线 / 交互波纹」的流动思路，重新做了蓝黑霓虹配色。
 
 ## 其他页面 3D 标题复用
@@ -152,10 +152,10 @@ python -m http.server 8000
 
 ## 大肥鱼本地助手
 
-页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板。当前**不接入任何外部 AI API**：不请求模型、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP）和 `assistant.js` / `assistant.css`。
+页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板。当前**不接入任何外部 AI API**：不请求模型、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP，桌面右下角全身入口立绘）、`assets/fatfish/notify-done.png`（192×192 透明头像，对话面板标题、欢迎卡、机器人消息头像以及手机端 52×52 鱼头像按钮，桌面与手机共用）和 `assistant.js` / `assistant.css`。
 
 - **桌面端入口**：右下角固定显示全高的大肥鱼立绘 +「大肥鱼 · 本地问答」标签，点击打开右下角浮窗（宽约 392px，高约 620px）；进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时自动隐藏入口，避免遮挡棋盘与立绘舞台，离开后恢复。
-- **手机端入口**（≤960px 或横屏矮视口）：沿用右侧 16px 宽 `assistant-edge` 竖向细条，第一次点击弹出 52×52 鱼头像按钮 `assistant-peek`，第二次点击打开对话面板；5 秒无操作、点击外部、滚动或切页自动收回细条。路由切换会自动关闭面板。
+- **手机端入口**（≤960px 或横屏矮视口）：沿用右侧 16px 宽 `assistant-edge` 竖向细条，第一次点击弹出 52×52 鱼头像按钮 `assistant-peek`（使用 `notify-done.png` 透明头像），第二次点击打开对话面板；5 秒无操作、点击外部、滚动或切页自动收回细条。路由切换会自动关闭面板。
 - **面板布局**：桌面端右下角浮窗；手机端为底部抽屉（宽 100%，高度 `min(620px, 74dvh)`，输入框 16px 防 iOS 自动放大）；横屏矮视口改为右侧卡片。支持点击遮罩、关闭按钮或 Esc 关闭，焦点回到入口。
 - **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
 - **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
@@ -257,6 +257,7 @@ style.css                      站点级样式、视图壳、共用卡片样式
 assistant.js                   大肥鱼本地助手：入口、两段式右侧细条、对话面板与本地 FAQ 规则
 assistant.css                  大肥鱼助手入口、底部抽屉 / 桌面浮窗、气泡与高对比样式
 assets/fatfish/fatfish.webp    静态透明大肥鱼立绘（460×994，约 83KB）
+assets/fatfish/notify-*.png    192×192 透明表情头像（面板默认用 notify-done.png，其余为状态表情素材）
 manifest.webmanifest           PWA 清单（安装到桌面）
 404.html                       同风格 404 页面
 robots.txt / sitemap.xml       搜索引擎与站点地图
@@ -278,7 +279,7 @@ shared/
   appearance.js                外观设置：五套强调色、阅读字号、高对比阅读、持久化与外观弹窗
   edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
   mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作
-  site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场、指针波纹、暂停/降级与减弱动效
+  site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场（60fps、游戏路由常驻）、指针波纹、降级与减弱动效
   base-terminal.js             关于页基地终端：时钟、问候、建站天数、模块统计、时间进度与本地每日一言
   command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
 modules/
@@ -309,7 +310,8 @@ preview/                       界面预览图（含 gallery-*.png）
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
-- 路由切换由 `app.js` 统一调用上一模块的清理函数；任何模块都不能依赖“上一个页面留下的 DOM / 定时器 / window 监听器”。
+- 路由切换由 `app.js` 统一调用上一模块的清理函数；任何模块都不能依赖“上一个页面留下的 DOM / 定时器 / window 监听器”。模块 `cleanup()` 只负责中止请求、定时器、动画帧、Observer 和事件监听等运行时资源，不要自行 `replaceChildren()` 或提前移除影响离场布局的外层 class；跨视图离场时由路由保留最后一帧，并在 200ms 过渡结束后统一清空动态根节点、移除外层 `mod-*` 布局类。同路由切换、减少动态效果或快速连续导航时，路由会立即回收旧 DOM。
+- 立绘馆与游戏 / 工具详情模块按需加载期间，视图通过 `:has(> … > .module-load-state)` 保持至少一屏高度（`100vh / 100svh`），防止页面内容尚未挂载时页脚被顶到视口中部闪一下；模块挂载完成后规则自动失效。
 
 ### 新增游戏 / 工具模块
 

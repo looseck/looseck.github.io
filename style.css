@@ -1626,33 +1626,27 @@ svg {
 
 .view.is-entering {
   z-index: 1;
-  animation: view-enter 440ms var(--ease-out) both;
+  animation: view-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Cross-fade: the outgoing view fades itself out instead of being covered by
+   an opaque backdrop, so the incoming view (and the flowing background) show
+   through naturally with no dark slab or hard cut. */
 .view.is-leaving {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 2;
   width: 100%;
-  background: var(--bg);
+  background: transparent;
   pointer-events: none;
-}
-
-.view.is-leaving::after {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  background: var(--bg);
-  content: "";
-  pointer-events: none;
-  animation: view-cover 220ms ease both;
+  animation: view-leave 170ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 @keyframes view-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 16px, 0);
+    transform: translate3d(0, 10px, 0);
   }
 
   to {
@@ -1661,19 +1655,22 @@ svg {
   }
 }
 
-@keyframes view-cover {
+@keyframes view-leave {
   from {
-    opacity: 0;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   to {
-    opacity: 1;
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-indicator,
-  .view.is-entering {
+  .view.is-entering,
+  .view.is-leaving {
     transition: none;
     animation: none;
   }
@@ -1687,6 +1684,16 @@ svg {
 
 .view-shell {
   min-width: 0;
+}
+
+/* Gallery and detail modules are loaded on demand. Keep one screen reserved
+   while their stylesheet/module arrive so the footer cannot jump into the
+   viewport (and flash mid-page) before the real module mounts. */
+.view--catalog[data-view="gallery"]:has(> .view-shell > .module-load-state),
+.view--detail:has(> #game-view-root > .detail-shell > .detail-mount > .module-load-state),
+.view--detail:has(> #tool-view-root > .detail-shell > .detail-mount > .module-load-state) {
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 .view-back {

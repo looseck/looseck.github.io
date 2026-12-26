@@ -217,7 +217,9 @@ export function mount(container) {
 
   if (!elements.grid || !elements.tileLayer) {
     container.innerHTML = '<p class="mod-number-merge-load-error" role="alert">当前浏览器环境不完整，无法启动 2048。</p>';
-    return () => container.replaceChildren();
+    return () => {
+      // The router owns container removal so the leave transition keeps its last frame.
+    };
   }
 
   const controller = new AbortController();
@@ -982,7 +984,6 @@ export function mount(container) {
     timers.forEach((timer) => window.clearTimeout(timer));
     timers.clear();
     tilesById.clear();
-    container.replaceChildren();
   }
 
   cleanup.isInProgress = () => state === 'active' || state === 'won';

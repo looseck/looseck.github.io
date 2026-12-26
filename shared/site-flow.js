@@ -2,10 +2,11 @@
    Site backdrop — flowing neon current field (pure WebGL, no dependencies)
    --------------------------------------------------------------------------
    A single full-screen fragment shader draws slow topographic neon streams
-   over the blue-black backdrop. It is intentionally subtle, pauses on game
-   routes / hidden tabs, renders at a reduced internal resolution on phones,
-   and respects prefers-reduced-motion. If WebGL is unavailable the CSS orbs
-   still provide a lightweight drifting fallback.
+   over the blue-black backdrop. It is intentionally subtle, runs at 60fps
+   everywhere (including game routes), pauses only on hidden tabs, renders at
+   a reduced internal resolution on phones, and respects prefers-reduced-motion.
+   If WebGL is unavailable the CSS orbs still provide a lightweight drifting
+   fallback.
    ========================================================================== */
 
 const VERTEX_SOURCE = `
@@ -278,8 +279,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
 
   function shouldRun() {
     if (destroyed || reduced || contextLost || !gl) return false;
-    if (document.hidden) return false;
-    return document.body.dataset.view !== 'game';
+    return !document.hidden;
   }
 
   function resize() {
@@ -316,9 +316,9 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     rafId = 0;
     if (!shouldRun()) return;
 
-    // The current field drifts slowly, so 30fps looks the same while cutting
-    // full-screen fragment work in half on every display refresh rate.
-    const frameInterval = 1000 / 30;
+    // Run at 60fps on every display, including 120Hz screens where rAF fires
+    // twice as often; also keep rendering on game routes.
+    const frameInterval = 1000 / 60;
     if (lastDraw && now - lastDraw < frameInterval - 1) {
       schedule();
       return;
@@ -328,7 +328,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     lastDraw = now;
     elapsed += dt;
 
-    // Frame-rate independent pointer easing so the ripple keeps its feel at 30fps.
+    // Frame-rate independent pointer easing so the ripple keeps its feel.
     const follow = 1 - Math.pow(1 - 0.045, dt * 60);
     pointer.x += (pointerTarget.x - pointer.x) * follow;
     pointer.y += (pointerTarget.y - pointer.y) * follow;
@@ -445,14 +445,10 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     reducedMedia.addListener(onReducedChange);
   }
 
-  const observer = new MutationObserver(syncRun);
-  observer.observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
-
   return {
     destroy() {
       destroyed = true;
       stop();
-      observer.disconnect();
       detachPointer();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);

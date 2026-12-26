@@ -238,6 +238,8 @@ export function mount(container) {
     legendYesterday: $('#mod-electricity-legend-yesterday')
   };
 
+  // These layout hooks live on router-owned shells. The router removes them
+  // with the DOM after the leave transition instead of tearing layout early.
   const pageShell = container.closest('.detail-shell');
   const pageView = container.closest('.view--detail');
   pageShell?.classList.add('mod-electricity-page');
@@ -1166,9 +1168,6 @@ export function mount(container) {
     numberAnimations.clear();
     liveLoading = false;
     controller.abort();
-    container.replaceChildren();
-    pageShell?.classList.remove('mod-electricity-page');
-    pageView?.classList.remove('mod-electricity-page-view');
   }
 
   return cleanup;

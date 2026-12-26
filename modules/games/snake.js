@@ -276,7 +276,7 @@ export function mount(container) {
   if (!ctx) {
     container.innerHTML = '<p class="mod-snake-load-error" role="alert">当前浏览器不支持 Canvas，无法启动游戏。</p>';
     return () => {
-      container.replaceChildren();
+      // The router owns container removal so the leave transition keeps its last frame.
     };
   }
 
@@ -1177,8 +1177,6 @@ export function mount(container) {
     if (elements.dialog.open) {
       elements.dialog.close();
     }
-
-    container.replaceChildren();
   }
 
   cleanup.isInProgress = () => state === 'running' || state === 'paused';

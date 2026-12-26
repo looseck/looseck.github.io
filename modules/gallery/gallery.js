@@ -2202,15 +2202,25 @@ class SpineStage {
     cancelAnimationFrame(this.raf);
     if (this.resizeObserver) this.resizeObserver.disconnect();
     this.abort.abort();
-    this._disposeSkeleton();
     this.currentSet = null;
-    try {
-      this.renderer?.dispose?.();
-      this.batcher?.dispose?.();
-      this.shader?.dispose?.();
-    } catch (error) { /* ignore */ }
-    const lose = this.gl?.getExtension('WEBGL_lose_context');
-    if (lose) lose.loseContext();
+
+    const release = () => {
+      this._disposeSkeleton();
+      try {
+        this.renderer?.dispose?.();
+        this.batcher?.dispose?.();
+        this.shader?.dispose?.();
+      } catch (error) { /* ignore */ }
+      const lose = this.gl?.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      this.gl = null;
+    };
+
+    // The router keeps a leaving view's DOM alive for its 240ms fade. Losing
+    // the WebGL context synchronously clears the canvas into a bright blank
+    // rectangle, so freeze the last frame now and release the GPU context
+    // shortly after the leave transition has removed the canvas.
+    this.releaseTimer = window.setTimeout(release, 360);
   }
 }
 

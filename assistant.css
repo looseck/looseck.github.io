@@ -196,14 +196,11 @@ html.is-assistant-open {
 .assistant-panel__avatar {
   display: block;
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 20%, rgba(var(--cyan-rgb, 100, 231, 255), 0.24), rgba(5, 10, 20, 0.85)),
-    #07101d;
-  border: 1px solid rgba(var(--cyan-rgb, 100, 231, 255), 0.4);
-  border-radius: 12px;
+  background: transparent;
+  border: 0;
 }
 
 .assistant-panel__avatar img,
@@ -211,9 +208,15 @@ html.is-assistant-open {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+.assistant-message__avatar img {
   object-fit: cover;
-  object-position: 50% 4%;
-  transform: scale(1.18);
+  object-position: 50% 10%;
+  transform: scale(1.42);
+  transform-origin: 50% 12%;
 }
 
 .assistant-panel__ident {
@@ -338,13 +341,12 @@ html.is-assistant-open {
 .assistant-welcome__art {
   display: block;
   flex: 0 0 auto;
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  object-position: 50% 3%;
-  background: radial-gradient(circle at 50% 22%, rgba(var(--cyan-rgb, 100, 231, 255), 0.2), rgba(5, 10, 20, 0.85));
-  border: 1px solid rgba(var(--cyan-rgb, 100, 231, 255), 0.26);
-  border-radius: 14px;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  object-position: 50% 50%;
+  background: transparent;
+  border: 0;
 }
 
 .assistant-welcome__copy {
@@ -431,11 +433,11 @@ html.is-assistant-open {
 .assistant-message__avatar {
   display: block;
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   overflow: hidden;
-  background: #07101d;
-  border: 1px solid rgba(var(--cyan-rgb, 100, 231, 255), 0.32);
+  background: transparent;
+  border: 0;
   border-radius: 50%;
 }
 
@@ -723,11 +725,9 @@ html.is-assistant-open {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: 50% 0%;
-    border-radius: 12px;
-    transform: scale(1.58);
-    transform-origin: 50% 8%;
+    object-fit: contain;
+    object-position: 50% 50%;
+    border-radius: 0;
     pointer-events: none;
   }
 
@@ -738,6 +738,21 @@ html.is-assistant-open {
 
   .assistant-peek:active {
     transform: translateY(-50%) scale(0.95);
+  }
+
+  .assistant-panel__avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .assistant-welcome__art {
+    width: 64px;
+    height: 64px;
+  }
+
+  .assistant-message__avatar {
+    width: 26px;
+    height: 26px;
   }
 
   .assistant-panel__shell {
@@ -873,10 +888,7 @@ html[data-contrast="high"] :is(
   .assistant-panel__shell,
   .assistant-panel__head,
   .assistant-panel__badge,
-  .assistant-panel__avatar,
-  .assistant-message__avatar,
   .assistant-welcome,
-  .assistant-welcome__art,
   .assistant-chips button,
   .assistant-message__bubble,
   .assistant-composer,
