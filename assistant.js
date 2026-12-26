@@ -1,0 +1,636 @@
+/* ==========================================================================
+   Local fat-fish assistant
+   Static mascot + offline FAQ chat. No API keys, no network requests, and no
+   WebGL runtime: all answers come from data.js metadata and local FAQ rules.
+   ========================================================================== */
+
+import { GAMES, TOOLS, SITE_FACTS } from './data.js';
+
+const MOBILE_QUERY = '(max-width: 960px), (orientation: landscape) and (max-height: 520px)';
+const PEEK_MS = 5000;
+const IMAGE_URL = new URL('assets/fatfish/fatfish.webp', document.baseURI).href;
+const QUICK_QUESTIONS = ['有哪些游戏？', '立绘馆怎么用？', '外观设置怎么调？', '最近更新了什么？'];
+
+const ALIASES = {
+  snake: ['贪吃蛇', '霓虹贪吃蛇', 'snake'],
+  'number-merge': ['2048', '霓虹2048', '数字合并', 'numbermerge', 'number-merge'],
+  electricity: ['电费', '电费管家', '电表', 'electricity'],
+};
+
+const DETAILS = {
+  snake:
+    '《霓虹贪吃蛇》要在霓虹网格里吃能量核心变长，每吃 3 个会提升一级速度，撞到边界或咬到自己就结束。\n电脑用方向键 / WASD，空格暂停；手机可以直接点下方方向键，也能在棋盘上滑动。现在手机端棋盘已经加宽，方向键、暂停/重开按钮和文字会跟随你的主题色。最高分会保存在本机。',
+  'number-merge':
+    '《霓虹 2048》是在 4×4 霓虹数字网格里滑动合并相同方块，目标是冲击 2048 终极核心。支持键盘方向键和手机触屏滑动，最高分保存在本机。',
+  electricity:
+    '「电费管家」会自动同步电表余额，直观看今日用量和昨日同期对比，不用反复手动查表。打开工具页就能看当前数据。',
+};
+
+const FAQ = [
+  {
+    id: 'games',
+    test: (q) => /(有哪些|全部|所有|几个|什么).*游戏|游戏.*(有哪些|列表|几个|什么)|^游戏$|^games?$/.test(q),
+    answer: () => {
+      const list = availableGames();
+      const lines = list.map((item) => `• ${item.title}：${item.summary}`).join('\n');
+      return makeReply(
+        `游戏大厅目前有 ${list.length} 款可玩游戏：\n${lines}\n\n想了解玩法可以直接问我游戏名字。`,
+        list.map((item) => ({ label: item.title, href: `#game/${item.id}` }))
+      );
+    },
+    topic: () => 'games',
+  },
+  {
+    id: 'tools',
+    test: (q) => /(有哪些|全部|所有|几个|什么).*工具|工具.*(有哪些|列表|几个|什么)|^工具$|^工具箱$|^tools?$/.test(q),
+    answer: () => {
+      const list = availableTools();
+      const lines = list.map((item) => `• ${item.title}：${item.summary}`).join('\n');
+      return makeReply(
+        `工具箱目前有 ${list.length} 个工具：\n${lines}`,
+        list.map((item) => ({ label: item.title, href: `#tool/${item.id}` }))
+      );
+    },
+    topic: () => 'tools',
+  },
+  {
+    id: 'switch',
+    test: (q) => /切换游戏|快速切换|换游戏|游戏切换|放弃.*进度|对局.*切换/.test(q),
+    answer: () =>
+      makeReply(
+        '在游戏详情页顶部的 GAME_SWITCH 切换条里，可以直接点另一款游戏切换。如果当前对局还没结束，会先弹出确认框：继续游戏会保留当前对局，放弃并切换才会离开。',
+        []
+      ),
+  },
+  {
+    id: 'appearance',
+    test: (q) => /外观|主题色|强调色|字号|字体大小|高对比|阅读模式|赛博粉|换颜色/.test(q),
+    answer: () =>
+      makeReply(
+        '外观设置现在支持 5 套主题强调色：赛博青（默认）、霓虹紫、薄荷绿、琥珀橙、赛博粉；还能切换三档阅读字号，以及开启高对比纯色阅读模式。设置会保存在本机浏览器里。\n桌面端点左下角的外观按钮，手机端先点左侧贴边细条，再点弹出的外观按钮就行。',
+        []
+      ),
+    topic: () => 'appearance',
+  },
+  {
+    id: 'gallery',
+    test: (q) => /立绘|壁纸|收藏|漫游|gallery|角色.*(有|多少|怎么)/.test(q),
+    answer: () =>
+      makeReply(
+        `立绘馆收录了 ${SITE_FACTS.galleryHeroes} 位角色，可以按条件筛选、搜索角色，进入详情查看立绘，也支持收藏、随机漫游、导出高清壁纸 PNG 和手机动态壁纸 MP4。\n从角色详情返回列表时，还会保留你离开前的滚动位置。`,
+        [{ label: '打开立绘馆', href: '#gallery' }]
+      ),
+    topic: () => 'gallery',
+  },
+  {
+    id: 'commands',
+    test: (q) => /命令面板|快捷键|ctrl|⌘|cmd|搜索框|终端/.test(q),
+    answer: () =>
+      makeReply(
+        '桌面端按 Ctrl+K / Cmd+K，或者输入 /，可以打开全局命令面板，搜索页面、游戏、工具和立绘馆角色；手机端从左侧贴边细条点出命令按钮。',
+        []
+      ),
+  },
+  {
+    id: 'updates',
+    test: (q) => /更新|新功能|最近.*(加|改|做|上线)|版本|改动|changelog|最新/.test(q),
+    answer: () =>
+      makeReply(
+        '最近这几次更新主要是：\n• 手机端贪吃蛇的控件改为跟随主题色，棋盘加宽；\n• 手机端悬浮入口收成左右贴边细条，第一次点再弹出按钮；\n• 新增外观设置：5 套主题色、三档字号、高对比纯色阅读模式；\n• Live2D 看板娘换成了静态大肥鱼本地助手（也就是我）；\n• 立绘馆返回保留滚动位置；\n• 游戏详情支持快速切换，对局中切换会先确认。',
+        []
+      ),
+  },
+  {
+    id: 'api',
+    test: (q, raw) => /api|人工智能|大模型|deepseek|联网|豆包接口|模型接口|会不会上网/.test(q) || /(^|[^a-z])ai([^a-z]|$)/.test(raw),
+    answer: () =>
+      makeReply(
+        '现在还没有接入任何 AI API。我是纯本地 FAQ 模式，所有回答都来自站点内置规则，你输入的内容不会发送到网络，也不会被上传或保存到服务器。等后续接入的话也会通过服务端代理，不会把 API Key 写进前端。',
+        []
+      ),
+  },
+  {
+    id: 'site',
+    test: (q) => /关于|这个网站|网站.*(什么|介绍)|数字基地|geekbase|looseck|建站|首页/.test(q),
+    answer: () =>
+      makeReply(
+        `数字基地是主人的个人网站，用原生 HTML、CSS、JavaScript 写成，部署在 GitHub Pages 上，整体是蓝黑赛博霓虹风格。站点从 ${SITE_FACTS.launchedAt} 上线，主要分为首页、游戏大厅、工具箱、立绘馆和关于我五个部分。`,
+        [{ label: '查看关于我', href: '#about' }]
+      ),
+  },
+];
+
+const TOPIC_FOLLOW_UP =
+  /怎么玩|怎么用|怎么操作|操作|按键|控制|功能|有什么用|能做什么|是什么|介绍|在哪里|怎么打开|怎么调|再来|打开/;
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobileMedia = window.matchMedia(MOBILE_QUERY);
+
+let launcher;
+let edgeTab;
+let peek;
+let dialog;
+let shell;
+let scrollBody;
+let input;
+let closeButton;
+let peekTimer = 0;
+let peekOpen = false;
+let isOpen = false;
+let restoreFocusAfterClose = true;
+let lastTopic = null;
+
+function availableGames() {
+  return (GAMES || []).filter((item) => item && item.status === 'available');
+}
+
+function availableTools() {
+  return (TOOLS || []).filter((item) => item && item.status === 'available');
+}
+
+function makeReply(text, links = []) {
+  return { text, links };
+}
+
+function normalize(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\s\u3000，。,.!?！？、；;：:…~～"'“”‘’（）()【】\[\]《》<>]/g, '');
+}
+
+function safeHash(href) {
+  return typeof href === 'string' && href.startsWith('#') ? href : '#portals';
+}
+
+function itemTopic(kind, item) {
+  return `${kind}:${item.id}`;
+}
+
+function describeItem(kind, item) {
+  const isGame = kind === 'game';
+  const detail =
+    DETAILS[item.id] ||
+    `${item.summary || ''}${item.tags && item.tags.length ? `\n标签：${item.tags.join(' / ')}` : ''}`;
+  const route = isGame ? `#game/${item.id}` : `#tool/${item.id}`;
+  return makeReply(detail, [{ label: `打开${item.title}`, href: route }]);
+}
+
+function findItem(q) {
+  const candidates = [
+    ...availableGames().map((item) => ({ kind: 'game', item })),
+    ...availableTools().map((item) => ({ kind: 'tool', item })),
+  ];
+  for (const { kind, item } of candidates) {
+    const names = [item.title, item.id, ...(ALIASES[item.id] || [])].map(normalize).filter(Boolean);
+    if (names.some((name) => q.includes(name) || (q.length >= 2 && name.includes(q)))) {
+      return { kind, item };
+    }
+  }
+  return null;
+}
+
+function followUpReply(topic) {
+  if (!topic) return null;
+  if (topic === 'games') {
+    return makeReply('想了解哪一款？目前有霓虹贪吃蛇和霓虹 2048，直接说名字我就能介绍玩法。', []);
+  }
+  if (topic === 'tools') {
+    return makeReply('工具箱里现在有电费管家，直接说「电费管家」就能看它的作用。', []);
+  }
+  if (topic === 'appearance' || topic === 'gallery') {
+    const entry = FAQ.find((item) => item.id === topic);
+    return entry ? entry.answer() : null;
+  }
+  const [kind, id] = String(topic).split(':');
+  const collection = kind === 'game' ? availableGames() : availableTools();
+  const item = collection.find((entry) => entry.id === id);
+  return item ? describeItem(kind, item) : null;
+}
+
+function answerQuestion(rawText) {
+  const raw = String(rawText || '').trim().toLowerCase();
+  const q = normalize(rawText);
+  if (!q) return makeReply('可以输入一个关于本站的问题，比如「有哪些游戏？」');
+
+  if (/^(清空对话|清空|重置对话|重置|清除对话|重新开始)$/.test(q)) {
+    return { reset: true };
+  }
+
+  if (/^(你好|嗨|哈喽|hello|hi|在吗|在不在|早上好|早安|上午好|中午好|下午好|晚上好|晚安|嗨嗨)$/.test(q)) {
+    return makeReply('你好呀，我是大肥鱼。现在只靠本地 FAQ 值班，可以问我本站的游戏、工具、立绘馆或者外观设置。', []);
+  }
+
+  if (/^(谢谢|谢谢你|感谢|多谢|thanks|thankyou|thx|好的|好|嗯|明白了)$/.test(q)) {
+    return makeReply('不客气～有需要随时再叫我。', []);
+  }
+
+  if (/^(再见|拜拜|bye|下次见|晚安啦)$/.test(q)) {
+    return makeReply('拜拜，下次再来找大肥鱼玩。', []);
+  }
+
+  if (/你是谁|叫什么|大肥鱼|你能做什么|你会什么|怎么用你|如何用你|帮助|help|^功能$/.test(q)) {
+    return makeReply(
+      '我是大肥鱼，现在住在数字基地的右下角（手机端在右侧细条里）。目前是本地 FAQ 模式，可以回答站点游戏、工具、立绘馆、外观设置和最近更新等基础问题。直接把问题打给我就行。',
+      []
+    );
+  }
+
+  for (const entry of FAQ) {
+    if (!entry.test(q, raw)) continue;
+    const reply = entry.answer();
+    if (entry.topic) lastTopic = entry.topic();
+    return reply;
+  }
+
+  const found = findItem(q);
+  if (found) {
+    lastTopic = itemTopic(found.kind, found.item);
+    return describeItem(found.kind, found.item);
+  }
+
+  if (TOPIC_FOLLOW_UP.test(q)) {
+    const reply = followUpReply(lastTopic);
+    if (reply) return reply;
+  }
+
+  if (/^[?？]+$/.test(raw)) {
+    return makeReply('你想问什么？可以试试「有哪些游戏？」或「立绘馆怎么用？」。', []);
+  }
+
+  return makeReply(
+    '这个问题我还没收录到本地 FAQ 里。可以问我：有哪些游戏、贪吃蛇怎么玩、立绘馆怎么用、外观设置怎么调、最近更新了什么；也可以说「清空对话」重新开始。',
+    []
+  );
+}
+
+function makeLauncher() {
+  launcher = document.createElement('button');
+  launcher.className = 'assistant-launcher';
+  launcher.type = 'button';
+  launcher.setAttribute('aria-haspopup', 'dialog');
+  launcher.setAttribute('aria-controls', 'assistant-panel');
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.setAttribute('aria-label', '打开大肥鱼本地问答');
+  launcher.innerHTML = `
+    <span class="assistant-launcher__art" aria-hidden="true">
+      <img src="${IMAGE_URL}" alt="" width="460" height="994" decoding="async">
+    </span>
+    <span class="assistant-launcher__tag">大肥鱼 · 本地问答</span>
+  `;
+}
+
+function makeMobileEntries() {
+  edgeTab = document.createElement('button');
+  edgeTab.className = 'assistant-edge';
+  edgeTab.type = 'button';
+  edgeTab.hidden = true;
+  edgeTab.setAttribute('aria-label', '展开大肥鱼助手入口');
+  edgeTab.setAttribute('aria-controls', 'assistant-panel');
+  edgeTab.setAttribute('aria-expanded', 'false');
+  edgeTab.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 12c2.4-3.3 5.5-5 9.2-5 2.8 0 5.2 1.5 7.1 4.2-1.9 3-4.3 4.5-7.1 4.5-3.7 0-6.8-1.7-9.2-5Z"></path>
+      <path d="M19.8 11.2 22 8.8v6.4l-2.2-2.4"></path>
+      <circle cx="8" cy="11" r="0.9" fill="currentColor" stroke="none"></circle>
+    </svg>
+  `;
+
+  peek = document.createElement('button');
+  peek.className = 'assistant-peek';
+  peek.type = 'button';
+  peek.hidden = true;
+  peek.setAttribute('aria-label', '打开大肥鱼本地问答');
+  peek.setAttribute('aria-controls', 'assistant-panel');
+  peek.innerHTML = `<img src="${IMAGE_URL}" alt="" width="460" height="994" decoding="async">`;
+}
+
+function makePanel() {
+  dialog = document.createElement('dialog');
+  dialog.className = 'assistant-panel';
+  dialog.id = 'assistant-panel';
+  dialog.setAttribute('aria-labelledby', 'assistant-panel-title');
+  dialog.innerHTML = `
+    <div class="assistant-panel__shell" tabindex="-1">
+      <header class="assistant-panel__head">
+        <span class="assistant-panel__avatar" aria-hidden="true">
+          <img src="${IMAGE_URL}" alt="" width="460" height="994" decoding="async">
+        </span>
+        <span class="assistant-panel__ident">
+          <span class="assistant-panel__kicker">FATFISH // LOCAL_FAQ</span>
+          <strong class="assistant-panel__title" id="assistant-panel-title">大肥鱼助手</strong>
+        </span>
+        <span class="assistant-panel__badge" title="不联网，回答来自本地 FAQ">本地模式</span>
+        <button class="assistant-panel__close" type="button" aria-label="关闭对话">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="assistant-panel__body" id="assistant-scroll">
+        <div class="assistant-welcome" id="assistant-welcome">
+          <img class="assistant-welcome__art" src="${IMAGE_URL}" alt="大肥鱼立绘" width="64" height="64" decoding="async">
+          <div class="assistant-welcome__copy">
+            <p class="assistant-welcome__kicker">NO_API // OFFLINE_FAQ</p>
+            <p class="assistant-welcome__text">我是大肥鱼。现在不联网，只靠本地 FAQ 回答站点里的内容，可以先从下面的问题试试。</p>
+          </div>
+        </div>
+        <div class="assistant-chips" aria-label="快捷问题">
+          ${QUICK_QUESTIONS.map((question) => `<button type="button" data-question="${question}">${question}</button>`).join('')}
+        </div>
+        <div class="assistant-messages" id="assistant-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+      </div>
+      <form class="assistant-composer" novalidate>
+        <label class="assistant-sr-only" for="assistant-input">输入问题</label>
+        <input class="assistant-composer__input" id="assistant-input" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="问问游戏、工具或最近更新…">
+        <button class="assistant-composer__send" type="submit" aria-label="发送问题">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 12h14M12.5 6l6 6-6 6"></path>
+          </svg>
+        </button>
+      </form>
+    </div>
+  `;
+  shell = dialog.querySelector('.assistant-panel__shell');
+  scrollBody = dialog.querySelector('.assistant-panel__body');
+  input = dialog.querySelector('.assistant-composer__input');
+  closeButton = dialog.querySelector('.assistant-panel__close');
+}
+
+function scrollToLatest() {
+  if (!scrollBody) return;
+  scrollBody.scrollTop = scrollBody.scrollHeight;
+}
+
+function appendMessage(role, text, links = []) {
+  const messages = dialog.querySelector('.assistant-messages');
+  dialog.classList.add('has-messages');
+
+  const row = document.createElement('div');
+  row.className = `assistant-message assistant-message--${role}`;
+
+  if (role === 'bot') {
+    const avatar = document.createElement('span');
+    avatar.className = 'assistant-message__avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    const img = document.createElement('img');
+    img.src = IMAGE_URL;
+    img.alt = '';
+    img.width = 460;
+    img.height = 994;
+    img.decoding = 'async';
+    avatar.append(img);
+    row.append(avatar);
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'assistant-message__bubble';
+
+  const textEl = document.createElement('span');
+  textEl.className = 'assistant-message__text';
+  textEl.textContent = text;
+  bubble.append(textEl);
+
+  const validLinks = links.filter((link) => link && link.label && typeof link.href === 'string' && link.href.startsWith('#'));
+  if (validLinks.length) {
+    const linksEl = document.createElement('div');
+    linksEl.className = 'assistant-message__links';
+    for (const link of validLinks) {
+      const anchor = document.createElement('a');
+      anchor.className = 'assistant-link';
+      anchor.href = safeHash(link.href);
+      anchor.textContent = link.label;
+      anchor.addEventListener('click', () => closePanel(false));
+      linksEl.append(anchor);
+    }
+    bubble.append(linksEl);
+  }
+
+  row.append(bubble);
+  messages.append(row);
+  scrollToLatest();
+}
+
+function clearChat() {
+  const messages = dialog.querySelector('.assistant-messages');
+  if (messages) messages.replaceChildren();
+  dialog.classList.remove('has-messages');
+  lastTopic = null;
+  scrollToLatest();
+}
+
+function ask(question) {
+  const text = String(question || '').trim();
+  if (!text) {
+    input?.focus({ preventScroll: true });
+    return;
+  }
+
+  const reply = answerQuestion(text);
+  if (reply.reset) {
+    clearChat();
+    return;
+  }
+
+  appendMessage('user', text);
+  appendMessage('bot', reply.text, reply.links);
+}
+
+function syncLauncher() {
+  if (!launcher) return;
+  const route = currentRoute();
+  const hide =
+    mobileMedia.matches ||
+    route.startsWith('game/') ||
+    route === 'gallery' ||
+    route.startsWith('gallery/');
+  launcher.classList.toggle('is-route-hidden', hide);
+  launcher.tabIndex = hide ? -1 : 0;
+  launcher.setAttribute('aria-hidden', hide ? 'true' : 'false');
+}
+
+function currentRoute() {
+  return (window.location.hash || '#portals').replace(/^#\/?/, '') || 'portals';
+}
+
+function clearPeekTimer() {
+  if (peekTimer) {
+    window.clearTimeout(peekTimer);
+    peekTimer = 0;
+  }
+}
+
+function closePeek(restoreFocus = false) {
+  if (!peekOpen) return;
+  peekOpen = false;
+  clearPeekTimer();
+  syncMobileRail();
+  if (restoreFocus && !isOpen && mobileMedia.matches && edgeTab) {
+    edgeTab.focus({ preventScroll: true });
+  }
+}
+
+function openPeek() {
+  if (!mobileMedia.matches || isOpen) return;
+  peekOpen = true;
+  syncMobileRail();
+  clearPeekTimer();
+  peekTimer = window.setTimeout(() => closePeek(false), PEEK_MS);
+}
+
+function syncMobileRail() {
+  if (!edgeTab || !peek) return;
+  if (!mobileMedia.matches || isOpen) {
+    edgeTab.hidden = true;
+    peek.hidden = true;
+    edgeTab.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  edgeTab.hidden = peekOpen;
+  edgeTab.setAttribute('aria-expanded', String(peekOpen));
+  peek.hidden = !peekOpen;
+}
+
+function openPanel() {
+  if (isOpen) return;
+  closePeek(false);
+  isOpen = true;
+  document.documentElement.classList.add('is-assistant-open');
+  if (!dialog.open) dialog.showModal();
+  launcher?.setAttribute('aria-expanded', 'true');
+  syncMobileRail();
+  if (window.matchMedia(MOBILE_QUERY).matches) {
+    shell?.focus({ preventScroll: true });
+  } else {
+    input?.focus({ preventScroll: true });
+  }
+  scrollToLatest();
+}
+
+function closePanel(restoreFocus = true) {
+  restoreFocusAfterClose = restoreFocus;
+  if (!isOpen && !dialog.open) return;
+  isOpen = false;
+  document.documentElement.classList.remove('is-assistant-open');
+  launcher?.setAttribute('aria-expanded', 'false');
+  if (dialog.open) dialog.close();
+  syncMobileRail();
+}
+
+function handleRouteChange() {
+  closePeek(false);
+  if (isOpen || dialog.open) closePanel(false);
+  syncLauncher();
+  syncMobileRail();
+}
+
+function handleViewportChange() {
+  if (!mobileMedia.matches) closePeek(false);
+  syncLauncher();
+  syncMobileRail();
+}
+
+function bindEvents() {
+  launcher.addEventListener('click', openPanel);
+  edgeTab.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!mobileMedia.matches) return;
+    if (peekOpen) closePeek(true);
+    else openPeek();
+  });
+  peek.addEventListener('click', () => {
+    closePeek(false);
+    openPanel();
+  });
+  closeButton.addEventListener('click', () => closePanel(true));
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) closePanel(true);
+  });
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closePanel(true);
+  });
+  dialog.addEventListener('close', () => {
+    isOpen = false;
+    document.documentElement.classList.remove('is-assistant-open');
+    launcher?.setAttribute('aria-expanded', 'false');
+    syncMobileRail();
+    syncLauncher();
+    const shouldRestore = restoreFocusAfterClose;
+    restoreFocusAfterClose = true;
+    if (!shouldRestore) return;
+    const target = mobileMedia.matches
+      ? edgeTab
+      : launcher && !launcher.classList.contains('is-route-hidden')
+        ? launcher
+        : null;
+    if (target && !target.hidden) target.focus({ preventScroll: true });
+  });
+
+  dialog.querySelector('.assistant-chips').addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-question]');
+    if (!chip) return;
+    ask(chip.dataset.question);
+  });
+
+  dialog.querySelector('.assistant-composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) {
+      input.focus({ preventScroll: true });
+      return;
+    }
+    input.value = '';
+    ask(text);
+    input.focus({ preventScroll: true });
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.isComposing) event.preventDefault();
+  });
+
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!peekOpen || isOpen) return;
+      if (peek?.contains(event.target) || edgeTab?.contains(event.target)) return;
+      closePeek(false);
+    },
+    true
+  );
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && peekOpen) {
+      event.preventDefault();
+      closePeek(true);
+    }
+  });
+
+  window.addEventListener('scroll', () => closePeek(false), { passive: true });
+  window.addEventListener('resize', handleViewportChange, { passive: true });
+  if (mobileMedia.addEventListener) mobileMedia.addEventListener('change', handleViewportChange);
+  else if (mobileMedia.addListener) mobileMedia.addListener(handleViewportChange);
+
+  window.addEventListener('hashchange', handleRouteChange);
+  window.addEventListener('popstate', handleRouteChange);
+  window.addEventListener('app:routechange', handleRouteChange);
+  window.addEventListener('appearance:open', () => closePeek(false));
+  window.addEventListener('assistant:open', openPanel);
+}
+
+function init() {
+  if (!document.body || document.getElementById('assistant-panel')) return;
+  makeLauncher();
+  makeMobileEntries();
+  makePanel();
+  document.body.append(launcher, edgeTab, peek, dialog);
+  bindEvents();
+  syncLauncher();
+  syncMobileRail();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+  init();
+}

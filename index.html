@@ -26,7 +26,7 @@
   <meta property="og:site_name" content="MY GEEK BASE">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="数字基地 · MY GEEK BASE">
-  <meta property="og:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与 Live2D 看板娘。">
+  <meta property="og:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与大肥鱼助手。">
   <meta property="og:url" content="https://looseck.github.io/">
   <meta property="og:image" content="https://looseck.github.io/assets/og-cover.png">
   <meta property="og:image:width" content="1200">
@@ -34,13 +34,13 @@
   <meta property="og:image:alt" content="MY GEEK BASE 数字基地封面图">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="数字基地 · MY GEEK BASE">
-  <meta name="twitter:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与 Live2D 看板娘。">
+  <meta name="twitter:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与大肥鱼助手。">
   <meta name="twitter:image" content="https://looseck.github.io/assets/og-cover.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E%3Cpath d='M18 20l14 12-14 12' stroke='%2364e7ff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 44h14' stroke='%23b08cff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="live2d.css">
+  <link rel="stylesheet" href="assistant.css">
 </head>
 <body>
   <a class="skip-link" href="#main" data-skip-link>跳到主要内容</a>
@@ -505,9 +505,9 @@
             <div class="about-now" aria-label="当前状态">
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
-                <li><span>NOW</span>继续补小工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.25 · 基地终端 / 命令面板 / 性能优化</li>
-                <li><span>NEXT</span>独立基地日志模块</li>
+                <li><span>NOW</span>继续打磨大肥鱼本地助手与移动端细节</li>
+                <li><span>LAST</span>2026.12.26 · 大肥鱼本地助手 / 手机端贪吃蛇优化</li>
+                <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
 
@@ -662,6 +662,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-26">2026.12.26</time>
+                <span class="build-log__tag">MODULE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">大肥鱼本地助手</h4>
+                <p>把占用较大的 Live2D 看板娘换成约 83KB 的静态大肥鱼立绘 + 本地 FAQ 对话面板；不请求模型与外部 API，支持快捷问题、站内知识问答、追问与白名单站内跳转；手机端沿用右侧 16px 细条两段式入口。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
@@ -914,6 +924,6 @@
   </dialog>
 
   <script type="module" src="app.js"></script>
-  <script type="module" src="live2d.js"></script>
+  <script type="module" src="assistant.js"></script>
 </body>
 </html>
