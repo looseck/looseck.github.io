@@ -2305,12 +2305,14 @@ function detailContentMarkup(hero) {
   const nextMarkup = nextHero
     ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}">${escapeHTML(nextHero.name)} <span aria-hidden="true">→</span></a>`
     : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true">已是末位 →</span>';
+  const chevronPrev = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><polyline points="13.5,2.5 5.5,12 13.5,21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const chevronNext = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><polyline points="10.5,2.5 18.5,12 10.5,21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const stagePrevMarkup = prevHero
-    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--prev" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}" aria-label="上一位：${escapeHTML(prevHero.name)}" title="上一位：${escapeHTML(prevHero.name)}"><span aria-hidden="true">←</span></a>`
-    : '<span class="mod-gallery-stage-nav mod-gallery-stage-nav--prev is-disabled" aria-hidden="true">←</span>';
+    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--prev" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}" aria-label="上一位：${escapeHTML(prevHero.name)}" title="上一位：${escapeHTML(prevHero.name)}">${chevronPrev}</a>`
+    : `<span class="mod-gallery-stage-nav mod-gallery-stage-nav--prev is-disabled" aria-hidden="true">${chevronPrev}</span>`;
   const stageNextMarkup = nextHero
-    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--next" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}" aria-label="下一位：${escapeHTML(nextHero.name)}" title="下一位：${escapeHTML(nextHero.name)}"><span aria-hidden="true">→</span></a>`
-    : '<span class="mod-gallery-stage-nav mod-gallery-stage-nav--next is-disabled" aria-hidden="true">→</span>';
+    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--next" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}" aria-label="下一位：${escapeHTML(nextHero.name)}" title="下一位：${escapeHTML(nextHero.name)}">${chevronNext}</a>`
+    : `<span class="mod-gallery-stage-nav mod-gallery-stage-nav--next is-disabled" aria-hidden="true">${chevronNext}</span>`;
 
   return `
     <div class="mod-gallery-layout">
