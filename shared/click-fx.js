@@ -16,7 +16,6 @@ const INTERACTIVE_SELECTOR = 'a[href], button, [role="button"], summary';
 const SKIP_INTERACTIVE_SELECTOR = [
   '.skip-link',
   '[data-click-fx="off"]',
-  '.live2d-widget__stage',
   '.mod-gallery-stage'
 ].join(', ');
 const IGNORE_PULSE_SELECTOR = [
@@ -34,7 +33,6 @@ const IGNORE_PULSE_SELECTOR = [
   'canvas',
   'dialog',
   '.site-header',
-  '.live2d-widget',
   '.assistant-launcher',
   '.assistant-edge',
   '.assistant-peek',

@@ -49,7 +49,7 @@ python -m http.server 8000
 - 顶部档案为单栏居中的 `README.md` 阅读顺序：`IDENTITY_FILE // README.md` 眉题、一句话定位（说明本站是用 AI 许愿式编程搭出来的：用户负责许愿、提要求和把关，AI 负责写代码、改样式和跑测试，保留“反复打开的小游戏、小工具和立绘档案”的定位）、4 条 `$ stack / $ deploy / $ loading / $ rule` 事实说明（原生栈与部署、按需加载、迭代规则）、`$ cat NOW.md` 当前状态块（NOW / LAST / NEXT）与 6 个技术栈标签；右侧 `README.md` 终端配置卡已移除。
 - 首页去掉 3D 标题上方的 `NODE_01 · ONLINE` 状态胶囊，以及底部整块命令行 HUD（原 `$ root@looseck:~$ explore --all-modules` 终端条与 `ARCADE / STACK / STATUS` 三列统计），只保留 3D 标题与入口按钮；已同步清理 `.hero__status*`、`.hero-hud*` / `.hud-stat*` 与 `.about-console` / `.console-list*` / `.console-quote*` 等死样式（`.console-bar__dot` 仍由基地终端复用）。
 - 与首页入口卡重复的「基地的模块」项目卡已移除；关于页阅读顺序为 README → 基地终端 → 建造日志。
-- 建造日志时间线（11 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与 Live2D 默认隐藏 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简；手机端自动折叠为日期标签在上、正文在下的单列布局。
+- 建造日志时间线（11 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与仿玻璃卡片 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简；手机端自动折叠为日期标签在上、正文在下的单列布局。
 - 原 `.about-title` 结构保持不变，页面 3D 标题增强与焦点逻辑继续生效。
 
 ### 全局命令面板（Ctrl/Cmd+K、`/` 或按钮）
@@ -152,15 +152,15 @@ python -m http.server 8000
 
 ## 大肥鱼本地助手
 
-页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板，取代了此前体积较大的 Live2D 看板娘。当前**不接入任何外部 AI API**：不请求模型、不请求 PixiJS/Cubism、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP）和 `assistant.js` / `assistant.css`。
+页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板。当前**不接入任何外部 AI API**：不请求模型、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP）和 `assistant.js` / `assistant.css`。
 
 - **桌面端入口**：右下角固定显示全高的大肥鱼立绘 +「大肥鱼 · 本地问答」标签，点击打开右下角浮窗（宽约 392px，高约 620px）；进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时自动隐藏入口，避免遮挡棋盘与立绘舞台，离开后恢复。
 - **手机端入口**（≤960px 或横屏矮视口）：沿用右侧 16px 宽 `assistant-edge` 竖向细条，第一次点击弹出 52×52 鱼头像按钮 `assistant-peek`，第二次点击打开对话面板；5 秒无操作、点击外部、滚动或切页自动收回细条。路由切换会自动关闭面板。
 - **面板布局**：桌面端右下角浮窗；手机端为底部抽屉（宽 100%，高度 `min(620px, 74dvh)`，输入框 16px 防 iOS 自动放大）；横屏矮视口改为右侧卡片。支持点击遮罩、关闭按钮或 Esc 关闭，焦点回到入口。
 - **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
 - **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
-- **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 取代 23MB 的 Live2D 资源请求；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
-- **网络与回归**：页面不再引用 `live2d.js` / `live2d.css`，网络面板不会请求 `vendor/live2d` 或 `assets/live2d`。旧版 `live2d.js`、`live2d.css`、`vendor/live2d/` 与 `assets/live2d/` 暂留仓库用于回滚，后续确认不需要可删除。测试脚本 `assistant_test.mjs` 覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无 Live2D 请求与零运行时错误）。
+- **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 只有约 83KB，不依赖额外运行时；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
+- **网络与回归**：助手只请求同源的静态大肥鱼图片与 `assistant.js` / `assistant.css`，不加载任何模型或额外运行时。测试脚本 `assistant_test.mjs` 覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
 
 ## 电费自动采集（腾讯云函数）
 
@@ -253,13 +253,8 @@ assets/og-cover.png            1200×630 分享封面图
 favicon.ico                    根目录多尺寸站点图标（16 / 32 / 48）
 assets/icons/                  PWA / 浏览器图标（favicon-16/32 PNG、192 / 512、apple-touch-icon）
 data.json                      自动采集的历史余额（由腾讯云函数定时抓取并提交更新）
-live2d.js / live2d.css         旧版 Live2D 看板娘（保留回滚，页面不再引用）
-vendor/live2d/                 旧版 PixiJS / Cubism Core / 显示插件（保留回滚，不再加载）
 vendor/spine-webgl.js          Spine 3.8 WebGL 运行时（进立绘馆详情时才注入 <script>）
 vendor/mp4-muxer.mjs           mp4-muxer 5.2.2（MIT）单文件 ESM，Wallpaper 视频 MP4 封装
-assets/live2d/                 旧版模型、物理、动作与 HD/2K/1K 纹理（保留回滚，不再请求）
-assets/live2d/Animation/       IDLE.motion3.json（旧版 8 秒循环待机动作）
-assets/live2d/FILES.md         旧版运行时必需文件与可选源文件清单
 shared/
   dom.js                       HTML 转义等共享工具
   storage.js                   带异常保护的 localStorage 封装
@@ -356,11 +351,11 @@ preview/                       界面预览图（含 gallery-*.png）
 - 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题 + 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
 - 关键交互（贪吃蛇手机控件、外观设置、大肥鱼助手、立绘馆滚动恢复 / 导出等）建议继续用无头 Chromium + CDP 脚本做回归；当前测试脚本在本地工作区，尚未纳入仓库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
-- 用户可见的改动要同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧的 `live2d.*`、`vendor/live2d/`、`assets/live2d/` 仅作回滚保留，新功能不要重新引用。
+- 用户可见的改动要同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 
 ## 分享卡片、PWA 与站点文件
 
-- `index.html` 头部包含 canonical、Open Graph 与 Twitter Card 元信息；分享封面为 `assets/og-cover.png`（1200×630，LOOSECK 品牌版）。改站名、主视觉或下线大功能（如 Live2D）时同步重做封面，避免社交预览停留在旧品牌。
+- `index.html` 头部包含 canonical、Open Graph 与 Twitter Card 元信息；分享封面为 `assets/og-cover.png`（1200×630，LOOSECK 品牌版）。改站名、主视觉或下线大功能时同步重做封面，避免社交预览停留在旧品牌。
 - `manifest.webmanifest` 与 `assets/icons/` 下的 PNG 图标支持“添加到主屏幕”；`apple-touch-icon.png` 为 180×180。
 - `404.html` 是 GitHub Pages 的兜底页，未知路径会落到这里，提供返回基地、游戏大厅、工具箱的入口。
 - `robots.txt` 与 `sitemap.xml` 只收录首页；hash 路由的 `#arcade`、`#tools` 等由前端切换，不占用独立 URL。
