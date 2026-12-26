@@ -1005,56 +1005,6 @@ svg {
   animation: fade-rise 800ms 300ms var(--ease-out) backwards;
 }
 
-.hero-hud {
-  display: flex;
-  max-width: 760px;
-  margin: 38px auto 0;
-  overflow: hidden;
-  text-align: left;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background:
-    linear-gradient(100deg, rgba(var(--cyan-rgb), 0.035), transparent 42%),
-    rgba(6, 10, 18, 0.93);
-  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.2);
-  animation: fade-rise 850ms 380ms var(--ease-out) backwards;
-}
-
-.hero-hud__console {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 13px 15px;
-}
-
-.hero-hud__prompt {
-  flex: 0 0 auto;
-  color: var(--mint);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-}
-
-.hero-hud__command {
-  overflow: hidden;
-  color: #92a5be;
-  font-family: var(--font-mono);
-  font-size: 0.5938rem;
-  letter-spacing: 0.015em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hero-hud__cursor {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 12px;
-  background: var(--cyan);
-  opacity: 0.8;
-  animation: cursor-blink 1.15s steps(2, jump-none) infinite;
-}
-
 /* Marquee */
 .ticker {
   position: relative;
@@ -2566,10 +2516,6 @@ h2[tabindex="-1"]:focus-visible {
     padding-top: 48px;
   }
 
-  .hero-hud {
-    margin-top: 30px;
-  }
-
   .hero__actions {
     gap: 9px;
   }
@@ -2751,10 +2697,6 @@ h2[tabindex="-1"]:focus-visible {
 
   .hero__actions .btn {
     width: 100%;
-  }
-
-  .hero-hud__console {
-    padding: 11px 13px;
   }
 
   .section {
@@ -2948,16 +2890,6 @@ body {
 .hero__lead {
   font-size: calc(clamp(1rem, 1.65vw, 1.1rem) * var(--reading-scale));
   line-height: 1.9;
-}
-
-.hero-hud__console {
-  padding: 0.9rem 1.1rem;
-}
-
-.hero-hud__prompt,
-.hero-hud__command {
-  font-size: 0.85rem;
-  line-height: 1.6;
 }
 
 .ticker__item {

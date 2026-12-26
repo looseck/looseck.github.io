@@ -47,7 +47,7 @@ python -m http.server 8000
 ### 关于页 README、基地终端与建造日志（`#about`）
 
 - 顶部档案为单栏居中的 `README.md` 阅读顺序：`IDENTITY_FILE // README.md` 眉题、一句话定位（说明本站是用 AI 许愿式编程搭出来的：用户负责许愿、提要求和把关，AI 负责写代码、改样式和跑测试，保留“反复打开的小游戏、小工具和立绘档案”的定位）、4 条 `$ stack / $ deploy / $ loading / $ rule` 事实说明（原生栈与部署、按需加载、迭代规则）、`$ cat NOW.md` 当前状态块（NOW / LAST / NEXT）与 6 个技术栈标签；右侧 `README.md` 终端配置卡已移除。
-- 首页去掉 3D 标题上方的 `NODE_01 · ONLINE` 状态胶囊，以及终端命令行下方的 `ARCADE / STACK / STATUS` 三列统计，只保留 3D 标题、入口按钮与命令行；已同步清理 `.hero__status*`、`.hero-hud__stats` / `.hud-stat*` 与 `.about-console` / `.console-list*` / `.console-quote*` 等死样式（`.console-bar__dot` 仍由基地终端复用）。
+- 首页去掉 3D 标题上方的 `NODE_01 · ONLINE` 状态胶囊，以及底部整块命令行 HUD（原 `$ root@looseck:~$ explore --all-modules` 终端条与 `ARCADE / STACK / STATUS` 三列统计），只保留 3D 标题与入口按钮；已同步清理 `.hero__status*`、`.hero-hud*` / `.hud-stat*` 与 `.about-console` / `.console-list*` / `.console-quote*` 等死样式（`.console-bar__dot` 仍由基地终端复用）。
 - 与首页入口卡重复的「基地的模块」项目卡已移除；关于页阅读顺序为 README → 基地终端 → 建造日志。
 - 建造日志时间线（11 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与 Live2D 默认隐藏 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简；手机端自动折叠为日期标签在上、正文在下的单列布局。
 - 原 `.about-title` 结构保持不变，页面 3D 标题增强与焦点逻辑继续生效。
