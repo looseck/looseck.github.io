@@ -322,13 +322,6 @@
     <!-- VIEW: portals -->
     <section class="view view--portals" id="view-portals" data-view="portals" aria-labelledby="portals-title">
       <div class="hero container" aria-labelledby="hero-title">
-        <div class="hero__status">
-          <span class="hero__status-dot" aria-hidden="true"></span>
-          <span>NODE_01 · ONLINE</span>
-          <span class="hero__status-divider" aria-hidden="true"></span>
-          <span class="hero__status-extra">VISITOR ACCESS GRANTED</span>
-        </div>
-
         <div class="hero-title-stage" data-title-3d>
           <h1 class="hero-title" id="hero-title" aria-label="LOOSECK">
             <span class="sr-only">LOOSECK</span>
@@ -372,20 +365,6 @@
             <span class="hero-hud__command">root@looseck:~$ explore --all-modules</span>
             <span class="hero-hud__cursor"></span>
           </div>
-          <dl class="hero-hud__stats">
-            <div class="hud-stat">
-              <dt>ARCADE</dt>
-              <dd>02 READY</dd>
-            </div>
-            <div class="hud-stat">
-              <dt>STACK</dt>
-              <dd>VANILLA JS</dd>
-            </div>
-            <div class="hud-stat">
-              <dt>STATUS</dt>
-              <dd class="is-online">ONLINE</dd>
-            </div>
-          </dl>
         </div>
       </div>
 
@@ -649,7 +628,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨大肥鱼本地助手与移动端细节</li>
-                <li><span>LAST</span>2026.12.26 · 立绘馆分页 / 翻页过渡与返回记忆</li>
+                <li><span>LAST</span>2026.12.26 · 立绘馆分页与界面精简</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -663,46 +642,6 @@
               <span class="about-chip">GITHUB_PAGES</span>
             </div>
           </div>
-
-          <aside class="about-console" aria-label="基地配置信息">
-            <div class="console-bar" aria-hidden="true">
-              <span class="console-bar__dot console-bar__dot--red"></span>
-              <span class="console-bar__dot console-bar__dot--amber"></span>
-              <span class="console-bar__dot console-bar__dot--green"></span>
-              <span class="console-bar__path">~/looseck/README.md</span>
-            </div>
-            <dl class="console-list">
-              <div>
-                <dt>OWNER</dt>
-                <dd>THE_GEEK</dd>
-              </div>
-              <div>
-                <dt>NODE</dt>
-                <dd>PERSONAL_01</dd>
-              </div>
-              <div>
-                <dt>STACK</dt>
-                <dd>VANILLA_HTML_CSS_JS</dd>
-              </div>
-              <div>
-                <dt>DEPLOY</dt>
-                <dd>GITHUB_PAGES</dd>
-              </div>
-              <div>
-                <dt>ROUTER</dt>
-                <dd>HASH_ROUTER</dd>
-              </div>
-              <div>
-                <dt>BUILD</dt>
-                <dd>PHASE_03</dd>
-              </div>
-              <div>
-                <dt>STATUS</dt>
-                <dd class="is-online">ONLINE</dd>
-              </div>
-            </dl>
-            <p class="console-quote">Stay curious. Keep building.<span class="console-quote__cursor" aria-hidden="true"></span></p>
-          </aside>
         </div>
 
         <section class="about-block" id="base-terminal" aria-labelledby="terminal-title">
@@ -805,6 +744,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-26">2026.12.26</time>
+                <span class="build-log__tag">VISUAL</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">首页与关于页精简</h4>
+                <p>去掉首页标题上方的状态胶囊、命令行 HUD 的三列统计，以及关于页右侧的 README 配置卡；首页只保留 3D 标题、入口与命令行，关于页档案改为单栏居中，并清理对应样式。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
