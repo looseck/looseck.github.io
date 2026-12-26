@@ -580,11 +580,11 @@ export function route() {
     gameSwitchDialog.close('route');
   }
 
-  // Always clean the previous module before switching DOM or views.
+  // Always clean module listeners/timers before switching view classes.
+  // Keep its last DOM frame until the leave transition ends: clearing a tall
+  // dynamic view synchronously collapses its leaving section to padding, and
+  // its opaque transition background then flashes as a short black bar.
   cleanupModule();
-  if (gameViewRoot) gameViewRoot.replaceChildren();
-  if (toolViewRoot) toolViewRoot.replaceChildren();
-  if (galleryViewRoot) galleryViewRoot.replaceChildren();
 
   if (parsed.invalid) {
     // Normalize invalid hashes through the hash itself, not a hand-rolled
@@ -597,6 +597,17 @@ export function route() {
   const activeView = parsed.view;
   const activeSection = sections.get(activeView);
   const isViewChange = Boolean(previousView && previousView !== activeView && !prefersReducedMotion);
+  const dynamicRoots = {
+    game: gameViewRoot,
+    tool: toolViewRoot,
+    gallery: galleryViewRoot
+  };
+  const shouldDeferLeaveDom = isViewChange && Boolean(previousSection);
+  const leavingDynamicRoot = shouldDeferLeaveDom ? dynamicRoots[previousView] : null;
+
+  Object.values(dynamicRoots).forEach((root) => {
+    if (root && root !== leavingDynamicRoot) root.replaceChildren();
+  });
 
   window.clearTimeout(viewLeaveTimer);
   window.clearTimeout(viewEnterTimer);
@@ -649,6 +660,7 @@ export function route() {
       previousSection.inert = false;
       previousSection.removeAttribute('inert');
       previousSection.removeAttribute('aria-hidden');
+      if (leavingDynamicRoot?.isConnected) leavingDynamicRoot.replaceChildren();
     }, 240);
   }
 

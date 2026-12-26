@@ -620,7 +620,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨大肥鱼本地助手与移动端细节</li>
-                <li><span>LAST</span>2026.12.26 · 电费管家手机端分层改版</li>
+                <li><span>LAST</span>2026.12.26 · 修复立绘馆切页黑条闪烁</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -736,6 +736,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-26">2026.12.26</time>
+                <span class="build-log__tag">ROUTER</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">修复立绘馆切页黑条闪烁</h4>
+                <p>从立绘馆、游戏或工具详情切换到其他主导航时，模块会先清理事件并保留最后一帧，等离场过渡结束后再清空容器，避免动态视图提前塌陷成只有内边距的深色区块；快速连续切换路由时仍会在下一次路由开始时立即回收旧 DOM。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
