@@ -160,7 +160,7 @@ python -m http.server 8000
 - **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
 - **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
 - **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 只有约 83KB，不依赖额外运行时；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
-- **网络与回归**：助手只请求同源的静态大肥鱼图片与 `assistant.js` / `assistant.css`，不加载任何模型或额外运行时。测试脚本 `assistant_test.mjs` 覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
+- **网络与回归**：助手只请求同源的静态大肥鱼图片与 `assistant.js` / `assistant.css`，不加载任何模型或额外运行时。本地工作区的回归脚本 `assistant_test.mjs`（未入库）覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
 
 ## 电费自动采集（腾讯云函数）
 
@@ -305,7 +305,7 @@ preview/                       界面预览图（含 gallery-*.png）
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
 - **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
-- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与 `assistant_test.mjs`；手机端入口以顶部图标和左侧抽屉底部快捷入口为准，不要写回旧的左侧贴边细条。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以顶部图标和左侧抽屉底部快捷入口为准，不要写回旧的左侧贴边细条。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
