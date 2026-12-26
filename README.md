@@ -299,6 +299,7 @@ preview/                       界面预览图（含 gallery-*.png）
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
 - **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与 `assistant_test.mjs`；手机端入口以顶部图标和左侧抽屉底部快捷入口为准，不要写回旧的左侧贴边细条。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
@@ -359,7 +360,7 @@ preview/                       界面预览图（含 gallery-*.png）
 
 ## 分享卡片、PWA 与站点文件
 
-- `index.html` 头部包含 canonical、Open Graph 与 Twitter Card 元信息；分享封面为 `assets/og-cover.png`（1200×630）。
+- `index.html` 头部包含 canonical、Open Graph 与 Twitter Card 元信息；分享封面为 `assets/og-cover.png`（1200×630，LOOSECK 品牌版）。改站名、主视觉或下线大功能（如 Live2D）时同步重做封面，避免社交预览停留在旧品牌。
 - `manifest.webmanifest` 与 `assets/icons/` 下的 PNG 图标支持“添加到主屏幕”；`apple-touch-icon.png` 为 180×180。
 - `404.html` 是 GitHub Pages 的兜底页，未知路径会落到这里，提供返回基地、游戏大厅、工具箱的入口。
 - `robots.txt` 与 `sitemap.xml` 只收录首页；hash 路由的 `#arcade`、`#tools` 等由前端切换，不占用独立 URL。

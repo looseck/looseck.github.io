@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MY GEEK BASE — Global styles
+   LOOSECK — Global styles
    A shared cyber/geek theme for the portal and game lobby.
    Sections:
    01. Tokens & reset
@@ -1103,7 +1103,7 @@ svg {
   gap: 17px;
 }
 
-/* 桌面端给右下角固定的 Live2D 看板娘让出右侧空间，避免第 4 张入口卡被挡住 */
+/* 桌面端给右下角固定的大肥鱼助手入口让出右侧空间，避免第 4 张入口卡被挡住 */
 @media (min-width: 981px) {
   .portal-grid {
     --portal-widget-w: clamp(240px, 27vw, 380px);

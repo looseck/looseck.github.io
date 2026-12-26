@@ -165,7 +165,7 @@ function compileShader(gl, type, source) {
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.warn('[MY GEEK BASE] Site flow shader failed:', gl.getShaderInfoLog(shader));
+    console.warn('[LOOSECK] Site flow shader failed:', gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
     return null;
   }
@@ -195,7 +195,7 @@ function createProgram(gl) {
   gl.deleteShader(fragment);
 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn('[MY GEEK BASE] Site flow program failed:', gl.getProgramInfoLog(program));
+    console.warn('[LOOSECK] Site flow program failed:', gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
     return null;
   }
