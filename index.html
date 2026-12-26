@@ -19,22 +19,22 @@
       } catch (error) {}
     })();
   </script>
-  <meta name="description" content="数字基地：一个集小游戏、实用工具与个人档案于一体的原生极客门户。">
-  <title>数字基地 · MY GEEK BASE</title>
+  <meta name="description" content="LOOSECK 的数字基地：一个集小游戏、实用工具与个人档案于一体的原生极客门户。">
+  <title>looseck</title>
   <link rel="canonical" href="https://looseck.github.io/">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="MY GEEK BASE">
+  <meta property="og:site_name" content="LOOSECK">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="数字基地 · MY GEEK BASE">
-  <meta property="og:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与大肥鱼助手。">
+  <meta property="og:title" content="looseck">
+  <meta property="og:description" content="LOOSECK 的数字基地：一个属于代码、游戏与好奇心的数字基地，原生 JS 小游戏、实用工具与大肥鱼助手。">
   <meta property="og:url" content="https://looseck.github.io/">
   <meta property="og:image" content="https://looseck.github.io/assets/og-cover.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="MY GEEK BASE 数字基地封面图">
+  <meta property="og:image:alt" content="LOOSECK 数字基地封面图">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="数字基地 · MY GEEK BASE">
-  <meta name="twitter:description" content="一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与大肥鱼助手。">
+  <meta name="twitter:title" content="looseck">
+  <meta name="twitter:description" content="LOOSECK 的数字基地：一个属于代码、游戏与好奇心的数字基地，原生 JS 小游戏、实用工具与大肥鱼助手。">
   <meta name="twitter:image" content="https://looseck.github.io/assets/og-cover.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
@@ -59,14 +59,27 @@
   <!-- Shared navigation -->
   <header class="site-header">
     <div class="container nav-shell">
-      <a class="brand" href="#portals" aria-label="返回数字基地首页">
+      <button
+        class="mobile-nav-trigger"
+        type="button"
+        data-mobile-nav-open
+        aria-controls="mobile-nav-drawer"
+        aria-expanded="false"
+        aria-label="打开导航菜单"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <a class="brand" href="#portals" aria-label="返回 LOOSECK 首页">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="m5.5 7 4.4 5-4.4 5M12.8 17h5.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
         <span class="brand-copy">
-          <span class="brand-name">MY GEEK BASE</span>
+          <span class="brand-name">LOOSECK</span>
           <span class="brand-sub">PERSONAL_NODE // 01</span>
         </span>
       </a>
@@ -127,8 +140,141 @@
           ONLINE
         </span>
       </div>
+
+      <div class="nav-mobile-tools" role="group" aria-label="快捷操作">
+        <button
+          class="mobile-nav-tool"
+          type="button"
+          data-command-open
+          aria-haspopup="dialog"
+          aria-controls="command-palette"
+          aria-expanded="false"
+          aria-label="打开搜索命令面板"
+          title="搜索"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m15.2 15.2 4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button
+          class="mobile-nav-tool"
+          type="button"
+          data-appearance-open
+          aria-haspopup="dialog"
+          aria-controls="appearance-dialog"
+          aria-label="打开外观设置"
+          title="外观设置"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
+
+  <!-- Mobile navigation drawer -->
+  <div class="mobile-nav-layer" data-mobile-nav-layer hidden>
+    <div class="mobile-nav-scrim" data-mobile-nav-close aria-hidden="true"></div>
+    <aside
+      class="mobile-nav-drawer"
+      id="mobile-nav-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="导航菜单"
+      data-mobile-nav-drawer
+    >
+      <div class="mobile-nav-head">
+        <a class="mobile-nav-brand" href="#portals" data-mobile-nav-link aria-label="返回 LOOSECK 首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="m5.5 7 4.4 5-4.4 5M12.8 17h5.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="mobile-nav-brand__copy">
+            <strong>LOOSECK</strong>
+            <span>PERSONAL_NODE // MENU</span>
+          </span>
+        </a>
+        <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="关闭导航菜单">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="mobile-nav-body" aria-label="移动端主导航">
+        <p class="mobile-nav-label">NAVIGATION // 主导航</p>
+        <div class="mobile-nav-list">
+          <a class="mobile-nav-link" href="#portals" data-nav="portals" data-mobile-nav-link aria-current="page">
+            <span class="mobile-nav-link__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="mobile-nav-link__index" aria-hidden="true">01</span>
+            <span class="mobile-nav-link__label">首页</span>
+            <span class="mobile-nav-link__mark" aria-hidden="true"></span>
+          </a>
+          <a class="mobile-nav-link" href="#arcade" data-nav="arcade" data-mobile-nav-link>
+            <span class="mobile-nav-link__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7.4 8.5h9.2a4.3 4.3 0 0 1 4.2 5.2l-.8 3.6a2.3 2.3 0 0 1-4 1.1L14.2 16H9.8L8 18.4a2.3 2.3 0 0 1-4-1.1L3.2 13.7a4.3 4.3 0 0 1 4.2-5.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 11v3M6.5 12.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.6" r="1" fill="currentColor"/><circle cx="17.2" cy="13.6" r="1" fill="currentColor"/></svg>
+            </span>
+            <span class="mobile-nav-link__index" aria-hidden="true">02</span>
+            <span class="mobile-nav-link__label">游戏大厅</span>
+            <span class="mobile-nav-link__mark" aria-hidden="true"></span>
+          </a>
+          <a class="mobile-nav-link" href="#tools" data-nav="tools" data-mobile-nav-link>
+            <span class="mobile-nav-link__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h16v11H4zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 13.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span class="mobile-nav-link__index" aria-hidden="true">03</span>
+            <span class="mobile-nav-link__label">工具箱</span>
+            <span class="mobile-nav-link__mark" aria-hidden="true"></span>
+          </a>
+          <a class="mobile-nav-link" href="#gallery" data-nav="gallery" data-mobile-nav-link>
+            <span class="mobile-nav-link__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4"/><path d="m6.5 17 4.2-4 2.6 2.3 2.1-2 2.1 3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="mobile-nav-link__index" aria-hidden="true">04</span>
+            <span class="mobile-nav-link__label">立绘馆</span>
+            <span class="mobile-nav-link__mark" aria-hidden="true"></span>
+          </a>
+          <a class="mobile-nav-link" href="#about" data-nav="about" data-mobile-nav-link>
+            <span class="mobile-nav-link__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span class="mobile-nav-link__index" aria-hidden="true">05</span>
+            <span class="mobile-nav-link__label">关于我</span>
+            <span class="mobile-nav-link__mark" aria-hidden="true"></span>
+          </a>
+        </div>
+
+        <div class="mobile-nav-quick">
+          <p class="mobile-nav-label">SYSTEM // 快捷操作</p>
+          <div class="mobile-nav-quick__grid">
+            <button class="mobile-nav-quick__btn" type="button" data-mobile-nav-action="command">
+              <span aria-hidden="true">&gt;_</span>
+              搜索
+            </button>
+            <button class="mobile-nav-quick__btn" type="button" data-mobile-nav-action="appearance">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/><circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/></svg>
+              外观设置
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="mobile-nav-foot">
+        <span class="mobile-nav-foot__dot" aria-hidden="true"></span>
+        <span>ONLINE</span>
+        <span class="mobile-nav-foot__sep" aria-hidden="true">/</span>
+        <span>LOOSECK // NODE_01</span>
+      </div>
+    </aside>
+  </div>
 
   <div class="edge-rail edge-rail--left" data-edge-rail="left" data-state="collapsed">
     <button
@@ -184,17 +330,12 @@
         </div>
 
         <div class="hero-title-stage" data-title-3d>
-          <h1 class="hero-title" id="hero-title" aria-label="MY GEEK BASE">
-            <span class="sr-only">MY GEEK BASE</span>
+          <h1 class="hero-title" id="hero-title" aria-label="LOOSECK">
+            <span class="sr-only">LOOSECK</span>
             <span class="hero-title__scene" aria-hidden="true">
-              <span class="hero-title__word hero-title__word--solid" data-title-word>
-                <span class="hero-title__stack" data-title-stack>
-                  <span class="hero-title__layer hero-title__layer--face">MY GEEK</span>
-                </span>
-              </span>
               <span class="hero-title__word hero-title__word--accent" data-title-word>
                 <span class="hero-title__stack" data-title-stack>
-                  <span class="hero-title__layer hero-title__layer--face">BASE</span>
+                  <span class="hero-title__layer hero-title__layer--face">LOOSECK</span>
                 </span>
               </span>
             </span>
@@ -228,7 +369,7 @@
         <div class="hero-hud" role="group" aria-label="基地运行状态">
           <div class="hero-hud__console" aria-hidden="true">
             <span class="hero-hud__prompt">$</span>
-            <span class="hero-hud__command">root@geek-base:~$ explore --all-modules</span>
+            <span class="hero-hud__command">root@looseck:~$ explore --all-modules</span>
             <span class="hero-hud__cursor"></span>
           </div>
           <dl class="hero-hud__stats">
@@ -258,7 +399,7 @@
             <span class="ticker__item">NO FRAMEWORK, ALL FUN</span>
             <span class="ticker__item">STAY CURIOUS</span>
             <span class="ticker__item">MORE MODULES INCOMING</span>
-            <span class="ticker__item">MY GEEK BASE</span>
+            <span class="ticker__item">LOOSECK</span>
           </div>
           <div class="ticker__group">
             <span class="ticker__item">PLAY IN THE GRID</span>
@@ -268,7 +409,7 @@
             <span class="ticker__item">NO FRAMEWORK, ALL FUN</span>
             <span class="ticker__item">STAY CURIOUS</span>
             <span class="ticker__item">MORE MODULES INCOMING</span>
-            <span class="ticker__item">MY GEEK BASE</span>
+            <span class="ticker__item">LOOSECK</span>
           </div>
         </div>
       </div>
@@ -508,7 +649,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨大肥鱼本地助手与移动端细节</li>
-                <li><span>LAST</span>2026.12.26 · 大肥鱼本地助手 / 手机端贪吃蛇优化</li>
+                <li><span>LAST</span>2026.12.26 · 手机端左侧抽屉导航 / LOOSECK 品牌更新</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -528,7 +669,7 @@
               <span class="console-bar__dot console-bar__dot--red"></span>
               <span class="console-bar__dot console-bar__dot--amber"></span>
               <span class="console-bar__dot console-bar__dot--green"></span>
-              <span class="console-bar__path">~/geek-base/README.md</span>
+              <span class="console-bar__path">~/looseck/README.md</span>
             </div>
             <dl class="console-list">
               <div>
@@ -578,7 +719,7 @@
               <span class="console-bar__dot console-bar__dot--red" aria-hidden="true"></span>
               <span class="console-bar__dot console-bar__dot--amber" aria-hidden="true"></span>
               <span class="console-bar__dot console-bar__dot--green" aria-hidden="true"></span>
-              <span class="terminal-card__path">root@geek-base:~/status</span>
+              <span class="terminal-card__path">root@looseck:~/status</span>
               <time class="terminal-card__clock" data-terminal-clock>--:--</time>
             </div>
 
@@ -646,7 +787,7 @@
                   <h3 class="terminal-block__title" id="terminal-quote-title">DAILY_QUOTE <span>每日一言</span></h3>
                   <blockquote class="terminal-quote">
                     <p data-terminal-quote>“保持好奇，持续构建。”</p>
-                    <cite data-terminal-quote-source>—— MY GEEK BASE</cite>
+                    <cite data-terminal-quote-source>—— LOOSECK</cite>
                   </blockquote>
                 </section>
               </div>
@@ -664,6 +805,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-26">2026.12.26</time>
+                <span class="build-log__tag">NAV</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">手机抽屉导航与 LOOSECK 品牌更新</h4>
+                <p>手机端与横屏矮视口改用左侧抽屉导航：顶部汉堡、LOOSECK 品牌与搜索 / 外观图标，抽屉内含 5 个主导航和快捷入口，支持遮罩 / ESC / 路由关闭、焦点循环与滚动锁；站点标题改为 looseck，首页 3D 标题、导航品牌和页脚统一改为 LOOSECK。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
@@ -755,7 +906,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-brand__mark" aria-hidden="true"></span>
-        <span>MY GEEK BASE © 2026</span>
+        <span>LOOSECK © 2026</span>
       </div>
       <div class="footer-meta">
         <span>DESIGNED IN THE DARK</span>

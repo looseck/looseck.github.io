@@ -2935,8 +2935,8 @@ function mountDetail(root, heroId) {
   const compact = !window.matchMedia(WIDE_DETAIL_QUERY).matches;
 
   document.title = initialHero
-    ? `${initialHero.name} · 立绘馆 · 数字基地`
-    : '角色不存在 · 立绘馆 · 数字基地';
+    ? `${initialHero.name} · 立绘馆 · looseck`
+    : '角色不存在 · 立绘馆 · looseck';
 
   root.innerHTML = `
     <div class="mod-gallery-root mod-gallery-detail" data-hero="${escapeHTML(initialHero ? initialHero.id : '')}" data-element="${escapeHTML(initialHero ? initialHero.element : '')}">
@@ -3029,7 +3029,7 @@ function mountDetail(root, heroId) {
       }
     }
 
-    document.title = `${hero.name} · 立绘馆 · 数字基地`;
+    document.title = `${hero.name} · 立绘馆 · looseck`;
     detailRoot.dataset.hero = hero.id;
     detailRoot.dataset.element = hero.element;
     headEl.innerHTML = detailHeaderMarkup(hero);

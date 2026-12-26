@@ -1,4 +1,4 @@
-# MY GEEK BASE / 数字基地
+# LOOSECK / 数字基地
 
 原生 HTML + CSS + JavaScript 搭建的个人门户。游戏与工具使用 hash 路由、数据驱动卡片和独立模块文件，可直接部署到 GitHub Pages。
 
@@ -29,10 +29,11 @@ python -m http.server 8000
 
 页面切换时，旧视图先叠上一层约 220ms 的暗色遮罩，新视图从下方 16px 处淡入并上浮；整个进入动画约 440ms。系统开启“减少动态效果”时会跳过这些动画，直接切换。
 
-### 顶部导航：滑动指示圈与烟熏玻璃
+### 顶部导航：滑动指示圈、手机抽屉与烟熏玻璃
 
-- **单个滑动指示圈**：`.site-nav` 内只有一个 `.nav-indicator`，激活态只改 `.nav-link[aria-current="page"]` 的文字颜色，不再给每个导航项各画一块激活底色。`app.js` 每次更新 `aria-current` 后调用 `shared/nav-indicator.js` 的 `move(true)`：读取当前链接相对 `.site-nav` 的位置和宽高写入 CSS 变量，由 `transform: translate3d()` 负责滑动、`width` / `height` 负责贴合新标题宽度，统一 420ms `cubic-bezier(0.22, 0.8, 0.2, 1)`；桌面宽胶囊与手机小圆/短胶囊自动适配。
-- **只在切换时动**：首屏、直接打开 `#gallery` / `#about` 等深链、窗口缩放、字体加载只校准位置，不播放滑动动画；深链首帧直接落在目标导航项，不会从首页飞过去。`ResizeObserver`、`resize`、`load`、`document.fonts.ready` 与减弱动效设置变化都会触发无动画校准；`prefers-reduced-motion` 下直接跳到终态。
+- **桌面导航**：`.site-nav` 内只有一个 `.nav-indicator`，激活态只改 `.nav-link[aria-current="page"]` 的文字颜色，不再给每个导航项各画一块激活底色。`app.js` 每次更新 `aria-current` 后调用 `shared/nav-indicator.js` 的 `move(true)`：读取当前链接相对 `.site-nav` 的位置和宽高写入 CSS 变量，由 `transform: translate3d()` 负责滑动、`width` / `height` 负责贴合新标题宽度，统一 420ms `cubic-bezier(0.22, 0.8, 0.2, 1)`；首屏、直接打开深链、窗口缩放、字体加载只校准位置，不播放滑动动画。
+- **手机左侧抽屉**：`(max-width: 760px), (orientation: landscape) and (max-height: 520px)` 时内联导航隐藏，顶部改为「汉堡菜单 + LOOSECK 品牌 + 搜索 / 外观图标按钮」；点开从左侧滑出 `min(78vw, 300px)` 的深色圆角抽屉（`shared/mobile-nav.js`），内含 5 个主导航（图标 + 01–05 编号 + 当前页主题色高亮）、分组标题、搜索 / 外观快捷入口与在线状态。抽屉支持遮罩 / ESC / 关闭按钮 / 路由切换关闭、背景滚动锁定、Tab 焦点循环、关闭后焦点归还，并处理安全区、320px 小屏和矮横屏；面板使用不透明深色渐变，不新增 `backdrop-filter`。桌面的 5 项内联导航保持原样。
+- **手机端快捷入口重排**：进入抽屉布局后，原左侧外观 / 命令细轨隐藏，搜索与外观设置移到顶部圆角图标按钮和抽屉底部快捷操作；右侧大肥鱼入口保持不变。761–960px 的平板窄屏仍使用原来的左侧细轨。
 - **蓝黑烟熏玻璃导航**：只给 `.nav-shell` 这一条圆角导航做毛玻璃——半透明蓝黑底 `rgba(7, 13, 25, 0.58)`、斜向玻璃高光、`rgba(190, 228, 255, 0.15)` 细边框、顶部内高光与底部暗边；桌面 `backdrop-filter: blur(16px) saturate(145%)`，≤720px 手机降为 `blur(11px) saturate(135%)`。滚动超过 12px 后 `.site-header.is-scrolled` 在 320ms 内把底色加深到 `rgba(5, 10, 19, 0.68)` 并点亮青色边线；`.site-header::before` 的深色遮罩已降到约 0.34，避免压掉玻璃通透感。
 - **降级**：不支持 `backdrop-filter` 的浏览器通过 `@supports not (...)` 回退到 `rgba(7, 11, 20, 0.96)` 的近不透明深色导航底，并恢复较深页头渐变；导航文字在玻璃上仍保持高对比度。
 
@@ -47,12 +48,12 @@ python -m http.server 8000
 
 - 顶部档案改为 `README.md` 阅读顺序：`IDENTITY_FILE // README.md` 眉题、一句话定位、4 条 `$ stack / $ deploy / $ loading / $ rule` 事实说明（原生栈与部署、按需加载、迭代规则）、`$ cat NOW.md` 当前状态块（NOW / LAST / NEXT）与 6 个技术栈标签，右侧 `~/geek-base/README.md` 终端配置卡列出 `OWNER / NODE / STACK / DEPLOY / ROUTER / BUILD / STATUS`。
 - 与首页入口卡重复的「基地的模块」项目卡已移除；关于页阅读顺序为 README → 基地终端 → 建造日志。
-- 建造日志时间线（8 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与 Live2D 默认隐藏 → 基地终端与命令面板 → 大肥鱼本地助手；手机端自动折叠为日期标签在上、正文在下的单列布局。
+- 建造日志时间线（9 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与 Live2D 默认隐藏 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新；手机端自动折叠为日期标签在上、正文在下的单列布局。
 - 原 `.about-title` 结构保持不变，页面 3D 标题增强与焦点逻辑继续生效。
 
 ### 全局命令面板（Ctrl/Cmd+K、`/` 或按钮）
 
-- 桌面端顶部导航右侧有 `>_ 搜索 Ctrl K` 按钮（≤1180px 收成 38px 图标）；≤960px（以及横屏矮视口）改为贴在屏幕左边缘的细竖轨，与外观设置共用一个两段式把手：默认只露 16px 宽的竖条，第一次点击先弹出两个 48×48 按钮，第二次点击才打开命令面板；5 秒无操作、点击外部、滚动或切页都会自动收回。快捷键：`Ctrl+K` / `Cmd+K` 开关，`/` 在非输入状态下打开，`Esc` 关闭。
+- 桌面端顶部导航右侧有 `>_ 搜索 Ctrl K` 按钮（≤1180px 收成 38px 图标）；761–960px 仍使用原来的左边缘细轨；抽屉布局（≤760px 或横屏矮视口）把搜索移到顶部放大镜图标和抽屉底部「搜索」快捷操作。抽屉内点快捷操作会先关闭抽屉，再把焦点交给顶部可见按钮并打开命令面板。快捷键：`Ctrl+K` / `Cmd+K` 开关，`/` 在非输入状态下打开，`Esc` 关闭。
 - 本地索引覆盖 5 个主导航、`GAMES` 与 `TOOLS` 的全部可用模块，以及立绘馆 173 位角色；立绘馆数据（`modules/gallery/gallery-data.js`）只在第一次打开命令面板时动态 `import()`，首页首屏不产生这笔请求。
 - 支持中文名 / 英文名 / 角色 id / 属性 / 职业 / 标签匹配，按精确度排序并限制 14 条；`↑` / `↓` / `Home` / `End` 选择、`Enter` 打开、输入法组合态不抢占回车，选择后跳转到对应 hash 路由，再按 `Esc` 会把焦点还给原触发按钮。
 - 无障碍结构为 `role="dialog"` + `role="combobox"` + `role="listbox"` / `option`，使用 `aria-expanded`、`aria-controls`、`aria-activedescendant` 与 `aria-live` 状态文本；打开时锁定页面滚动并避免滚动条偏移，关闭后恢复。手机端输入框保持 16px 字号防止 iOS 自动放大，结果项高度 ≥ 56px。
@@ -60,8 +61,8 @@ python -m http.server 8000
 
 ### 外观设置（主题强调色 / 阅读字号 / 高对比阅读）
 
-- **入口**：桌面端顶部导航搜索按钮左侧有滑块图标按钮（`appearance-trigger`）；≤960px 手机端外观设置与命令按钮合并为左边缘一条竖向细轨（`shared/edge-rail.js`）：默认收起为 16px 宽把手（热区 30px），第一次点击向右弹出外观设置与 `>_` 两个 48×48 按钮，第二次点击才打开对应弹窗，5 秒无操作、点击外部、滚动、切页或弹窗打开时自动缩回。命令面板在无查询状态下也会把「外观设置」排在第一项。≤1080px 时隐藏导航右侧的 `ONLINE` 状态，给新按钮留出空间，961–1080px 宽度下顶部导航不再溢出。
-- **五套主题强调色**：赛博青（默认 `#64e7ff` → `#6c8dff`）、霓虹紫（`#b08cff` → `#ff72cd`）、薄荷绿（`#74ffd0` → `#5fd8ff`）、琥珀橙（`#ffbe73` → `#ff8f6b`）、赛博粉（亮粉 `#ff7ad9` → 玫粉 `#ff5a9f`）。通过 `<html data-accent="...">` 覆盖 `--cyan` / `--cyan-rgb` / `--blue` / `--blue-rgb`，并配套主题按钮渐变、品牌标记渐变、文字渐变与标题 3D 挤出层颜色；首页 `BASE` 与各页 3D 标题的强调渐变、深度层随主题实时切换（`appearancechange` 事件），同时保留各游戏和模块自己的配色（贪吃蛇青蓝、2048 洋红、立绘馆薄荷绿、电费金黄、入口卡各自配色）与固定的蓝紫流动背景。
+- **入口**：桌面端顶部导航搜索按钮左侧有滑块图标按钮（`appearance-trigger`）；761–960px 仍把外观设置与命令按钮合并为左边缘竖向细轨（`shared/edge-rail.js`）；抽屉布局（≤760px 或横屏矮视口）改为顶部滑块图标按钮 + 抽屉底部「外观设置」快捷入口，左侧细轨隐藏。命令面板在无查询状态下也会把「外观设置」排在第一项。≤1080px 时隐藏导航右侧的 `ONLINE` 状态，给新按钮留出空间。
+- **五套主题强调色**：赛博青（默认 `#64e7ff` → `#6c8dff`）、霓虹紫（`#b08cff` → `#ff72cd`）、薄荷绿（`#74ffd0` → `#5fd8ff`）、琥珀橙（`#ffbe73` → `#ff8f6b`）、赛博粉（亮粉 `#ff7ad9` → 玫粉 `#ff5a9f`）。通过 `<html data-accent="...">` 覆盖 `--cyan` / `--cyan-rgb` / `--blue` / `--blue-rgb`，并配套主题按钮渐变、品牌标记渐变、文字渐变与标题 3D 挤出层颜色；首页单字 `LOOSECK` 与各页 3D 标题的强调渐变、深度层随主题实时切换（`appearancechange` 事件），同时保留各游戏和模块自己的配色（贪吃蛇青蓝、2048 洋红、立绘馆薄荷绿、电费金黄、入口卡各自配色）与固定的蓝紫流动背景。
 - **阅读字号三档**：标准 `1.0×` / 大 `1.15×` / 特大 `1.3×`。根字号仍固定 16px，通过 `--reading-scale` 与 `calc(... * var(--reading-scale))` 放大正文、页面副标题与详情摘要、首页入口卡标题/说明/页脚、模块卡标题/摘要、关于页 README / 事实表 / NOW 列表 / 建造日志 / 终端引文、命令面板条目、立绘馆角色名与英文名、电费说明文字；导航、按钮、游戏棋盘/HUD/控件、立绘舞台与固定布局不缩放，保证 320–1440px 不溢出。
 - **高对比纯色阅读**：独立开关 `<html data-contrast="high">`，默认关闭且不改动现有毛玻璃与动画；开启后背景改为纯色 `#04070d`，隐藏 WebGL 流动背景、网格、光球与扫描线，禁用全站 `backdrop-filter`，导航 / 入口卡 / 模块卡 / 终端 / 弹窗 / 外观面板改为不透明深底与更亮的边框，正文与次要文字提亮到高对比色，主按钮和选中的选项改为纯色强调色块；这是用户主动开启的覆盖模式。
 - **持久化与同步**：设置保存在 `localStorage` 的 `geekbase.appearance.v1`（`{ accent, reading, contrast }`），旧版保存的 `white` 预设会自动迁移为 `pink`，`shared/appearance.js` 负责校验、即时应用、对话框开关、方向键切换、恢复默认与跨标签 `storage` 事件同步；`<head>` 内联脚本在首屏样式计算前写入 `data-accent` / `data-reading` / `data-contrast`，刷新或重新打开页面不会闪回默认主题。弹窗使用原生 `<dialog>`：桌面居中，≤640px 改为底部抽屉，支持 `Esc`、点击遮罩与关闭按钮退出。
@@ -121,7 +122,7 @@ python -m http.server 8000
 
 ## 3D 标题与流动背景
 
-- **3D 标题（`shared/hero-title-3d.js`）**：把 `MY GEEK` / `BASE` 两个词各自做成「正面文字 + 多层 Z 轴挤出副本」的 CSS 3D 层叠字（桌面 18 层、手机 12 层，`translateZ` 步进 0.95px，`perspective: 900px`）。正面保留原白色与青紫粉渐变，背面副本由近到远从亮蓝 / 紫色渐变到深蓝，默认静止在 `rotateX(8deg) rotateY(-16deg)`，不用操作也能看到厚度。原有 `h1` 无障碍文本保留在 `.sr-only` 并加 `aria-label="MY GEEK BASE"`，所有视觉层 `aria-hidden` 且不接收指针事件。
+- **3D 标题（`shared/hero-title-3d.js`）**：把首页单字 `LOOSECK` 做成「正面文字 + 多层 Z 轴挤出副本」的 CSS 3D 层叠字（桌面 18 层、手机 12 层，`translateZ` 步进 0.95px，`perspective: 900px`）。正面使用青紫粉主题强调渐变，背面副本由近到远从亮蓝 / 紫色渐变到深蓝，默认静止在 `rotateX(8deg) rotateY(-16deg)`，不用操作也能看到厚度。原有 `h1` 无障碍文本保留在 `.sr-only` 并加 `aria-label="LOOSECK"`，所有视觉层 `aria-hidden` 且不接收指针事件。
 - **标题交互**：鼠标或手指按住横向拖动旋转 `rotateY`（约 0.42°/px）、纵向拖动限制在 `rotateX -24°~30°`；位移超过 5px 才判定为拖动，否则松手触发 680ms 的 `easeOutCubic` 360° 快速旋转；拖动松手带惯性，停止约 2.6 秒后缓动回正面，避免标题长时间歪掉。缓动与惯性按真实帧间隔换算，30Hz 手机与 60/120Hz 屏幕手感一致。触屏设 `touch-action: pan-y`：横向拖动旋转标题、纵向滑动照常滚动页面。
 - **减弱动效**：`prefers-reduced-motion: reduce` 下保留静态立体层和默认角度，不挂动画循环、不响应拖动/点击，光标恢复默认；从中途切换系统设置也会立即停住并复位。
 - **流动背景（`shared/site-flow.js`）**：纯 WebGL（不引入 Three.js）全屏三角形 + 单片段着色器，3 层 3D Simplex Noise 生成缓慢流动的高度场，叠加主 / 次等高线式霓虹流线、极光晕染、指针附近的柔和波纹与光斑；配色为青 `#57e0ff` → 蓝 `#4d78ff` → 紫 `#a870ff` → 少量粉。背景画布在 `.site-backdrop` 内、网格和光斑之下，`pointer-events: none`，不影响任何内容点击。
@@ -263,11 +264,12 @@ shared/
   click-fx.js                  全站克制版点击反馈：控件涟漪、空白光晕与高光碎光
   nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、回正、可见性暂停与减弱动效
-  hero-title-3d.js             首页 3D 标题适配器：MY GEEK BASE 层叠挤出与深度配置
+  hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出与深度配置
   page-title-3d.js             页面 / 详情标题 3D 复用：静态标题扫描、动态标题监听与长标题换行
   title-depth.js               3D 标题挤出层主题色读取与颜色混合工具
   appearance.js                外观设置：五套强调色、阅读字号、高对比阅读、持久化与外观弹窗
-  edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回
+  edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
+  mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作
   site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场、指针波纹、暂停/降级与减弱动效
   base-terminal.js             关于页基地终端：时钟、问候、建站天数、模块统计、时间进度与本地每日一言
   command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
@@ -294,6 +296,7 @@ preview/                       界面预览图（含 gallery-*.png）
 ### 路由与视图
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
+- **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
@@ -325,8 +328,8 @@ preview/                       界面预览图（含 gallery-*.png）
 
 ### 移动端、性能与资源规范
 
-- **移动端判定**：统一使用 `(max-width: 960px), (orientation: landscape) and (max-height: 520px)` 作为「手机 / 横屏矮视口」条件；布局需在 320px、390px、844×390 横屏和 1280px 桌面下都不横向溢出。手机输入框保持 `16px` 字号，防止 iOS 自动放大；底部弹窗考虑 `env(safe-area-inset-bottom)`。
-- **悬浮入口**：桌面端固定入口放右下角；手机端统一收进左右 16px 贴边细条（左：外观 + 命令；右：大肥鱼助手），第一次点击只弹出按钮，第二次点击才执行动作，5 秒无操作、点外部、滚动、切页自动收回。进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时桌面端助手入口自动隐藏；不要新增会遮挡棋盘 / 立绘舞台的大块固定浮层。
+- **移动端判定**：常规布局断点统一使用 `(max-width: 960px), (orientation: landscape) and (max-height: 520px)`，手机左侧抽屉导航使用 `(max-width: 760px), (orientation: landscape) and (max-height: 520px)`；两侧布局需在 320px、390px、844×390 横屏和 1280px 桌面下都不横向溢出。手机输入框保持 `16px` 字号，防止 iOS 自动放大；底部弹窗和抽屉考虑 `env(safe-area-inset-*)`。
+- **悬浮入口与抽屉导航**：桌面端固定入口放右下角；761–960px 平板窄屏保留左侧 16px 细轨（外观 + 命令）；抽屉布局下隐藏左侧细轨，把搜索 / 外观放到顶部图标和抽屉底部快捷入口，右侧大肥鱼 16px 细条保持不变。进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时桌面端助手入口自动隐藏；不要新增会遮挡棋盘 / 立绘舞台的大块固定浮层。抽屉属于弹窗语义：必须保留遮罩 / ESC / 关闭按钮 / 路由切换关闭、背景滚动锁、焦点循环和关闭后焦点归还，并补高对比纯色与减弱动效样式。
 - **性能红线**：不要新增 `backdrop-filter`（卡片玻璃用渐变 + 边框 + 阴影模拟「仿玻璃」）；不要新增常驻 `requestAnimationFrame`、持续呼吸 `box-shadow` 动画或大面积模糊；动画优先只改 `transform` / `opacity`。页面不可见、路由切走或元素离开视口时，计时器和渲染循环要暂停或停止。
 - **减弱动效**：所有新增动画和过渡必须写 `@media (prefers-reduced-motion: reduce)` 关闭或缩短；JS 动画要读取 `matchMedia('(prefers-reduced-motion: reduce)')` 并支持运行时切换。
 - **按需加载**：大资源（Spine 运行时、立绘素材、模块样式、命令面板的立绘索引）只在需要时加载；图片加 `loading="lazy"` 与明确宽高；大体积 WebGL / 模型 / 视频导出代码不进首屏。

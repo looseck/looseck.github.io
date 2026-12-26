@@ -1,7 +1,7 @@
 {
-  "name": "数字基地 · MY GEEK BASE",
-  "short_name": "GEEK BASE",
-  "description": "一个属于代码、游戏与好奇心的数字基地：原生 JS 小游戏、实用工具与大肥鱼本地助手。",
+  "name": "LOOSECK · 数字基地",
+  "short_name": "LOOSECK",
+  "description": "LOOSECK 的数字基地：一个属于代码、游戏与好奇心的数字基地，原生 JS 小游戏、实用工具与大肥鱼本地助手。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

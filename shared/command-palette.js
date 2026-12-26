@@ -183,7 +183,7 @@ export function initCommandPalette() {
         return heroItems;
       })
       .catch((error) => {
-        console.warn('[MY GEEK BASE] Failed to index gallery heroes:', error);
+        console.warn('[LOOSECK] Failed to index gallery heroes:', error);
         heroItems = [];
         heroStatus = 'error';
         return heroItems;
@@ -319,6 +319,7 @@ export function initCommandPalette() {
     document.documentElement.classList.add('is-command-open');
     triggers.forEach((trigger) => trigger.setAttribute('aria-expanded', 'true'));
     renderResults();
+    window.dispatchEvent(new CustomEvent('command:open'));
 
     window.requestAnimationFrame(() => {
       if (isOpen) input.focus({ preventScroll: true });

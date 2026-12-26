@@ -9,6 +9,7 @@ import { initBaseTerminal } from './shared/base-terminal.js';
 import { initCommandPalette } from './shared/command-palette.js';
 import { initAppearance } from './shared/appearance.js';
 import { initEdgeRail } from './shared/edge-rail.js';
+import { initMobileNav } from './shared/mobile-nav.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -62,7 +63,7 @@ function loadStyleHref(href) {
     link.dataset.moduleStyle = href;
     link.onload = () => resolve();
     link.onerror = () => {
-      console.warn(`[MY GEEK BASE] Failed to load stylesheet: ${href}`);
+      console.warn(`[LOOSECK] Failed to load stylesheet: ${href}`);
       resolve();
     };
     document.head.append(link);
@@ -76,7 +77,7 @@ function loadModuleStyle(kind, id) {
   return loadStyleHref(MODULE_STYLES[kind]?.[id]);
 }
 
-const BASE_TITLE = '数字基地';
+const BASE_TITLE = 'looseck';
 const VIEW_NAMES = {
   portals: '首页',
   arcade: '游戏大厅',
@@ -99,7 +100,7 @@ const toolList = document.getElementById('tool-list');
 const gameViewRoot = document.getElementById('game-view-root');
 const toolViewRoot = document.getElementById('tool-view-root');
 const galleryViewRoot = document.getElementById('gallery-view-root');
-const navLinks = Array.from(document.querySelectorAll('.site-nav [data-nav]'));
+const navLinks = Array.from(document.querySelectorAll('[data-nav]'));
 const skipLink = document.querySelector('[data-skip-link]');
 const siteHeader = document.querySelector('.site-header');
 const gameSwitchDialog = document.getElementById('game-switch-confirm');
@@ -356,7 +357,7 @@ export function renderModule(kind, id) {
     })
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
-      console.error(`[MY GEEK BASE] Failed to mount ${kind}/${id}:`, error);
+      console.error(`[LOOSECK] Failed to mount ${kind}/${id}:`, error);
       setDetailError(root, listRoute, listLabel, '模块加载失败', '模块没有正确完成挂载，请返回后重试。', id);
     });
 }
@@ -478,7 +479,7 @@ function renderGallery(heroId, { restoreListScroll = false } = {}) {
     })
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
-      console.error('[MY GEEK BASE] Failed to mount gallery:', error);
+      console.error('[LOOSECK] Failed to mount gallery:', error);
       root.innerHTML = '<p class="module-load-state module-load-state--error" role="alert">立绘馆模块加载失败，请刷新页面后重试。</p>';
     });
 }
@@ -488,7 +489,7 @@ function cleanupModule() {
     try {
       cleanupCurrent();
     } catch (error) {
-      console.error('[MY GEEK BASE] Module cleanup failed:', error);
+      console.error('[LOOSECK] Module cleanup failed:', error);
     }
   }
   cleanupCurrent = null;
@@ -538,19 +539,19 @@ export function parseHash(hashValue = window.location.hash) {
 export function setDocumentTitle(view, slug) {
   let title = BASE_TITLE;
 
-  if (view === 'arcade') title = '游戏大厅 · 数字基地';
-  if (view === 'tools') title = '工具箱 · 数字基地';
-  if (view === 'about') title = '关于我 · 数字基地';
-  if (view === 'gallery') title = slug ? '立绘馆 · 数字基地' : '立绘馆 · 数字基地';
+  if (view === 'arcade') title = '游戏大厅 · looseck';
+  if (view === 'tools') title = '工具箱 · looseck';
+  if (view === 'about') title = '关于我 · looseck';
+  if (view === 'gallery') title = '立绘馆 · looseck';
 
   if (view === 'game') {
     const item = GAMES.find((entry) => entry.id === slug);
-    title = item ? `${item.title} · 数字基地` : '模块不存在 · 数字基地';
+    title = item ? `${item.title} · looseck` : '模块不存在 · looseck';
   }
 
   if (view === 'tool') {
     const item = TOOLS.find((entry) => entry.id === slug);
-    title = item ? `${item.title} · 数字基地` : '模块不存在 · 数字基地';
+    title = item ? `${item.title} · looseck` : '模块不存在 · looseck';
   }
 
   document.title = title;
@@ -875,7 +876,7 @@ function initGameSwitcher() {
 
 function init() {
   if (sections.size !== 7) {
-    console.error('[MY GEEK BASE] Expected 7 data-view sections.');
+    console.error('[LOOSECK] Expected 7 data-view sections.');
   }
 
   initClickFx();
@@ -888,6 +889,7 @@ function init() {
   initCommandPalette();
   initGameSwitcher();
   navIndicator = initNavIndicator();
+  initMobileNav();
   gameList?.addEventListener('error', handleCardImageError, true);
   toolList?.addEventListener('error', handleCardImageError, true);
   gameList?.addEventListener('load', handleCardImageLoad, true);
