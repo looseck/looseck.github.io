@@ -2216,6 +2216,13 @@
 
 /* --------------------------------------------------------------------------
    Responsive
+   Breakpoint map (cascade order matters; re-run 320/390/700x390/1280 checks before reordering):
+   - ≤1100 / ≤980 : narrow desktop / tablet layout
+   - ≤560 → ≤720 : phone touch sizing; 720 comes later on purpose to override 560
+   - ≤600 / ≤380 : compact detail header and narrow-screen trims
+   - portrait ≤720 / landscape height ≤520 : compact detail + side stage arrows
+   - hover: none : touch-only press feedback
+   - high contrast / reduced motion : accessibility overrides last
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1100px) {
@@ -2270,7 +2277,34 @@
   }
 }
 
+@media (max-width: 560px) {
+  .mod-gallery-elements {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .mod-gallery-el-btn {
+    padding: 0 2px;
+    font-size: 0.72rem;
+    height: 44px;
+  }
+
+  .mod-gallery-viewer-panel {
+    padding: 11px 10px 9px;
+  }
+
+  .mod-gallery-stage {
+    width: min(100%, 66vh);
+    border-radius: 14px;
+  }
+
+  .mod-gallery-hint {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+  }
+}
+
 @media (max-width: 720px) {
+  /* 列表卡片与封面 */
   .mod-gallery-head-code {
     display: none;
   }
@@ -2298,36 +2332,8 @@
   .mod-gallery-card__avatar {
     --av-scale: 2;
   }
-}
 
-@media (max-width: 560px) {
-  .mod-gallery-elements {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  .mod-gallery-el-btn {
-    padding: 0 2px;
-    font-size: 0.72rem;
-    height: 44px;
-  }
-
-  .mod-gallery-viewer-panel {
-    padding: 11px 10px 9px;
-  }
-
-  .mod-gallery-stage {
-    width: min(100%, 66vh);
-    border-radius: 14px;
-  }
-
-  .mod-gallery-hint {
-    font-size: 0.68rem;
-    letter-spacing: 0.03em;
-  }
-}
-
-/* Mobile touch ergonomics for the gallery detail / list controls. */
-@media (max-width: 720px) {
+  /* 筛选与触控目标（覆盖 ≤560 的紧凑字号） */
   .mod-gallery-filter-head {
     min-height: 44px;
     margin: -8px -6px -4px;
@@ -2404,9 +2410,121 @@
     min-height: 56px;
     padding: 7px 8px;
   }
+
+  /* 导出壁纸：手机底部面板 */
+  .mod-gallery-export {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92svh;
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .mod-gallery-export[open] {
+    animation-name: mod-gallery-sheet-in;
+    animation-duration: 0.26s;
+  }
+
+  .mod-gallery-export__panel {
+    max-height: 92svh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .mod-gallery-export__head {
+    padding: 16px 16px 10px;
+  }
+
+  .mod-gallery-export__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 16px 12px;
+  }
+
+  .mod-gallery-export__preview {
+    min-height: 0;
+    padding: 10px;
+  }
+
+  .mod-gallery-export__canvas,
+  .mod-gallery-export__result-img,
+  .mod-gallery-export__result-video {
+    max-height: min(34svh, 260px);
+  }
+
+  .mod-gallery-export__controls {
+    gap: 12px;
+  }
+
+  .mod-gallery-export-option {
+    min-height: 60px;
+  }
+
+  .mod-gallery-export__foot {
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mod-gallery-export__foot-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mod-gallery-export__status {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .mod-gallery-export__status:empty {
+    display: none;
+  }
+
+  .mod-gallery-export__actions {
+    flex: 1 1 100%;
+    order: 1;
+    margin-left: 0;
+  }
+
+  .mod-gallery-export__actions .btn,
+  .mod-gallery-export__submit {
+    flex: 1 1 0;
+    min-height: 46px;
+  }
+
+  /* 列表分页：只留上一页 / 页码摘要 / 下一页，保证 320px 不溢出 */
+  .mod-gallery-pagebar {
+    gap: 6px;
+    margin-top: 14px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  .mod-gallery-pagebar__pages {
+    display: none;
+  }
+
+  .mod-gallery-pagebar__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 112px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.82rem;
+  }
+
+  .mod-gallery-pagebar__status {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--mod-gallery-soft);
+    font-size: 0.62rem;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+  }
 }
 
-/* Compact gallery detail header on phones so the 3:4 stage is visible above the fold. */
 @media (max-width: 600px) {
   .mod-gallery-detail .view-back {
     margin-bottom: 8px;
@@ -2480,6 +2598,7 @@
 }
 
 @media (max-width: 380px) {
+  /* 筛选状态文字 */
   .mod-gallery-filter-head .mod-gallery-label {
     font-size: 0.48rem;
   }
@@ -2487,9 +2606,28 @@
   .mod-gallery-filter-head .mod-gallery-live {
     font-size: 0.48rem;
   }
+
+  /* 导出比例选项 */
+  .mod-gallery-export__options--ratio {
+    gap: 4px;
+  }
+
+  .mod-gallery-export__options--ratio .mod-gallery-export-option {
+    min-height: 52px;
+    padding: 7px 5px;
+  }
+
+  .mod-gallery-export__options--ratio .mod-gallery-export-option b {
+    font-size: 0.78rem;
+  }
+
+  .mod-gallery-export__options--ratio .mod-gallery-export-option span {
+    font-size: 0.58rem;
+  }
 }
 
-/* Compact portrait detail: stage + one-row control bar fit on one screen. */
+/* 手机竖屏 / 横屏矮屏：紧凑详情，一行控制栏尽量一屏放下 */
+
 @media (max-width: 720px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
   .mod-gallery-layout {
     gap: 10px;
@@ -2708,6 +2846,79 @@
   }
 }
 
+/* 手机竖屏：上一/下一叠在舞台两侧，随机移入顶部操作行 */
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .mod-gallery-head-btn--random {
+    display: inline-flex;
+  }
+
+  .mod-gallery-pager {
+    display: none;
+  }
+
+  .mod-gallery-stage-nav {
+    position: absolute;
+    top: 52%;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    width: 44px;
+    height: 60px;
+    padding: 0;
+    color: var(--mod-gallery-accent);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    opacity: 0.55;
+    text-decoration: none;
+    transform: translateY(-50%);
+    touch-action: none;
+    transition: opacity 0.16s ease, transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mod-gallery-stage-nav svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+    pointer-events: none;
+  }
+
+  .mod-gallery-stage-nav--prev {
+    left: 0;
+    justify-content: flex-start;
+    padding-left: 4px;
+  }
+
+  .mod-gallery-stage-nav--next {
+    right: 0;
+    justify-content: flex-end;
+    padding-right: 4px;
+  }
+
+  .mod-gallery-stage-nav:active {
+    opacity: 0.95;
+    transform: translateY(-50%) scale(0.9);
+  }
+
+  .mod-gallery-stage-nav:focus-visible {
+    outline: 2px solid var(--mod-gallery-accent);
+    outline-offset: -4px;
+    border-radius: 8px;
+    opacity: 1;
+  }
+
+  .mod-gallery-stage-nav.is-disabled {
+    opacity: 0.16;
+    pointer-events: none;
+  }
+}
+
+/* 横屏矮屏：详情页压缩 */
+
 @media (orientation: landscape) and (max-height: 520px) {
   .mod-gallery-side {
     display: flex;
@@ -2791,107 +3002,7 @@
   }
 }
 
-/* 导出壁纸：手机底部面板 */
-@media (max-width: 720px) {
-  .mod-gallery-export {
-    width: 100%;
-    max-width: 100%;
-    max-height: 92svh;
-    margin: auto auto 0;
-    border-radius: 22px 22px 0 0;
-  }
-
-  .mod-gallery-export[open] {
-    animation-name: mod-gallery-sheet-in;
-    animation-duration: 0.26s;
-  }
-
-  .mod-gallery-export__panel {
-    max-height: 92svh;
-    border-right: 0;
-    border-bottom: 0;
-    border-left: 0;
-    border-radius: 22px 22px 0 0;
-  }
-
-  .mod-gallery-export__head {
-    padding: 16px 16px 10px;
-  }
-
-  .mod-gallery-export__body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 0 16px 12px;
-  }
-
-  .mod-gallery-export__preview {
-    min-height: 0;
-    padding: 10px;
-  }
-
-  .mod-gallery-export__canvas,
-  .mod-gallery-export__result-img,
-  .mod-gallery-export__result-video {
-    max-height: min(34svh, 260px);
-  }
-
-  .mod-gallery-export__controls {
-    gap: 12px;
-  }
-
-  .mod-gallery-export-option {
-    min-height: 60px;
-  }
-
-  .mod-gallery-export__foot {
-    padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .mod-gallery-export__foot-row {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .mod-gallery-export__status {
-    flex: 1 1 100%;
-    order: 2;
-  }
-
-  .mod-gallery-export__status:empty {
-    display: none;
-  }
-
-  .mod-gallery-export__actions {
-    flex: 1 1 100%;
-    order: 1;
-    margin-left: 0;
-  }
-
-  .mod-gallery-export__actions .btn,
-  .mod-gallery-export__submit {
-    flex: 1 1 0;
-    min-height: 46px;
-  }
-}
-
-@media (max-width: 380px) {
-  .mod-gallery-export__options--ratio {
-    gap: 4px;
-  }
-
-  .mod-gallery-export__options--ratio .mod-gallery-export-option {
-    min-height: 52px;
-    padding: 7px 5px;
-  }
-
-  .mod-gallery-export__options--ratio .mod-gallery-export-option b {
-    font-size: 0.78rem;
-  }
-
-  .mod-gallery-export__options--ratio .mod-gallery-export-option span {
-    font-size: 0.58rem;
-  }
-}
+/* 横屏矮屏：导出面板改成左右分栏 */
 
 @media (orientation: landscape) and (max-height: 520px) {
   .mod-gallery-export {
@@ -2958,40 +3069,6 @@
   }
 }
 
-/* 列表分页：手机只留上一页 / 页码摘要 / 下一页，保证 320px 不溢出 */
-@media (max-width: 720px) {
-  .mod-gallery-pagebar {
-    gap: 6px;
-    margin-top: 14px;
-    padding: 8px 10px;
-    border-radius: 14px;
-  }
-
-  .mod-gallery-pagebar__pages {
-    display: none;
-  }
-
-  .mod-gallery-pagebar__btn {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 112px;
-    min-height: 44px;
-    padding: 0 8px;
-    font-size: 0.82rem;
-  }
-
-  .mod-gallery-pagebar__status {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: var(--mod-gallery-soft);
-    font-size: 0.62rem;
-    letter-spacing: 0.01em;
-    line-height: 1.35;
-    text-align: center;
-    white-space: normal;
-  }
-}
-
 @media (hover: none) {
   .mod-gallery-card__link:hover {
     transform: none;
@@ -3002,6 +3079,8 @@
     transform: scale(0.985);
   }
 }
+
+/* 无障碍：高对比纯色阅读模式 */
 
 html[data-contrast="high"] .mod-gallery-pagebar {
   background: #0b111b;
@@ -3035,6 +3114,8 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   box-shadow: none;
   opacity: 0.9;
 }
+
+/* 无障碍：减少动态效果 */
 
 @media (prefers-reduced-motion: reduce) {
   .mod-gallery-grid,
@@ -3101,76 +3182,5 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   .mod-gallery-export-option:active,
   .mod-gallery-export__submit:active {
     transform: none;
-  }
-}
-
-
-/* 手机竖屏：上一/下一叠在舞台两侧，随机移入顶部操作行 */
-@media (max-width: 720px) and (orientation: portrait) {
-  .mod-gallery-head-btn--random {
-    display: inline-flex;
-  }
-
-  .mod-gallery-pager {
-    display: none;
-  }
-
-  .mod-gallery-stage-nav {
-    position: absolute;
-    top: 52%;
-    z-index: 4;
-    display: inline-flex;
-    align-items: center;
-    width: 44px;
-    height: 60px;
-    padding: 0;
-    color: var(--mod-gallery-accent);
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    opacity: 0.55;
-    text-decoration: none;
-    transform: translateY(-50%);
-    touch-action: none;
-    transition: opacity 0.16s ease, transform 0.14s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mod-gallery-stage-nav svg {
-    display: block;
-    width: 24px;
-    height: 24px;
-    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
-    pointer-events: none;
-  }
-
-  .mod-gallery-stage-nav--prev {
-    left: 0;
-    justify-content: flex-start;
-    padding-left: 4px;
-  }
-
-  .mod-gallery-stage-nav--next {
-    right: 0;
-    justify-content: flex-end;
-    padding-right: 4px;
-  }
-
-  .mod-gallery-stage-nav:active {
-    opacity: 0.95;
-    transform: translateY(-50%) scale(0.9);
-  }
-
-  .mod-gallery-stage-nav:focus-visible {
-    outline: 2px solid var(--mod-gallery-accent);
-    outline-offset: -4px;
-    border-radius: 8px;
-    opacity: 1;
-  }
-
-  .mod-gallery-stage-nav.is-disabled {
-    opacity: 0.16;
-    pointer-events: none;
   }
 }
