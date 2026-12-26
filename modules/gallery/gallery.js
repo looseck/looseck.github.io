@@ -2253,6 +2253,16 @@ function detailHeaderMarkup(hero) {
         <li class="detail-tag">3:4 STAGE</li>
       </ul>
       <div class="mod-gallery-head-actions">
+        <button type="button" class="mod-gallery-head-btn mod-gallery-head-btn--random" id="mod-gallery-random-detail-mobile" data-gallery-random aria-label="随机切换一位角色" title="从当前筛选结果中随机一位">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+            <circle cx="15" cy="15" r="1.2" fill="currentColor"/>
+            <circle cx="15" cy="9" r="1.2" fill="currentColor"/>
+            <circle cx="9" cy="15" r="1.2" fill="currentColor"/>
+          </svg>
+          <span class="mod-gallery-head-btn__label">随机</span>
+        </button>
         <button type="button" class="mod-gallery-head-btn mod-gallery-head-btn--fav" data-detail-favorite="${escapeHTML(hero.id)}"
                 aria-pressed="${isFavorite(hero.id)}" aria-label="${isFavorite(hero.id) ? '取消收藏' : '收藏'}${escapeHTML(hero.name)}" title="${isFavorite(hero.id) ? '取消收藏' : '收藏'}">
           <span data-favorite-icon aria-hidden="true">${isFavorite(hero.id) ? '♥' : '♡'}</span><span data-favorite-text>${isFavorite(hero.id) ? '已收藏' : '收藏'}</span>
@@ -2295,6 +2305,12 @@ function detailContentMarkup(hero) {
   const nextMarkup = nextHero
     ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}">${escapeHTML(nextHero.name)} <span aria-hidden="true">→</span></a>`
     : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true">已是末位 →</span>';
+  const stagePrevMarkup = prevHero
+    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--prev" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}" aria-label="上一位：${escapeHTML(prevHero.name)}" title="上一位：${escapeHTML(prevHero.name)}"><span aria-hidden="true">←</span></a>`
+    : '<span class="mod-gallery-stage-nav mod-gallery-stage-nav--prev is-disabled" aria-hidden="true">←</span>';
+  const stageNextMarkup = nextHero
+    ? `<a class="mod-gallery-stage-nav mod-gallery-stage-nav--next" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}" aria-label="下一位：${escapeHTML(nextHero.name)}" title="下一位：${escapeHTML(nextHero.name)}"><span aria-hidden="true">→</span></a>`
+    : '<span class="mod-gallery-stage-nav mod-gallery-stage-nav--next is-disabled" aria-hidden="true">→</span>';
 
   return `
     <div class="mod-gallery-layout">
@@ -2311,6 +2327,8 @@ function detailContentMarkup(hero) {
           <img class="mod-gallery-bg" alt="" aria-hidden="true" draggable="false" hidden>
           <canvas class="mod-gallery-canvas"></canvas>
           <div class="mod-gallery-status" role="status"></div>
+          ${stagePrevMarkup}
+          ${stageNextMarkup}
         </div>
 
         <p class="mod-gallery-hint">
@@ -2358,7 +2376,7 @@ function detailContentMarkup(hero) {
 
         <nav class="mod-gallery-pager" aria-label="角色切换">
           ${prevMarkup}
-          <button type="button" class="btn btn--ghost btn--compact mod-gallery-random-detail" id="mod-gallery-random-detail" aria-label="随机切换一位角色" title="从当前筛选结果中随机一位">
+          <button type="button" class="btn btn--ghost btn--compact mod-gallery-random-detail" id="mod-gallery-random-detail" data-gallery-random aria-label="随机切换一位角色" title="从当前筛选结果中随机一位">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/>
               <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
@@ -2521,8 +2539,64 @@ function setupDetailViewer(container, hero) {
       statusEl.innerHTML = '<span class="mod-gallery-status-text">Spine 渲染引擎加载失败，请刷新后重试</span>';
     });
 
+  const navPointerAbort = new AbortController();
+  const navPointers = new Map();
+  stageEl.addEventListener('pointerdown', (event) => {
+    const nav = event.target.closest?.('a.mod-gallery-stage-nav');
+    if (nav) {
+      event.stopPropagation();
+      const rec = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        at: performance.now(),
+        cancelled: false,
+        multi: false,
+        endedAt: 0
+      };
+      nav._navPointer = rec;
+      navPointers.set(event.pointerId, { nav, rec });
+      return;
+    }
+    if (!event.isPrimary) {
+      navPointers.forEach(({ rec }) => { rec.multi = true; });
+    }
+  }, { capture: true, signal: navPointerAbort.signal });
+  stageEl.addEventListener('pointermove', (event) => {
+    const entry = navPointers.get(event.pointerId);
+    if (!entry) return;
+    event.stopPropagation();
+    if (Math.hypot(event.clientX - entry.rec.x, event.clientY - entry.rec.y) > 10) {
+      entry.rec.cancelled = true;
+    }
+  }, { capture: true, signal: navPointerAbort.signal });
+  const endNavPointer = (event) => {
+    const entry = navPointers.get(event.pointerId);
+    if (!entry) return;
+    event.stopPropagation();
+    if (event.type === 'pointercancel') entry.rec.cancelled = true;
+    entry.rec.endedAt = performance.now();
+    navPointers.delete(event.pointerId);
+    window.setTimeout(() => {
+      if (entry.nav._navPointer === entry.rec) delete entry.nav._navPointer;
+    }, 500);
+  };
+  stageEl.addEventListener('pointerup', endNavPointer, { capture: true, signal: navPointerAbort.signal });
+  stageEl.addEventListener('pointercancel', endNavPointer, { capture: true, signal: navPointerAbort.signal });
+  stageEl.addEventListener('click', (event) => {
+    const nav = event.target.closest?.('a.mod-gallery-stage-nav');
+    if (!nav) return;
+    const rec = nav._navPointer;
+    if (rec && (rec.cancelled || rec.multi || (rec.endedAt || performance.now()) - rec.at > 600)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    delete nav._navPointer;
+  }, { capture: true, signal: navPointerAbort.signal });
+
   const cleanup = () => {
     destroyed = true;
+    navPointerAbort.abort();
     if (loadController) loadController.abort();
     if (viewer) viewer.destroy();
     viewer = null;
@@ -3299,6 +3373,7 @@ function mountDetail(root, heroId) {
   }
 
   // 收藏 / 导出 / 随机 / 侧栏结果行与「上一 / 下一角色」事件代理
+  let lastStageNavAt = 0;
   detailRoot.addEventListener('click', (event) => {
     const favoriteButton = event.target.closest('[data-detail-favorite]');
     if (favoriteButton) {
@@ -3320,7 +3395,7 @@ function mountDetail(root, heroId) {
       return;
     }
 
-    const randomButton = event.target.closest('#mod-gallery-random-detail');
+    const randomButton = event.target.closest('[data-gallery-random]');
     if (randomButton) {
       event.preventDefault();
       const pool = filteredHeroes();
@@ -3338,6 +3413,14 @@ function mountDetail(root, heroId) {
     const link = event.target.closest('a[data-hero-link]');
     if (!link || event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.classList.contains('mod-gallery-stage-nav')) {
+      const now = performance.now();
+      if (now - lastStageNavAt < 280) {
+        event.preventDefault();
+        return;
+      }
+      lastStageNavAt = now;
+    }
     event.preventDefault();
     const nextId = link.dataset.heroId;
     if (!nextId) return;
