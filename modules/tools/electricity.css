@@ -450,6 +450,14 @@
   line-height: 1.55;
 }
 
+.mod-electricity-secondary .mod-electricity-mini--yesterday-chip {
+  display: none;
+}
+
+.mod-electricity-label-short {
+  display: none;
+}
+
 .mod-electricity-mini--runway[data-tone="ok"] .mod-electricity-mini-value {
   color: var(--mod-electricity-mint);
 }
@@ -691,6 +699,14 @@
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
+}
+
+.mod-electricity-recharge-toggle {
+  display: none;
+}
+
+.mod-electricity-recharge-body {
+  display: contents;
 }
 
 .mod-electricity-recharges {
@@ -954,6 +970,664 @@
 
   .mod-electricity-metric--today {
     grid-column: auto;
+  }
+}
+
+
+/* ==========================================================================
+   Mobile scheme: focus + secondary layers (≤ 600px)
+   Desktop layout above is intentionally unchanged.
+   ========================================================================== */
+@media (max-width: 600px) {
+  .mod-electricity-page-view {
+    padding-top: 10px;
+    padding-bottom: 34px;
+  }
+
+  .mod-electricity-page {
+    position: relative;
+  }
+
+  .mod-electricity-page > .view-back {
+    height: 18px;
+    min-height: 0;
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  .mod-electricity-page .detail-header {
+    margin: 0;
+    padding-bottom: 10px;
+  }
+
+  .mod-electricity-page .detail-header .eyebrow,
+  .mod-electricity-page .detail-summary,
+  .mod-electricity-page .detail-meta {
+    display: none;
+  }
+
+  .mod-electricity-page .detail-title {
+    max-width: none;
+    font-size: clamp(1.5rem, 6.4vw, 1.65rem);
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+  }
+
+  .mod-electricity-page .mod-electricity-live {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .mod-electricity-page .mod-electricity-live::before {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-live--low {
+    background: none;
+    border: 0;
+  }
+
+  /* Header controls sit on the compact title row; sync status joins the back row. */
+  .mod-electricity-page .mod-electricity-live-head {
+    position: absolute;
+    top: 20px;
+    right: 0;
+    z-index: 3;
+    display: block;
+    pointer-events: none;
+  }
+
+  .mod-electricity-page .mod-electricity-live-head > div:first-child {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-head-actions {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .mod-electricity-page .mod-electricity-price {
+    height: 36px;
+    min-height: 0;
+    padding: 0 8px;
+    gap: 4px;
+    border-radius: 10px;
+    font-size: 0.5625rem;
+  }
+
+  .mod-electricity-page .mod-electricity-price-input {
+    width: 3.3rem;
+    height: 26px;
+    min-height: 0;
+    padding: 0.15rem 0.35rem;
+    border-radius: 7px;
+    font-size: 0.6875rem;
+  }
+
+  .mod-electricity-page .mod-electricity-refresh {
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    border-radius: 10px;
+    font-size: 0;
+  }
+
+  .mod-electricity-page #mod-electricity-refresh-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-refresh-icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .mod-electricity-page .mod-electricity-update {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 5px;
+    height: 18px;
+    max-width: calc(100% - 82px);
+    margin: 0;
+    padding: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-live-state {
+    min-height: 0;
+    padding: 2px 6px;
+    font-size: 0.5625rem;
+    line-height: 1.1;
+  }
+
+  .mod-electricity-page .mod-electricity-live-updated {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Flatten the desktop metric grids into one 12-column mobile grid. */
+  .mod-electricity-page .mod-electricity-metrics,
+  .mod-electricity-page .mod-electricity-secondary {
+    display: contents;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    grid-column: 1 / span 7;
+    grid-row: 1 / span 2;
+    min-height: 0;
+    padding: 13px 12px 12px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 62% 110% at 0% 0%, rgba(255, 209, 102, 0.19), transparent 68%),
+      linear-gradient(152deg, rgba(24, 27, 35, 0.97), rgba(8, 12, 20, 0.985));
+    border: 1px solid rgba(255, 209, 102, 0.28);
+    border-radius: 20px;
+    box-shadow:
+      0 16px 38px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-metric-label {
+    flex: 0 0 100%;
+    color: #e4bd78;
+    font-size: 0.5625rem;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-metric-value {
+    flex: 0 0 100%;
+    margin-top: 6px;
+    font-size: clamp(2.05rem, 9.8vw, 2.55rem);
+    letter-spacing: -0.055em;
+    line-height: 1;
+    text-shadow: 0 0 26px rgba(255, 209, 102, 0.16);
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-convert {
+    margin-top: 8px;
+    font-size: 0.5625rem;
+    line-height: 1;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-compare {
+    margin: 8px 0 0 6px;
+    padding: 4px 6px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    font-size: 0.5rem;
+    line-height: 1;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-compare[data-trend="more"] {
+    color: #e2bd82;
+    background: rgba(255, 209, 102, 0.085);
+    border-color: rgba(255, 209, 102, 0.16);
+  }
+
+  .mod-electricity-page .mod-electricity-metric--today .mod-electricity-compare[data-trend="less"] {
+    color: var(--mod-electricity-mint);
+    background: rgba(84, 221, 178, 0.07);
+    border-color: rgba(84, 221, 178, 0.16);
+  }
+
+  .mod-electricity-page .mod-electricity-metric--balance {
+    grid-column: 8 / span 5;
+    grid-row: 1;
+    min-height: 0;
+    padding: 9px 10px;
+    overflow: hidden;
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.028), transparent 55%),
+      rgba(6, 11, 19, 0.82);
+    border-color: rgba(255, 255, 255, 0.085);
+    border-radius: 14px;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--balance .mod-electricity-metric-label {
+    font-size: 0.5625rem;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--balance .mod-electricity-metric-value {
+    margin-top: 4px;
+    font-size: clamp(1.05rem, 4.8vw, 1.25rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--balance .mod-electricity-convert {
+    margin-top: 3px;
+    font-size: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--balance .mod-electricity-low {
+    margin-top: 4px;
+    padding: 2px 5px;
+    font-size: 0.45rem;
+    line-height: 1.2;
+  }
+
+  .mod-electricity-page .mod-electricity-live--low .mod-electricity-metric--balance {
+    border-color: rgba(255, 114, 133, 0.3);
+  }
+
+  .mod-electricity-page .mod-electricity-mini--runway {
+    grid-column: 8 / span 5;
+    grid-row: 2;
+    min-height: 0;
+    padding: 8px 10px;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--runway .mod-electricity-mini-label {
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--runway .mod-electricity-mini-value {
+    align-self: flex-start;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 4px 7px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    font-family: var(--mod-electricity-ui);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--runway .mod-electricity-mini-note {
+    display: block;
+    margin-top: 4px;
+    padding-top: 0;
+    overflow: hidden;
+    font-size: 0.5rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-metric--yesterday {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-panel {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 2px 0 0;
+    padding: 11px 10px 8px;
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.028), transparent 55%),
+      rgba(6, 11, 19, 0.84);
+    border-color: rgba(255, 255, 255, 0.085);
+    border-radius: 18px;
+    box-shadow:
+      0 14px 32px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .mod-electricity-page .mod-electricity-chart-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-heading {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-title {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-sub {
+    margin-left: 0;
+    font-size: 0.5rem;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-legend {
+    flex: 0 0 auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .mod-electricity-page .mod-electricity-legend-item {
+    gap: 4px;
+    font-size: 0.5rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-legend-dot--yesterday {
+    width: 10px;
+    height: 0;
+    background: transparent;
+    border-top: 1.5px dashed var(--mod-electricity-blue);
+    border-radius: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-wrap {
+    height: clamp(11rem, 52vw, 12.8rem);
+    margin-top: 5px;
+  }
+
+  .mod-electricity-page .mod-electricity-chart-axis {
+    padding: 1px 2% 0 1.2%;
+    font-size: 0.5rem;
+    line-height: 1.3;
+  }
+
+  /* Secondary metrics become one compact capsule row. */
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    grid-row: 4;
+    height: 36px;
+    min-width: 0;
+    padding: 0 5px;
+    overflow: hidden;
+    background: rgba(11, 18, 30, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 999px;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--week {
+    grid-column: 1 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--month {
+    grid-column: 4 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--average {
+    grid-column: 7 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--yesterday-chip {
+    display: flex;
+    grid-column: 10 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) .mod-electricity-mini-label {
+    flex: 0 0 auto;
+    font-size: 0.5rem;
+    letter-spacing: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-label-full {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-label-short {
+    display: inline;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) .mod-electricity-mini-value {
+    margin: 0;
+    font-size: 0.5938rem;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) .mod-electricity-mini-note {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--yesterday-chip .mod-electricity-mini-value {
+    color: var(--mod-electricity-blue);
+  }
+
+  /* Recharge records collapse into a summary row below the core section. */
+  .mod-electricity-page .mod-electricity-recharges {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin: 2px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    padding: 9px 11px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: rgba(5, 10, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle:focus-visible {
+    outline: 2px solid var(--mod-electricity-accent);
+    outline-offset: 2px;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    color: var(--mod-electricity-accent);
+    background: rgba(255, 209, 102, 0.08);
+    border: 1px solid rgba(255, 209, 102, 0.18);
+    border-radius: 8px;
+    font: 700 12px/1 var(--mod-electricity-mono);
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #dfe9f4;
+    font-size: 0.6563rem;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-count {
+    padding: 2px 5px;
+    color: var(--mod-electricity-accent);
+    background: rgba(255, 209, 102, 0.1);
+    border: 1px solid rgba(255, 209, 102, 0.2);
+    border-radius: 999px;
+    font: 600 0.5rem/1 var(--mod-electricity-mono);
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-toggle-sub {
+    overflow: hidden;
+    color: #77879d;
+    font: 500 0.5313rem/1.2 var(--mod-electricity-mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-chevron {
+    flex: 0 0 auto;
+    color: #7e8ea4;
+    font-size: 0.9rem;
+    line-height: 1;
+    transition: transform 160ms ease;
+  }
+
+  .mod-electricity-page .mod-electricity-recharges.is-open .mod-electricity-recharge-chevron {
+    transform: rotate(90deg);
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-body {
+    display: none;
+    margin-top: 7px;
+    padding: 9px 10px 8px;
+    background: rgba(3, 7, 13, 0.46);
+    border: 1px solid var(--mod-electricity-line);
+    border-radius: 14px;
+  }
+
+  .mod-electricity-page .mod-electricity-recharges.is-open .mod-electricity-recharge-body {
+    display: block;
+  }
+
+  .mod-electricity-page .mod-electricity-recharges-head {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-list {
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-item {
+    gap: 0.2rem 0.6rem;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.625rem;
+    line-height: 1.45;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-balance {
+    flex-basis: 100%;
+    margin-left: 0;
+    font-size: 0.5625rem;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-empty,
+  .mod-electricity-page .mod-electricity-recharge-more {
+    margin: 0.5rem 0 0;
+    font-size: 0.5625rem;
+    line-height: 1.5;
+  }
+
+  .mod-electricity-page .mod-electricity-recharge-note {
+    margin: 0.55rem 0 0;
+    font-size: 0.5313rem;
+    line-height: 1.6;
+  }
+
+  .mod-electricity-page .mod-electricity-live-note {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin: 0;
+    color: #5f6f84;
+    font-size: 0.5rem;
+    line-height: 1.55;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .mod-electricity-page .mod-electricity-live {
+    column-gap: 5px;
+    row-gap: 7px;
+  }
+
+  .mod-electricity-page .mod-electricity-live-head {
+    top: 20px;
+  }
+
+  .mod-electricity-page .mod-electricity-price {
+    height: 34px;
+    padding: 0 7px;
+  }
+
+  .mod-electricity-page .mod-electricity-price-input {
+    width: 3rem;
+    height: 24px;
+  }
+
+  .mod-electricity-page .mod-electricity-refresh {
+    width: 34px;
+    height: 34px;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) {
+    gap: 3px;
+    padding: 0 3px;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) .mod-electricity-mini-label {
+    font-size: 0.4688rem;
+  }
+
+  .mod-electricity-page .mod-electricity-mini:not(.mod-electricity-mini--runway) .mod-electricity-mini-value {
+    font-size: 0.5313rem;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--average .mod-electricity-mini-value {
+    font-size: 0.5rem;
+    letter-spacing: -0.05em;
   }
 }
 

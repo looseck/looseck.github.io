@@ -95,21 +95,26 @@ const TEMPLATE = `
         </article>
 
         <article class="mod-electricity-mini mod-electricity-mini--week">
-          <span class="mod-electricity-mini-label">本周已用</span>
+          <span class="mod-electricity-mini-label"><span class="mod-electricity-label-full">本周已用</span><span class="mod-electricity-label-short">本周</span></span>
           <strong class="mod-electricity-mini-value" id="mod-electricity-week">—</strong>
           <span class="mod-electricity-mini-note" id="mod-electricity-week-compare" data-trend="none">上周同期 —</span>
         </article>
 
         <article class="mod-electricity-mini mod-electricity-mini--month">
-          <span class="mod-electricity-mini-label">本月累计</span>
+          <span class="mod-electricity-mini-label"><span class="mod-electricity-label-full">本月累计</span><span class="mod-electricity-label-short">本月</span></span>
           <strong class="mod-electricity-mini-value" id="mod-electricity-month">—</strong>
           <span class="mod-electricity-mini-note" id="mod-electricity-month-compare" data-trend="none">上月同期 —</span>
         </article>
 
         <article class="mod-electricity-mini mod-electricity-mini--average">
-          <span class="mod-electricity-mini-label">日均用电</span>
+          <span class="mod-electricity-mini-label"><span class="mod-electricity-label-full">日均用电</span><span class="mod-electricity-label-short">日均</span></span>
           <strong class="mod-electricity-mini-value" id="mod-electricity-average">—</strong>
           <span class="mod-electricity-mini-note" id="mod-electricity-average-note">近 7 天日均</span>
+        </article>
+
+        <article class="mod-electricity-mini mod-electricity-mini--yesterday-chip">
+          <span class="mod-electricity-mini-label">昨日</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-yesterday-chip">—</strong>
         </article>
       </div>
 
@@ -146,16 +151,28 @@ const TEMPLATE = `
       </figure>
 
       <section class="mod-electricity-recharges" aria-labelledby="mod-electricity-recharges-title">
-        <div class="mod-electricity-recharges-head">
-          <div>
-            <p class="mod-electricity-kicker">RECHARGE // 自动识别</p>
-            <h3 class="mod-electricity-recharges-title" id="mod-electricity-recharges-title">充值记录</h3>
+        <button class="mod-electricity-recharge-toggle" id="mod-electricity-recharge-toggle" type="button" aria-expanded="false" aria-controls="mod-electricity-recharge-body">
+          <span class="mod-electricity-recharge-toggle-icon" aria-hidden="true">+</span>
+          <span class="mod-electricity-recharge-toggle-main">
+            <span class="mod-electricity-recharge-toggle-top">
+              充值记录 <span class="mod-electricity-recharge-count" id="mod-electricity-recharge-count">0 笔</span>
+            </span>
+            <span class="mod-electricity-recharge-toggle-sub" id="mod-electricity-recharge-summary">暂无充值记录 · 自上次充值已用 —</span>
+          </span>
+          <span class="mod-electricity-recharge-chevron" aria-hidden="true">›</span>
+        </button>
+        <div class="mod-electricity-recharge-body" id="mod-electricity-recharge-body">
+          <div class="mod-electricity-recharges-head">
+            <div>
+              <p class="mod-electricity-kicker">RECHARGE // 自动识别</p>
+              <h3 class="mod-electricity-recharges-title" id="mod-electricity-recharges-title">充值记录</h3>
+            </div>
+            <span class="mod-electricity-since" id="mod-electricity-since">自上次充值已用 —</span>
           </div>
-          <span class="mod-electricity-since" id="mod-electricity-since">自上次充值已用 —</span>
+          <ul class="mod-electricity-recharge-list" id="mod-electricity-recharge-list"></ul>
+          <p class="mod-electricity-recharge-empty" id="mod-electricity-recharge-empty" hidden>暂无充值记录</p>
+          <p class="mod-electricity-recharge-note">相邻两次采集之间余额净增 ≥ ¥1 会被识别为充值，金额为区间净增估算；页面只读取同源 data.json，电价仅保存在本机浏览器。</p>
         </div>
-        <ul class="mod-electricity-recharge-list" id="mod-electricity-recharge-list"></ul>
-        <p class="mod-electricity-recharge-empty" id="mod-electricity-recharge-empty" hidden>暂无充值记录</p>
-        <p class="mod-electricity-recharge-note">相邻两次采集之间余额净增 ≥ ¥1 会被识别为充值，金额为区间净增估算；页面只读取同源 data.json，电价仅保存在本机浏览器。</p>
       </section>
 
       <p class="mod-electricity-live-note">按相邻两次采集的余额差估算，用量从已有采集区间开始累计；充值等余额上升不计入用量，超过 6 小时的空档也不计入。页面只读取同源 data.json，不直接访问外部缴费网站。</p>
@@ -191,7 +208,12 @@ export function mount(container) {
     monthCompare: $('#mod-electricity-month-compare'),
     average: $('#mod-electricity-average'),
     averageNote: $('#mod-electricity-average-note'),
+    yesterdayChip: $('#mod-electricity-yesterday-chip'),
     since: $('#mod-electricity-since'),
+    rechargeSection: $('#mod-electricity-live .mod-electricity-recharges'),
+    rechargeToggle: $('#mod-electricity-recharge-toggle'),
+    rechargeCount: $('#mod-electricity-recharge-count'),
+    rechargeSummary: $('#mod-electricity-recharge-summary'),
     rechargeList: $('#mod-electricity-recharge-list'),
     rechargeEmpty: $('#mod-electricity-recharge-empty'),
     chart: $('#mod-electricity-chart'),
@@ -200,6 +222,11 @@ export function mount(container) {
     legendToday: $('#mod-electricity-legend-today'),
     legendYesterday: $('#mod-electricity-legend-yesterday')
   };
+
+  const pageShell = container.closest('.detail-shell');
+  const pageView = container.closest('.view--detail');
+  pageShell?.classList.add('mod-electricity-page');
+  pageView?.classList.add('mod-electricity-page-view');
 
   const controller = new AbortController();
   const { signal } = controller;
@@ -227,6 +254,11 @@ export function mount(container) {
       () => loadLiveBalance({ force: true }),
       { signal }
     );
+    refs.rechargeToggle.addEventListener('click', () => {
+      const isOpen = refs.rechargeToggle.getAttribute('aria-expanded') === 'true';
+      refs.rechargeToggle.setAttribute('aria-expanded', String(!isOpen));
+      refs.rechargeSection.classList.toggle('is-open', !isOpen);
+    }, { signal });
     loadLiveBalance();
   }
 
@@ -405,6 +437,7 @@ export function mount(container) {
     refs.compare.textContent = compare.text;
     refs.compare.dataset.trend = compare.trend;
     setAnimatedNumber(refs.yesterdaySame, analysis.yesterdaySame, formatMoney);
+    setAnimatedNumber(refs.yesterdayChip, analysis.yesterdayTotal, formatMoney);
     refs.yesterdayTotal.textContent =
       analysis.yesterdayTotal === null ? '昨日全天 —' : `昨日全天 ${formatMoney(analysis.yesterdayTotal)}`;
     refs.legendToday.textContent =
@@ -459,6 +492,17 @@ export function mount(container) {
       analysis.sinceLastRecharge === null
         ? '暂无充值记录'
         : `自上次充值已用 ${formatMoney(analysis.sinceLastRecharge)}`;
+    refs.rechargeCount.textContent = `${recharges.length} 笔`;
+    if (recharges.length) {
+      const latestRecharge = recharges[recharges.length - 1];
+      const sinceText = analysis.sinceLastRecharge === null
+        ? '上次充值后已用 —'
+        : `上次充值后已用 ${formatMoney(analysis.sinceLastRecharge)}`;
+      refs.rechargeSummary.textContent =
+        `最近 ${latestRecharge.time.slice(5, 10)} +${formatMoney(latestRecharge.amount)} · ${sinceText}`;
+    } else {
+      refs.rechargeSummary.textContent = '暂无充值记录 · 自上次充值已用 —';
+    }
     refs.rechargeList.replaceChildren();
     refs.rechargeEmpty.hidden = recharges.length > 0;
 
@@ -529,7 +573,10 @@ export function mount(container) {
     refs.monthCompare.dataset.trend = 'none';
     refs.average.textContent = '—';
     refs.averageNote.textContent = '近 7 天日均';
+    refs.yesterdayChip.textContent = '—';
     refs.since.textContent = '自上次充值已用 —';
+    refs.rechargeCount.textContent = '0 笔';
+    refs.rechargeSummary.textContent = '暂无充值记录 · 自上次充值已用 —';
     refs.rechargeList.replaceChildren();
     refs.rechargeEmpty.hidden = false;
     renderedRechargeKeys = null;
@@ -600,7 +647,7 @@ export function mount(container) {
     numberAnimations.forEach((frame) => cancelAnimationFrame(frame));
     numberAnimations.clear();
     container.querySelectorAll('.is-counting').forEach((el) => el.classList.remove('is-counting'));
-    [refs.today, refs.yesterdaySame, refs.balance, refs.week, refs.month, refs.average].forEach((el) => {
+    [refs.today, refs.yesterdaySame, refs.yesterdayChip, refs.balance, refs.week, refs.month, refs.average].forEach((el) => {
       delete el.dataset.numberValue;
     });
   }
@@ -1056,6 +1103,8 @@ export function mount(container) {
     liveLoading = false;
     controller.abort();
     container.replaceChildren();
+    pageShell?.classList.remove('mod-electricity-page');
+    pageView?.classList.remove('mod-electricity-page-view');
   }
 
   return cleanup;
