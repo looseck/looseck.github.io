@@ -91,7 +91,7 @@ const TEMPLATE = `
         <article class="mod-electricity-mini mod-electricity-mini--runway" id="mod-electricity-runway-card" data-tone="none">
           <span class="mod-electricity-mini-label">余额可用</span>
           <strong class="mod-electricity-mini-value" id="mod-electricity-runway">—</strong>
-          <span class="mod-electricity-mini-note" id="mod-electricity-runway-note">按近 7 天日均估算</span>
+          <span class="mod-electricity-mini-note" id="mod-electricity-runway-note"><span class="mod-electricity-runway-note-full">按近 7 天日均估算</span><span class="mod-electricity-runway-note-short">按近 7 天日均估算</span></span>
         </article>
 
         <article class="mod-electricity-mini mod-electricity-mini--week">
@@ -104,6 +104,11 @@ const TEMPLATE = `
           <span class="mod-electricity-mini-label"><span class="mod-electricity-label-full">本月累计</span><span class="mod-electricity-label-short">本月</span></span>
           <strong class="mod-electricity-mini-value" id="mod-electricity-month">—</strong>
           <span class="mod-electricity-mini-note" id="mod-electricity-month-compare" data-trend="none">上月同期 —</span>
+        </article>
+
+        <article class="mod-electricity-mini mod-electricity-mini--last-month-chip" id="mod-electricity-last-month-card">
+          <span class="mod-electricity-mini-label">上月</span>
+          <strong class="mod-electricity-mini-value" id="mod-electricity-last-month">—</strong>
         </article>
 
         <article class="mod-electricity-mini mod-electricity-mini--average">
@@ -208,10 +213,14 @@ export function mount(container) {
     runwayCard: $('#mod-electricity-runway-card'),
     runway: $('#mod-electricity-runway'),
     runwayNote: $('#mod-electricity-runway-note'),
+    runwayNoteFull: $('#mod-electricity-runway-note .mod-electricity-runway-note-full'),
+    runwayNoteShort: $('#mod-electricity-runway-note .mod-electricity-runway-note-short'),
     week: $('#mod-electricity-week'),
     weekCompare: $('#mod-electricity-week-compare'),
     month: $('#mod-electricity-month'),
     monthCompare: $('#mod-electricity-month-compare'),
+    lastMonthChip: $('#mod-electricity-last-month-card'),
+    lastMonth: $('#mod-electricity-last-month'),
     average: $('#mod-electricity-average'),
     averageNote: $('#mod-electricity-average-note'),
     yesterdayChip: $('#mod-electricity-yesterday-chip'),
@@ -291,6 +300,11 @@ export function mount(container) {
 
   function shortLiveTime(time) {
     return time.slice(5);
+  }
+
+  function setRunwayNote(fullText, shortText = fullText) {
+    refs.runwayNoteFull.textContent = fullText;
+    refs.runwayNoteShort.textContent = shortText;
   }
 
   function readPrice() {
@@ -489,17 +503,19 @@ export function mount(container) {
   }
 
   function renderSecondaryMetrics(analysis) {
-    const { runway, week, month, dailyAverage, dailyAverageDays } = analysis;
+    const { runway, week, month, lastMonth, dailyAverage, dailyAverageDays } = analysis;
 
     if (runway) {
       refs.runwayCard.dataset.tone = runway.tone;
       refs.runway.textContent = runway.daysLeft <= 0 ? '不足 1 天' : `约 ${runway.daysLeft} 天`;
-      refs.runwayNote.textContent =
-        `预计 ${runway.expectedDateText}见底 · 近 ${dailyAverageDays} 天日均 ${formatMoney(dailyAverage)}`;
+      setRunwayNote(
+        `预计 ${runway.expectedDateText}见底 · 近 ${dailyAverageDays} 天日均 ${formatMoney(dailyAverage)}`,
+        `预计 ${runway.expectedDateText}见底`
+      );
     } else {
       refs.runwayCard.dataset.tone = 'none';
       refs.runway.textContent = '—';
-      refs.runwayNote.textContent = '需至少 1 天完整记录';
+      setRunwayNote('需至少 1 天完整记录');
     }
 
     setAnimatedNumber(refs.week, week.used, formatMoney);
@@ -509,6 +525,15 @@ export function mount(container) {
     setAnimatedNumber(refs.month, month.used, formatMoney);
     refs.monthCompare.textContent = month.compare.text;
     refs.monthCompare.dataset.trend = month.compare.trend;
+
+    setAnimatedNumber(refs.lastMonth, lastMonth.used, formatMoney);
+    if (lastMonth.used === null) {
+      refs.lastMonthChip.removeAttribute('title');
+    } else {
+      refs.lastMonthChip.title = lastMonth.complete
+        ? '上月累计用电'
+        : '上月已采集部分（更早的采集记录暂缺）';
+    }
 
     setAnimatedNumber(refs.average, dailyAverage, (value) => `${formatMoney(value)}/天`);
     refs.averageNote.textContent =
@@ -595,13 +620,15 @@ export function mount(container) {
     refs.balanceKwh.textContent = '≈ — 度';
     refs.runwayCard.dataset.tone = 'none';
     refs.runway.textContent = '—';
-    refs.runwayNote.textContent = runwayNote;
+    setRunwayNote(runwayNote);
     refs.week.textContent = '—';
     refs.weekCompare.textContent = '上周同期 —';
     refs.weekCompare.dataset.trend = 'none';
     refs.month.textContent = '—';
     refs.monthCompare.textContent = '上月同期 —';
     refs.monthCompare.dataset.trend = 'none';
+    refs.lastMonth.textContent = '—';
+    refs.lastMonthChip.removeAttribute('title');
     refs.average.textContent = '—';
     refs.averageNote.textContent = '近 7 天日均';
     refs.yesterdayChip.textContent = '—';
@@ -678,7 +705,7 @@ export function mount(container) {
     numberAnimations.forEach((frame) => cancelAnimationFrame(frame));
     numberAnimations.clear();
     container.querySelectorAll('.is-counting').forEach((el) => el.classList.remove('is-counting'));
-    [refs.today, refs.yesterdaySame, refs.yesterdayChip, refs.balance, refs.week, refs.month, refs.average].forEach((el) => {
+    [refs.today, refs.yesterdaySame, refs.yesterdayChip, refs.balance, refs.week, refs.month, refs.lastMonth, refs.average].forEach((el) => {
       delete el.dataset.numberValue;
     });
   }
@@ -848,6 +875,8 @@ export function mount(container) {
     const prevMonthLastDay = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
     const prevMonthEnd = `${prevYear}-${pad2(prevMonth)}-${pad2(Math.min(dayOfMonth, prevMonthLastDay))}`;
     const lastMonth = sumUsageRange(allDays, prevMonthStart, prevMonthEnd, cutoffMinute);
+    const prevMonthFullEnd = `${prevYear}-${pad2(prevMonth)}-${pad2(prevMonthLastDay)}`;
+    const lastMonthFull = sumUsageRange(allDays, prevMonthStart, prevMonthFullEnd);
     const monthCompare = buildPeriodComparison(
       thisMonth.total,
       lastMonth.total,
@@ -883,6 +912,10 @@ export function mount(container) {
       runway,
       week: { used: thisWeek.total, previous: lastWeek.total, compare: weekCompare },
       month: { used: thisMonth.total, previous: lastMonth.total, compare: monthCompare },
+      lastMonth: {
+        used: lastMonthFull.total,
+        complete: earliestDateKey <= prevMonthStart
+      },
       recharges,
       sinceLastRecharge
     };

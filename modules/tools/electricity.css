@@ -454,7 +454,12 @@
   line-height: 1.55;
 }
 
-.mod-electricity-secondary .mod-electricity-mini--yesterday-chip {
+.mod-electricity-secondary .mod-electricity-mini--yesterday-chip,
+.mod-electricity-secondary .mod-electricity-mini--last-month-chip {
+  display: none;
+}
+
+.mod-electricity-runway-note-short {
   display: none;
 }
 
@@ -1055,6 +1060,14 @@
     display: inline;
   }
 
+  .mod-electricity-page .mod-electricity-runway-note-full {
+    display: none;
+  }
+
+  .mod-electricity-page .mod-electricity-runway-note-short {
+    display: inline;
+  }
+
   .mod-electricity-page .mod-electricity-metric--today .mod-electricity-update {
     position: absolute;
     top: 11px;
@@ -1429,18 +1442,23 @@
   }
 
   .mod-electricity-page .mod-electricity-mini--week {
-    grid-column: 1 / span 3;
-  }
-
-  .mod-electricity-page .mod-electricity-mini--month {
-    grid-column: 4 / span 3;
-  }
-
-  .mod-electricity-page .mod-electricity-mini--average {
-    grid-column: 7 / span 3;
+    display: none;
   }
 
   .mod-electricity-page .mod-electricity-mini--yesterday-chip {
+    display: flex;
+    grid-column: 1 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--average {
+    grid-column: 4 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--month {
+    grid-column: 7 / span 3;
+  }
+
+  .mod-electricity-page .mod-electricity-mini--last-month-chip {
     display: flex;
     grid-column: 10 / span 3;
   }
