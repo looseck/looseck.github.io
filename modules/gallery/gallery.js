@@ -33,6 +33,8 @@ const DOUBLE_TAP_DISTANCE = 28;
 const DOUBLE_TAP_ZOOM = 2;
 const SEARCH_DEBOUNCE_MS = 130;
 const RESULT_STAGGER_LIMIT = 10;
+const PAGE_SIZE = 18;
+const PAGE_EXIT_MS = 110;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 function prefersReducedMotion() {
@@ -55,6 +57,7 @@ const ANIM_LABELS = {
 
 const filter = { query: '', element: 'all', role: 'all', stars: 'all', favoritesOnly: false };
 const LIST_RETURN_KEY = 'mod-gallery-list-return-v1';
+let currentPage = 1;
 let savedListPosition = readListReturnState();
 let portraitPromise = null;
 let portraitState = null; // { imageUrl, width, height, frames: Map<name, {x,y,w,h}> }
@@ -70,6 +73,7 @@ function readListReturnState() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || !Number.isFinite(parsed.scrollY)) return null;
     return {
+      page: Number.isFinite(parsed.page) ? Math.max(1, Math.floor(parsed.page)) : 1,
       scrollY: Math.max(0, parsed.scrollY),
       heroId: typeof parsed.heroId === 'string' ? parsed.heroId : null,
       offset: Number.isFinite(parsed.offset) ? parsed.offset : null
@@ -90,6 +94,7 @@ function writeListReturnState(state) {
 function saveListPosition(heroId = null, card = null) {
   const offset = card ? card.getBoundingClientRect().top : null;
   savedListPosition = {
+    page: currentPage,
     scrollY: Math.max(0, window.scrollY),
     heroId: heroId || null,
     offset: Number.isFinite(offset) ? offset : null
@@ -937,6 +942,50 @@ function renderHeroCard(hero) {
   `;
 }
 
+function pagerPageItems(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const items = [];
+  const push = (page) => {
+    if (page >= 1 && page <= total && items[items.length - 1] !== page) items.push(page);
+  };
+
+  if (current <= 4) {
+    [1, 2, 3, 4, 5].forEach(push);
+    items.push('gap');
+    push(total);
+  } else if (current >= total - 3) {
+    push(1);
+    items.push('gap');
+    [total - 4, total - 3, total - 2, total - 1, total].forEach(push);
+  } else {
+    push(1);
+    items.push('gap');
+    [current - 1, current, current + 1].forEach(push);
+    items.push('gap');
+    push(total);
+  }
+  return items;
+}
+
+function pagerMarkup(current, totalPages, total) {
+  const pageButtons = pagerPageItems(current, totalPages)
+    .map((item) => {
+      if (item === 'gap') {
+        return '<span class="mod-gallery-pagebar__gap" aria-hidden="true">…</span>';
+      }
+      const isCurrent = item === current;
+      return `<button type="button" class="mod-gallery-pagebar__num${isCurrent ? ' is-current' : ''}" data-page-action="page" data-page="${item}" aria-label="第 ${item} 页"${isCurrent ? ' aria-current="page"' : ''}>${item}</button>`;
+    })
+    .join('');
+
+  return `
+    <button type="button" class="mod-gallery-pagebar__btn" data-page-action="prev" aria-label="上一页"${current <= 1 ? ' disabled' : ''}>上一页</button>
+    <div class="mod-gallery-pagebar__pages" role="group" aria-label="页码">${pageButtons}</div>
+    <span class="mod-gallery-pagebar__status">第 ${current} / ${totalPages} 页 · 共 ${total} 位</span>
+    <button type="button" class="mod-gallery-pagebar__btn" data-page-action="next" aria-label="下一页"${current >= totalPages ? ' disabled' : ''}>下一页</button>
+  `;
+}
+
 function mountList(root, { restoreListScroll = false } = {}) {
   root.innerHTML = `
     <div class="mod-gallery-root mod-gallery-list">
@@ -954,7 +1003,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
 
         <div class="mod-gallery-results">
           <div class="mod-gallery-results-bar">
-            <p class="mod-gallery-results-label">RESULT // 角色列表</p>
+            <p class="mod-gallery-results-label" id="mod-gallery-results-label" tabindex="-1">RESULT // 角色列表</p>
             <button type="button" class="mod-gallery-random-btn" id="mod-gallery-random">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/>
@@ -968,6 +1017,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
           </div>
           <ul class="mod-gallery-grid" id="mod-gallery-grid" aria-label="角色立绘列表"></ul>
           <p class="mod-gallery-empty" id="mod-gallery-empty" hidden></p>
+          <nav class="mod-gallery-pagebar" id="mod-gallery-pager" aria-label="角色列表分页" hidden></nav>
         </div>
       </div>
 
@@ -978,8 +1028,13 @@ function mountList(root, { restoreListScroll = false } = {}) {
   const grid = root.querySelector('#mod-gallery-grid');
   const emptyEl = root.querySelector('#mod-gallery-empty');
   const filterPanel = root.querySelector('.mod-gallery-filters');
+  const resultsEl = root.querySelector('.mod-gallery-results');
+  const resultsLabel = root.querySelector('#mod-gallery-results-label');
+  const pagerEl = root.querySelector('#mod-gallery-pager');
+  const countEl = filterPanel?.querySelector('#mod-gallery-count');
   const randomBtn = root.querySelector('#mod-gallery-random');
   let randomTimer = 0;
+  let pagingTimer = 0;
 
   function renderEmpty() {
     if (filter.favoritesOnly && favorites.size === 0) {
@@ -991,19 +1046,105 @@ function mountList(root, { restoreListScroll = false } = {}) {
     }
   }
 
-  function renderResults() {
-    const list = filteredHeroes();
-    grid.innerHTML = list.map(renderHeroCard).join('');
-    grid.hidden = list.length === 0;
-    emptyEl.hidden = list.length > 0;
-    if (list.length === 0) renderEmpty();
-    grid.querySelectorAll('.mod-gallery-card__cover').forEach(markCoverLoaded);
-    animateResultItems(grid, '.mod-gallery-card');
+  function cancelPageTransition() {
+    if (pagingTimer) {
+      window.clearTimeout(pagingTimer);
+      pagingTimer = 0;
+    }
+    grid.classList.remove('is-page-leaving');
+    pagerEl.classList.remove('is-transitioning');
+    pagerEl.removeAttribute('aria-busy');
   }
 
-  const syncFilterUI = bindFilterPanel(filterPanel, renderResults);
-  renderResults();
+  function updateResultSummary(total = filteredHeroes().length) {
+    if (!countEl) return;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const pageText = totalPages > 1
+      ? ` · 第 ${Math.min(currentPage, totalPages)}/${totalPages} 页`
+      : '';
+    countEl.textContent = `${total} / ${HEROES.length} 位角色${pageText}`;
+  }
+
+  function renderResults({ animate = true, resetToFirst = false } = {}) {
+    cancelPageTransition();
+    if (resetToFirst) currentPage = 1;
+    const list = filteredHeroes();
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    currentPage = Math.max(1, Math.min(currentPage, totalPages));
+    const pageStart = (currentPage - 1) * PAGE_SIZE;
+    const pageList = list.slice(pageStart, pageStart + PAGE_SIZE);
+
+    grid.innerHTML = pageList.map(renderHeroCard).join('');
+    grid.hidden = total === 0;
+    emptyEl.hidden = total > 0;
+    if (total === 0) renderEmpty();
+    pagerEl.hidden = totalPages <= 1;
+    pagerEl.innerHTML = totalPages > 1 ? pagerMarkup(currentPage, totalPages, total) : '';
+    updateResultSummary(total);
+    grid.querySelectorAll('.mod-gallery-card__cover').forEach(markCoverLoaded);
+    if (animate) animateResultItems(grid, '.mod-gallery-card');
+  }
+
+  function goToResultsTop() {
+    const rootEl = document.documentElement;
+    const previousBehavior = rootEl.style.scrollBehavior;
+    rootEl.style.scrollBehavior = 'auto';
+    resultsEl?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    rootEl.style.scrollBehavior = previousBehavior;
+    resultsLabel?.focus({ preventScroll: true });
+  }
+
+  function goToPage(nextPage) {
+    if (pagingTimer) return;
+    const totalPages = Math.max(1, Math.ceil(filteredHeroes().length / PAGE_SIZE));
+    const target = Math.max(1, Math.min(Math.floor(nextPage), totalPages));
+    if (!Number.isFinite(target) || target === currentPage) return;
+
+    const commit = () => {
+      currentPage = target;
+      renderResults({ animate: true });
+      goToResultsTop();
+    };
+
+    if (prefersReducedMotion() || grid.hidden || !grid.childElementCount) {
+      commit();
+      return;
+    }
+
+    grid.classList.add('is-page-leaving');
+    pagerEl.classList.add('is-transitioning');
+    pagerEl.setAttribute('aria-busy', 'true');
+    pagingTimer = window.setTimeout(() => {
+      pagingTimer = 0;
+      grid.classList.remove('is-page-leaving');
+      pagerEl.classList.remove('is-transitioning');
+      pagerEl.removeAttribute('aria-busy');
+      commit();
+    }, PAGE_EXIT_MS);
+  }
+
+  function handleFilterChange() {
+    renderResults({ animate: true, resetToFirst: true });
+  }
+
+  // 从详情返回时恢复上次离开的页码；从其他页面新进入时始终回到第 1 页
+  currentPage = restoreListScroll && savedListPosition
+    ? Math.max(1, Math.floor(savedListPosition.page || 1))
+    : 1;
+
+  const syncFilterUI = bindFilterPanel(filterPanel, handleFilterChange);
+  renderResults({ animate: !restoreListScroll });
   wireCoverFallback(grid);
+
+  pagerEl.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-page-action]');
+    if (!button || button.disabled) return;
+    const action = button.dataset.pageAction;
+    if (action === 'prev') goToPage(currentPage - 1);
+    else if (action === 'next') goToPage(currentPage + 1);
+    else if (action === 'page') goToPage(Number(button.dataset.page) || 1);
+  });
 
   grid.addEventListener('click', (event) => {
     const favoriteButton = event.target.closest('.mod-gallery-fav');
@@ -1018,6 +1159,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
       if (active && event.isTrusted) sparkBurst(favoriteButton, { count: 6, rgb: '255, 124, 168' });
       syncFilterUI();
       if (filter.favoritesOnly && !active) renderResults();
+      else updateResultSummary();
       return;
     }
     const cardLink = event.target.closest('.mod-gallery-card__link');
@@ -1062,6 +1204,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
       if (hero) syncFavoriteButton(button, hero.name, isFavorite(hero.id));
     });
     if (filter.favoritesOnly) renderResults();
+    else updateResultSummary();
   };
   window.addEventListener('storage', onStorage);
 
@@ -1073,6 +1216,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
   return () => {
     clearTimeout(randomTimer);
     randomTimer = 0;
+    cancelPageTransition();
     window.removeEventListener('storage', onStorage);
   };
 }
