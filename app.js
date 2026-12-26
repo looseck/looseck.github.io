@@ -14,7 +14,7 @@ import { initEdgeRail } from './shared/edge-rail.js';
    Module registry
    Modules are loaded only when their detail route is opened.
    To add a module: append metadata to data.js, append one line below, create
-   the module JS/CSS pair, and add its stylesheet link in index.html.
+   the module JS/CSS pair, and register its stylesheet path in MODULE_STYLES.
    -------------------------------------------------------------------------- */
 
 const GAME_MODULES = Object.freeze({

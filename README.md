@@ -286,14 +286,70 @@ assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 �
 preview/                       界面预览图（含 gallery-*.png）
 ```
 
-## 增加模块
+## 开发与维护规范
 
-1. 在 `data.js` 的 `GAMES` 或 `TOOLS` 中增加元数据，`id` 必须与模块文件名一致。
-2. 在 `app.js` 的 `GAME_MODULES` 或 `TOOL_MODULES` 中注册动态 `import()`。
-3. 新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 返回清理函数。
-4. 模块样式必须使用 `.mod-{module}-*` 前缀，并在 `app.js` 的 `MODULE_STYLES` 里登记样式路径——进入模块详情时才会注入 `<link>`，不再写进 `index.html`。`style.css` 和 `assistant.css` 是首屏全局样式，仍留在 `index.html`。
-5. 清理函数需要释放事件监听、定时器、RAF 和请求。
-6. 立绘馆是唯一不走 `data.js` 的模块：`app.js` 用 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时渲染列表页和详情页，样式同样按需注入 `modules/gallery/gallery.css`。
+后续改站点时优先遵循下面这些约定；各功能的具体实现细节见前面对应章节。原则是：**原生栈、无构建步骤、模块按需、移动端优先、性能克制、密钥不进仓库**。
+
+### 路由与视图
+
+- 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
+- 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
+- 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
+- 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
+- 路由切换由 `app.js` 统一调用上一模块的清理函数；任何模块都不能依赖“上一个页面留下的 DOM / 定时器 / window 监听器”。
+
+### 新增游戏 / 工具模块
+
+1. **元数据**：在 `data.js` 的 `GAMES` 或 `TOOLS` 中追加对象，`id` 使用 kebab-case，并且必须与模块文件名、`app.js` 注册表 key 一致。常用字段：
+   - `id` / `title` / `summary`：必填；`summary` 一句话说明玩法或用途；
+   - `tags`：数组，卡片最多展示前 4 个；
+   - `status`：`available`（可玩 / 可用）或 `wip`（开发中）；`hidden` 会被命令面板跳过；
+   - `featured`：布尔值，优先排在列表前面；`order`：数字排序值；
+   - `accent`：卡片强调色（hex 或 rgb）；`cover`：封面路径；`coverAlt`：有信息量时填写，纯装饰可留空。
+2. **注册与按需加载**：在 `app.js` 的 `GAME_MODULES` / `TOOL_MODULES` 增加动态 `import()`，并在 `MODULE_STYLES` 的 `game` / `tool` 映射里登记 CSS 路径。模块 JS 和 CSS 只在进入详情页时加载，**不要把模块样式链接写进 `index.html`**；`index.html` 只保留全局的 `style.css` 和 `assistant.css`。
+3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
+4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
+5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、2048 与电费 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+7. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
+8. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
+
+### 数据、主题与视觉规范
+
+- **视觉方向**：蓝黑赛博霓虹风，保持现有玻璃胶囊、细边框、终端等宽小字和轻量发光；不要引入外部 UI 框架或 CDN 脚本。
+- **主题变量**：共享界面和控件优先使用 `--cyan`、`--cyan-rgb`、`--blue`、`--accent-btn-gradient`、`--bg`、`--text` 等全局变量，自动跟随五套主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）；游戏画布可以保留自己的配色，但手机端控件文字、按钮和边框应尽量跟随主题色。
+- **字号**：根字号固定 `16px`；正文读字号通过 `--reading-scale` 局部缩放，不放大固定控件和棋盘。面向用户的最小字号按「样式」章节执行，不要在模块里写死比全局更小的正文。
+- **高对比模式**：新增面板、气泡、弹窗、输入框和入口，需要在自身 CSS 里补充 `html[data-contrast="high"]` 覆盖：纯色深底（如 `#0b111b`）、无背景图、无阴影、无 `backdrop-filter`，文字保持白色或主题强调色。
+- **点击反馈**：按钮、链接、卡片可以复用 `shared/click-fx.js` 的涟漪；新增不需要涟漪的区域（如游戏棋盘、立绘舞台、助手面板）要加入 `SKIP_INTERACTIVE_SELECTOR` 或 `IGNORE_PULSE_SELECTOR`，避免在画布或浮层上闪特效。
+
+### 移动端、性能与资源规范
+
+- **移动端判定**：统一使用 `(max-width: 960px), (orientation: landscape) and (max-height: 520px)` 作为「手机 / 横屏矮视口」条件；布局需在 320px、390px、844×390 横屏和 1280px 桌面下都不横向溢出。手机输入框保持 `16px` 字号，防止 iOS 自动放大；底部弹窗考虑 `env(safe-area-inset-bottom)`。
+- **悬浮入口**：桌面端固定入口放右下角；手机端统一收进左右 16px 贴边细条（左：外观 + 命令；右：大肥鱼助手），第一次点击只弹出按钮，第二次点击才执行动作，5 秒无操作、点外部、滚动、切页自动收回。进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时桌面端助手入口自动隐藏；不要新增会遮挡棋盘 / 立绘舞台的大块固定浮层。
+- **性能红线**：不要新增 `backdrop-filter`（卡片玻璃用渐变 + 边框 + 阴影模拟「仿玻璃」）；不要新增常驻 `requestAnimationFrame`、持续呼吸 `box-shadow` 动画或大面积模糊；动画优先只改 `transform` / `opacity`。页面不可见、路由切走或元素离开视口时，计时器和渲染循环要暂停或停止。
+- **减弱动效**：所有新增动画和过渡必须写 `@media (prefers-reduced-motion: reduce)` 关闭或缩短；JS 动画要读取 `matchMedia('(prefers-reduced-motion: reduce)')` 并支持运行时切换。
+- **按需加载**：大资源（Spine 运行时、立绘素材、模块样式、命令面板的立绘索引）只在需要时加载；图片加 `loading="lazy"` 与明确宽高；大体积 WebGL / 模型 / 视频导出代码不进首屏。
+- **资源约束**：优先原生 SVG、CSS 和轻量 WebP；不引入新的第三方 CDN 依赖；静态封面和助手图控制在百 KB 级以内。暂不注册 Service Worker（GitHub Pages 已有约 10 分钟缓存，避免旧版本难刷新）。
+- **无障碍**：弹窗使用原生 `<dialog>` 或等价焦点管理，支持 `Esc`、点击遮罩、关闭按钮和关闭后归还焦点；动态消息使用 `aria-live`；图标按钮必须有 `aria-label`，装饰图 `alt=""`；键盘操作（`Enter` / `Space` / 方向键）不能破坏默认滚动。
+
+### 大肥鱼助手维护
+
+- 当前助手是**纯本地 FAQ 模式**：不请求 API、不联网、不写 `localStorage`，所有输入和回复都用 `textContent` 渲染，不解析 HTML；站内跳转仅允许 `#` 开头的 hash 链接。
+- 新增或调整站点内容时，除了更新 `data.js` / 页面文案，还要同步检查 `assistant.js` 的：`QUICK_QUESTIONS` 快捷问题、`ALIASES` 模块别名、`DETAILS` 玩法说明、`FAQ` 规则和「最近更新」文本；游戏 / 工具列表和立绘数量会自动读取 `GAMES` / `TOOLS` / `SITE_FACTS`，不需要重复写死。
+- 暂时不要把大模型 API Key 放进前端。后续接入 AI 时按「服务端代理 + 服务端保存 Key + 单 IP/每日限额 + `max_tokens` 和输入长度限制 + 预算封顶」实现，前端只调用自己的 Serverless 接口；切换时保留现有本地 FAQ 作为兜底。
+
+### 电费数据与密钥安全
+
+- `data.json` 是公开静态文件，只保存 `{time, balance}`，不要写入账号、表号、Cookie、抓取地址或 Token。它由腾讯云函数定时抓取并提交更新，**不要手动编辑 `data.json`**，避免与云函数的自动提交冲突；本地提交前先 `git pull --rebase origin main`。
+- 抓取目标地址、登录凭据、GitHub 写入 Token 只放在腾讯云函数的环境变量或私有配置中，不写进 README、前端代码、注释、提交信息或任何公开文档；如果文档需要举例，使用 `https://example.com/...` 占位。
+- GitHub Token 使用最小权限（仅当前仓库 contents 写）；腾讯云函数只开定时触发器，不开无鉴权公网 HTTP；日志打印脱敏后的错误，不输出完整请求 URL 或响应页面。如果未来发现敏感信息进入提交，仅改当前文件不够，要评估是否改写 Git 历史。
+
+### 测试、发布与文档
+
+- 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题 + 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
+- 关键交互（贪吃蛇手机控件、外观设置、大肥鱼助手、立绘馆滚动恢复 / 导出等）建议继续用无头 Chromium + CDP 脚本做回归；当前测试脚本在本地工作区，尚未纳入仓库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器。
+- 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
+- 用户可见的改动要同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧的 `live2d.*`、`vendor/live2d/`、`assets/live2d/` 仅作回滚保留，新功能不要重新引用。
 
 ## 分享卡片、PWA 与站点文件
 
