@@ -8,6 +8,7 @@ import { initSiteFlow } from './shared/site-flow.js';
 import { initBaseTerminal } from './shared/base-terminal.js';
 import { initCommandPalette } from './shared/command-palette.js';
 import { initAppearance } from './shared/appearance.js';
+import { initEdgeRail } from './shared/edge-rail.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -880,6 +881,7 @@ function init() {
   initClickFx();
   initSiteFlow();
   initAppearance();
+  initEdgeRail();
   initHeroTitle3D();
   installPageTitles3D();
   baseTerminal = initBaseTerminal();

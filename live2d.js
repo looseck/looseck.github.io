@@ -79,6 +79,11 @@
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const compact = window.matchMedia('(max-width: 720px), (orientation: landscape) and (max-height: 520px)').matches;
+  const MOBILE_RAIL_QUERY = '(max-width: 960px), (orientation: landscape) and (max-height: 520px)';
+  const mobileRailMedia = window.matchMedia(MOBILE_RAIL_QUERY);
+  const RAIL_PEEK_MS = 5000;
+  const MODEL_IDLE_MS = 6000;
+  const isMobileRail = () => mobileRailMedia.matches;
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const saveData = Boolean(connection && connection.saveData);
   const slowConnection = Boolean(connection && /(^|-)2g$/.test(connection.effectiveType || ''));
@@ -92,6 +97,8 @@
   let menuButton;
   let menu;
   let restore;
+  let edgeTab;
+  let collapseButton;
   let loadingEl;
   let app = null;
   let model = null;
@@ -110,6 +117,9 @@
   let menuCloseTimer = 0;
   let menuOpen = false;
   let drag = null;
+  let mobilePeekOpen = false;
+  let railPeekTimer = 0;
+  let modelFoldTimer = 0;
   let clickTimer = 0;
   let bubble;
   let bubbleTimer = 0;
@@ -175,6 +185,11 @@
         <canvas class="live2d-widget__canvas" aria-hidden="true"></canvas>
         <div class="live2d-widget__loading">LIVE2D // LOADING</div>
       </div>
+      <button class="live2d-widget__collapse" type="button" aria-label="收起看板娘并贴到右侧边缘">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3.5 7 8l-4 4.5M8 3.5 12 8l-4 4.5"></path>
+        </svg>
+      </button>
       <p class="live2d-widget__hint">点模型互动 · 右键菜单 · 拖动移动</p>
     `;
 
@@ -182,6 +197,7 @@
     canvas = widget.querySelector('.live2d-widget__canvas');
     statusEl = widget.querySelector('.live2d-widget__status');
     menuButton = widget.querySelector('.live2d-widget__menu-btn');
+    collapseButton = widget.querySelector('.live2d-widget__collapse');
     loadingEl = widget.querySelector('.live2d-widget__loading');
 
     bubble = document.createElement('div');
@@ -209,7 +225,21 @@
     `;
     setRestoreMode('ready');
 
-    document.body.append(widget, restore, bubble);
+    edgeTab = document.createElement('button');
+    edgeTab.className = 'live2d-edge';
+    edgeTab.type = 'button';
+    edgeTab.hidden = true;
+    edgeTab.setAttribute('aria-label', '展开 Live2D 看板娘');
+    edgeTab.setAttribute('aria-expanded', 'false');
+    edgeTab.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 12c2.4-3.3 5.5-5 9.2-5 2.8 0 5.2 1.5 7.1 4.2-1.9 3-4.3 4.5-7.1 4.5-3.7 0-6.8-1.7-9.2-5Z"></path>
+        <path d="M19.8 11.2 22 8.8v6.4l-2.2-2.4"></path>
+        <circle cx="8" cy="11" r="0.9" fill="currentColor" stroke="none"></circle>
+      </svg>
+    `;
+
+    document.body.append(widget, restore, bubble, edgeTab);
     widget.classList.add('is-mounted');
     layoutWidget(true);
   }
@@ -284,9 +314,11 @@
     pos.h = widget.offsetHeight;
     const view = viewport();
     const box = bounds();
-    if (reset || !pos.positioned || !pos.userMoved) {
+    if (reset || !pos.positioned || !pos.userMoved || isMobileRail()) {
       pos.x = box.maxX;
-      pos.y = box.maxY;
+      pos.y = isMobileRail()
+        ? clamp(Math.round((view.h - pos.h) * 0.44), box.minY, box.maxY)
+        : box.maxY;
     } else {
       pos.x = clamp(pos.x, box.minX, box.maxX);
       pos.y = clamp(pos.y, box.minY, box.maxY);
@@ -563,15 +595,145 @@
     if (!app.ticker.started) app.start();
   }
 
+  function widgetIsVisible() {
+    return Boolean(
+      widget &&
+        !widget.classList.contains('is-hidden') &&
+        !widget.classList.contains('is-route-hidden')
+    );
+  }
+
+  function clearRailPeekTimer() {
+    if (railPeekTimer) {
+      window.clearTimeout(railPeekTimer);
+      railPeekTimer = 0;
+    }
+  }
+
+  function clearModelFoldTimer() {
+    if (modelFoldTimer) {
+      window.clearTimeout(modelFoldTimer);
+      modelFoldTimer = 0;
+    }
+  }
+
+  function syncMobileRail() {
+    if (!edgeTab || !restore) return;
+    if (!isMobileRail()) {
+      edgeTab.hidden = true;
+      edgeTab.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (widgetIsVisible()) {
+      mobilePeekOpen = false;
+      clearRailPeekTimer();
+      edgeTab.hidden = true;
+      edgeTab.setAttribute('aria-expanded', 'false');
+      restore.hidden = true;
+      return;
+    }
+    if (mobilePeekOpen) {
+      edgeTab.hidden = true;
+      edgeTab.setAttribute('aria-expanded', 'true');
+      restore.hidden = false;
+      return;
+    }
+    restore.hidden = true;
+    edgeTab.hidden = false;
+    edgeTab.setAttribute('aria-expanded', 'false');
+  }
+
+  function scheduleModelFold() {
+    clearModelFoldTimer();
+    if (!isMobileRail() || !widgetIsVisible()) return;
+    modelFoldTimer = window.setTimeout(() => {
+      modelFoldTimer = 0;
+      if (!isMobileRail() || !widgetIsVisible()) return;
+      if (menuOpen) {
+        scheduleModelFold();
+        return;
+      }
+      foldWidgetMobile();
+    }, MODEL_IDLE_MS);
+  }
+
+  function foldWidgetMobile() {
+    clearModelFoldTimer();
+    clearRailPeekTimer();
+    mobilePeekOpen = false;
+    closeMenu(false);
+    stopInertia();
+    cancelQueuedClick();
+    hideBubble(true);
+    resetGaze();
+    const hadFocus = widget && widget.contains(document.activeElement);
+    manualHidden = true;
+    if (widget) widget.classList.add('is-hidden');
+    pause();
+    if (restore) restore.hidden = true;
+    syncMobileRail();
+    if (hadFocus && edgeTab) edgeTab.focus({ preventScroll: true });
+  }
+
+  function showMobileLauncher() {
+    if (!isMobileRail() || !restore || !edgeTab) return;
+    mobilePeekOpen = true;
+    setRestoreMode(failed ? 'retry' : 'ready');
+    edgeTab.hidden = true;
+    edgeTab.setAttribute('aria-expanded', 'true');
+    restore.hidden = false;
+    clearRailPeekTimer();
+    railPeekTimer = window.setTimeout(() => {
+      railPeekTimer = 0;
+      if (!mobilePeekOpen) return;
+      mobilePeekOpen = false;
+      syncMobileRail();
+    }, RAIL_PEEK_MS);
+  }
+
   function routeShouldHide() {
+    if (isMobileRail()) return false;
     const hash = window.location.hash;
     const compactViewport = window.matchMedia('(max-width: 720px), (orientation: landscape) and (max-height: 520px)').matches;
     if (hash.startsWith('#game/') || hash === '#gallery' || hash.startsWith('#gallery/')) return true;
     return compactViewport && (hash === '#tools' || hash.startsWith('#tool/') || hash === '#about');
   }
 
+  function routeForcesCollapse() {
+    const hash = window.location.hash;
+    return hash.startsWith('#game/') || hash === '#gallery' || hash.startsWith('#gallery/');
+  }
+
   function syncRoute() {
     if (!widget) return;
+
+    if (isMobileRail()) {
+      widget.classList.remove('is-route-hidden');
+      if (routeForcesCollapse() && widgetIsVisible()) {
+        foldWidgetMobile();
+      } else if (!widgetIsVisible()) {
+        if (mobilePeekOpen) {
+          mobilePeekOpen = false;
+          clearRailPeekTimer();
+        }
+        syncMobileRail();
+      } else {
+        restore.hidden = true;
+        syncMobileRail();
+        layoutWidget(false);
+        resume();
+        scheduleFit();
+        scheduleModelFold();
+      }
+      return;
+    }
+
+    edgeTab.hidden = true;
+    edgeTab.setAttribute('aria-expanded', 'false');
+    mobilePeekOpen = false;
+    clearRailPeekTimer();
+    clearModelFoldTimer();
+
     const hide = routeShouldHide();
 
     if (hide) {
@@ -720,6 +882,10 @@
   }
 
   function hideWidget() {
+    if (isMobileRail()) {
+      foldWidgetMobile();
+      return;
+    }
     if (!ready) return;
     closeMenu(false);
     stopInertia();
@@ -767,11 +933,18 @@
   }
 
   function showWidget() {
-    if (!widget || routeShouldHide()) return;
+    if (!widget) return;
+    if (!isMobileRail() && routeShouldHide()) return;
     if (failed) resetCompanion();
+    mobilePeekOpen = false;
+    clearRailPeekTimer();
     manualHidden = false;
     restore.hidden = true;
     setRestoreMode('ready');
+    if (isMobileRail()) {
+      widget.classList.remove('is-route-hidden');
+      if (edgeTab) edgeTab.hidden = true;
+    }
     widget.classList.remove('is-hidden');
     layoutWidget(false);
     resume();
@@ -779,6 +952,7 @@
       scheduleInit(true);
     }
     stage.focus({ preventScroll: true });
+    if (isMobileRail()) scheduleModelFold();
   }
 
   function beginDrag(event) {
@@ -803,7 +977,7 @@
       moved: false,
     };
 
-    stage.classList.add('is-dragging');
+    if (!isMobileRail()) stage.classList.add('is-dragging');
     stage.focus({ preventScroll: true });
     stage.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -811,6 +985,7 @@
 
   function moveDrag(event) {
     if (!drag || event.pointerId !== drag.id) return;
+    if (isMobileRail()) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
 
@@ -867,7 +1042,7 @@
 
   function startInertia(velocityX, velocityY) {
     stopInertia();
-    if (reducedMotion) return;
+    if (reducedMotion || isMobileRail()) return;
 
     let vx = clamp(velocityX, -2200, 2200);
     let vy = clamp(velocityY, -2200, 2200);
@@ -940,6 +1115,7 @@
     if (!utilityButton) return;
     const action = utilityButton.dataset.menu;
     closeMenu(false);
+    if (widgetIsVisible()) scheduleModelFold();
 
     if (action === 'random') playRandom();
     if (action === 'idle') playIdle();
@@ -1018,8 +1194,46 @@
     menu.addEventListener('keydown', onMenuKeydown);
     restore.addEventListener('click', showWidget);
 
+    edgeTab.addEventListener('click', () => {
+      if (!isMobileRail()) return;
+      if (ready && !failed) {
+        showWidget();
+        return;
+      }
+      showMobileLauncher();
+    });
+
+    collapseButton.addEventListener('click', () => {
+      if (isMobileRail()) foldWidgetMobile();
+      else hideWidget();
+    });
+
+    widget.addEventListener('pointerdown', () => {
+      if (widgetIsVisible()) scheduleModelFold();
+    }, { passive: true });
+    widget.addEventListener('keydown', () => {
+      if (widgetIsVisible()) scheduleModelFold();
+    });
+    menu.addEventListener('pointerdown', () => {
+      if (widgetIsVisible()) scheduleModelFold();
+    }, { passive: true });
+
     document.addEventListener('pointerdown', (event) => {
       if (stage) stage.classList.remove('is-keyboard');
+      if (isMobileRail()) {
+        if (mobilePeekOpen && restore && !restore.contains(event.target) && edgeTab && !edgeTab.contains(event.target)) {
+          mobilePeekOpen = false;
+          clearRailPeekTimer();
+          syncMobileRail();
+        }
+        if (widgetIsVisible()) {
+          const inWidget = widget.contains(event.target);
+          const inMenu = menu && menu.contains(event.target);
+          if (!inWidget && !inMenu) {
+            foldWidgetMobile();
+          }
+        }
+      }
       if (!menuOpen) return;
       if (menu.contains(event.target) || menuButton.contains(event.target)) return;
       closeMenu(false);
@@ -1027,7 +1241,13 @@
 
     document.addEventListener('keydown', (event) => {
       if (stage) stage.classList.add('is-keyboard');
-      if (event.key === 'Escape' && menuOpen) closeMenu(true);
+      if (event.key === 'Escape') {
+        if (menuOpen) {
+          closeMenu(true);
+        } else if (isMobileRail() && widgetIsVisible() && widget.contains(document.activeElement)) {
+          foldWidgetMobile();
+        }
+      }
     }, true);
 
     window.addEventListener('resize', () => {
@@ -1039,6 +1259,7 @@
 
     window.addEventListener('scroll', () => {
       if (menuOpen) closeMenu(false);
+      if (isMobileRail() && widgetIsVisible()) foldWidgetMobile();
     }, { passive: true });
 
     window.addEventListener('pointermove', (event) => {
@@ -1048,6 +1269,8 @@
     window.addEventListener('blur', resetGaze);
 
     window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('app:routechange', syncRoute);
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -1097,11 +1320,23 @@
       if (loadingEl) loadingEl.textContent = 'LIVE2D // UNAVAILABLE';
       if (menuButton) menuButton.disabled = true;
     }
+    clearModelFoldTimer();
+    clearRailPeekTimer();
+    mobilePeekOpen = false;
     if (restore) {
       setRestoreMode('retry');
-      restore.hidden = routeShouldHide();
-      if (!restore.hidden && (hadFocus || document.activeElement === document.body)) {
-        restore.focus({ preventScroll: true });
+      if (isMobileRail()) {
+        restore.hidden = true;
+        if (edgeTab) {
+          edgeTab.hidden = false;
+          edgeTab.setAttribute('aria-expanded', 'false');
+        }
+        if (hadFocus && edgeTab) edgeTab.focus({ preventScroll: true });
+      } else {
+        restore.hidden = routeShouldHide();
+        if (!restore.hidden && (hadFocus || document.activeElement === document.body)) {
+          restore.focus({ preventScroll: true });
+        }
       }
     }
     if (window.console && console.warn) {
@@ -1177,7 +1412,7 @@
     if (statusEl) setStatus('IDLE', 'idle');
     if (menuButton) menuButton.disabled = false;
 
-    if (!document.hidden && !routeShouldHide()) {
+    if (!document.hidden && !routeShouldHide() && !manualHidden) {
       applyModelState(false);
       app.start();
     }

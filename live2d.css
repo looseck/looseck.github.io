@@ -923,3 +923,188 @@
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   Mobile edge rail (Live2D companion)
+   The launcher / loaded companion folds into a slim right-edge strip, mirroring
+   the left appearance + command rail. First tap pops out the normal launcher;
+   loaded models expand directly and fold back after leaving them idle.
+   ========================================================================== */
+
+.live2d-edge {
+  display: none;
+}
+
+.live2d-edge[hidden] {
+  display: none !important;
+}
+
+.live2d-widget__collapse {
+  display: none;
+}
+
+@media (max-width: 960px), (orientation: landscape) and (max-height: 520px) {
+  .live2d-edge:not([hidden]) {
+    position: fixed;
+    top: 58vh;
+    top: 58dvh;
+    right: env(safe-area-inset-right, 0px);
+    z-index: 150;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 64px;
+    padding: 0;
+    color: var(--cyan);
+    background: linear-gradient(210deg, rgba(11, 20, 34, 0.98), rgba(5, 9, 17, 0.96));
+    border: 1px solid rgba(var(--cyan-rgb), 0.42);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    box-shadow:
+      -8px 0 22px rgba(0, 0, 0, 0.34),
+      0 0 14px rgba(var(--cyan-rgb), 0.1);
+    cursor: pointer;
+    transform: translateY(-50%);
+    animation: live2d-edge-tab-in 180ms var(--ease-out) both;
+  }
+
+  .live2d-edge::before {
+    position: absolute;
+    top: 9px;
+    bottom: 9px;
+    right: 3px;
+    width: 2px;
+    background: linear-gradient(180deg, transparent, var(--cyan), transparent);
+    border-radius: 2px;
+    opacity: 0.85;
+    content: "";
+  }
+
+  .live2d-edge::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 30px;
+    content: "";
+  }
+
+  .live2d-edge svg {
+    width: 11px;
+    height: 11px;
+    margin-right: 2px;
+    opacity: 0.92;
+    pointer-events: none;
+  }
+
+  .live2d-edge:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .live2d-restore {
+    top: 58vh;
+    top: 58dvh;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: auto;
+    width: 48px;
+    min-height: 48px;
+    transform: translateY(-50%);
+    animation: live2d-edge-pop 180ms var(--ease-out) both;
+  }
+
+  .live2d-restore:hover {
+    transform: translateY(-50%);
+  }
+
+  .live2d-restore:active {
+    transform: translateY(-50%) scale(0.96);
+  }
+
+  .live2d-widget:not(.is-hidden):not(.is-route-hidden) {
+    animation: live2d-edge-model-in 220ms var(--ease-out) both;
+  }
+
+  .live2d-widget__collapse {
+    position: absolute;
+    top: 40px;
+    left: 4px;
+    z-index: 7;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--cyan);
+    background: rgba(6, 12, 22, 0.9);
+    border: 1px solid rgba(var(--cyan-rgb), 0.38);
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .live2d-widget__collapse svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .live2d-widget__collapse:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .live2d-edge:not([hidden]),
+  .live2d-restore {
+    top: 50vh;
+    top: 50dvh;
+  }
+}
+
+@keyframes live2d-edge-tab-in {
+  from {
+    opacity: 0;
+    transform: translate(10px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes live2d-edge-pop {
+  from {
+    opacity: 0;
+    transform: translate(14px, -50%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+
+@keyframes live2d-edge-model-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live2d-edge:not([hidden]),
+  .live2d-restore,
+  .live2d-widget:not(.is-hidden):not(.is-route-hidden) {
+    animation: none !important;
+  }
+}
+
+html[data-contrast="high"] :is(.live2d-edge, .live2d-restore, .live2d-widget__collapse) {
+  background: #0b111b !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.44) !important;
+  box-shadow: none !important;
+}

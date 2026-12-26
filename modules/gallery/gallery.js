@@ -3023,6 +3023,7 @@ function mountDetail(root, heroId) {
     if (push) {
       try {
         history.pushState(null, '', `#gallery/${encodeURIComponent(hero.id)}`);
+        window.dispatchEvent(new CustomEvent('app:routechange'));
       } catch (error) {
         window.location.hash = `#gallery/${encodeURIComponent(hero.id)}`;
       }

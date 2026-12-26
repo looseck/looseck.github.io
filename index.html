@@ -128,33 +128,47 @@
     </div>
   </header>
 
-  <button
-    class="appearance-fab"
-    type="button"
-    data-appearance-open
-    aria-haspopup="dialog"
-    aria-controls="appearance-dialog"
-    aria-label="打开外观设置"
-  >
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/>
-      <circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/>
-      <circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/>
-    </svg>
-  </button>
+  <div class="edge-rail edge-rail--left" data-edge-rail="left" data-state="collapsed">
+    <button
+      class="edge-rail__handle"
+      type="button"
+      data-edge-handle
+      aria-expanded="false"
+      aria-controls="edge-rail-actions"
+      aria-label="展开外观设置与命令按钮"
+    >
+      <span class="edge-rail__dots" aria-hidden="true"><i></i><i></i></span>
+    </button>
+    <div class="edge-rail__actions" id="edge-rail-actions">
+      <button
+        class="appearance-fab"
+        type="button"
+        data-appearance-open
+        aria-haspopup="dialog"
+        aria-controls="appearance-dialog"
+        aria-label="打开外观设置"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="14" cy="7" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="10" cy="12" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="8" cy="17" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+        </svg>
+      </button>
 
-  <button
-    class="cmd-fab"
-    type="button"
-    data-command-open
-    aria-haspopup="dialog"
-    aria-controls="command-palette"
-    aria-expanded="false"
-    aria-label="打开命令面板，搜索模块、游戏、工具与角色"
-  >
-    <span aria-hidden="true">&gt;_</span>
-  </button>
+      <button
+        class="cmd-fab"
+        type="button"
+        data-command-open
+        aria-haspopup="dialog"
+        aria-controls="command-palette"
+        aria-expanded="false"
+        aria-label="打开命令面板，搜索模块、游戏、工具与角色"
+      >
+        <span aria-hidden="true">&gt;_</span>
+      </button>
+    </div>
+  </div>
 
   <main class="site-main" id="main" tabindex="-1">
     <!-- VIEW: portals -->
