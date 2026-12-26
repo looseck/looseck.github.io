@@ -1377,12 +1377,14 @@
   .mod-snake-board {
     width: var(--mod-snake-board-width, 100%);
     max-width: 100%;
-    padding: 0.6rem;
+    padding: 0.5rem;
     margin-inline: auto;
   }
 
+  /* The mobile detail header already names the game; hiding the board title
+     row frees vertical room so the square playfield can use the full width. */
   .mod-snake-board-head {
-    padding-bottom: 7px;
+    display: none;
   }
 
   .mod-snake-ident {
@@ -1454,7 +1456,14 @@
     align-items: center;
     gap: 10px;
     padding: 6px 8px;
+    background:
+      linear-gradient(155deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.14), transparent 44%),
+      linear-gradient(180deg, rgba(10, 16, 29, 0.97), rgba(4, 8, 15, 0.99));
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.36);
     border-radius: 18px;
+    box-shadow:
+      0 16px 36px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.065);
   }
 
   .mod-snake-panel--controls .mod-snake-panel-head,
@@ -1463,25 +1472,64 @@
   }
 
   .mod-snake-dpad {
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(3, 56px);
-    gap: 5px;
+    grid-template-columns: repeat(3, 50px);
+    grid-template-rows: repeat(3, 50px);
+    gap: 4px;
     margin: 0;
   }
 
   .mod-snake-dpad-button {
-    width: 56px;
-    height: 56px;
+    width: 50px;
+    height: 50px;
+    color: var(--cyan, #64e7ff);
+    background:
+      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.2), rgba(var(--cyan-rgb, 100, 231, 255), 0.055) 48%, transparent),
+      rgba(3, 8, 16, 0.92);
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
     border-radius: 14px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 0 0 1px rgba(0, 0, 0, 0.18);
   }
 
   .mod-snake-dpad-button svg {
     width: 20px;
     height: 20px;
+    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.36));
+  }
+
+  .mod-snake-dpad-button:disabled {
+    opacity: 0.46;
+  }
+
+  .mod-snake-dpad-button:focus-visible {
+    outline-color: var(--cyan, #64e7ff);
+  }
+
+  .mod-snake-dpad-button:active,
+  .mod-snake-dpad-button.mod-snake-pressed {
+    color: #031018;
+    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
+  }
+
+  .mod-snake-dpad-button:active svg,
+  .mod-snake-dpad-button.mod-snake-pressed svg {
+    filter: none;
   }
 
   .mod-snake-dpad-core {
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.18);
     border-radius: 14px;
+  }
+
+  .mod-snake-dpad-core::before {
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
+  }
+
+  .mod-snake-dpad-core::after {
+    background: var(--cyan, #64e7ff);
+    box-shadow: 0 0 12px rgba(var(--cyan-rgb, 100, 231, 255), 0.78);
   }
 
   .mod-snake-control-actions {
@@ -1491,21 +1539,90 @@
   .mod-snake-control-actions .mod-snake-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: 6px;
     width: 100%;
   }
 
   .mod-snake-control-actions .mod-snake-button {
     width: 100%;
-    min-height: 56px;
+    min-height: 50px;
     padding: 0 0.65rem;
+    color: var(--cyan, #64e7ff);
+    background:
+      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.19), rgba(var(--cyan-rgb, 100, 231, 255), 0.05) 52%, transparent),
+      rgba(3, 8, 16, 0.92);
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.36);
     border-radius: 14px;
-    font-size: 0.95rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+    font-size: 0.92rem;
+    font-weight: 720;
+  }
+
+  .mod-snake-control-actions .mod-snake-button:first-child {
+    background:
+      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.3), rgba(var(--cyan-rgb, 100, 231, 255), 0.1) 55%, transparent),
+      rgba(4, 10, 18, 0.94);
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.52);
   }
 
   .mod-snake-control-actions .mod-snake-button-icon {
     width: 18px;
     height: 18px;
+    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.32));
+  }
+
+  .mod-snake-control-actions .mod-snake-button:focus-visible {
+    outline-color: var(--cyan, #64e7ff);
+  }
+
+  .mod-snake-control-actions .mod-snake-button:not(:disabled):active {
+    color: #031018;
+    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
+    transform: scale(0.97);
+  }
+
+  .mod-snake-control-actions .mod-snake-button:not(:disabled):active .mod-snake-button-icon {
+    filter: none;
+  }
+}
+
+/* High-contrast reading mode keeps themed mobile controls flat and solid. */
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
+  html[data-contrast="high"] .mod-snake-panel--controls {
+    background: #0b111b !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-button,
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-button {
+    color: var(--cyan, #64e7ff) !important;
+    background: #101b2a !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-button svg,
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-button-icon {
+    filter: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-core::before {
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-core::after {
+    background: var(--cyan, #64e7ff) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-button:active,
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-dpad-button.mod-snake-pressed,
+  html[data-contrast="high"] .mod-snake-panel--controls .mod-snake-button:not(:disabled):active {
+    color: #031018 !important;
+    background: var(--cyan, #64e7ff) !important;
+    border-color: var(--cyan, #64e7ff) !important;
   }
 }
 
@@ -1620,9 +1737,9 @@
   }
 
   .mod-snake-control-actions .mod-snake-button {
-    min-height: 56px;
+    min-height: 50px;
     padding: 0 0.4rem;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
   .mod-snake-control-actions .mod-snake-button-icon {
