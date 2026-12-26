@@ -262,6 +262,7 @@ GitHub Pages 对 CSS 有约 10 分钟的缓存。部署后如果看到的仍是�
 ## 文件结构
 
 ```text
+AGENTS.md                      改动前必读：文件归属、改动边界、验证与发布规范
 index.html                     唯一入口和 7 个 data-view 视图
 app.js                         hash 路由、排序、卡片渲染、模块 JS/CSS 按需加载
 data.js                        GAMES / TOOLS 元数据与 SITE_FACTS（建站日期、立绘角色数）
@@ -310,18 +311,18 @@ assets/covers/number-merge.svg 2048 封面图
 assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
-preview/                       界面预览图（含 gallery-*.png）
+preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
 ```
 
 ## 开发与维护规范
 
-后续改站点时优先遵循下面这些约定；各功能的具体实现细节见前面对应章节。原则是：**原生栈、无构建步骤、模块按需、移动端优先、性能克制、密钥不进仓库**。
+**动手前先完整阅读根目录 `AGENTS.md`**；本文件各功能章节提供实现细节与验收口径，两者冲突时以实际代码和更严格的要求为准，并同步修正文档。原则是：**原生栈、无构建步骤、模块按需、移动端优先、性能克制、密钥不进仓库**。
 
 ### 路由与视图
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
 - **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
-- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以顶部图标和左侧抽屉底部快捷入口为准，不要写回旧的左侧贴边细条。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。

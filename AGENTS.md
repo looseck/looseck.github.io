@@ -1,0 +1,160 @@
+# LOOSECK 开发规范（AGENTS.md）
+
+本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件、`README.md` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
+
+## 1. 项目底线
+
+- 原生 HTML + CSS + ES Modules，部署在 GitHub Pages；**无打包、无构建步骤、无框架、无运行时依赖**。`vendor/` 里的 Spine 3.8 与 mp4-muxer 是唯一例外。
+- 视觉方向：蓝黑赛博霓虹、仿玻璃卡片（渐变 + 细边框 + 轻阴影）；**不要新增 `backdrop-filter`**，不要引入外部 UI 库、CDN 脚本或在线字体。
+- 桌面端是基线：手机端改动不得改变桌面端布局与交互；同时验证 320 / 390 / 844×390 横屏 / 1280 桌面。
+- 用户说“只整理、不改效果”时，验收标准是**前后计算样式与布局零差异**，不是“看起来差不多”。
+- 不手改自动生成数据：`data.json` 由腾讯云函数写入，`modules/gallery/gallery-data.js` 由来源数据生成。
+- 不把密钥、Cookie、抓取地址、Token 写进仓库、README、注释或提交信息。
+
+## 2. 改动前流程（必须执行）
+
+1. 阅读本文件 + `README.md` 对应功能章节 + 相关文件。
+2. 执行 `git status`、`git log -1` 确认工作区与最新提交；跨设备工作时先 `git pull --rebase origin main`，不要覆盖另一台设备已推送的提交。
+3. 先说明：现状、方案、影响文件、风险与验证方式。涉及**新功能、结构变更、大范围 CSS** 时，先经用户确认再动手；用户已明确下达执行指令的除外。
+4. 明确本次不改什么，尤其是桌面端、其他模块、`data.json`、助手 FAQ。
+5. 改动完成后按第 8 节验证，再按第 9 节提交。
+
+## 3. 目录与文件归属
+
+```text
+index.html                 唯一入口：7 个 data-view 视图、全局壳、meta/PWA
+404.html                   GitHub Pages 兜底页
+app.js                     hash 路由、模块注册与按需加载、共享卡片/详情壳、全局初始化
+style.css                  全站全局样式：tokens、导航、首页、关于、命令面板、外观、移动导航、响应式
+data.js                    GAMES / TOOLS 元数据与 SITE_FACTS（站点级唯一事实源）
+data.json                  电费余额历史（腾讯云函数自动写入，保持根目录）
+assistant.js / .css        大肥鱼本地助手（当前在根目录，属于历史遗留，后续可迁入 modules/assistant/）
+manifest.webmanifest / favicon.ico / robots.txt / sitemap.xml
+shared/                    跨模块复用的工具与全局行为（无业务路由）
+modules/
+  games/<id>.js|css        路由模块：贪吃蛇、霓虹 2048
+  tools/<id>.js|css        路由模块：电费管家、基地冷却核心
+  gallery/                 立绘馆：gallery.js/.css、gallery-data.js（生成）、video-export.js
+assets/
+  covers/                  游戏 / 工具列表封面
+  gallery/covers/          立绘馆列表封面
+  fatfish/                 大肥鱼立绘与表情头像
+  icons/                   PWA / 浏览器图标
+  og-cover.png             分享封面
+vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
+```
+
+归属规则：
+
+- **根目录只放站点入口与全局壳**；不要继续往根目录新增功能脚本或功能样式。新的独立功能放进 `modules/<domain>/`。
+- `shared/` 只放**至少两个模块复用**的工具、行为或全局基础设施；只被一个模块使用的逻辑留在模块目录。
+- 新路由模块统一 `modules/{games|tools}/{id}.js|css`；立绘馆这类复合模块放 `modules/gallery/`。
+- 站点级目录 / 统计继续放 `data.js`（`GAMES` / `TOOLS` / `SITE_FACTS`）；**不要现在把 `GAMES` / `TOOLS` 拆散到各模块**——列表卡、详情切换、命令面板、基地终端和大肥鱼助手都依赖这份单一事实源，且本项目没有构建步骤做聚合。
+- 模块私有数据放模块目录；立绘馆的 `gallery-data.js` 已在模块内，不要移动或手改单条。
+- `data.js` 与 `data.json` **不是重复文件**：前者是静态模块目录与站点事实，后者是电费云函数的输出。`data.json` 保持在根目录；若要移动，必须同时修改腾讯云函数、前端请求路径和 README，单独立项。
+- 资源按类型归位：列表封面 `assets/covers/`、立绘封面 `assets/gallery/covers/`、助手图 `assets/fatfish/`、图标 `assets/icons/`、第三方运行时 `vendor/`。不要把图片散落在根目录。
+- `preview/` 是本地截图目录，已被 `.gitignore` 忽略，不入库。
+- 任何文件移动都必须：更新全部引用 / `index.html` / 动态 import 路径 / README / 测试脚本，并**作为单独一次 `refactor:` 提交**，不要和功能改动混在一起。
+
+## 4. 新增游戏 / 工具模块清单
+
+1. `data.js` 的 `GAMES` 或 `TOOLS` 增加对象：`id`（kebab-case）、`title`、`summary`、`tags`、`status`、`featured`、`order`、`accent`、`cover`、按需 `coverAlt`。
+2. `app.js`：`GAME_MODULES` / `TOOL_MODULES` 增加动态 `import()`，`MODULE_STYLES` 登记 CSS 路径；不要往 `index.html` 加模块样式链接。
+3. 新建 `modules/{games|tools}/{id}.js`：导出 `id`、`title`、`status`、`mount(container)`，`mount` 必须返回 cleanup 函数，且导出值必须与 `data.js` 一致。
+4. cleanup：释放 `window` / `document` 监听、Observer、定时器、动画帧，用 `AbortController` 取消请求；切页后不再改 DOM。
+5. CSS：所有选择器使用 `.mod-{module}-*` 前缀；不写裸 `button` / `canvas` / `img` 全局选择器；不覆盖全局 CSS 变量；补高对比与减弱动效兜底。
+6. 持久化统一用 `shared/storage.js`，key 使用 `mod-{id}-...` 且带版本号。
+7. 封面放 `assets/covers/{id}.webp|svg`，列表图加 `loading="lazy"` 与明确尺寸；正式模块不能缺封面。
+8. 同步 `assistant.js` 的 `ALIASES`、`DETAILS` 与「最近更新」文案；同步 README、`index.html` 建造日志；在本地工作区补充或运行对应回归测试。
+
+## 5. CSS 与响应式规范
+
+- 每个 CSS 文件的顺序：**基础布局 → 组件状态 → 响应式 → 触控/交互 → 无障碍覆盖**。响应式区顶部写断点地图与级联说明。
+- 同一组件尽量合并同断点规则，但**不得为了好看随意重排级联顺序**；`max-width: 560` 与 `max-width: 720` 谁覆盖谁必须有明确理由并写注释。
+- 当前全站断点（按组件内容宽度确定，不要擅自统一成 768）：
+
+| 断点 | 负责内容 |
+|---|---|
+| ≤1100 / ≤980 | 平板 / 窄桌面：侧栏收纳、单列布局 |
+| ≤960（或横屏高度≤520） | 悬浮入口、边缘细轨、大肥鱼助手、窄屏触控 |
+| ≤760（或横屏高度≤520） | 左侧抽屉导航 |
+| ≤720 | 立绘馆手机布局、冷却核心手机布局 |
+| ≤680（或横屏高度≤520） | 贪吃蛇 / 2048 手机布局与触控控件 |
+| ≤640 | 命令面板、外观底部抽屉、游戏切换与确认弹窗 |
+| ≤600 | 电费管家手机分层版、立绘馆紧凑头部 |
+| ≤560 / ≤380 / ≤350 / ≤340 | 各模块小屏收紧 |
+
+- CSS 媒体查询和 JS `matchMedia` 是一对，改断点必须两边同步；新增断点先查上表，避免重复造新值。
+- 手机输入框保持 `16px` 字号；底部抽屉 / 弹窗使用 `env(safe-area-inset-*)`；常用触控目标不小于 44px（已有紧凑约定按模块现状）。
+- 模块样式必须前缀隔离；不随意改 `style.css` 的全局类或变量来“顺手修复”单个模块。
+- 新组件必须在自身 CSS 补：
+  - `@media (prefers-reduced-motion: reduce)`：关闭/缩短动画和过渡；
+  - `html[data-contrast="high"]`：纯色深底、无背景图、无阴影、无模糊，文字白色或主题强调色；
+  - 无障碍覆盖放在文件末尾。
+- 禁止新增：`backdrop-filter`、常驻 `requestAnimationFrame`、大面积模糊、持续呼吸 `box-shadow`、无必要的 `!important`（既有高对比覆盖模式除外）。
+- 动画只用 `transform` / `opacity`；页面不可见、路由离开、元素离屏时暂停或停止。
+- 手机端不新增大块固定浮层遮挡棋盘 / 立绘舞台；右侧大肥鱼 16px 细条与左边缘工具细轨的现有布局不要互相侵占。
+- CSS 纯整理必须做前后计算样式对比（见第 8 节）；不要在一个 `refactor:` 提交里顺手改视觉。
+
+## 6. JavaScript 规范
+
+- 原生 ES Modules + 相对路径 import；不要引入打包器、路径别名或 npm 依赖。
+- 路由模块通过 `mount(container[, context])` 挂载并返回 cleanup；全局初始化放 `shared/`，由 `app.js` 的 `init()` 统一调用。
+- `history.pushState` 后必须派发 `window.dispatchEvent(new CustomEvent('app:routechange'))`，否则助手和导航收不到路由变化。
+- 不信任任何外部 / 用户文本：用 `textContent` 或 `shared/dom.js` 的 `escapeHTML`；助手站内跳转只允许白名单 hash。
+- 存储走 `shared/storage.js`；不直接散写 `localStorage`（需要统一异常保护与 key 规范）。
+- `app.js` 只保留路由、模块注册表、共享卡片/详情壳、全局初始化和少量壳级交互；**新业务不要继续塞进 `app.js`**。
+- 大资源按需加载：立绘数据 / Spine / 视频导出 / 命令面板立绘索引 / 模块 CSS 与 JS 不进首屏；不要新增同步阻塞脚本。
+- 不新增前端 API Key；大肥鱼保持本地 FAQ，接入模型必须走服务端代理、限流与预算封顶。
+- 页面不可见、切页或组件卸载时清理定时器、rAF、监听与请求；避免残留后台循环。
+
+## 7. 数据与外部契约
+
+- `data.js`：`GAMES` / `TOOLS` 是卡片列表的唯一事实源；改完检查 `app.js`、`shared/command-palette.js`、`shared/base-terminal.js`、`assistant.js`、README 与关于页统计是否一致。
+- `data.json`：公开静态文件，只保存 `[{time, balance}]`；由腾讯云函数定时追加并提交，**不要手动编辑**。本地提交前先 `git pull --rebase origin main`，避免与自动提交冲突。
+- `modules/gallery/gallery-data.js`：自动生成的 173 角色数据，不手改单条；来源更新后用生成流程覆盖。
+- 密钥、账号、表号、Cookie、抓取 URL、Token 只存在腾讯云函数环境变量或私有配置中；公开文档举例一律用 `https://example.com/...`。
+- GitHub Token 最小权限；腾讯云函数不开无鉴权公网 HTTP；日志脱敏。
+
+## 8. 验证与验收（每次改动都要做）
+
+- 启动本地静态服务器（如 `python3 -m http.server`），检查：
+  - 1280 桌面、390 手机、320 小屏、844×390 横屏；
+  - 无横向溢出、无控制台异常、无失败资源（外链立绘 CDN 失败需确认是网络环境还是代码问题）；
+  - 触摸 / 键盘路径、返回/前进、快速切换路由；
+  - 改动外观：5 套主题 + 三档字号 + 高对比；
+  - 改动动画：`prefers-reduced-motion` 开与关。
+- **纯结构整理 / 文件移动（不改行为）**：
+  - 保留整理前副本，对所有目标元素计算样式 + 位置做前后逐项 diff，要求 0 差异（或明确证明差异仅来自新需求）；
+  - 跑对应回归脚本。若工作区测试脚本本身已过时/基线失败，先确认失败来自旧断言而非本次改动，并在汇报里说明。
+- **功能改动**：覆盖正常路径、边界、手势与键盘、弹窗焦点归还、滚动锁定、存储失败降级；新模块测试进入/离开后无残留监听器和定时器。
+- 提交前执行 `git diff --check`，确认变更文件都在预期范围内；不得顺手混入无关格式化或文档重写。
+
+## 9. 文档、提交与发布
+
+- 用户可见改动同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」、`assistant.js` 的相关 FAQ / 「最近更新」（若影响回答）。
+- 提交信息使用 `feat:` / `fix:` / `refactor:` / `style:` / `docs:` / `chore:` 前缀；一次提交只做一件事；结构整理单独提交，不与功能混合。
+- 发布顺序：`git status` → `git diff --check` → `git add` → `git commit` → `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建后用 `?x=时间戳` 的 `curl` 检查关键文件。
+- GitHub Pages 资源默认 `cache-control: max-age=600`，手机普通刷新可能读到旧 CSS/JS；需要时提醒用户清站点缓存 / 无痕窗口或等约 2 分钟，不要误判为没提交。
+- 每次推送后提醒 Windows 本地仓库执行 `git pull --rebase origin main`。
+- 本文件随架构调整同步更新；README 保留详细功能说明，但不要与这里重复且互相矛盾。
+
+## 10. 后续结构改进路线（经用户确认后逐项执行）
+
+已完成：
+
+- 2026-12-27：`modules/gallery/gallery.css` 响应式块合并归位（4 段 720 合并为 1 段、2 段 380 合并、竖屏箭头规则归位），49 组视口/状态计算样式快照前后 0 差异。
+- 2026-12-27：建立本文件 `AGENTS.md`；README 增加入口并修正助手移动端入口描述。
+
+候选（按收益/风险排序，不一次性全做）：
+
+1. **低风险**：把 `assistant.js` / `assistant.css` 迁入 `modules/assistant/`，更新 `index.html` 两处引用与 `assistant.js` 的 `../../data.js` 导入路径；CSS 相对资源保持 `document.baseURI` 逻辑不变。不需要额外 `index.js` 包装，保持现有直接入口风格。
+2. **中风险**：`style.css` 纯结构整理——合并重复媒体查询、修正重复章节号（当前有两个“21”）、补断点地图；先不拆文件、不改视觉效果，逐视口计算样式 diff。
+3. **低风险文档**：README 体积较大，可拆为 `README.md` 概览 + `docs/*.md` 功能细节；先不移动任何代码。
+
+明确不做：
+
+- 大爆炸式目录重写、把 `data.json` 移出根目录、把 `GAMES` / `TOOLS` 拆散到各模块；
+- 引入打包器、框架、CSS 预处理器或全局 `mobile.css` 补丁层；
+- 为了文件整齐而改路由 / 资源路径却不更新全部引用和文档；
+- 在同一提交里混入“整理 + 新功能 + 视觉改版”。
