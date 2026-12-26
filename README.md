@@ -159,47 +159,21 @@ python -m http.server 8000
 - **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 取代 23MB 的 Live2D 资源请求；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
 - **网络与回归**：页面不再引用 `live2d.js` / `live2d.css`，网络面板不会请求 `vendor/live2d` 或 `assets/live2d`。旧版 `live2d.js`、`live2d.css`、`vendor/live2d/` 与 `assets/live2d/` 暂留仓库用于回滚，后续确认不需要可删除。测试脚本 `assistant_test.mjs` 覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无 Live2D 请求与零运行时错误）。
 
-## 电费自动采集
+## 电费自动采集（腾讯云函数）
 
-`#tool/electricity` 只保留自动采集数据，顶部展示当前余额、今日已用、昨日同期和两日累计用量曲线；下方补充余额可用天数、本周/本月累计及环比、近 7 天日均、电价换算（默认 0.538 元/度，可在页面修改并保存在本机）和自动识别的充值记录。采集与展示是分开的：
+`#tool/electricity` 只展示自动采集到的数据，顶部显示当前余额、今日已用、昨日同期和两日累计用量曲线；下方补充余额可用天数、本周/本月累计及环比、近 7 天日均、电价换算（默认 0.538 元/度，可在页面修改并保存在本机）和自动识别的充值记录。采集与展示是分开的：
 
-1. `.github/workflows/scrape.yml` 每 2 小时的第 5 分钟运行一次，也可以手动触发。
-2. `scrape.py` 从计量表页面读取“剩余金额”，把 `{time, balance}` 追加到根目录的 `data.json`，然后由 Action 自动提交、推送。
-3. 静态页面只在用户打开电费工具时，向同源地址请求一次 `data.json`。浏览器不会直接访问外部缴费页面，因此没有 CORS 或第三方页面卡顿问题。
+1. **采集**：采用腾讯云函数（SCF）运行自建的 Python 抓取脚本，由云函数定时触发器按计划执行；脚本读取计量表页面中的“剩余金额”，并整理为 `{time, balance}` 记录。
+2. **更新**：云函数校验采集结果后，把新记录追加到仓库根目录的 `data.json`（时间按 UTC+8 北京时间写入，保留最近 2000 条），再使用具备仓库写权限的令牌提交并推送到 GitHub。令牌只保存在腾讯云函数的环境变量或配置中，不进入前端仓库。
+3. **展示**：静态页面只在用户打开电费工具时，向同源地址请求一次 `data.json`。浏览器不直接访问外部缴费网站，因此没有 CORS 或第三方页面卡顿问题。
 
-### 首次部署
+### 部署与维护
 
-1. 把项目推到 GitHub，确认包含 `.github/workflows/scrape.yml`、`scrape.py` 和 `data.json`。
-2. 仓库 **Settings → Actions → General → Workflow permissions** 选择 **Read and write permissions**，否则 Action 无法推送 `data.json`。
-3. 确认 GitHub Pages 的发布源是同一分支的根目录（通常是 `main`）。如果 Pages 使用其他分支，请同时调整工作流里的 checkout/push 目标。
-4. 打开仓库 **Actions → Scrape electricity balance → Run workflow**，先手动跑一次。之后会自动按计划执行。
-5. 如果分支保护规则禁止 `github-actions[bot]` 直接推送，需要给该机器人放行，或改用受保护分支的 Pull Request 流程。
-
-工作流的 cron 按 **UTC** 调度；`scrape.py` 写入 `data.json` 时会转换为 **UTC+8（北京时间）**，所以页面显示的“最后更新”和记录时间都是本地时间。
-
-本地测试抓取：
-
-```powershell
-python -m pip install requests curl_cffi
-python scrape.py
-```
-
-### GitHub Actions 返回 405 时
-
-如果本地直接打开计量表页面正常，但 Action 在 `Fetch balance` 步骤报：
-
-```text
-405 Client Error: Not Allowed for url: https://www.wap.cnyiot.com/nat/pay.aspx...
-```
-
-这通常不是脚本正则或页面结构问题，而是上游 **Alibaba Cloud WAF 对 GitHub 云出口 IP 的拦截或临时限流**。同一个请求从当前国内网络访问仍会返回 `200`。检测到这种情况时：
-
-1. **不要连续手动重跑。** 短时间内重复触发可能延长临时封禁。先等待 30–60 分钟，让下一次定时任务尝试。
-2. **配置固定出口代理（推荐）**：在 GitHub 仓库 **Settings → Secrets and variables → Actions** 新建 `SCRAPE_PROXY_URL`，填入一个可访问该站点的 HTTP(S) 代理地址（例如中国境内的稳定出口）。工作流已经把这个 Secret 传入脚本，`requests` 和 `curl_cffi` 都会走该代理。
-3. **换到非 GitHub 云出口**：使用家里/办公室的常开设备运行 GitHub Actions self-hosted runner，或在本地定时运行 `python scrape.py` 后提交 `data.json`。这是最稳定的长期方案。
-4. 如果服务商提供正式 API，优先使用正式 API，而不是抓取 HTML 页面。
-
-脚本现在在 GitHub Actions 环境中使用 `curl_cffi` 的浏览器 TLS 指纹发起**一次**请求；如果 `curl_cffi` 安装失败则退回 `requests`。不会再降级到 HTTP，也不会从同一 runner IP 连续打两次，避免延长 WAF 限流。请求失败时只退出、不写 `data.json`，日志会打印上游响应片段，便于确认是不是 WAF 页面。本地运行仍保持 `requests` 优先、`curl_cffi` 备用。
+- 前端只需要保证仓库根目录的 `data.json` 可被 GitHub Pages 公开读取；`data.json` 由腾讯云函数定时更新，不需要 GitHub Actions 参与抓取。
+- 抓取目标地址、必要的登录/查询凭据、GitHub 写入令牌都只配置在腾讯云函数的环境变量或私有配置中，不写入 README、前端代码或公开仓库；本文档也不记录具体抓取地址。
+- 建议腾讯云函数只配置**定时触发器**，不要开启无鉴权的公网 HTTP 触发；如果确实需要 HTTP 触发，应增加鉴权与调用限制。
+- 云函数代码建议使用 `requests` 或 `curl_cffi` 发起请求；抓取失败时只记录脱敏后的错误信息，不写入 `data.json`，保留上一次成功的采集结果。
+- 定时周期以腾讯云函数控制台配置为准；当前 `data.json` 约每 2 小时新增一条记录。重新进入电费工具或点击“同步”即可看到最新数据。
 
 ### 性能与容错
 
@@ -216,14 +190,14 @@ python scrape.py
 - **数据窗口**：页面会保留 `data.json` 最近 `2000` 条记录，足以覆盖整月与上月同期。
 - **集成式展示**：没有另建文档中的独立 `power.html`，而是直接接入 `#tool/electricity`，避免多一个页面跳转；用原生 SVG 替代 Chart.js，省掉 CDN 依赖和额外的脚本加载。
 
-页面停留在电费工具时不会轮询。自动采集每 2 小时更新一次，重新进入工具或点击“同步”即可看到最新版本；这样既能保持余额新鲜度，也不会让静态页面持续产生请求。
+页面停留在电费工具时不会轮询。自动采集由腾讯云函数按定时计划更新，重新进入工具或点击“同步”即可看到最新版本；这样既能保持余额新鲜度，也不会让静态页面持续产生请求。
 
 ### 今日用量和两日对比口径
 
 - 每次采集保存的是余额，因此“今日已用”用当天相邻两次采集的**余额下降量之和**估算；充值等余额上升不计入。
 - “昨日同期”指标使用最新一条采集的时间切点，例如今天截至 `18:44`，昨天也只累计到 `18:44` 左右的采集点，避免拿今天的半天和昨天的全天直接比较；图表仍保留昨天全天曲线作为走势背景。
 - 两次采集间隔超过 6 小时的空档不计入用量，避免把长时间断采后的余额变化误算成一次消耗。
-- 当前版本需要至少 2 条采集记录才能计算用量；昨日对比还需要前一天的数据。新接入的站点不会凭空生成历史数据，曲线会随着每 2 小时的采集自动积累。
+- 当前版本需要至少 2 条采集记录才能计算用量；昨日对比还需要前一天的数据。新接入的站点不会凭空生成历史数据，曲线会随着云函数的定时采集自动积累。
 - 手工记录功能和对应的本地存储读写已经移除，页面只展示自动采集结果。
 
 `data.json` 的格式固定为：
@@ -274,9 +248,7 @@ manifest.webmanifest           PWA 清单（安装到桌面）
 robots.txt / sitemap.xml       搜索引擎与站点地图
 assets/og-cover.png            1200×630 分享封面图
 assets/icons/                  PWA 图标（192 / 512 / apple-touch-icon）
-scrape.py                      服务器端余额抓取、JSON 校验与原子写入
-data.json                      自动采集的历史余额（由 Action 更新）
-.github/workflows/scrape.yml   每 2 小时运行一次的 GitHub Actions
+data.json                      自动采集的历史余额（由腾讯云函数定时抓取并提交更新）
 live2d.js / live2d.css         旧版 Live2D 看板娘（保留回滚，页面不再引用）
 vendor/live2d/                 旧版 PixiJS / Cubism Core / 显示插件（保留回滚，不再加载）
 vendor/spine-webgl.js          Spine 3.8 WebGL 运行时（进立绘馆详情时才注入 <script>）
