@@ -247,7 +247,8 @@ manifest.webmanifest           PWA 清单（安装到桌面）
 404.html                       同风格 404 页面
 robots.txt / sitemap.xml       搜索引擎与站点地图
 assets/og-cover.png            1200×630 分享封面图
-assets/icons/                  PWA 图标（192 / 512 / apple-touch-icon）
+favicon.ico                    根目录多尺寸站点图标（16 / 32 / 48）
+assets/icons/                  PWA / 浏览器图标（favicon-16/32 PNG、192 / 512、apple-touch-icon）
 data.json                      自动采集的历史余额（由腾讯云函数定时抓取并提交更新）
 live2d.js / live2d.css         旧版 Live2D 看板娘（保留回滚，页面不再引用）
 vendor/live2d/                 旧版 PixiJS / Cubism Core / 显示插件（保留回滚，不再加载）
