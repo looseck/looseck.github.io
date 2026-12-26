@@ -33,12 +33,18 @@ const DOUBLE_TAP_DISTANCE = 28;
 const DOUBLE_TAP_ZOOM = 2;
 const SEARCH_DEBOUNCE_MS = 130;
 const RESULT_STAGGER_LIMIT = 10;
-const PAGE_SIZE = 18;
+const COMPACT_PAGE_SIZE = 18;
+const DESKTOP_PAGE_ROWS = 4;
 const PAGE_EXIT_MS = 110;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 function prefersReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+function pageSizeForColumns(columns) {
+  const cols = Math.max(1, Math.floor(columns) || 1);
+  return cols <= 2 ? COMPACT_PAGE_SIZE : cols * DESKTOP_PAGE_ROWS;
 }
 
 // 原站 resources.js 的别名修复：这两套骨架的原始文件在 gtasset 里无法解析，
@@ -1035,6 +1041,20 @@ function mountList(root, { restoreListScroll = false } = {}) {
   const randomBtn = root.querySelector('#mod-gallery-random');
   let randomTimer = 0;
   let pagingTimer = 0;
+  let resizeFrame = 0;
+  let pageSize = COMPACT_PAGE_SIZE;
+  let pageAnchorId = null;
+
+  function measurePageSize() {
+    if (!grid || !resultsEl) return COMPACT_PAGE_SIZE;
+    const style = window.getComputedStyle(grid);
+    const minCol = parseFloat(style.getPropertyValue('--mod-gallery-card-min')) || 152;
+    const gap = parseFloat(style.columnGap) || 12;
+    const width = grid.clientWidth || resultsEl.clientWidth;
+    if (!width) return COMPACT_PAGE_SIZE;
+    const columns = Math.max(1, Math.floor((width + gap) / (minCol + gap)));
+    return pageSizeForColumns(columns);
+  }
 
   function renderEmpty() {
     if (filter.favoritesOnly && favorites.size === 0) {
@@ -1058,22 +1078,23 @@ function mountList(root, { restoreListScroll = false } = {}) {
 
   function updateResultSummary(total = filteredHeroes().length) {
     if (!countEl) return;
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const pageText = totalPages > 1
       ? ` · 第 ${Math.min(currentPage, totalPages)}/${totalPages} 页`
       : '';
     countEl.textContent = `${total} / ${HEROES.length} 位角色${pageText}`;
   }
 
-  function renderResults({ animate = true, resetToFirst = false } = {}) {
+  function renderResults({ animate = true, resetToFirst = false, preserveAnchor = false } = {}) {
     cancelPageTransition();
     if (resetToFirst) currentPage = 1;
     const list = filteredHeroes();
     const total = list.length;
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
     currentPage = Math.max(1, Math.min(currentPage, totalPages));
-    const pageStart = (currentPage - 1) * PAGE_SIZE;
-    const pageList = list.slice(pageStart, pageStart + PAGE_SIZE);
+    const pageStart = (currentPage - 1) * pageSize;
+    const pageList = list.slice(pageStart, pageStart + pageSize);
+    if (!preserveAnchor) pageAnchorId = pageList[0]?.id || null;
 
     grid.innerHTML = pageList.map(renderHeroCard).join('');
     grid.hidden = total === 0;
@@ -1097,7 +1118,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
 
   function goToPage(nextPage) {
     if (pagingTimer) return;
-    const totalPages = Math.max(1, Math.ceil(filteredHeroes().length / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(filteredHeroes().length / pageSize));
     const target = Math.max(1, Math.min(Math.floor(nextPage), totalPages));
     if (!Number.isFinite(target) || target === currentPage) return;
 
@@ -1128,14 +1149,55 @@ function mountList(root, { restoreListScroll = false } = {}) {
     renderResults({ animate: true, resetToFirst: true });
   }
 
-  // 从详情返回时恢复上次离开的页码；从其他页面新进入时始终回到第 1 页
-  currentPage = restoreListScroll && savedListPosition
-    ? Math.max(1, Math.floor(savedListPosition.page || 1))
-    : 1;
+  // 从详情返回时恢复离开的锚点角色；视口变化导致每页条数改变时仍能落到同一张卡片所在页
+  pageSize = measurePageSize();
+  let restoredAnchor = false;
+  if (restoreListScroll && savedListPosition) {
+    const initialList = filteredHeroes();
+    const anchorIndex = savedListPosition.heroId
+      ? initialList.findIndex((hero) => hero.id === savedListPosition.heroId)
+      : -1;
+    restoredAnchor = anchorIndex >= 0;
+    currentPage = restoredAnchor
+      ? Math.floor(anchorIndex / pageSize) + 1
+      : Math.max(1, Math.floor(savedListPosition.page || 1));
+    if (restoredAnchor) pageAnchorId = savedListPosition.heroId;
+  } else {
+    currentPage = 1;
+  }
 
   const syncFilterUI = bindFilterPanel(filterPanel, handleFilterChange);
-  renderResults({ animate: !restoreListScroll });
+  renderResults({ animate: !restoreListScroll, preserveAnchor: restoredAnchor });
   wireCoverFallback(grid);
+
+  // 跟随实际列数改变每页条数：5 列 20 条 / 4 列 16 条 / 3 列 12 条，≤2 列保持 18 条。
+  const resultsObserver = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => {
+        if (resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          if (!root.isConnected || !grid.isConnected) return;
+          const nextSize = measurePageSize();
+          if (nextSize === pageSize) return;
+          const oldSize = pageSize;
+          const list = filteredHeroes();
+          if (list.length && currentPage > 1) {
+            const anchorIndex = pageAnchorId
+              ? list.findIndex((hero) => hero.id === pageAnchorId)
+              : -1;
+            const fallbackIndex = Math.min((currentPage - 1) * oldSize, list.length - 1);
+            const index = anchorIndex >= 0 ? anchorIndex : fallbackIndex;
+            pageSize = nextSize;
+            currentPage = Math.floor(index / nextSize) + 1;
+            renderResults({ animate: false, preserveAnchor: anchorIndex >= 0 });
+            return;
+          }
+          pageSize = nextSize;
+          renderResults({ animate: false });
+        });
+      })
+    : null;
+  resultsObserver?.observe(resultsEl);
 
   pagerEl.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-page-action]');
@@ -1217,6 +1279,11 @@ function mountList(root, { restoreListScroll = false } = {}) {
     clearTimeout(randomTimer);
     randomTimer = 0;
     cancelPageTransition();
+    if (resizeFrame) {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = 0;
+    }
+    resultsObserver?.disconnect();
     window.removeEventListener('storage', onStorage);
   };
 }

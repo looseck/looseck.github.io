@@ -504,8 +504,9 @@
 }
 
 .mod-gallery-grid {
+  --mod-gallery-card-min: 152px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--mod-gallery-card-min), 1fr));
   gap: 12px;
   padding: 0;
   margin: 0;
@@ -2250,7 +2251,7 @@
   }
 
   .mod-gallery-grid {
-    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+    --mod-gallery-card-min: 138px;
     gap: 10px;
   }
 
@@ -2755,7 +2756,7 @@
   }
 
   .mod-gallery-grid {
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    --mod-gallery-card-min: 132px;
   }
 }
 
