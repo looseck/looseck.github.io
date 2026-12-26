@@ -24,7 +24,8 @@ const GAME_MODULES = Object.freeze({
 });
 
 const TOOL_MODULES = Object.freeze({
-  electricity: () => import('./modules/tools/electricity.js')
+  electricity: () => import('./modules/tools/electricity.js'),
+  cooling: () => import('./modules/tools/cooling.js')
 });
 
 // 立绘馆：一份数据文件 + 一个路由模块，同时承载列表（#gallery）与详情（#gallery/{heroId}）。
@@ -39,7 +40,8 @@ const MODULE_STYLES = Object.freeze({
     'number-merge': 'modules/games/number-merge.css'
   },
   tool: {
-    electricity: 'modules/tools/electricity.css'
+    electricity: 'modules/tools/electricity.css',
+    cooling: 'modules/tools/cooling.css'
   }
 });
 

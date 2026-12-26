@@ -74,13 +74,10 @@
 
       <a class="brand" href="#portals" aria-label="返回 LOOSECK 首页">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="m5.5 7 4.4 5-4.4 5M12.8 17h5.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <img src="assets/icons/icon-192.png?v=20261226" alt="" width="44" height="44" decoding="async">
         </span>
         <span class="brand-copy">
           <span class="brand-name">LOOSECK</span>
-          <span class="brand-sub">PERSONAL_NODE // 01</span>
         </span>
       </a>
 
@@ -191,13 +188,10 @@
       <div class="mobile-nav-head">
         <a class="mobile-nav-brand" href="#portals" data-mobile-nav-link aria-label="返回 LOOSECK 首页">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="m5.5 7 4.4 5-4.4 5M12.8 17h5.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img src="assets/icons/icon-192.png?v=20261226" alt="" width="40" height="40" decoding="async">
           </span>
           <span class="mobile-nav-brand__copy">
             <strong>LOOSECK</strong>
-            <span>PERSONAL_NODE // MENU</span>
           </span>
         </a>
         <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="关闭导航菜单">
@@ -449,7 +443,7 @@
             <div class="portal-card__content">
               <p class="portal-card__kicker">UTILITY_ZONE</p>
               <h3 class="portal-card__title">工具箱</h3>
-              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，直观看今日用量与昨日同期。</p>
+              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气。</p>
               <div class="portal-card__meta" aria-hidden="true">
                 <span>AUTO SYNC</span>
                 <span>USAGE INSIGHT</span>
@@ -619,8 +613,8 @@
             <div class="about-now" aria-label="当前状态">
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
-                <li><span>NOW</span>继续打磨大肥鱼本地助手与移动端细节</li>
-                <li><span>LAST</span>2026.12.26 · 修复游戏与电费页切页黑块</li>
+                <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
+                <li><span>LAST</span>2026.12.26 · 上线基地冷却核心（天气 / 能耗 / 终端指令）</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -736,6 +730,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-26">2026.12.26</time>
+                <span class="build-log__tag">TOOL</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">基地冷却核心上线</h4>
+                <p>工具箱新增赛博风空调工具「基地冷却核心」：壁挂机组带 LED 数显与可开合导风板，出风口用轻量 Canvas 2D 绘制冷雾气流；支持 16–30°C 温控旋钮（拖拽 / 方向键 / 加减按钮）、制冷 / 制热 / 除湿 / 送风、四档风速、摆风、ECO 节能与绝对零度结霜彩蛋。接入 Open-Meteo 杭州实时天气（15 分钟本地缓存，断网沿用缓存或切换离线模拟），按运行模式、风速、目标温度与节能状态实时估算功率、本次耗电、电费与连续 8 小时费用（沿用「电费管家」电价）；底部终端支持 help、ac、weather、status 等指令，可选 Web Audio 合成音效。离开页面、切后台或开启减弱动效时自动停掉气流帧循环，手机端单列布局且无横向溢出。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>

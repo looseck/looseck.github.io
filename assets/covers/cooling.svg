@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="100%" height="100%">
+  <defs>
+    <radialGradient id="coolGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#64e7ff" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#64e7ff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="coolLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64e7ff" stop-opacity="0" />
+      <stop offset="50%" stop-color="#64e7ff" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#64e7ff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="unitBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1b2a40" />
+      <stop offset="100%" stop-color="#0a1220" />
+    </linearGradient>
+    <linearGradient id="mist" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#64e7ff" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#64e7ff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="400" fill="#080d16" />
+
+  <g stroke="rgba(255,255,255,0.035)" stroke-width="1">
+    <path d="M0 100 H800 M0 200 H800 M0 300 H800" />
+    <path d="M100 0 V400 M200 0 V400 M300 0 V400 M400 0 V400 M500 0 V400 M600 0 V400 M700 0 V400" />
+  </g>
+
+  <ellipse cx="400" cy="175" rx="285" ry="150" fill="url(#coolGlow)" opacity="0.25" />
+
+  <!-- 壁挂机组 -->
+  <g>
+    <rect x="178" y="104" width="444" height="132" rx="30" fill="url(#unitBody)" stroke="#64e7ff" stroke-opacity="0.5" stroke-width="2" />
+    <rect x="206" y="122" width="112" height="8" rx="4" fill="#64e7ff" opacity="0.35" />
+    <rect x="206" y="138" width="68" height="5" rx="2.5" fill="#8fa9c4" opacity="0.35" />
+    <circle cx="218" cy="172" r="4" fill="#64e7ff" />
+    <rect x="480" y="128" width="116" height="58" rx="12" fill="#040a12" stroke="#64e7ff" stroke-opacity="0.45" stroke-width="1.5" />
+    <text x="498" y="166" fill="#64e7ff" font-family="Consolas, monospace" font-size="34" font-weight="700">26</text>
+    <text x="554" y="160" fill="#64e7ff" font-family="Consolas, monospace" font-size="14">°C</text>
+    <text x="558" y="176" fill="#7d96b1" font-family="Consolas, monospace" font-size="9" letter-spacing="1">COOL</text>
+    <rect x="206" y="210" width="388" height="15" rx="6" fill="#03070d" stroke="#64e7ff" stroke-opacity="0.3" />
+    <g stroke="#64e7ff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round">
+      <path d="M222 217.5 H578" stroke-dasharray="3 7" />
+    </g>
+  </g>
+
+  <!-- 冷雾气流 -->
+  <g fill="url(#mist)">
+    <path d="M246 240 C236 274 258 286 246 326 C268 316 276 280 264 240 Z" />
+    <path d="M308 240 C296 276 320 298 304 342 C330 328 336 282 326 240 Z" opacity="0.75" />
+    <path d="M380 240 C370 272 392 284 378 320 C402 310 406 276 398 240 Z" opacity="0.65" />
+    <path d="M452 240 C442 278 466 294 450 336 C476 322 482 280 472 240 Z" opacity="0.7" />
+    <path d="M524 240 C514 270 536 284 522 316 C546 306 550 276 542 240 Z" opacity="0.55" />
+  </g>
+
+  <!-- 雪花装饰 -->
+  <g transform="translate(118 196) scale(1.35)" stroke="#64e7ff" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round" fill="none">
+    <path d="M12 2v20M3.4 7l17.2 10M20.6 7 3.4 17" />
+    <path d="m8.8 4.2 3.2 2.8 3.2-2.8M8.8 19.8l3.2-2.8 3.2 2.8" />
+  </g>
+  <g transform="translate(668 132) scale(1.05)" stroke="#64e7ff" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" fill="none">
+    <path d="M12 2v20M3.4 7l17.2 10M20.6 7 3.4 17" />
+  </g>
+
+  <!-- 底部数据波形 -->
+  <path d="M 0 356 L 240 356 L 266 340 L 286 368 L 310 348 L 330 356 L 520 356 L 546 330 L 566 372 L 590 342 L 612 356 L 800 356"
+        fill="none" stroke="url(#coolLine)" stroke-width="2" />
+  <circle cx="650" cy="206" r="3" fill="#64e7ff" opacity="0.75" />
+  <circle cx="676" cy="222" r="2" fill="#64e7ff" opacity="0.45" />
+  <circle cx="140" cy="286" r="2.5" fill="#64e7ff" opacity="0.35" />
+</svg>

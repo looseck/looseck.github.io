@@ -43,6 +43,18 @@ export const TOOLS = [
     accent: "#ffd166",
     cover: "assets/covers/electricity.svg",
   },
+  {
+    id: "cooling",
+    title: "基地冷却核心",
+    summary: "接上实时天气的赛博空调：冷雾气流、功耗电费估算与终端指令一步到位。",
+    tags: ["实时天气", "电费估算", "终端指令"],
+    status: "available",
+    featured: true,
+    order: 2,
+    accent: "#64e7ff",
+    cover: "assets/covers/cooling.svg",
+    coverAlt: "基地冷却核心空调机组封面",
+  },
 ];
 
 // 关于页基地终端、README 与命令面板共用的站点事实数据。

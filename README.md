@@ -49,7 +49,7 @@ python -m http.server 8000
 - 顶部档案为单栏居中的 `README.md` 阅读顺序：`IDENTITY_FILE // README.md` 眉题、一句话定位（说明本站是用 AI 许愿式编程搭出来的：用户负责许愿、提要求和把关，AI 负责写代码、改样式和跑测试，保留“反复打开的小游戏、小工具和立绘档案”的定位）、4 条 `$ stack / $ deploy / $ loading / $ rule` 事实说明（原生栈与部署、按需加载、迭代规则）、`$ cat NOW.md` 当前状态块（NOW / LAST / NEXT）与 6 个技术栈标签；右侧 `README.md` 终端配置卡已移除。
 - 首页去掉 3D 标题上方的 `NODE_01 · ONLINE` 状态胶囊，以及底部整块命令行 HUD（原 `$ root@looseck:~$ explore --all-modules` 终端条与 `ARCADE / STACK / STATUS` 三列统计），只保留 3D 标题与入口按钮；已同步清理 `.hero__status*`、`.hero-hud*` / `.hud-stat*` 与 `.about-console` / `.console-list*` / `.console-quote*` 等死样式（`.console-bar__dot` 仍由基地终端复用）。
 - 与首页入口卡重复的「基地的模块」项目卡已移除；关于页阅读顺序为 README → 基地终端 → 建造日志。
-- 建造日志时间线（13 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与仿玻璃卡片 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简 → 电费管家手机端分层改版 → 动态模块切页黑块修复；手机端自动折叠为日期标签在上、正文在下的单列布局。
+- 建造日志时间线（14 条）：基地奠基 → 电费管家接入 → 游戏大厅 → 立绘馆 → 视觉系统升级 → 性能优化与仿玻璃卡片 → 基地终端与命令面板 → 大肥鱼本地助手 → 手机抽屉导航与 LOOSECK 品牌更新 → 立绘馆分页与过渡动画 → 首页与关于页精简 → 电费管家手机端分层改版 → 动态模块切页黑块修复 → 基地冷却核心上线；手机端自动折叠为日期标签在上、正文在下的单列布局。
 - 原 `.about-title` 结构保持不变，页面 3D 标题增强与焦点逻辑继续生效。
 
 ### 全局命令面板（Ctrl/Cmd+K、`/` 或按钮）
@@ -157,7 +157,7 @@ python -m http.server 8000
 - **桌面端入口**：右下角固定显示全高的大肥鱼立绘 +「大肥鱼 · 本地问答」标签，点击打开右下角浮窗（宽约 392px，高约 620px）；进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时自动隐藏入口，避免遮挡棋盘与立绘舞台，离开后恢复。
 - **手机端入口**（≤960px 或横屏矮视口）：沿用右侧 16px 宽 `assistant-edge` 竖向细条，第一次点击弹出 52×52 鱼头像按钮 `assistant-peek`（使用 `notify-done.png` 透明头像），第二次点击打开对话面板；5 秒无操作、点击外部、滚动或切页自动收回细条。路由切换会自动关闭面板。
 - **面板布局**：桌面端右下角浮窗；手机端为底部抽屉（宽 100%，高度 `min(620px, 74dvh)`，输入框 16px 防 iOS 自动放大）；横屏矮视口改为右侧卡片。支持点击遮罩、关闭按钮或 Esc 关闭，焦点回到入口。
-- **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
+- **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家、基地冷却核心 / 空调）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#tool/cooling`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
 - **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
 - **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 只有约 83KB，不依赖额外运行时；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
 - **网络与回归**：助手只请求同源的静态大肥鱼图片与 `assistant.js` / `assistant.css`，不加载任何模型或额外运行时。本地工作区的回归脚本 `assistant_test.mjs`（未入库）覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
@@ -224,6 +224,18 @@ python -m http.server 8000
 
 自动采集的历史记录保存在 `data.json`，属于站点公开静态文件；今日/昨日用量在浏览器端根据这些记录实时计算，不会额外上传任何本地数据。
 
+## 基地冷却核心（`#tool/cooling`）
+
+工具箱第二个工具，一个把「壁挂空调 + 实时天气 + 能耗电费 + 命令行终端」合在一起的赛博风温控面板（`modules/tools/cooling.js` / `cooling.css`），模块样式全部限定在 `.mod-cooling-*`，不使用 `backdrop-filter`，并补充了高对比纯色覆盖。
+
+- **机组与气流**：深色壁挂机组带 LED 温度数显、状态灯与可开合导风板；出风口下方用 Canvas 2D 绘制冷雾粒子（热风为橙色、除湿为青绿、送风为灰蓝），粒子数量与下落速度跟随风速、摆风、ECO 与「绝对零度」状态变化。Canvas 内部分辨率上限 2× DPR，尺寸跟随舞台 `ResizeObserver` 更新；关机、切后台、离开路由、开启减弱动效或舞台不可见时停止 `requestAnimationFrame`，关机后等残留粒子自然消散再停表；`prefers-reduced-motion` 下完全不启动粒子循环。
+- **温控交互**：电源键带约 1 秒自检启动遮罩；16–30°C 圆形旋钮支持上下左右拖拽、方向键 / Home / End 与两侧加减按钮；提供制冷 / 制热 / 除湿 / 送风、四档风速（静音 / 低速 / 中速 / 高速）、摆风、ECO 节能、「26° 节能」与「按室外调温」快捷方案。温度 ≤18°C 且制冷、或开启绝对零度协议时叠加 CSS 结霜覆层；切换模式会改变模块强调色（青 / 橙 / 薄荷 / 灰蓝）。
+- **室内温度与功耗**：室内温度每秒模拟一次，开机后向目标温度逼近（风速、ECO、绝对零度影响速率），关机后缓慢向室外推得的室内环境温度漂移。功率按模式额定功率、目标温差、风速倍率、ECO 上限 68% 与绝对零度 ×1.35 实时估算（上限 100%），累计本次 kWh / 电费与连续 8 小时费用；电价读取「电费管家」同一个 `localStorage` 键 `mod-electricity-price-v1`（默认 0.538 元/度），在电费页改价后这里自动同步。
+- **实时天气**：打开工具时请求 Open-Meteo 免 Key 接口（杭州 `30.2741, 120.1551`，当前温度 / 体感 / 湿度 / 风速 / 天气码），天气码映射为中文与符号；结果缓存到 `mod-cooling-weather-v1`，15 分钟内直接使用缓存，过期后后台刷新一次，不轮询。请求带 8 秒超时与 `AbortController`，失败时有旧缓存则沿用并标注 `CACHE`，没有缓存则切换确定性本地模拟并标注 `SIM`；天气卡显示 `LIVE` / `CACHE` / `SIM` 状态与更新时间，右上角按钮可手动刷新。
+- **控制台指令**：内嵌终端支持历史记录上下键、快捷指令 chips 与 `role="log"` 输出。支持 `help`、`ac on [16-30]`、`ac off`、`ac <16-30>`、`ac set <温度>`、`ac mode cool|heat|dry|fan`（兼容中文别名）、`ac fan 1-4`（或静音 / 低速 / 中速 / 高速）、`ac swing on|off`、`ac eco on|off`、`ac absolute [on|off]`（绝对零度彩蛋：强制制冷 16°C / 高速 / 关闭节能 / 功率超频）、`weather [refresh]`、`status`、`temp`、`clear`；直接输入 `on 26`、`mode cool`、`fan 4`、`eco on` 等省略 `ac` 也可识别，未知指令输出 `[ERR]` 提示。
+- **音效与持久化**：音效默认开启，首次用户操作后才创建 Web Audio 上下文，用振荡器与白噪声实时合成点击音和低频机组底噪，不加载音频文件；顶部可随时关闭。`temp / mode / fan / swing / eco / sound` 保存在 `mod-cooling-state-v1`，`power`、绝对零度、本次耗电与运行时长不持久化；季节决定首次进入的默认模式（冬季制热、夏季制冷、其余送风）。
+- **清理与适配**：`cleanup()` 取消定时器、超时、`requestAnimationFrame`、`ResizeObserver` / `IntersectionObserver`、中止天气请求、关闭 AudioContext 并通过 `AbortController` 移除全部监听，不清空挂载节点。桌面为左侧机组舞台 + 右侧温控 / 天气双卡 + 底部能耗 / 终端双列；≤980px 单列并让温控与天气并排；≤720px 全单列、终端输入框 16px 防 iOS 缩放；390×844 与 844×390 实测无横向溢出。
+
 ## 桌面滚动性能
 
 此前排查桌面端滚动掉帧时，主要成本来自大面积合成层，而不是滚动监听：
@@ -288,12 +300,15 @@ modules/
     number-merge.js / .css     霓虹 2048（方向键 / WASD / 滑动、单步撤销、最高分持久化）
   tools/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
+    cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
     gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移与双击放大/复位、角色收藏、随机漫游与 PNG / MP4 壁纸导出
     video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.webp       贪吃蛇封面图
 assets/covers/number-merge.svg 2048 封面图
+assets/covers/electricity.svg  电费管家封面图
+assets/covers/cooling.svg      基地冷却核心封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       界面预览图（含 gallery-*.png）
 ```
@@ -325,7 +340,7 @@ preview/                       界面预览图（含 gallery-*.png）
 3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
 4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
 5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
-6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、2048 与电费 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP，2048、电费与冷却核心 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
 7. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
 8. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
 
