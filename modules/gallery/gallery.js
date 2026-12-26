@@ -3311,6 +3311,8 @@ function mountDetail(root, heroId) {
 
     clearTimeout(switchTimer);
     switchTimer = 0;
+    clearTimeout(detailRandomTimer);
+    detailRandomTimer = 0;
     const token = ++switchToken;
     cleanupViewer();
     cleanupViewer = () => {};
@@ -3376,6 +3378,7 @@ function mountDetail(root, heroId) {
 
   // 收藏 / 导出 / 随机 / 侧栏结果行与「上一 / 下一角色」事件代理
   let lastStageNavAt = 0;
+  let detailRandomTimer = 0;
   detailRoot.addEventListener('click', (event) => {
     const favoriteButton = event.target.closest('[data-detail-favorite]');
     if (favoriteButton) {
@@ -3400,6 +3403,7 @@ function mountDetail(root, heroId) {
     const randomButton = event.target.closest('[data-gallery-random]');
     if (randomButton) {
       event.preventDefault();
+      if (detailRandomTimer) return;
       const pool = filteredHeroes();
       const pick = pickRandomHero(pool, currentHeroId);
       if (!pick) {
@@ -3407,8 +3411,18 @@ function mountDetail(root, heroId) {
         return;
       }
       if (event.isTrusted) sparkBurst(randomButton, { count: 5 });
-      showGalleryToast(`随机到：${pick.name}`);
-      openHero(pick.id, { push: true, scroll: true });
+      const go = () => {
+        detailRandomTimer = 0;
+        showGalleryToast(`随机到：${pick.name}`);
+        openHero(pick.id, { push: true, scroll: true });
+      };
+      if (prefersReducedMotion()) {
+        go();
+        return;
+      }
+      randomButton.disabled = true;
+      randomButton.classList.add('is-spinning');
+      detailRandomTimer = window.setTimeout(go, 140);
       return;
     }
 
@@ -3453,6 +3467,8 @@ function mountDetail(root, heroId) {
     switchToken++;
     clearTimeout(switchTimer);
     switchTimer = 0;
+    clearTimeout(detailRandomTimer);
+    detailRandomTimer = 0;
     window.removeEventListener('storage', onStorage);
     exportPanel.destroy();
     contentEl.classList.remove('is-switching-out');

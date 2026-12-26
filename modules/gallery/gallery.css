@@ -1000,6 +1000,17 @@
   height: 14px;
 }
 
+.mod-gallery-head-btn--random.is-spinning svg,
+.mod-gallery-random-detail.is-spinning svg {
+  animation: mod-gallery-dice-spin 0.42s ease;
+}
+
+.mod-gallery-head-btn--random:disabled,
+.mod-gallery-random-detail:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 .mod-gallery-head-btn--fav:hover {
   color: #ff9cbd;
   border-color: rgba(255, 124, 168, 0.52);
@@ -3065,6 +3076,8 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   .mod-gallery-fav.is-popping,
   .mod-gallery-head-btn--fav.is-popping,
   .mod-gallery-random-btn.is-spinning svg,
+  .mod-gallery-head-btn--random.is-spinning svg,
+  .mod-gallery-random-detail.is-spinning svg,
   .mod-gallery-export[open],
   .mod-gallery-export__spinner,
   .mod-gallery-detail-sidebar:has(.mod-gallery-filters.is-expanding) .mod-gallery-hero-panel {
