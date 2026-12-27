@@ -1,9 +1,10 @@
 /**
- * 霓虹贪吃蛇手机端操控面板（B 方案 + 下方暂停/重开）回归：
- * - 手机竖屏恢复 NEON_SNAKE.EXE 标题行与状态胶囊；390 宽时棋盘卡片保持满宽（对齐 2048 卡片）；
- * - 下方控制面板为倒 T 形方向键（↑ 在上，← ↓ → 在下，48px），暂停 / 重开回到面板右侧，模式栏右侧显示滑动提示；
- * - 390×722（含浏览器底栏的真实可用视口）启动后，标题行 / 分数 / 模式栏 / 棋盘 / 方向键 / 暂停重开全部在一屏内；
- * - 320×568 极窄屏保留标题、44px 倒 T 方向键与面板按钮，棋盘等比缩小以保证一屏；
+ * 霓虹贪吃蛇手机端操控面板（方案3 + 下方竖排文字/图标按钮）回归：
+ * - 手机竖屏保留 NEON_SNAKE.EXE 标题行与状态胶囊，顶部 chrome 略收紧；卡片始终满宽，只有方形棋盘按高度居中缩放；
+ * - 下方控制面板为倒 T 形方向键（↑ 在上，← ↓ → 在下，48px），暂停 / 重开上下两排在面板右侧，带图标和文字；
+ * - 380×682（小米17 浏览器真实可用视口）卡片 358 满宽、棋盘 326 居中、全部内容一屏内；
+ * - 390×722 启动后标题 / 分数 / 模式栏 / 棋盘 / 方向键 / 暂停重开全部在一屏内且棋盘保持 362 满宽；
+ * - 320×568 极窄屏保留标题、44px 倒 T 方向键与 88×44 文字按钮，棋盘等比缩小以保证一屏；
  * - 844×390 矮横屏保留棋盘 + 方向键左右并排与侧栏按钮；1280 桌面基线不变；
  * - 五套主题 / 高对比 / 减弱动效 / 竖屏 ↔ 横屏旋转。
  * 运行：node tests/snake-controls.test.mjs
@@ -122,7 +123,12 @@ try {
     const modeStatus = document.querySelector('#mod-snake-mode-status');
     const actionRects = [pause, reset].map((el) => {
       const b = el.getBoundingClientRect();
-      return { w: b.width, h: b.height, aria: el.getAttribute('aria-label'), display: getComputedStyle(el).display };
+      const cs = getComputedStyle(el);
+      return {
+        w: b.width, h: b.height, top: b.top, bottom: b.bottom,
+        aria: el.getAttribute('aria-label'), display: cs.display,
+        fontSize: cs.fontSize, text: el.textContent.replace(/\s+/g, ' ').trim()
+      };
     });
     return {
       board: r, layout,
@@ -132,6 +138,7 @@ try {
       statusText: document.querySelector('.mod-snake-status-label').textContent,
       statusDisplay: getComputedStyle(status).display,
       actionsParent: actions.parentElement.className,
+      actionsDir: getComputedStyle(actions).flexDirection,
       modeStatusDisplay: getComputedStyle(modeStatus).display,
       actionRects,
       coreTag: core.tagName,
@@ -172,18 +179,23 @@ try {
   );
 
   check(
-    '390 贪吃蛇：暂停 / 重开回到下方控制面板右侧，48×48 触控目标、aria-label 正确，模式栏右侧改为滑动提示',
+    '390 贪吃蛇：暂停 / 重开在下方控制面板右侧上下两排，104×48 图标+文字按钮、aria-label 正确，模式栏右侧为滑动提示',
     snake390.actionsParent.includes('mod-snake-control-actions')
       && snake390.actionsInPanel
+      && snake390.actionsDir === 'column'
       && snake390.modeStatusDisplay === 'none'
       && snake390.hintDisplay !== 'none'
       && snake390.hintText === '滑动棋盘也能转向'
-      && snake390.actionRects.every((item) => item.w >= 48 && item.h >= 48 && item.display !== 'none')
+      && snake390.actionRects.every((item) => item.w >= 100 && item.h >= 48 && item.display !== 'none')
+      && snake390.actionRects.every((item) => parseFloat(item.fontSize) >= 11.5)
       && snake390.actionRects[0].aria === '暂停'
       && snake390.actionRects[1].aria === '重开'
+      && snake390.actionRects[0].text === '暂停'
+      && snake390.actionRects[1].text === '重开'
+      && snake390.actionRects[1].top >= snake390.actionRects[0].bottom + 2
       && snake390.board.left - 1 <= snake390.panelRect.left
       && snake390.panelRect.right <= snake390.board.right + 1,
-    JSON.stringify({ actionsParent: snake390.actionsParent, actionRects: snake390.actionRects, modeStatus: snake390.modeStatusDisplay, hint: snake390.hintText })
+    JSON.stringify({ actionsParent: snake390.actionsParent, actionsDir: snake390.actionsDir, actionRects: snake390.actionRects, hint: snake390.hintText })
   );
 
   check(
@@ -318,6 +330,67 @@ try {
   );
 
   /* ======================================================================
+     3b. 380×682 小米17 浏览器真实可用视口：方案3（卡片满宽 + 棋盘居中）
+     ====================================================================== */
+  await t.setViewport(380, 682, { mobile: true });
+  await openRoute('game/snake', '.mod-snake-root');
+  await ensureClassicSnake();
+  await js(`document.querySelector('#mod-snake-start').click(); true`);
+  await sleep(760);
+  const xiaomi380 = await js(`(() => {
+    const rect = (s) => {
+      const el = document.querySelector(s);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width), h: Math.round(b.height) };
+    };
+    const header = document.querySelector('.site-header');
+    const actions = document.querySelector('.mod-snake-actions');
+    const pause = document.querySelector('#mod-snake-pause-button');
+    const reset = document.querySelector('#mod-snake-reset');
+    return {
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      headerBottom: header ? Math.round(header.getBoundingClientRect().bottom) : 0,
+      status: document.querySelector('.mod-snake-status-label').textContent,
+      layout: rect('.mod-snake-layout'),
+      board: rect('.mod-snake-board'),
+      canvas: rect('.mod-snake-canvas-wrap'),
+      panel: rect('.mod-snake-panel--controls'),
+      pause: rect('#mod-snake-pause-button'),
+      reset: rect('#mod-snake-reset'),
+      actionsDir: getComputedStyle(actions).flexDirection,
+      pauseFont: getComputedStyle(pause).fontSize,
+      resetFont: getComputedStyle(reset).fontSize,
+      pauseText: pause.textContent.replace(/\s+/g, ' ').trim(),
+      resetText: reset.textContent.replace(/\s+/g, ' ').trim(),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  })()`);
+  check(
+    '380×682 小米17 视口：卡片 358 满宽、棋盘 326 居中，暂停 / 重开上下两排带图标文字，整块一屏完整',
+    xiaomi380.status === '运行中'
+      && Math.abs(xiaomi380.board.w - xiaomi380.layout.w) <= 1
+      && xiaomi380.board.w >= 357
+      && xiaomi380.canvas.w >= 324 && xiaomi380.canvas.w <= 328
+      && xiaomi380.canvas.w === xiaomi380.canvas.h
+      && Math.abs((xiaomi380.canvas.left - xiaomi380.board.left) - (xiaomi380.board.right - xiaomi380.canvas.right)) <= 2
+      && xiaomi380.board.top >= xiaomi380.headerBottom - 1
+      && xiaomi380.panel.top >= xiaomi380.board.bottom - 1
+      && xiaomi380.panel.bottom <= xiaomi380.viewportH - 8
+      && xiaomi380.actionsDir === 'column'
+      && xiaomi380.pause.w >= 100 && xiaomi380.pause.h >= 48
+      && xiaomi380.reset.w >= 100 && xiaomi380.reset.h >= 48
+      && xiaomi380.reset.top >= xiaomi380.pause.bottom + 2
+      && parseFloat(xiaomi380.pauseFont) >= 11.5
+      && parseFloat(xiaomi380.resetFont) >= 11.5
+      && xiaomi380.pauseText === '暂停'
+      && xiaomi380.resetText === '重开'
+      && !xiaomi380.overflow,
+    JSON.stringify(xiaomi380)
+  );
+
+  /* ======================================================================
      4. 320 小屏竖屏：保持标题与 44px 方向键，必要时只缩小棋盘以确保一屏
      ====================================================================== */
   await t.setViewport(320, 568, { mobile: true });
@@ -374,15 +447,16 @@ try {
     };
   })()`);
   check(
-    '320 贪吃蛇：保留标题行、44px 倒 T 方向键与面板右侧暂停重开，棋盘等比缩到刚好一屏',
+    '320 贪吃蛇：保留标题行、44px 倒 T 方向键与右侧上下文字按钮，卡片满宽、棋盘等比缩到刚好一屏',
     snake320Idle.headDisplay === 'flex'
       && snake320Idle.name === 'NEON_SNAKE.EXE'
       && snake320Idle.actionsParent.includes('mod-snake-control-actions')
       && snake320Idle.actionsInPanel
-      && snake320Idle.board.width <= snake320Idle.layout.width + 1
-      && snake320Idle.board.width >= 220
-      && snake320Idle.pause.width >= 44 && snake320Idle.pause.height >= 44
-      && snake320Idle.reset.width >= 44 && snake320Idle.reset.height >= 44
+      && Math.abs(snake320Idle.board.width - snake320Idle.layout.width) <= 1
+      && snake320Idle.board.width >= 290
+      && snake320Idle.pause.width >= 84 && snake320Idle.pause.height >= 44
+      && snake320Idle.reset.width >= 84 && snake320Idle.reset.height >= 44
+      && snake320Idle.reset.top >= snake320Idle.pause.bottom + 1
       && snake320Idle.modebar.right <= snake320Idle.board.right + 1
       && snake320Idle.tipsDisplay === 'none'
       && snake320Idle.dpadSizes.length === 4

@@ -898,7 +898,45 @@ export function mount(container) {
 
   function removeBoardWidthVar() {
     elements.root.style.removeProperty('--mod-snake-board-width');
+    elements.root.style.removeProperty('--mod-snake-stage-size');
     elements.root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
+  }
+
+  function fitMobilePortraitBoard(heightBudget, layoutWidth, horizontalChrome) {
+    const { root, board, canvasWrap } = elements;
+
+    root.style.removeProperty('--mod-snake-board-width');
+    root.style.removeProperty('--mod-snake-stage-size');
+    root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
+
+    // The card always keeps the full layout width; only the 1:1 stage shrinks
+    // and stays centered inside it.
+    const maxCanvas = Math.max(0, layoutWidth - horizontalChrome - 2);
+    const regularChrome = board.offsetHeight - canvasWrap.offsetHeight;
+    let canvasSize = Math.max(
+      MOBILE_MIN_CANVAS,
+      Math.floor(Math.min(maxCanvas, heightBudget - regularChrome))
+    );
+    let tight = canvasSize < MOBILE_TIGHT_CANVAS;
+
+    for (let pass = 0; pass < 4; pass += 1) {
+      root.classList.toggle('mod-snake-root--tight', tight);
+      root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
+      root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + 2)}px`);
+      const measuredChrome = board.offsetHeight - canvasWrap.offsetHeight;
+      const nextCanvas = Math.max(
+        MOBILE_MIN_CANVAS,
+        Math.floor(Math.min(maxCanvas, heightBudget - measuredChrome))
+      );
+      const nextTight = nextCanvas < MOBILE_TIGHT_CANVAS;
+      if (nextCanvas === canvasSize && nextTight === tight) break;
+      canvasSize = nextCanvas;
+      tight = nextTight;
+    }
+
+    root.classList.toggle('mod-snake-root--tight', tight);
+    root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
+    root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + 2)}px`);
   }
 
   function fitMobileBoardToViewport() {
@@ -931,6 +969,13 @@ export function mount(container) {
       : Math.min(layoutWidth, 800);
     const maxBoardCanvas = Math.max(0, widthBudget - horizontalChrome);
     const heightBudget = availableHeight - controlsHeight - (shortLandscape ? 0 : rowGap);
+
+    if (!shortLandscape && mobilePortraitQuery.matches) {
+      fitMobilePortraitBoard(heightBudget, widthBudget, horizontalChrome);
+      return;
+    }
+
+    root.style.removeProperty('--mod-snake-stage-size');
 
     // Measure the regular header first, then decide once whether compact mode is needed.
     root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
