@@ -1,0 +1,135 @@
+# 文件结构、开发规范与样式
+
+> 返回 [项目概览](../README.md) · 文档索引 [docs/README.md](README.md)
+
+## 文件结构
+
+```text
+README.md                      项目概览与文档索引（GitHub 仓库首页）
+AGENTS.md                      改动前必读：文件归属、改动边界、验证与发布规范
+docs/                          功能与开发文档（site-experience / 各模块 / development / PWA 等）
+index.html                     唯一入口和 7 个 data-view 视图
+app.js                         hash 路由、排序、卡片渲染、模块 JS/CSS 按需加载
+data.js                        GAMES / TOOLS 元数据与 SITE_FACTS（建站日期、立绘角色数）
+style.css                      站点级样式、视图壳、共用卡片样式
+modules/assistant/
+  assistant.js                 大肥鱼本地助手：入口、两段式右侧细条、对话面板与本地 FAQ 规则
+  assistant.css                大肥鱼助手入口、底部抽屉 / 桌面浮窗、气泡与高对比样式
+assets/fatfish/fatfish.webp    静态透明大肥鱼立绘（460×994，约 83KB）
+assets/fatfish/notify-*.png    192×192 透明表情头像（面板默认用 notify-done.png，其余为状态表情素材）
+manifest.webmanifest           PWA 清单（安装到桌面）
+404.html                       同风格 404 页面
+robots.txt / sitemap.xml       搜索引擎与站点地图
+assets/og-cover.png            1200×630 分享封面图
+favicon.ico                    根目录多尺寸站点图标（16 / 32 / 48）
+assets/icons/                  PWA / 浏览器图标（favicon-16/32 PNG、192 / 512、apple-touch-icon）
+data.json                      自动采集的历史余额（由腾讯云函数定时抓取并提交更新）
+vendor/spine-webgl.js          Spine 3.8 WebGL 运行时（进立绘馆详情时才注入 <script>）
+vendor/mp4-muxer.mjs           mp4-muxer 5.2.2（MIT）单文件 ESM，Wallpaper 视频 MP4 封装
+shared/
+  dom.js                       HTML 转义等共享工具
+  storage.js                   带异常保护的 localStorage 封装
+  click-fx.js                  全站克制版点击反馈：控件涟漪、空白光晕与高光碎光
+  nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
+  extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、回正、可见性暂停与减弱动效
+  hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出与深度配置
+  page-title-3d.js             页面 / 详情标题 3D 复用：静态标题扫描、动态标题监听与长标题换行
+  title-depth.js               3D 标题挤出层主题色读取与颜色混合工具
+  appearance.js                外观设置：五套强调色、阅读字号、高对比阅读、持久化与外观弹窗
+  edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
+  mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作
+  site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场（60fps、游戏路由常驻）、指针波纹、降级与减弱动效
+  base-terminal.js             关于页基地终端：时钟、问候、建站天数、模块统计、时间进度与本地每日一言
+  command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
+modules/
+  games/
+    snake.js / snake.css       霓虹贪吃蛇
+    number-merge.js / .css     霓虹 2048（方向键 / WASD / 滑动、单步撤销、最高分持久化）
+  tools/
+    electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
+    cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
+  gallery/
+    gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
+    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移与双击放大/复位、角色收藏、随机漫游与 PNG / MP4 壁纸导出
+    video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
+assets/covers/snake.webp       贪吃蛇封面图
+assets/covers/number-merge.svg 2048 封面图
+assets/covers/electricity.svg  电费管家封面图
+assets/covers/cooling.svg      基地冷却核心封面图
+assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
+preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
+```
+
+## 开发与维护规范
+
+**动手前先完整阅读根目录 `AGENTS.md`**；本文件各功能章节提供实现细节与验收口径，两者冲突时以实际代码和更严格的要求为准，并同步修正文档。原则是：**原生栈、无构建步骤、模块按需、移动端优先、性能克制、密钥不进仓库**。
+
+### 路由与视图
+
+- 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
+- **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `modules/assistant/assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。
+- 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
+- 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `modules/assistant/assistant.js` 的站点介绍；不要只加 DOM 不加路由。
+- 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
+- 路由切换由 `app.js` 统一调用上一模块的清理函数；任何模块都不能依赖“上一个页面留下的 DOM / 定时器 / window 监听器”。模块 `cleanup()` 只负责中止请求、定时器、动画帧、Observer 和事件监听等运行时资源，不要自行 `replaceChildren()` 或提前移除影响离场布局的外层 class；跨视图离场时由路由保留最后一帧，并在 200ms 过渡结束后统一清空动态根节点、移除外层 `mod-*` 布局类。同路由切换、减少动态效果或快速连续导航时，路由会立即回收旧 DOM。
+- 立绘馆与游戏 / 工具详情模块按需加载期间，视图通过 `:has(> … > .module-load-state)` 保持至少一屏高度（`100vh / 100svh`），防止页面内容尚未挂载时页脚被顶到视口中部闪一下；模块挂载完成后规则自动失效。
+
+### 新增游戏 / 工具模块
+
+1. **元数据**：在 `data.js` 的 `GAMES` 或 `TOOLS` 中追加对象，`id` 使用 kebab-case，并且必须与模块文件名、`app.js` 注册表 key 一致。常用字段：
+   - `id` / `title` / `summary`：必填；`summary` 一句话说明玩法或用途；
+   - `tags`：数组，卡片最多展示前 4 个；
+   - `status`：`available`（可玩 / 可用）或 `wip`（开发中）；`hidden` 会被命令面板跳过；
+   - `featured`：布尔值，优先排在列表前面；`order`：数字排序值；
+   - `accent`：卡片强调色（hex 或 rgb）；`cover`：封面路径；`coverAlt`：有信息量时填写，纯装饰可留空。
+2. **注册与按需加载**：在 `app.js` 的 `GAME_MODULES` / `TOOL_MODULES` 增加动态 `import()`，并在 `MODULE_STYLES` 的 `game` / `tool` 映射里登记 CSS 路径。模块 JS 和 CSS 只在进入详情页时加载，**不要把模块样式链接写进 `index.html`**；`index.html` 只保留全局的 `style.css` 和 `modules/assistant/assistant.css`。
+3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
+4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
+5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP，2048、电费与冷却核心 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+7. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
+8. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
+
+### 数据、主题与视觉规范
+
+- **视觉方向**：蓝黑赛博霓虹风，保持现有玻璃胶囊、细边框、终端等宽小字和轻量发光；不要引入外部 UI 框架或 CDN 脚本。
+- **主题变量**：共享界面和控件优先使用 `--cyan`、`--cyan-rgb`、`--blue`、`--accent-btn-gradient`、`--bg`、`--text` 等全局变量，自动跟随五套主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）；游戏画布可以保留自己的配色，但手机端控件文字、按钮和边框应尽量跟随主题色。
+- **字号**：根字号固定 `16px`；正文读字号通过 `--reading-scale` 局部缩放，不放大固定控件和棋盘。面向用户的最小字号按「样式」章节执行，不要在模块里写死比全局更小的正文。
+- **高对比模式**：新增面板、气泡、弹窗、输入框和入口，需要在自身 CSS 里补充 `html[data-contrast="high"]` 覆盖：纯色深底（如 `#0b111b`）、无背景图、无阴影、无 `backdrop-filter`，文字保持白色或主题强调色。
+- **点击反馈**：按钮、链接、卡片可以复用 `shared/click-fx.js` 的涟漪；新增不需要涟漪的区域（如游戏棋盘、立绘舞台、助手面板）要加入 `SKIP_INTERACTIVE_SELECTOR` 或 `IGNORE_PULSE_SELECTOR`，避免在画布或浮层上闪特效。
+
+### 移动端、性能与资源规范
+
+- **移动端判定**：常规布局断点统一使用 `(max-width: 960px), (orientation: landscape) and (max-height: 520px)`，手机左侧抽屉导航使用 `(max-width: 760px), (orientation: landscape) and (max-height: 520px)`；两侧布局需在 320px、390px、844×390 横屏和 1280px 桌面下都不横向溢出。手机输入框保持 `16px` 字号，防止 iOS 自动放大；底部弹窗和抽屉考虑 `env(safe-area-inset-*)`。
+- **悬浮入口与抽屉导航**：桌面端固定入口放右下角；761–960px 平板窄屏保留左侧 16px 细轨（外观 + 命令）；抽屉布局下隐藏左侧细轨，把搜索 / 外观放到顶部图标和抽屉底部快捷入口，右侧大肥鱼 16px 细条保持不变。进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时桌面端助手入口自动隐藏；不要新增会遮挡棋盘 / 立绘舞台的大块固定浮层。抽屉属于弹窗语义：必须保留遮罩 / ESC / 关闭按钮 / 路由切换关闭、背景滚动锁、焦点循环和关闭后焦点归还，并补高对比纯色与减弱动效样式。
+- **性能红线**：不要新增 `backdrop-filter`（卡片玻璃用渐变 + 边框 + 阴影模拟「仿玻璃」）；不要新增常驻 `requestAnimationFrame`、持续呼吸 `box-shadow` 动画或大面积模糊；动画优先只改 `transform` / `opacity`。页面不可见、路由切走或元素离开视口时，计时器和渲染循环要暂停或停止。
+- **减弱动效**：所有新增动画和过渡必须写 `@media (prefers-reduced-motion: reduce)` 关闭或缩短；JS 动画要读取 `matchMedia('(prefers-reduced-motion: reduce)')` 并支持运行时切换。
+- **按需加载**：大资源（Spine 运行时、立绘素材、模块样式、命令面板的立绘索引）只在需要时加载；图片加 `loading="lazy"` 与明确宽高；大体积 WebGL / 模型 / 视频导出代码不进首屏。
+- **资源约束**：优先原生 SVG、CSS 和轻量 WebP；不引入新的第三方 CDN 依赖；静态封面和助手图控制在百 KB 级以内。暂不注册 Service Worker（GitHub Pages 已有约 10 分钟缓存，避免旧版本难刷新）。
+- **无障碍**：弹窗使用原生 `<dialog>` 或等价焦点管理，支持 `Esc`、点击遮罩、关闭按钮和关闭后归还焦点；动态消息使用 `aria-live`；图标按钮必须有 `aria-label`，装饰图 `alt=""`；键盘操作（`Enter` / `Space` / 方向键）不能破坏默认滚动。
+
+### 大肥鱼助手维护
+
+- 当前助手是**纯本地 FAQ 模式**：不请求 API、不联网、不写 `localStorage`，所有输入和回复都用 `textContent` 渲染，不解析 HTML；站内跳转仅允许 `#` 开头的 hash 链接。
+- 新增或调整站点内容时，除了更新 `data.js` / 页面文案，还要同步检查 `modules/assistant/assistant.js` 的：`QUICK_QUESTIONS` 快捷问题、`ALIASES` 模块别名、`DETAILS` 玩法说明、`FAQ` 规则和「最近更新」文本；游戏 / 工具列表和立绘数量会自动读取 `GAMES` / `TOOLS` / `SITE_FACTS`，不需要重复写死。
+- 暂时不要把大模型 API Key 放进前端。后续接入 AI 时按「服务端代理 + 服务端保存 Key + 单 IP/每日限额 + `max_tokens` 和输入长度限制 + 预算封顶」实现，前端只调用自己的 Serverless 接口；切换时保留现有本地 FAQ 作为兜底。
+
+### 电费数据与密钥安全
+
+- `data.json` 是公开静态文件，只保存 `{time, balance}`，不要写入账号、表号、Cookie、抓取地址或 Token。它由腾讯云函数定时抓取并提交更新，**不要手动编辑 `data.json`**，避免与云函数的自动提交冲突；本地提交前先 `git pull --rebase origin main`。
+- 抓取目标地址、登录凭据、GitHub 写入 Token 只放在腾讯云函数的环境变量或私有配置中，不写进 README、前端代码、注释、提交信息或任何公开文档；如果文档需要举例，使用 `https://example.com/...` 占位。
+- GitHub Token 使用最小权限（仅当前仓库 contents 写）；腾讯云函数只开定时触发器，不开无鉴权公网 HTTP；日志打印脱敏后的错误，不输出完整请求 URL 或响应页面。如果未来发现敏感信息进入提交，仅改当前文件不够，要评估是否改写 Git 历史。
+
+### 测试、发布与文档
+
+- 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题 + 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
+- 关键交互（贪吃蛇手机控件、外观设置、大肥鱼助手、立绘馆滚动恢复 / 导出等）建议继续用无头 Chromium + CDP 脚本做回归；当前测试脚本在本地工作区，尚未纳入仓库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器。
+- 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
+- 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
+
+## 样式
+
+- 根字号固定 `16px`，正文 `1rem / 1.7`；外观设置中的「阅读字号」通过 `--reading-scale` 局部放大正文类文本（标准 1.0× / 大 1.15× / 特大 1.3×），不改变根字号与固定控件布局。
+- 面向用户的字号使用 `rem`；导航和状态至少 `0.9rem`，卡片标题至少 `1.15rem`，简介至少 `0.9rem`，标签至少 `0.8rem`。
+- 等宽字体栈包含 `Microsoft YaHei`、`PingFang SC`、`Noto Sans SC`，中文不会落到不可读的等宽字体。

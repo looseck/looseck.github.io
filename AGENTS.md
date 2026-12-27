@@ -1,6 +1,6 @@
 # LOOSECK 开发规范（AGENTS.md）
 
-本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件、`README.md` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
+本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件、`README.md` / `docs/` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
 
 ## 1. 项目底线
 
@@ -13,7 +13,7 @@
 
 ## 2. 改动前流程（必须执行）
 
-1. 阅读本文件 + `README.md` 对应功能章节 + 相关文件。
+1. 阅读本文件 + `README.md` / `docs/` 对应功能章节 + 相关文件。
 2. 执行 `git status`、`git log -1` 确认工作区与最新提交；跨设备工作时先 `git pull --rebase origin main`，不要覆盖另一台设备已推送的提交。
 3. 先说明：现状、方案、影响文件、风险与验证方式。涉及**新功能、结构变更、大范围 CSS** 时，先经用户确认再动手；用户已明确下达执行指令的除外。
 4. 明确本次不改什么，尤其是桌面端、其他模块、`data.json`、助手 FAQ。
@@ -22,6 +22,9 @@
 ## 3. 目录与文件归属
 
 ```text
+README.md                  项目概览与文档入口（GitHub 仓库首页展示）
+AGENTS.md                  改动前必读的 Agent / 协作者维护规范（保留根目录）
+docs/                      功能与开发文档；docs/README.md 为文档索引
 index.html                 唯一入口：7 个 data-view 视图、全局壳、meta/PWA
 404.html                   GitHub Pages 兜底页
 app.js                     hash 路由、模块注册与按需加载、共享卡片/详情壳、全局初始化
@@ -46,7 +49,8 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 
 归属规则：
 
-- **根目录只放站点入口与全局壳**；不要继续往根目录新增功能脚本或功能样式。新的独立功能放进 `modules/<domain>/`。
+- **根目录只放站点入口、全局壳与入口级文档**；不要继续往根目录新增功能脚本或功能样式。新的独立功能放进 `modules/<domain>/`。
+- 文档分工：根目录 `README.md` 只保留项目概览、路由与文档索引（GitHub 首页会渲染它）；功能细节放 `docs/`；`AGENTS.md` 必须留在根目录供 Agent 自动发现，不搬进 `docs/`。
 - `shared/` 只放**至少两个模块复用**的工具、行为或全局基础设施；只被一个模块使用的逻辑留在模块目录。
 - 新路由模块统一 `modules/{games|tools}/{id}.js|css`；立绘馆这类复合模块放 `modules/gallery/`。
 - 站点级目录 / 统计继续放 `data.js`（`GAMES` / `TOOLS` / `SITE_FACTS`）；**不要现在把 `GAMES` / `TOOLS` 拆散到各模块**——列表卡、详情切换、命令面板、基地终端和大肥鱼助手都依赖这份单一事实源，且本项目没有构建步骤做聚合。
@@ -132,12 +136,12 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 
 ## 9. 文档、提交与发布
 
-- 用户可见改动同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」、`modules/assistant/assistant.js` 的相关 FAQ / 「最近更新」（若影响回答）。
+- 用户可见改动同步更新：`README.md` / `docs/` 对应章节与文件结构、`index.html` 关于页「建造日志」、`modules/assistant/assistant.js` 的相关 FAQ / 「最近更新」（若影响回答）。
 - 提交信息使用 `feat:` / `fix:` / `refactor:` / `style:` / `docs:` / `chore:` 前缀；一次提交只做一件事；结构整理单独提交，不与功能混合。
 - 发布顺序：`git status` → `git diff --check` → `git add` → `git commit` → `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建后用 `?x=时间戳` 的 `curl` 检查关键文件。
 - GitHub Pages 资源默认 `cache-control: max-age=600`，手机普通刷新可能读到旧 CSS/JS；需要时提醒用户清站点缓存 / 无痕窗口或等约 2 分钟，不要误判为没提交。
 - 每次推送后提醒 Windows 本地仓库执行 `git pull --rebase origin main`。
-- 本文件随架构调整同步更新；README 保留详细功能说明，但不要与这里重复且互相矛盾。
+- 本文件随架构调整同步更新；`README.md` 只留概览与文档索引，功能细节在 `docs/*.md`，不要与这里重复且互相矛盾。
 
 ## 10. 后续结构改进路线（经用户确认后逐项执行）
 
@@ -147,12 +151,12 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 - 2026-12-27：建立本文件 `AGENTS.md`；README 增加入口并修正助手移动端入口描述。
 - 2026-12-27：`assistant.js` / `assistant.css` 迁入 `modules/assistant/`，更新 `index.html` 两处引用与 `../../data.js` 导入路径；不增加 `index.js` 包装。
 - 2026-12-27：`style.css` 纯结构整理——补全文件头章节索引与断点地图；修正重复/顺延章节编号（21–25）；将唯一可安全合并的两处 `max-width:720px`（`.nav-shell` 模糊 + 页脚安全留白）合并归位到 Section 14 响应式尾部。其余跨 section 重复断点为有意的级联分层（Section 14 基础可读性规则夹在两轮响应式之间），保留原位并加注释。71 组页面/视口/状态计算样式快照前后 0 差异。
+- 2026-12-27：README 拆分——根目录 `README.md` 精简为项目概览、路由、功能索引与简表；详细内容迁入 `docs/`（site-experience、games、gallery、electricity、cooling、assistant、development、pwa-and-site-files 与 docs/README.md 索引）。`AGENTS.md` 保留根目录。仅文档移动与链接调整，未改任何运行时代码。
 
 候选（按收益/风险排序，不一次性全做）：
 
-1. **低风险文档**：README 体积较大，可拆为 `README.md` 概览 + `docs/*.md` 功能细节；先不移动任何代码。
-2. **暂缓 / 高成本**：`style.css` 按 Section 拆分文件——会改变级联加载顺序与 HTTP 请求数，须先有全站视觉回归与构建/合并方案；当前明确不拆。
-3. **低风险**：清理过时测试脚本选择器，并把关键回归脚本整理入库或统一放置。
+1. **暂缓 / 高成本**：`style.css` 按 Section 拆分文件——会改变级联加载顺序与 HTTP 请求数，须先有全站视觉回归与构建/合并方案；当前明确不拆。
+2. **低风险**：清理过时测试脚本选择器，并把关键回归脚本整理入库或统一放置（当前测试脚本仍只在本地工作区，未入库）。
 
 明确不做：
 
