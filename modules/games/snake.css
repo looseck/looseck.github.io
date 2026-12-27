@@ -1882,12 +1882,15 @@
     filter: none;
   }
 
+  /* D3 one-screen dock: keep the full-width board, put the four direction
+     keys in a single two-thumb row (← → | ↑ ↓) so title + HUD + board +
+     controls all stay inside the visible viewport without scrolling. */
   .mod-snake-panel--controls {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 16px;
-    padding: 9px 16px;
+    gap: 10px;
+    padding: 8px 10px;
   }
 
   .mod-snake-panel--controls .mod-snake-control-actions {
@@ -1896,10 +1899,29 @@
 
   .mod-snake-panel--controls .mod-snake-dpad {
     flex: 0 0 auto;
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(3, 48px);
-    gap: 5px;
+    grid-template-columns: 48px 48px 10px 48px 48px;
+    grid-template-rows: 48px;
+    column-gap: 4px;
+    row-gap: 0;
+    justify-content: start;
+    width: auto;
     margin: 0;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-left {
+    grid-area: 1 / 1;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-right {
+    grid-area: 1 / 2;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-up {
+    grid-area: 1 / 4;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-down {
+    grid-area: 1 / 5;
   }
 
   .mod-snake-panel--controls .mod-snake-dpad-button {
@@ -1909,10 +1931,7 @@
   }
 
   .mod-snake-panel--controls .mod-snake-dpad-core {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    display: none;
   }
 
   .mod-snake-panel--controls .mod-snake-dpad-core::before,
@@ -1922,52 +1941,67 @@
   }
 
   .mod-snake-dpad-core-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #5f7187;
-    font-family: var(--mod-snake-font-mono);
-    font-size: 0.47rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    line-height: 1;
-    text-transform: uppercase;
+    display: none;
   }
 
   .mod-snake-control-tips {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 6px;
+    justify-content: center;
+    gap: 0;
     min-width: 0;
-    padding-right: 4px;
+    padding: 2px 0 2px 10px;
+    border-left: 1px solid rgba(154, 199, 255, 0.14);
     font-family: var(--mod-snake-font-ui);
   }
 
-  .mod-snake-control-kicker {
-    margin: 0;
-    color: #5f7187;
-    font-family: var(--mod-snake-font-mono);
-    font-size: 0.5rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1.2;
+  .mod-snake-control-kicker,
+  .mod-snake-control-copy {
+    display: none;
   }
 
   .mod-snake-control-title {
     margin: 0;
-    color: #c8d8ea;
-    font-size: 0.78rem;
-    font-weight: 700;
+    color: #aebfd3;
+    font-size: 0.68rem;
+    font-weight: 600;
     letter-spacing: 0.01em;
-    line-height: 1.35;
+    line-height: 1.4;
+  }
+}
+
+/* 320 / 360 narrow portrait: 44px targets and tighter gaps keep the row on one line. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .mod-snake-panel--controls {
+    gap: 7px;
+    padding: 7px 8px;
   }
 
-  .mod-snake-control-copy {
-    margin: 0;
-    color: #6f8299;
-    font-size: 0.62rem;
-    line-height: 1.5;
+  .mod-snake-panel--controls .mod-snake-dpad {
+    grid-template-columns: 44px 44px 8px 44px 44px;
+    grid-template-rows: 44px;
+    column-gap: 3px;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mod-snake-control-tips {
+    padding-left: 6px;
+  }
+
+  .mod-snake-control-title {
+    font-size: 0.6rem;
+    line-height: 1.35;
   }
 }
 

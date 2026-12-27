@@ -197,7 +197,7 @@ const TEMPLATE = `
           </div>
           <div class="mod-snake-control-tips">
             <p class="mod-snake-control-kicker">SWIPE_CONTROL</p>
-            <p class="mod-snake-control-title">在棋盘上滑动也能转向</p>
+            <p class="mod-snake-control-title">滑动棋盘也能转向</p>
             <p class="mod-snake-control-copy">方向键 / WASD 同样生效<br>空格键可以快速暂停</p>
           </div>
           <div class="mod-snake-control-actions" id="mod-snake-control-actions"></div>
@@ -975,13 +975,10 @@ export function mount(container) {
     if (!root || !layout || !board || !canvasWrap) return;
 
     if (mobileControlsQuery.matches) {
-      // Portrait phones keep the board at full card width (same as 2048);
-      // only short landscape still shrinks it to keep board and D-pad side by side.
-      if (window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches) {
-        fitMobileBoardToViewport();
-      } else {
-        removeBoardWidthVar();
-      }
+      // Fit the whole playfield (title + HUD + board + controls) into one
+      // screen. It keeps the full card width when there is room (390-wide
+      // portrait), and only shrinks the board on shorter viewports.
+      fitMobileBoardToViewport();
       return;
     }
 

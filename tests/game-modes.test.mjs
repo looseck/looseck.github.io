@@ -665,19 +665,19 @@ try {
           scrollable: document.documentElement.scrollHeight > window.innerHeight + 1
         };
       })()`);
-      const snakePortrait = game.name === '贪吃蛇' && tag !== '844×390';
       check(
-        `${tag} ${game.name}：启动后棋盘 / 网格可玩、模式栏仍可见且操作区无横向溢出${snakePortrait ? '（竖屏允许纵向滚动）' : ''}`,
+        `${tag} ${game.name}：启动后棋盘 / 网格可玩，模式栏与操控区完整在一屏内且无横向溢出`,
         playingMetrics.media
           && playingMetrics.media.width >= game.minMedia
           && playingMetrics.media.height >= game.minMedia
-          && (snakePortrait || playingMetrics.board.bottom <= playingMetrics.viewportH + 2)
+          && playingMetrics.board.bottom <= playingMetrics.viewportH + 2
           && playingMetrics.controls
-          && (snakePortrait || playingMetrics.controls.bottom <= playingMetrics.viewportH + 2)
-          && (!snakePortrait || (playingMetrics.controls.left >= playingMetrics.board.left - 1
-            && playingMetrics.controls.right <= playingMetrics.board.right + 1
-            && playingMetrics.scrollable))
+          && playingMetrics.controls.bottom <= playingMetrics.viewportH + 2
+          && playingMetrics.controls.left >= 0
+          && playingMetrics.controls.right <= playingMetrics.viewportW + 1
           && playingMetrics.bar.top >= playingMetrics.board.top - 1
+          && playingMetrics.bar.left >= playingMetrics.board.left - 1
+          && playingMetrics.bar.right <= playingMetrics.board.right + 1
           && playingMetrics.bar.bottom <= playingMetrics.board.bottom + 1
           && !playingMetrics.overflow,
         JSON.stringify(playingMetrics)
