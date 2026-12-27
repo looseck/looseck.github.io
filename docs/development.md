@@ -36,7 +36,7 @@ shared/
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、入页回正、回正、可见性暂停与减弱动效
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出、深度配置与 viewentered 入场回正
   page-title-3d.js             页面 / 详情标题 3D 复用（只扫描 .view-title）：静态标题扫描、动态标题监听、viewentered 入场回正与长标题换行
-  title-depth.js               3D 标题挤出层主题色读取与颜色混合工具
+  title-depth.js               3D 标题挤出层主题色 / 立绘属性色读取与颜色混合工具
   appearance.js                外观设置：五套主题（强调色 + 底色 / 环境光 / 流动背景）、阅读字号、高对比阅读与持久化
   edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
   mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作

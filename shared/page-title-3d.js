@@ -9,7 +9,7 @@
    ========================================================================== */
 
 import { createExtrudedTitle } from './extruded-title.js';
-import { mixColor, readAccentDepth } from './title-depth.js';
+import { mixColor, readAccentDepth, readElementDepth } from './title-depth.js';
 
 const COMPACT_QUERY = '(max-width: 640px)';
 const TITLE_SELECTOR = '.view-title';
@@ -124,13 +124,20 @@ function enhanceHeading(heading) {
   }
 
   const accentDepth = () => readAccentDepth(ACCENT_NEAR_FALLBACK, ACCENT_FAR_FALLBACK);
+  const solidDepth = () => (
+    heading.dataset.titleTone === 'element'
+      ? readElementDepth(heading, SOLID_NEAR, SOLID_FAR)
+      : { near: SOLID_NEAR, far: SOLID_FAR }
+  );
 
   function rebuildLayers({ count, step }) {
     const accentPair = accentDepth();
+    const solidPair = solidDepth();
     segments.forEach(({ stack, face, text, accent }) => {
       stack.querySelectorAll('.page-title-3d__layer--back').forEach((node) => node.remove());
-      const near = accent ? accentPair.near : SOLID_NEAR;
-      const far = accent ? accentPair.far : SOLID_FAR;
+      const pair = accent ? accentPair : solidPair;
+      const near = pair.near;
+      const far = pair.far;
 
       const fragment = document.createDocumentFragment();
       for (let i = 1; i <= count; i += 1) {
@@ -150,9 +157,10 @@ function enhanceHeading(heading) {
 
   function refreshDepthColors() {
     const accentPair = accentDepth();
+    const solidPair = solidDepth();
     segments.forEach(({ stack, accent }) => {
-      const near = accent ? accentPair.near : SOLID_NEAR;
-      const far = accent ? accentPair.far : SOLID_FAR;
+      const near = accent ? accentPair.near : solidPair.near;
+      const far = accent ? accentPair.far : solidPair.far;
       stack.querySelectorAll('.page-title-3d__layer--back').forEach((layer) => {
         const t = Number(layer.dataset.depthT || 0);
         layer.style.setProperty('--back-color', mixColor(near, far, t));

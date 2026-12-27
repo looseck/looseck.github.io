@@ -2505,7 +2505,7 @@ function detailHeaderMarkup(hero) {
       <span class="mod-gallery-head-tag">${escapeHTML(hero.role)}</span>
       <span class="mod-gallery-head-tag mod-gallery-head-tag--stars" aria-label="初始 ${hero.stars} 星">初始 <span class="mod-gallery-head-stars" aria-hidden="true">${starsText(hero.stars)}</span></span>
     </div>
-    <h2 class="view-title detail-title" id="gallery-detail-title" tabindex="-1">${escapeHTML(hero.name)}</h2>
+    <h2 class="view-title detail-title" id="gallery-detail-title" data-element="${escapeHTML(hero.element)}" data-title-tone="element" tabindex="-1">${escapeHTML(hero.name)}</h2>
     ${hero.en ? `<p class="mod-gallery-head-en">${escapeHTML(hero.en)}</p>` : ''}
     <div class="detail-meta">
       <span class="detail-status detail-status--ready">可交互</span>
@@ -2563,11 +2563,11 @@ function detailContentMarkup(hero) {
     : `<span class="mod-gallery-form-picker mod-gallery-form-picker--static"><span class="mod-gallery-form-picker__tag" aria-hidden="true">形态</span><span class="mod-gallery-form-picker__value">${escapeHTML(hero.sets[0].label)}</span></span>`;
 
   const prevMarkup = prevHero
-    ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}"><span aria-hidden="true">←</span> ${escapeHTML(prevHero.name)}</a>`
-    : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true">← 已是首位</span>';
+    ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(prevHero.id)}" rel="prev" data-hero-link data-hero-id="${escapeHTML(prevHero.id)}" title="上一位：${escapeHTML(prevHero.name)}"><span class="mod-gallery-pager__arrow" aria-hidden="true">←</span><span class="mod-gallery-pager__name">${escapeHTML(prevHero.name)}</span></a>`
+    : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true"><span class="mod-gallery-pager__arrow" aria-hidden="true">←</span><span class="mod-gallery-pager__name">已是首位</span></span>';
   const nextMarkup = nextHero
-    ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}">${escapeHTML(nextHero.name)} <span aria-hidden="true">→</span></a>`
-    : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true">已是末位 →</span>';
+    ? `<a class="btn btn--ghost btn--compact" href="#gallery/${encodeURIComponent(nextHero.id)}" rel="next" data-hero-link data-hero-id="${escapeHTML(nextHero.id)}" title="下一位：${escapeHTML(nextHero.name)}"><span class="mod-gallery-pager__name">${escapeHTML(nextHero.name)}</span><span class="mod-gallery-pager__arrow" aria-hidden="true">→</span></a>`
+    : '<span class="btn btn--ghost btn--compact is-disabled" aria-disabled="true"><span class="mod-gallery-pager__name">已是末位</span><span class="mod-gallery-pager__arrow" aria-hidden="true">→</span></span>';
   const chevronPrev = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><polyline points="13.5,2.5 5.5,12 13.5,21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const chevronNext = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><polyline points="10.5,2.5 18.5,12 10.5,21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const stagePrevMarkup = prevHero

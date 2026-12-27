@@ -27,12 +27,12 @@
 }
 
 /* Element colour tokens: 火 / 水 / 土 / 光 / 暗 / 虚 */
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="火"] { --el: #e4a17d; --el-rgb: 228, 161, 125; }
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="水"] { --el: #80b9df; --el-rgb: 128, 185, 223; }
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="土"] { --el: #a7bc81; --el-rgb: 167, 188, 129; }
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="光"] { --el: #dfc777; --el-rgb: 223, 199, 119; }
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="暗"] { --el: #b69edb; --el-rgb: 182, 158, 219; }
-:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag)[data-element="虚"] { --el: #adb5c4; --el-rgb: 173, 181, 196; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="火"] { --el: #e4a17d; --el-rgb: 228, 161, 125; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="水"] { --el: #80b9df; --el-rgb: 128, 185, 223; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="土"] { --el: #a7bc81; --el-rgb: 167, 188, 129; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="光"] { --el: #dfc777; --el-rgb: 223, 199, 119; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="暗"] { --el: #b69edb; --el-rgb: 182, 158, 219; }
+:where(.mod-gallery-el, .mod-gallery-card, .mod-gallery-el-btn, .mod-gallery-hero-row, .mod-gallery-head-tag, .mod-gallery-head .detail-title)[data-element="虚"] { --el: #adb5c4; --el-rgb: 173, 181, 196; }
 :where(.mod-gallery-el-btn)[data-element="all"] { --el: var(--mod-gallery-accent); --el-rgb: var(--mod-gallery-accent-rgb); }
 
 /* --------------------------------------------------------------------------
@@ -1057,6 +1057,18 @@
   line-height: 1.4;
 }
 
+/* 详情页角色名 3D 正面：按角色属性色做轻微白 → 属性色渐变，挤出层同色系深色。 */
+.mod-gallery-head .detail-title[data-element] .page-title-3d__segment--solid .page-title-3d__layer--face {
+  color: transparent;
+  background-image: linear-gradient(145deg, #f4fbff 0%, var(--el) 44%, var(--el) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-position: var(--title-light, 44%) 50%;
+  background-size: 180% 100%;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
 .mod-gallery-head .detail-meta {
   margin-top: 15px;
 }
@@ -1750,6 +1762,20 @@
 
 .mod-gallery-pager .btn {
   justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.mod-gallery-pager__arrow {
+  flex: 0 0 auto;
+}
+
+/*  flex 容器本身不支持 text-overflow，名字单独包一层负责收缩与省略号  */
+.mod-gallery-pager__name {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

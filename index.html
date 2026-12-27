@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 修复外观弹窗右侧点击横向滚动条，主题色 / 阅读字号切换加上共享滑动滑块</li>
+                <li><span>LAST</span>2026.12.27 · 立绘详情桌面分页长名字改为省略号截断，角色名按属性色轻微渐变</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">GALLERY</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">立绘详情页：分页长名省略 + 属性色标题</h4>
+                <p>桌面端立绘详情侧栏只有 300px，底部的「上一 / 随机 / 下一」按钮遇到「双胞胎治愈能手帕比」「疯狂科学家吉蒙里」这类长名字时，文字塞在 flex 按钮里不缩、省略号也不生效，会向两侧溢出把箭头一起裁掉。现在箭头与名字分开包裹，箭头固定不缩，名字负责收缩并显示省略号，鼠标悬停可在 title 里看全名；手机竖屏原本就隐藏桌面分页、使用舞台箭头，不受影响。另外详情页角色中文名的 3D 标题现在按角色属性上色：正面从白到属性色做一层轻微渐变，挤出层换成同属性深色，六种属性各有自己的色调且不跟外观主题变；切换角色时颜色同步更新，高对比模式保留属性色。新增 gallery-detail-polish.test.mjs 8 项回归通过。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>

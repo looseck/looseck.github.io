@@ -19,3 +19,11 @@ export function readAccentDepth(fallbackNear, fallbackFar) {
     far: parseRgbTriplet(style.getPropertyValue('--title-accent-far-rgb')) || fallbackFar
   };
 }
+
+export function readElementDepth(source, fallbackNear, fallbackFar) {
+  if (!source) return { near: fallbackNear, far: fallbackFar };
+  const rgb = parseRgbTriplet(getComputedStyle(source).getPropertyValue('--el-rgb'));
+  if (!rgb) return { near: fallbackNear, far: fallbackFar };
+  const shade = (ratio) => rgb.map((channel) => Math.round(channel * ratio));
+  return { near: shade(0.62), far: shade(0.22) };
+}
