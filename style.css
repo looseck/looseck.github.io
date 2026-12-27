@@ -2530,7 +2530,7 @@ h2[tabindex="-1"]:focus-visible {
 
   .site-header::before {
     inset: 0 0 -16px;
-    background: linear-gradient(180deg, #05070d 0%, #05070d calc(100% - 16px), rgba(5, 7, 13, 0) 100%);
+    background: linear-gradient(180deg, rgba(5, 7, 13, 0.56) 0%, rgba(5, 7, 13, 0.24) 58%, rgba(5, 7, 13, 0) 100%);
   }
 
   .nav-shell {
@@ -3288,7 +3288,7 @@ body {
 
   .site-header::before {
     inset: 0 0 -10px;
-    background: linear-gradient(180deg, #05070d 0%, #05070d calc(100% - 10px), rgba(5, 7, 13, 0) 100%);
+    background: linear-gradient(180deg, rgba(5, 7, 13, 0.56) 0%, rgba(5, 7, 13, 0.24) 58%, rgba(5, 7, 13, 0) 100%);
   }
 
   .nav-shell {

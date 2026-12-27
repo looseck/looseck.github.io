@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 霓虹贪吃蛇手机端操控面板：满宽卡片 + 居中自适应棋盘，暂停 / 重开竖排带图标文字</li>
+                <li><span>LAST</span>2026.12.27 · 手机端导航栏去掉顶部纯黑遮罩条，未滚动与滚动后统一半透明渐变</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">MOBILE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">手机端导航栏顶部去掉纯黑遮罩条</h4>
+                <p>手机端导航栏原本有一条从圆角玻璃卡片一直铺到下方的纯黑 #05070d 遮罩（使用 ::before 向下延伸 16px），在立绘馆等偏亮背景上看起来像多出一条黑边，稍微下滚切到滚动状态后反而会消失。本次把 ≤960px 与横屏矮视口下的未滚动遮罩改为与滚动后相同的半透明渐变（顶部 0.56 → 底部 0），手机顶部和滚动后的观感一致，桌面端保持不变；补 mobile-regression.test.mjs 的 390 与 844×390 导航遮罩断言。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>

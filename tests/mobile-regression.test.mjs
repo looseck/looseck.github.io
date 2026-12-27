@@ -140,6 +140,39 @@ try {
     }
   }
 
+  // ========== 手机导航栏吸顶遮罩：未滚动时不再铺纯黑条，统一为半透明渐变 ==========
+  for (const [w, h, tag] of [[390, 844, '390'], [844, 390, '844x390']]) {
+    await t.setViewport(w, h, { mobile: true });
+    await t.goto('gallery', 140);
+    await waitFor(`Boolean(document.querySelector('.mod-gallery-root')) && Boolean(document.querySelector('.site-header'))`, 10000, 90);
+    await js(`window.scrollTo(0, 0); true`);
+    await sleep(80);
+    const topMask = await js(`(() => {
+      const header = document.querySelector('.site-header');
+      const cs = getComputedStyle(header, '::before');
+      return { scrolled: header.classList.contains('is-scrolled'), bg: cs.backgroundImage, color: cs.backgroundColor };
+    })()`);
+    await js(`window.scrollTo(0, 140); true`);
+    await sleep(120);
+    const scrolledMask = await js(`(() => {
+      const header = document.querySelector('.site-header');
+      const cs = getComputedStyle(header, '::before');
+      return { scrolled: header.classList.contains('is-scrolled'), bg: cs.backgroundImage, color: cs.backgroundColor };
+    })()`);
+    check(
+      `${tag} 导航栏顶部遮罩：未滚动与滚动后统一半透明渐变，不再出现纯黑底条`,
+      topMask.scrolled === false
+        && scrolledMask.scrolled === true
+        && topMask.bg === scrolledMask.bg
+        && topMask.bg.includes('0.56')
+        && topMask.bg.includes('0.24')
+        && topMask.color === 'rgba(0, 0, 0, 0)'
+        && scrolledMask.color === 'rgba(0, 0, 0, 0)',
+      JSON.stringify({ topMask, scrolledMask })
+    );
+    await js(`window.scrollTo(0, 0); true`);
+  }
+
   // ========== 立绘馆手机手势 ==========
   await t.setViewport(390, 844, { mobile: true });
   await t.goto('gallery/witch_coco', 350);
