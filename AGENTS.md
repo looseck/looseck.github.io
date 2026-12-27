@@ -14,13 +14,14 @@
 ## 0. 当前交接快照（每次动手前先读，完成后更新）
 
 - 更新日期：2026-12-27
-- 当前阶段：回归脚本入库、交接规范整理、弱网兜底、立绘馆轻量增强、共享自绘下拉组件、外观主题 2.0、字体与标题规范（含关于页主标题改造）、3D 标题入页回正、小游戏经典 / 异变双模式已完成；下一步按确认顺序推进新功能。
+- 当前阶段：回归脚本入库、交接规范整理、弱网兜底、立绘馆轻量增强、共享自绘下拉组件、外观主题 2.0、字体与标题规范（含关于页主标题改造）、3D 标题入页回正、小游戏经典 / 异变双模式、霓虹贪吃蛇手机端 D3 操控面板已完成；下一步按确认顺序推进新功能。
 - 快照核对规则（快照是线索，不是唯一事实源）：
   - 开工先对照 `git status`、`git log -5` 与实际代码；快照与仓库或用户最新指令不一致时，以实际仓库和用户指令为准，并在当次改动中顺手修正快照。
   - 「下一步建议」始终是候选，即使写着“已确认方向”，开始实现前仍先说明方案并等确认（用户已明确下达执行指令的除外）。
   - 不按“7 天 / 最近 3 次提交”机械过期或删除线索；若更新日期距当前较久，或最近完成与 `git log` 对不上，先把对应条目标「待核对」并核对，再继续。
   - 每次收工更新更新日期、当前阶段、最近完成、下一步和已知注意点；历史流水账变长时归档到 `docs/handoff.md`，快照保持简短。
 - 最近完成：
+  - 霓虹贪吃蛇手机端 D3 操控面板（2026-12-27）：`modules/games/snake.js|css` 手机竖屏（≤680px portrait）恢复顶部 `NEON_SNAKE.EXE` 标题行与状态胶囊（对齐 2048，隐藏 `ARCADE_001` 小字）；`fitBoardToViewport()` 竖屏不再按高度缩窄棋盘（`removeBoardWidthVar()`），390 下棋盘 362px 与 2048 卡片同宽，320 下棋盘 298px、不窄于 2048 的 275px，允许纵向滚动到方向键；`syncControlLayout()` 在竖屏把暂停 / 重开移入模式栏右侧（44×44 图标按钮、`aria-label` 随暂停状态更新），下方控制面板改为左侧 48px 方向键 + 右侧 `SWIPE_CONTROL` 提示块，中心伪按键圆环改为不可点击的静态 `SWIPE` 标签；矮横屏保留棋盘 + 方向键侧栏与侧栏按钮，桌面端按钮仍在工具栏、标题代码与中心圆环装饰不变；同步高对比与减弱动效，新增 `tests/snake-controls.test.mjs` 12 项，`game-modes.test.mjs` 竖屏布局断言改为允许纵向滚动且无横向溢出；同步 `docs/games.md` / `docs/development.md` / `tests/README.md` / `index.html` / `modules/assistant/assistant.js`。
   - 小游戏经典 / 异变双模式（2026-12-27）：`modules/games/snake.js|css` 与 `number-merge.js|css` 计分栏下新增「经典 / 异变」模式条与状态文字；贪吃蛇异变每 3 个普通核心交替生成限时 6 秒的脉冲核心（+30 分、缓速 2s、tick ×1.38）与风险核心（+50 分、过载 5s、tick ×1.25），有效 tick 下限 55ms，5 秒连击窗口倍率 `min(2, 1+0.25×(连击-1))`；2048 异变每 7 步生成百搭块（★，最多 2 个，与任意数字合并取数字方 ×2，两百搭不合并），一步 ≥2 次合并按合并分 ×0.25×(连锁-1) 加成，撤销快照含百搭块与连锁重置；两游戏经典保持原规则，最高分分开记录（新增 `*-best-mutant`），模式记忆 `*-mode-v1`；对局中切换弹出独立确认框（贪吃蛇先自动暂停，取消恢复原状态；确认回到目标模式待机）；320 / 844×390 状态文字自动换行、高对比纯色模式按钮、减弱动效跳过弹窗 / 特殊核心动画。新增 `tests/game-modes.test.mjs` 43 项（确定性流程、分数隔离、模式记忆、确认切换、布局 / 44px、五套主题 / 高对比 / 减弱动效）；同步 `docs/games.md` / `docs/development.md` / `tests/README.md` / `README.md` / `docs/README.md` / 建造日志 / NOW.md / 助手更新文案。全量回归 8 套功能脚本 + 新增双模式脚本通过；`title-entry.test.mjs` 在当前无头环境有采样波动，HEAD 基线复现相同失败，与本次改动无关（该脚本 `t.finish()` 返回数字导致失败不改变退出码，待后续修）。
   - 3D 标题入页回正动画（2026-12-27）：`app.js` 的 `route()` 在更新 `body.dataset.view` 后派发 `viewentered`；`shared/extruded-title.js` 新增 `entryRX=6 / entryRY=-12 / entryDuration=560 / entryDelay=70` 与 `playEntry()`（easeOutBack 约 7% 峰值过冲，起始姿态回正，末段约 0.5–1°，`--title-light` 随 `ry` 自然扫过；指针按下 / 拖动或整圈旋转立即取消，减弱动效跳过）；`shared/page-title-3d.js` 为活动视图唯一 `.view-title` 接线（含详情 / 立绘馆动态标题创建时自动播放一次），`shared/hero-title-3d.js` 监听首页视图的 `viewentered`；新增 `tests/title-entry.test.mjs` 22 项（首次进入、路由切换、首页品牌字、游戏详情动态标题、立绘馆列表 / 详情、同页翻页不重播、交互接管、减弱动效、390 无溢出），全量 8 套 250 项通过；同步 `docs/typography.md` / `docs/site-experience.md` / `docs/development.md` / `tests/README.md` / 建造日志 / NOW.md / 助手更新文案。
   - 字体与标题规范（2026-12-27）：新增 `docs/typography.md`（字体栈、L0–L4 标题层级、3D 组成元素、3D 使用门槛、变更约定），同步 `README.md` / `docs/README.md` / `docs/development.md` / `docs/site-experience.md` / `tests/README.md` / 建造日志 / NOW.md / 助手更新文案；关于页 `#about-title` 改为 `.view-title` 并移出 README 卡片（`.about-header` 内，卡片外只保留主标题；`IDENTITY_FILE // README.md` 眉题与 2D 小标题「基地档案」留在卡片内正文之前，`.about-panel__title` 用“档案”主题渐变），移除 `.about-title` 独立样式与 `shared/page-title-3d.js` 的 `.about-title` 选择器；`.about-panel` 改为与 `.view-shell` 同宽左对齐、`.about-lede` 去掉额外上边距；L2 区块标题 `.section-title` / `.about-block__title` 统一为 sans 760 / `-0.045em` / `1.15`；新增 `tests/typography.test.mjs` 12 项（桌面四路由主标题一致、关于页结构 / 对齐、L2 区块与「基地档案」卡片小标题、L3 2D 规范、390 / 844×390 / 320 无溢出），全量 7 套 228 项通过（`node tests/run-all.mjs`；整套运行偶发外站 CDN 503 / 超时，单独复测通过后整套复跑 7/7 通过）。
@@ -40,8 +41,9 @@
 - 环境与脚本：
   - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
   - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
-  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 共享下拉 / 主题表面 / 入页回正 / 字体标题 / 双模式 / 移动端回归九套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
+  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 共享下拉 / 主题表面 / 入页回正 / 字体标题 / 双模式 / 贪吃蛇操控面板 / 移动端回归十套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
 - 已知注意点：
+  - 贪吃蛇手机竖屏棋盘与 2048 卡片同宽后，320×568 小屏总高度超过一屏，需纵向滚动查看完整方向键面板（390×844 仍一屏内完整显示）；这是优先保棋盘宽度的既有取舍，不要再为塞进一屏把棋盘缩窄。
   - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
   - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。
   - 全站样式在 `style.css` + 模块 CSS + `modules/assistant/assistant.css`；`style.css` 暂不拆文件。

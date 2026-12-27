@@ -695,6 +695,11 @@
   box-shadow: 0 0 12px rgba(100, 231, 255, 0.6);
 }
 
+.mod-snake-dpad-core-label,
+.mod-snake-control-tips {
+  display: none;
+}
+
 .mod-snake-dpad-right {
   grid-area: 2 / 3;
 }
@@ -1514,8 +1519,9 @@
   }
 }
 
-/* Mobile gameplay dock: compact single-row score strip, no keyboard hint row,
-   and pause/restart grouped beside the touch D-pad in one panel. */
+/* Mobile gameplay dock: compact single-row score strip, no keyboard hint row.
+   Portrait uses the D3 layout below; short landscape keeps pause/restart beside
+   the touch D-pad in one panel. */
 
 @media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
   .mod-snake-layout {
@@ -1535,10 +1541,34 @@
     margin-inline: auto;
   }
 
-  /* The mobile detail header already names the game; hiding the board title
-     row frees vertical room so the square playfield can use the full width. */
+  /* Mobile portrait now restores the NEON_SNAKE.EXE title row to match 2048.
+     Short landscape hides it again in the landscape block below. */
   .mod-snake-board-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 2px 8px;
+  }
+
+  .mod-snake-code {
     display: none;
+  }
+
+  .mod-snake-name {
+    color: #d9e8f6;
+    font-size: 0.76rem;
+    letter-spacing: 0.05em;
+    line-height: 1.3;
+  }
+
+  .mod-snake-status {
+    min-height: 24px;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    gap: 5px;
+    white-space: nowrap;
   }
 
   .mod-snake-ident {
@@ -1777,6 +1807,170 @@
   }
 }
 
+/* Portrait phones: pause / restart move up beside the mode switch, leaving the
+   control card to the D-pad and a compact SWIPE_CONTROL hint block (D3). */
+@media (max-width: 680px) and (orientation: portrait) {
+  .mod-snake-modebar {
+    gap: 8px;
+  }
+
+  .mod-snake-mode-switch {
+    flex: 0 0 auto;
+  }
+
+  .mod-snake-mode-status {
+    display: none;
+  }
+
+  .mod-snake-modebar .mod-snake-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .mod-snake-modebar .mod-snake-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    gap: 0;
+    color: var(--cyan, #64e7ff);
+    background:
+      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.2), rgba(var(--cyan-rgb, 100, 231, 255), 0.055) 48%, transparent),
+      rgba(3, 8, 16, 0.92);
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
+    border-radius: 12px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 0 0 1px rgba(0, 0, 0, 0.18);
+    font-size: 0;
+    line-height: 1;
+  }
+
+  .mod-snake-modebar .mod-snake-button-icon {
+    width: 18px;
+    height: 18px;
+    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.36));
+  }
+
+  .mod-snake-modebar .mod-snake-button:disabled {
+    opacity: 0.42;
+  }
+
+  .mod-snake-modebar .mod-snake-button:focus-visible {
+    outline: 2px solid var(--cyan, #64e7ff);
+    outline-offset: 2px;
+  }
+
+  .mod-snake-modebar .mod-snake-button:not(:disabled):active {
+    color: #031018;
+    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
+    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
+    transform: scale(0.96);
+  }
+
+  .mod-snake-modebar .mod-snake-button:not(:disabled):active .mod-snake-button-icon {
+    filter: none;
+  }
+
+  .mod-snake-panel--controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 9px 16px;
+  }
+
+  .mod-snake-panel--controls .mod-snake-control-actions {
+    display: none;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad {
+    flex: 0 0 auto;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 5px;
+    margin: 0;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-button {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-core {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mod-snake-panel--controls .mod-snake-dpad-core::before,
+  .mod-snake-panel--controls .mod-snake-dpad-core::after {
+    display: none;
+    content: none;
+  }
+
+  .mod-snake-dpad-core-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #5f7187;
+    font-family: var(--mod-snake-font-mono);
+    font-size: 0.47rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .mod-snake-control-tips {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding-right: 4px;
+    font-family: var(--mod-snake-font-ui);
+  }
+
+  .mod-snake-control-kicker {
+    margin: 0;
+    color: #5f7187;
+    font-family: var(--mod-snake-font-mono);
+    font-size: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+  }
+
+  .mod-snake-control-title {
+    margin: 0;
+    color: #c8d8ea;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+  }
+
+  .mod-snake-control-copy {
+    margin: 0;
+    color: #6f8299;
+    font-size: 0.62rem;
+    line-height: 1.5;
+  }
+}
+
 /* High-contrast reading mode keeps themed mobile controls flat and solid. */
 @media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
   html[data-contrast="high"] .mod-snake-panel--controls {
@@ -1820,6 +2014,30 @@
     background: #0b111b !important;
     border-color: rgba(255, 255, 255, 0.45) !important;
     box-shadow: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-modebar .mod-snake-button {
+    color: var(--cyan, #64e7ff) !important;
+    background: #101b2a !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-modebar .mod-snake-button-icon {
+    filter: none !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-control-kicker {
+    color: var(--cyan, #64e7ff) !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-control-title {
+    color: #ffffff !important;
+  }
+
+  html[data-contrast="high"] .mod-snake-control-copy,
+  html[data-contrast="high"] .mod-snake-dpad-core-label {
+    color: #d7e2ee !important;
   }
 
   html[data-contrast="high"] .mod-snake-mode-button[aria-pressed="true"] {

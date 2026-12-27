@@ -164,7 +164,7 @@ const TEMPLATE = `
               </svg>
               <span id="mod-snake-pause-label">暂停</span>
             </button>
-            <button class="mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-reset" type="button" disabled>
+            <button class="mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-reset" type="button" aria-label="重开" disabled>
               <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4.8 9.8A7.5 7.5 0 1 1 5 15.4M4.8 4.8v5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -187,13 +187,18 @@ const TEMPLATE = `
             <button class="mod-snake-dpad-button mod-snake-dpad-left" type="button" data-dir="left" aria-label="向左移动" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <span class="mod-snake-dpad-core" aria-hidden="true"></span>
+            <span class="mod-snake-dpad-core" aria-hidden="true"><span class="mod-snake-dpad-core-label">SWIPE</span></span>
             <button class="mod-snake-dpad-button mod-snake-dpad-right" type="button" data-dir="right" aria-label="向右移动" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button class="mod-snake-dpad-button mod-snake-dpad-down" type="button" data-dir="down" aria-label="向下移动" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 10 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
+          </div>
+          <div class="mod-snake-control-tips">
+            <p class="mod-snake-control-kicker">SWIPE_CONTROL</p>
+            <p class="mod-snake-control-title">在棋盘上滑动也能转向</p>
+            <p class="mod-snake-control-copy">方向键 / WASD 同样生效<br>空格键可以快速暂停</p>
           </div>
           <div class="mod-snake-control-actions" id="mod-snake-control-actions"></div>
           <p class="mod-snake-panel-copy">方向键 / WASD 移动，空格暂停。<br>手机可在棋盘上滑动，最高分会保存在本机。</p>
@@ -300,6 +305,7 @@ export function mount(container) {
     pauseIcon: $('#mod-snake-pause-icon'),
     resetButton: $('#mod-snake-reset'),
     toolbar: $('.mod-snake-toolbar'),
+    modebar: $('.mod-snake-modebar'),
     actions: $('.mod-snake-actions'),
     controlActions: $('#mod-snake-control-actions'),
     controlPanel: $('.mod-snake-panel--controls'),
@@ -382,6 +388,7 @@ export function mount(container) {
   const MOBILE_MIN_CANVAS = 168;
   const MOBILE_TIGHT_CANVAS = 268;
   const mobileControlsQuery = window.matchMedia('(max-width: 680px), (orientation: landscape) and (max-height: 520px)');
+  const mobilePortraitQuery = window.matchMedia('(max-width: 680px) and (orientation: portrait)');
 
   resetRound();
   bindEvents();
@@ -457,15 +464,13 @@ export function mount(container) {
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', scheduleViewportFit, { signal });
     }
-    mobileControlsQuery.addEventListener(
-      'change',
-      () => {
-        syncControlLayout();
-        fitBoardToViewport();
-        if (state === 'running' || state === 'paused') alignPlayfield('auto');
-      },
-      { signal }
-    );
+    const handleControlMediaChange = () => {
+      syncControlLayout();
+      fitBoardToViewport();
+      if (state === 'running' || state === 'paused') alignPlayfield('auto');
+    };
+    mobileControlsQuery.addEventListener('change', handleControlMediaChange, { signal });
+    mobilePortraitQuery.addEventListener('change', handleControlMediaChange, { signal });
 
     elements.resultRetry.addEventListener(
       'click',
@@ -853,10 +858,12 @@ export function mount(container) {
   }
 
   function syncControlLayout() {
-    const { actions, toolbar, controlActions } = elements;
-    if (!actions || !toolbar || !controlActions) return;
+    const { actions, toolbar, modebar, controlActions } = elements;
+    if (!actions || !toolbar || !modebar || !controlActions) return;
 
-    if (mobileControlsQuery.matches) {
+    if (mobilePortraitQuery.matches) {
+      if (actions.parentElement !== modebar) modebar.append(actions);
+    } else if (mobileControlsQuery.matches) {
       if (actions.parentElement !== controlActions) controlActions.append(actions);
     } else if (actions.parentElement !== toolbar) {
       toolbar.append(actions);
@@ -968,7 +975,13 @@ export function mount(container) {
     if (!root || !layout || !board || !canvasWrap) return;
 
     if (mobileControlsQuery.matches) {
-      fitMobileBoardToViewport();
+      // Portrait phones keep the board at full card width (same as 2048);
+      // only short landscape still shrinks it to keep board and D-pad side by side.
+      if (window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches) {
+        fitMobileBoardToViewport();
+      } else {
+        removeBoardWidthVar();
+      }
       return;
     }
 
@@ -1329,6 +1342,7 @@ export function mount(container) {
     elements.statusLabel.textContent = STATE_LABELS[state];
     elements.pauseButton.disabled = !canPause;
     elements.pauseLabel.textContent = state === 'paused' ? '继续' : '暂停';
+    elements.pauseButton.setAttribute('aria-label', state === 'paused' ? '继续' : '暂停');
     elements.pauseIcon.setAttribute(
       'd',
       state === 'paused' ? 'M8 5.5 19 12 8 18.5V5.5Z' : 'M8 5v14M16 5v14'

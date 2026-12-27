@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 小游戏经典 / 异变双模式：贪吃蛇加入脉冲 / 风险核心与连击，2048 加入百搭块与连锁加成</li>
+                <li><span>LAST</span>2026.12.27 · 霓虹贪吃蛇手机端 D3 操控面板：棋盘对齐 2048、模式栏暂停 / 重开、方向键 + 滑动提示</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">霓虹贪吃蛇手机端 D3 操控面板</h4>
+                <p>手机竖屏（≤680px portrait）恢复顶部 NEON_SNAKE.EXE 标题行与状态胶囊，棋盘卡片不再按视口高度缩窄，改为保持满宽并与 2048 卡片对齐（390 下同为 362px，320 下 298px、不窄于 2048 的 275px，允许纵向滚动到方向键）；暂停 / 重开做成 44×44 图标按钮移到模式栏右侧，下方控制面板改为左侧 48px 方向键 + 右侧 SWIPE_CONTROL 操作提示，中心伪按键圆环改为不可点击的静态 SWIPE 标签；矮横屏保留棋盘与方向键侧栏布局，桌面端工具栏、标题代码与中心装饰保持原样；同步主题色、高对比、减弱动效，补 snake-controls.test.mjs 12 项回归。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
