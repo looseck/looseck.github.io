@@ -120,6 +120,7 @@ try {
       titleInHeader: Boolean(header && title && header.contains(title)),
       eyebrowInHeader: Boolean(header && header.querySelector('.eyebrow')),
       eyebrowInPanel: Boolean(panel && panel.querySelector('.eyebrow')),
+      eyebrowBeforeLede: Boolean(panel && panel.querySelector('.about-copy > .eyebrow + .about-lede')),
       titleInPanel: Boolean(panel && panel.contains(title)),
       titleBeforePanel: Boolean(title && panel && (title.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING)),
       hasLede: Boolean(panel && panel.querySelector('.about-lede')),
@@ -139,8 +140,8 @@ try {
     sameDesktop && parseFloat(about.fontSize) > 90,
     JSON.stringify({ arcade: { s: arcade.fontSize, w: arcade.fontWeight, f: arcade.fontFamily }, gallery: { s: gallery.fontSize, w: gallery.fontWeight, f: gallery.fontFamily }, about: { s: about.fontSize, w: about.fontWeight, f: about.fontFamily, ls: about.letterSpacing, lh: about.lineHeight } }));
 
-  check('桌面：关于页标题已移到 .about-header 且不在 README 卡片内，眉题 / 标题在卡片前，卡片内容完整',
-    aboutStructure.header && aboutStructure.titleInHeader && aboutStructure.eyebrowInHeader && !aboutStructure.eyebrowInPanel && !aboutStructure.titleInPanel && aboutStructure.titleBeforePanel && aboutStructure.hasLede && aboutStructure.hasFacts && aboutStructure.hasNow && aboutStructure.hasChips
+  check('桌面：关于页标题在卡片外，IDENTITY_FILE 眉题留在 README 卡片内且位于正文前，卡片内容完整',
+    aboutStructure.header && aboutStructure.titleInHeader && !aboutStructure.eyebrowInHeader && aboutStructure.eyebrowInPanel && aboutStructure.eyebrowBeforeLede && !aboutStructure.titleInPanel && aboutStructure.titleBeforePanel && aboutStructure.hasLede && aboutStructure.hasFacts && aboutStructure.hasNow && aboutStructure.hasChips
     && about.inPanel === false && about.top < about.panel.top,
     JSON.stringify({ aboutStructure, about: { inPanel: about.inPanel, top: about.top, panelTop: about.panel?.top } }));
 

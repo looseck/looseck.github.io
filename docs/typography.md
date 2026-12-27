@@ -53,7 +53,7 @@
 - 首页：`h1#hero-title.hero-title`（L0，`shared/hero-title-3d.js`）。
 - 页面主标题：`#arcade-title`、`#tools-title`、`#gallery-title`、`#about-title`，以及游戏 / 工具 / 立绘详情 `h2.view-title.detail-title`（L1，`shared/page-title-3d.js` 只扫描 `.view-title`）。
 - 区块标题：首页 `#portals-title.section-title`、关于页 `.about-block__title`（L2，2D）；`.about-title` 旧类已移除，关于页标题不再有独立的字体 / 字号覆盖。
-- 关于页：`#about-title` 位于 `.about-header` 内、`.about-panel.glass` 之外；README 卡片与页面标题左右对齐，卡片首段 `.about-lede` 不再有额外上边距。
+- 关于页：`#about-title` 位于 `.about-header` 内、`.about-panel.glass` 之外（卡片外只保留主标题）；`IDENTITY_FILE // README.md` 眉题留在 README 卡片内并位于 `.about-lede` 正文之前，卡片与页面标题左右对齐，眉题与正文间距 14px。
 
 ## 变更约定
 

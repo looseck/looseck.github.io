@@ -3932,7 +3932,7 @@ body {
 
 .about-copy > p.about-lede {
   max-width: 58ch;
-  margin: 0;
+  margin: 14px 0 0;
   color: #aebfd4;
   font-size: calc(0.95rem * var(--reading-scale));
   line-height: 1.9;
