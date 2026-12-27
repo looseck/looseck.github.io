@@ -1303,6 +1303,35 @@ function initGameSwitcher() {
   });
 }
 
+function initBuildLog() {
+  const list = document.getElementById('build-log-list');
+  const toggle = document.getElementById('build-log-more');
+  if (!list || !toggle) return;
+
+  const items = Array.from(list.querySelectorAll('.build-log__item'));
+  const collapseAt = 8;
+  if (items.length <= collapseAt) {
+    toggle.hidden = true;
+    return;
+  }
+
+  const older = items.slice(collapseAt);
+  const setExpanded = (expanded) => {
+    older.forEach((item) => {
+      item.hidden = !expanded;
+    });
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.textContent = expanded ? '收起早期日志' : `展开更早的 ${older.length} 条`;
+  };
+
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+    setExpanded(expanded);
+    if (!expanded) toggle.scrollIntoView({ block: 'nearest' });
+  });
+  setExpanded(false);
+}
+
 function init() {
   if (sections.size !== 7) {
     console.error('[LOOSECK] Expected 7 data-view sections.');
@@ -1317,6 +1346,7 @@ function init() {
   baseTerminal = initBaseTerminal();
   initCommandPalette();
   initGameSwitcher();
+  initBuildLog();
   navIndicator = initNavIndicator();
   initMobileNav();
   gameList?.addEventListener('error', handleCardImageError, true);

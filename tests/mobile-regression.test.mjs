@@ -149,15 +149,15 @@ try {
     await t.setViewport(w, h, { mobile: true });
     await t.goto('gallery', 140);
     await waitFor(`Boolean(document.querySelector('.mod-gallery-root')) && Boolean(document.querySelector('.site-header'))`, 10000, 90);
-    await js(`window.scrollTo(0, 0); true`);
-    await sleep(80);
+    await js(`window.scrollTo({ top: 0, behavior: 'instant' }); true`);
+    await waitFor(`!document.querySelector('.site-header')?.classList.contains('is-scrolled')`, 1200, 40);
     const topMask = await js(`(() => {
       const header = document.querySelector('.site-header');
       const cs = getComputedStyle(header, '::before');
       return { scrolled: header.classList.contains('is-scrolled'), bg: cs.backgroundImage, color: cs.backgroundColor };
     })()`);
-    await js(`window.scrollTo(0, 140); true`);
-    await sleep(120);
+    await js(`window.scrollTo({ top: 140, behavior: 'instant' }); true`);
+    await waitFor(`document.querySelector('.site-header')?.classList.contains('is-scrolled')`, 1600, 40);
     const scrolledMask = await js(`(() => {
       const header = document.querySelector('.site-header');
       const cs = getComputedStyle(header, '::before');
@@ -174,7 +174,7 @@ try {
         && scrolledMask.color === 'rgba(0, 0, 0, 0)',
       JSON.stringify({ topMask, scrolledMask })
     );
-    await js(`window.scrollTo(0, 0); true`);
+    await js(`window.scrollTo({ top: 0, behavior: 'instant' }); true`);
   }
 
   // ========== 立绘馆手机手势 ==========

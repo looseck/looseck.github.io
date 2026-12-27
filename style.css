@@ -4106,6 +4106,50 @@ body {
   line-height: 1.8;
 }
 
+.build-log__more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.95rem;
+}
+
+.build-log__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.35rem;
+  color: #bfeaff;
+  background: rgba(8, 15, 27, 0.72);
+  border: 1px solid rgba(var(--cyan-rgb), 0.28);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: calc(0.78rem * var(--reading-scale));
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.build-log__more:hover {
+  color: #ffffff;
+  background: rgba(11, 22, 38, 0.92);
+  border-color: rgba(var(--cyan-rgb), 0.55);
+}
+
+.build-log__more:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-log__more {
+    transition: none;
+  }
+}
+
 /* ==========================================================================
    20. Command palette
    ========================================================================== */
@@ -5728,6 +5772,13 @@ html[data-contrast="high"] :is(
   .command-item__subtitle
 ) {
   color: #cdd9ea !important;
+}
+
+html[data-contrast="high"] .build-log__more {
+  color: #ffffff !important;
+  background: #0b111b !important;
+  border-color: rgba(255, 255, 255, 0.44) !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================

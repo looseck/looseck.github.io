@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节，小工具舱后续按需追加卡片</li>
-                <li><span>LAST</span>2026.12.27 · 工具箱新增小工具舱，首张文本净化器卡片可直接本地净化文本</li>
+                <li><span>LAST</span>2026.12.28 · 建造日志压缩为短摘要，默认展示最近 8 条，早期记录可展开查看</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -862,7 +862,18 @@
             <p class="about-block__note">记录这个基地是怎么一点点搭起来的。</p>
           </div>
 
-          <ol class="build-log">
+          <ol class="build-log" id="build-log-list">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">DOCS</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">建造日志精简与默认折叠</h4>
+                <p>建造日志正文全部压缩成一两句摘要，默认只展示最近 8 条，早期记录可点按钮展开；后续新增日志也保持短摘要，详细说明留在 docs/。</p>
+              </div>
+            </li>
+
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
@@ -870,7 +881,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">小工具舱上线：文本净化器直接内嵌可用</h4>
-                <p>工具箱新增第三项「小工具舱」：不是目录页，也没有三级详情，小工具直接以卡片形式嵌在页面里就能用。首张卡片「文本净化器（TEXT_PURIFIER.EXE）」支持去隐藏字符、洗净链接（自动去掉 utm_* 与 B 站、公众号、YouTube、X 等常见追踪参数）、去乱换行、中英加空格和隐私打码，提供一键净化、还原原文、复制、清空与 Ctrl / ⌘ + Enter 快捷键；已处理状态下切换规则始终从原文重算，手动编辑后则以当前文本为准。所有内容只在浏览器内存中处理、不上传也不保存，只记住规则开关。桌面两列为跨列宽卡，手机单列，320 / 390 / 高对比 / 减弱动效 / 五套主题均已适配；新增小工具只需在 mini-bay 清单追加卡片与对应 JS / CSS，后续卡片多了再做折叠。</p>
+                <p>工具箱新增「小工具舱」，小工具以卡片内嵌直接用。首张「文本净化器」支持清理隐藏字符、追踪参数、乱换行和隐私打码，全程只在本地处理。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -880,7 +891,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">立绘详情页：分页长名省略 + 属性色标题</h4>
-                <p>桌面端立绘详情侧栏只有 300px，底部的「上一 / 随机 / 下一」按钮遇到「双胞胎治愈能手帕比」「疯狂科学家吉蒙里」这类长名字时，文字塞在 flex 按钮里不缩、省略号也不生效，会向两侧溢出把箭头一起裁掉。现在箭头与名字分开包裹，箭头固定不缩，名字负责收缩并显示省略号，鼠标悬停可在 title 里看全名；手机竖屏原本就隐藏桌面分页、使用舞台箭头，不受影响。另外详情页角色中文名的 3D 标题现在按角色属性上色：正面从白到属性色做一层轻微渐变，挤出层换成同属性深色，六种属性各有自己的色调且不跟外观主题变；切换角色时颜色同步更新，高对比模式保留属性色。新增 gallery-detail-polish.test.mjs 8 项回归通过。</p>
+                <p>立绘详情页桌面端分页按钮不再被长角色名撑破，名字自动省略、悬停可看全名；手机端舞台箭头不变。角色中文标题改为跟随六种属性上色。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -890,7 +901,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">外观弹窗滑动滑块与滚动条修复</h4>
-                <p>外观设置弹窗以前在右侧按钮（关闭、赛博粉、特大、高对比、恢复默认）点击时，偶尔会在底部闪出一条横向滚动条：点击水波纹直接挂在可纵向滚动的 dialog 里，膨胀时把 scrollWidth 撑宽了。现在改成外层只做圆角裁切、内层负责滚动，水波纹被裁在弹窗内，游戏确认框也顺手加固成同样结构。另外主题强调色和阅读字号两排选项都换成了与游戏模式一致的共享滑块，切换时 420ms 缓动滑到新选项，首开与重复打开瞬时对齐不乱滑，减弱动效直接落位，高对比改为纯色块，手机端同步生效。新增 appearance-panel.test.mjs 12 项回归，桌面 / 390 / 320 / 矮视口截图目检无溢出。</p>
+                <p>修复外观弹窗切换选项时底部偶发横向滚动条的问题；主题色与字号选项改用共享滑动滑块，手机端、高对比和减弱动效同步适配。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -900,7 +911,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">经典 / 异变模式切换换成共享滑动滑块</h4>
-                <p>霓虹贪吃蛇和霓虹 2048 的「经典 / 异变」按钮不再各自淡变背景：两枚按钮共用一个绝对定位的高亮滑块，点击后按与 GAME_SWITCH 切换条相同的 420ms 缓动从旧选项滑到新选项，宽度和高度同步贴合，经典青色渐变与异变粉金渐变通过叠层交叉淡入，描边颜色 240ms 跟随。按钮只保留文字颜色变化，首屏 / 缩放 / 字体加载只校准不播动画，减弱动效直接落位，高对比模式改为纯色滑块 + 透明选中按钮；手机端圆角与按钮一致，44px 触控目标与一屏布局不变。game-modes.test.mjs 扩至 47 项并新增桌面端与手机端模式滑块中间帧验证，桌面 / 390 无横向溢出。</p>
+                <p>贪吃蛇与 2048 的「经典 / 异变」切换改用共享滑动滑块，切换时高亮平滑滑到新选项，并保留手机端 44px 触控与一屏布局。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -910,7 +921,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">霓虹 2048 撤销一步补上回滑动画</h4>
-                <p>以前点「撤销一步」盘面会直接跳回上一步，和正常滑动时的动画不一致。现在撤销时分数、步数与百搭块立即恢复，方块会从移动后的落点沿原方向滑回撤销前的格子，合并时被吞掉的方块从结果格分回原位，上一步随机生成的新方块同步缩小淡出。动画 120ms，和正常移动同一套缓动；动画途中立刻再滑动会结束剩余动画并直接开始新一步，不吞按键；减弱动效下直接落位。新增 number-merge-undo.test.mjs 6 项回归，game-modes.test.mjs 43 项继续通过。</p>
+                <p>霓虹 2048 点「撤销一步」现在会让方块沿原方向滑回上一步位置，随机新块同步淡出，手感与正常移动动画一致。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -920,7 +931,7 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">游戏切换条：滑动指示块 + 自适应下拉</h4>
-                <p>游戏详情页的 GAME_SWITCH 切换条不再靠每个按钮各自淡变：选中高亮改为一个共享指示块，点击切换时沿顶部导航同样的 420ms 缓动从旧游戏滑到新游戏，描边颜色跟随目标游戏（贪吃蛇青 / 2048 紫）；未选中标签预留等宽「当前」占位，滑动时宽度不抖动。手机端 ≤640px 在超过 4 个游戏或标签放不下时自动收成单行下拉（44px 触发器 + 共享底部面板 54px 选项），宽屏超过 6 个游戏也切下拉；桌面 2–6 个游戏保持标签横向滚动、当前项自动居中、边缘渐隐。对局中通过下拉切换同样先弹确认框并退回当前值；首屏、深链、前进后退、缩放只校准不播动画，减弱动效直接落位，高对比模式为纯色深底白框。新增 game-switch.test.mjs 30 项，320 / 360 / 380 / 390 / 844×390 / 1280 无横向溢出。</p>
+                <p>游戏详情页切换条改用共享滑动指示块，游戏变多时自动收成下拉选择；对局中切换仍先确认，手机端与桌面端均不溢出。</p>
               </div>
             </li>
             <li class="build-log__item">
@@ -930,210 +941,210 @@
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">手机端导航栏顶部去掉纯黑遮罩条</h4>
-                <p>手机端导航栏原本有一条从圆角玻璃卡片一直铺到下方的纯黑 #05070d 遮罩（使用 ::before 向下延伸 16px），在立绘馆等偏亮背景上看起来像多出一条黑边，稍微下滚切到滚动状态后反而会消失。本次把 ≤960px 与横屏矮视口下的未滚动遮罩改为与滚动后相同的半透明渐变（顶部 0.56 → 底部 0），手机顶部和滚动后的观感一致，桌面端保持不变；补 mobile-regression.test.mjs 的 390 与 844×390 导航遮罩断言。</p>
+                <p>手机端导航栏未滚动时的纯黑遮罩改为与滚动后一致的半透明渐变，去掉了圆角卡片下方多出的黑条，桌面端保持不变。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">ARCADE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">霓虹贪吃蛇手机端操控面板（满宽卡片 · 居中自适应棋盘）</h4>
-                <p>针对小米17 等浏览器可视高度偏矮的真机，手机竖屏（≤680px portrait）改为方案3：顶部标题行 / 分数栏 / 模式栏 chrome 略收紧，整张棋盘卡片始终满宽，只有卡片内的方形棋盘按可用高度等比缩放并居中（通过 --mod-snake-stage-size），不再把标题和分数栏一起缩窄；380×682 实测卡片 358px 满宽、棋盘 326px 居中且一屏完整，390×722 棋盘保持 342px 满宽，375×667 / 360×640 / 320×568 卡片也保持满宽。下方控制面板保留倒 T 形方向键（48px，≤360 为 44px），暂停 / 重开改为右侧上下两排的图标 + 文字按钮（104×48，≤360 为 88×44），模式栏右侧保留「滑动棋盘也能转向」提示；矮横屏与桌面端布局不变；同步主题色、高对比、减弱动效，snake-controls.test.mjs 扩为 14 项并新增 380×682 小米17 视口回归。</p>
+                <p>手机竖屏贪吃蛇改为满宽卡片，只把中间棋盘按高度等比缩放并居中；暂停 / 重开改为右侧上下两排带图标文字的按钮，一屏装下整套操控。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">ARCADE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">小游戏经典 / 异变双模式</h4>
-                <p>霓虹贪吃蛇与霓虹 2048 分别加入独立的「经典 / 异变」模式条：经典保持原规则与手感；贪吃蛇异变每吃 3 个普通核心交替生成限时 6 秒的脉冲核心（+30 分、缓速 2 秒）与风险核心（+50 分、过载 5 秒），5 秒连击窗口分数倍率最高 ×2.0；2048 异变每 7 步生成霓虹百搭块（场上最多 2 个，与任意数字合并取数字方 ×2），一步多次合并触发连锁加成（每多一段 +25%）。两个模式最高分分开保存并记住上次模式，对局中切换先确认（取消继续本局 / 确认结束并回到待机）；补 game-modes.test.mjs 43 项回归，覆盖确定性流程、撤销百搭块、独立最高分、1280 / 390 / 320 / 844×390 布局、五套主题 / 高对比 / 减弱动效。</p>
+                <p>霓虹贪吃蛇与 2048 新增「经典 / 异变」双模式：异变加入脉冲 / 风险核心、百搭块与连击；两种模式最高分分开保存，对局中切换先确认。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">UI</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">3D 标题入页回正</h4>
-                <p>为首页品牌字与每个路由唯一的 3D 页面主标题加入克制的“入页回正”动画：每次路由进入延迟约 70ms，从额外偏转横向 +6° / 纵向 -12° 用 560ms 缓动回正，末段带约 1° 轻过冲，受光渐变随偏转自然扫过；不加位移、缩放、弹跳或额外扫光层，指针按下 / 拖动可立即接管，减弱动效下跳过，同页筛选 / 翻页 / 弹窗不重播；补 title-entry.test.mjs 22 项回归。</p>
+                <p>首页品牌字与各页面 3D 主标题加入克制的入页回正与扫光动画，拖动或点击可立即接管，减弱动效下自动跳过。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">UI</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">字体与标题规范：关于页主标题统一为页面 3D 标题</h4>
-                <p>新增字体与标题规范（docs/typography.md）：3D 只用于首页品牌字和每个路由唯一的页面主标题，区块标题、卡片标题与弹窗标题保持 2D；L0–L4 层级、字体栈与 3D 使用门槛写入文档。关于页「关于这个基地」从 README 卡片移到 .about-header 中，改为与其他三个路由一致的 .view-title（display 900、同档字号与 3D 交互），卡片外只保留主标题，IDENTITY_FILE 眉题留在卡片内正文前，并新增 2D 小标题「基地档案」，README 卡片与页面标题左对齐；移除 .about-title 独立样式，page-title-3d.js 只扫描 .view-title；区块标题统一为 sans 760 / -0.045em / 1.15，并补 typography.test.mjs 11 项回归。</p>
+                <p>确定 3D 标题只用于首页品牌字和各页面主标题；关于页主标题与其他页面统一，README 卡片内新增「基地档案」小标题，整体对齐更整齐。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">UI</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">外观主题 2.0：五套主题底色与流动背景联动</h4>
-                <p>五套外观主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）各自拥有独立的深色底调、环境光、网格光斑、导航玻璃与 WebGL 流动背景配色，主按钮、弹窗、共享下拉和立绘馆页面 chrome 一起跟随主题；WebGL 着色器改为读取主题色 uniform，切换时立即重绘。立绘馆角色卡、六属性筛选按钮 / 标签和首页四张入口卡保持固有识别色，不做整套皮肤或布局重写；高对比模式仍统一覆盖为纯色 #04070d。</p>
+                <p>五套外观主题现在会一起改变页面底色、环境光、导航玻璃和流动背景配色；立绘馆角色卡与属性标签保留固有识别色。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">UI</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">共享自绘下拉组件</h4>
-                <p>新增跨模块可复用的赛博风下拉组件（shared/select.js），替换立绘馆筛选面板的职业 / 初始星级 / 排序以及手机详情页的立绘形态原生下拉弹层。原生 select 留在 DOM 中作为布局尺寸和取值同步层，桌面端展开锚定菜单，手机端展开带标题与关闭按钮的底部面板；支持触摸 / 鼠标、Enter / Space / 方向键 / Home / End / Escape 键盘操作、一次只展开一个、打开时锁定背景滚动、关闭后归还焦点、切页自动销毁浮层，并提供高对比纯色与减弱动效覆盖。后续其他模块也可直接复用同一组件。</p>
+                <p>立绘馆筛选、排序与手机端形态选择改用统一的自绘下拉：桌面锚定菜单、手机底部面板，支持键盘操作、高对比和减弱动效，后续模块也可复用。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">GALLERY</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">立绘馆收藏备份、筛选排序与随机壁纸</h4>
-                <p>筛选面板新增「只看未收藏」（与只看收藏互斥）、按立绘套数升降序排序，以及收藏 JSON 导出 / 导入：导出按档案顺序写入合法角色 id，导入限制 512 KB 并校验 schema / 版本，过滤未知与重复 id 后增量合并，不覆盖本机已有收藏。列表结果栏新增「随机壁纸」，随机抽一位角色并在立绘加载完成后自动打开现有导出面板；加载失败或超时只轻提示，不延迟弹窗。手机端结果栏标题独占一行、两个按钮等宽并排，筛选面板新增控件保持 44px 触控高度，320 / 390 无横向溢出，并补高对比与减少动态效果覆盖。</p>
+                <p>立绘馆新增只看未收藏、按套数排序、收藏 JSON 导出 / 导入和「随机壁纸」；手机结果栏按钮改为等宽并排，触控区域更大。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">MOBILE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">立绘馆手机端切换改版</h4>
-                <p>手机竖屏详情页把上一 / 下一位从底部胶囊改为贴着立绘舞台左右边缘的半透明 `< / >` 折线箭头，不再显示被截断的长角色名，完整名字保留在无障碍标签中，首尾箭头自动置灰；箭头只在单指短按时切换，拖动、多指或缩放会取消，并加 280ms 连点防抖，避免误触。随机按钮移到顶部操作行，按「随机 → 收藏 → 导出壁纸」排列，底部「上一 / 随机 / 下一」整行隐藏，节省首屏高度；桌面端布局保持不变。</p>
+                <p>手机立绘详情把上一 / 下一位改成贴着舞台左右边缘的半透明箭头，随机、收藏、导出壁纸收进顶部操作行，节省首屏高度，桌面端不变。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">TOOL</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">基地冷却核心上线</h4>
-                <p>工具箱新增赛博风空调工具「基地冷却核心」：壁挂机组带 LED 数显与可开合导风板，出风口用轻量 Canvas 2D 绘制冷雾气流；支持 16–30°C 温控旋钮（拖拽 / 方向键 / 加减按钮）、制冷 / 制热 / 除湿 / 送风、四档风速、摆风、ECO 节能与绝对零度结霜彩蛋。接入 Open-Meteo 杭州实时天气（15 分钟本地缓存，断网沿用缓存或切换离线模拟），按运行模式、风速、目标温度与节能状态实时估算功率、本次耗电、电费与连续 8 小时费用（沿用「电费管家」电价）；底部终端支持 help、ac、weather、status 等指令，可选 Web Audio 合成音效。离开页面、切后台或开启减弱动效时自动停掉气流帧循环，手机端单列布局且无横向溢出。</p>
+                <p>工具箱上线「基地冷却核心」：可调温、调风速与模式，带冷雾气流、实时天气、电费估算、结霜彩蛋和终端指令，手机端也能单列使用。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">ROUTER</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">修复动态模块切页黑块</h4>
-                <p>从立绘馆、电费管家、贪吃蛇或 2048 切换到其他主导航时，模块清理只停止请求、定时器、动画帧和观察器，不再提前清空挂载节点或移除电费移动端布局类；路由保留最后一帧并在离场过渡结束后统一回收 DOM。路由切换改为透明交叉淡出：旧视图约 170ms 淡出上移，新视图同步从下方 10px 淡入，不再叠暗色遮罩，离场 200ms 后回收动态容器。立绘与详情模块首次按需加载时先用一屏高度占位，避免页脚瞬间被拉到视口中部闪一下；立绘查看页离场时延后释放 WebGL 上下文，保留最后一帧淡出，不再闪出亮白画布；快速连续切路由时仍会立即清理旧节点和布局状态。</p>
+                <p>修复在立绘馆、电费管家和游戏间切换时的黑块与白块闪烁；路由改为透明交叉淡出，按需加载时先占位，快速连点也不会残留旧内容。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">MOBILE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">电费管家手机端分层改版</h4>
-                <p>手机端（≤600px）改为紧凑分层布局：页面顶部只保留返回与标题，同步状态 / 更新时间与电价输入、刷新按钮收进「今日已用」主卡（状态在卡片右上角、电价与刷新在卡底），较昨日同期的字号与度数换算一致并去掉胶囊底色；余额与可用天数收进右侧窄栏，折线图紧随其后完整显示，手机端胶囊按「昨日 / 日均 / 本月 / 上月」排列并隐藏本周卡，余额可用小卡的预计见底日期完整显示，充值记录默认折叠为摘要条；桌面端布局保持不变。</p>
+                <p>电费管家手机端改为分层布局：同步状态、电价和刷新收进「今日已用」卡片，用量、余额、折线图与四枚统计胶囊集中在一屏，充值记录默认折叠。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">VISUAL</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">首页与关于页精简</h4>
-                <p>去掉首页标题上方的状态胶囊、底部命令行 HUD（含三列统计与命令行），以及关于页右侧的 README 配置卡；首页只保留 3D 标题与入口按钮，关于页档案改为单栏居中，并清理对应样式。</p>
+                <p>删除首页重复的状态胶囊和底部命令行，以及关于页右侧配置卡；首页只留 3D 标题与入口，关于页档案改为单栏居中。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">GALLERY</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">立绘馆分页与返回记忆</h4>
-                <p>立绘馆列表改为按实际列数自动分页：5 列每页 20 条（5×4）、4 列 16 条（4×4）、3 列 12 条，手机 2 列保持 18 条，除最后一页外每页铺满整行；筛选结果超过一页时显示分页栏（手机上一页 / 页码摘要 / 下一页，宽屏额外数字页码），筛选变化自动回到第 1 页；翻页时旧页淡出、新页错峰入场并回到结果区顶部；从详情返回按锚点角色恢复所在页与滚动位置并跳过入场动画；窗口缩放或横竖屏变化时保持锚点角色所在页；支持高对比模式与减少动态效果。</p>
+                <p>立绘馆列表按实际列数自动分页，翻页有错峰过渡；从详情返回会记住所在页和滚动位置，筛选与横竖屏变化也会保持当前角色。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">NAV</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">手机抽屉导航与 LOOSECK 品牌更新</h4>
-                <p>手机端与横屏矮视口改用左侧抽屉导航：顶部汉堡、LOOSECK 品牌与搜索 / 外观图标，抽屉内含 5 个主导航和快捷入口，支持遮罩 / ESC / 路由关闭、焦点循环与滚动锁；站点标题改为 looseck，首页 3D 标题、导航品牌和页脚统一改为 LOOSECK。</p>
+                <p>手机端与横屏矮视口改用左侧抽屉导航，内含主导航与快捷入口；站点标题、首页 3D 标题、导航品牌和页脚统一改为 LOOSECK。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-26">2026.12.26</time>
                 <span class="build-log__tag">MODULE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">大肥鱼本地助手</h4>
-                <p>用约 83KB 的静态大肥鱼立绘 + 本地 FAQ 对话面板提供站点助手；不请求模型与外部 API，支持快捷问题、站内知识问答、追问与白名单站内跳转；手机端沿用右侧 16px 细条两段式入口。</p>
+                <p>站点助手改为静态大肥鱼立绘加本地 FAQ 对话面板，支持站内问答与跳转，不请求外部模型或接口，手机端保留右侧细条入口。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
                 <span class="build-log__tag">PHASE_03</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">基地终端与命令面板</h4>
-                <p>新增实时状态、时间进度与本地每日一言的基地终端（现已迁入关于页）；上线 Ctrl/Cmd+K 全局命令面板；关于页重做为 README + 基地终端 + 建造日志，并去掉与首页重复的模块卡。</p>
+                <p>新增基地终端与 Ctrl/Cmd+K 全局命令面板，关于页整理为 README、终端与建造日志三部分，并移除与首页重复的模块卡。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
                 <span class="build-log__tag">PERF</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">性能优化与仿玻璃卡片</h4>
-                <p>去掉高开销的状态呼吸阴影动画，流动背景降到 30fps；首页与列表卡片换成不使用 backdrop-filter 的仿玻璃视觉。</p>
+                <p>去掉高开销的呼吸阴影动画并降低流动背景帧率，卡片换成不依赖 backdrop-filter 的仿玻璃样式，页面更轻快。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
                 <span class="build-log__tag">VISUAL</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">视觉系统升级</h4>
-                <p>首页 3D 立体标题、蓝黑霓虹流动背景、烟熏玻璃导航与滑动指示圈，以及全站克制版点击反馈。</p>
+                <p>上线首页 3D 标题、蓝黑霓虹流动背景、烟熏玻璃导航与滑动指示圈，以及全站克制的点击反馈。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
                 <span class="build-log__tag">GALLERY</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">立绘馆上线</h4>
-                <p>接入 173 位角色的 Spine 骨骼立绘，支持筛选检索、收藏、随机漫游、双击放大与静态壁纸 / MP4 动态视频导出。</p>
+                <p>接入 173 位角色的 Spine 骨骼立绘，支持筛选检索、收藏、随机漫游、双击放大与静态壁纸 / 动态视频导出。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-25">2026.12.25</time>
                 <span class="build-log__tag">ARCADE</span>
               </div>
               <div class="build-log__body">
                 <h4 class="build-log__title">游戏大厅上线</h4>
-                <p>霓虹贪吃蛇与霓虹 2048 先后接入，完成电脑端完整布局与手机端紧凑布局适配。</p>
+                <p>霓虹贪吃蛇与霓虹 2048 先后接入游戏大厅，完成桌面端完整布局与手机端紧凑布局适配。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-11-13">2026.11.13</time>
                 <span class="build-log__tag">UTILITY</span>
@@ -1143,7 +1154,7 @@
                 <p>接入电费余额自动同步，开始记录每日用量与昨日同期对比。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-10-27">2026.10.27</time>
                 <span class="build-log__tag">INIT</span>
@@ -1154,6 +1165,9 @@
               </div>
             </li>
           </ol>
+          <div class="build-log__more-wrap">
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 22 条</button>
+          </div>
         </section>
       </div>
     </section>
