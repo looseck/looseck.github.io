@@ -1136,6 +1136,7 @@ svg {
 
 .section-title {
   margin: 0;
+  font-family: var(--font-sans);
   font-size: clamp(1.8rem, 3.6vw, 2.7rem);
   font-weight: 760;
   letter-spacing: -0.045em;
@@ -1528,9 +1529,9 @@ svg {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
-  max-width: 900px;
+  max-width: none;
   padding: clamp(26px, 4.5vw, 52px);
-  margin: 0 auto;
+  margin: clamp(22px, 3vw, 34px) 0 0;
   overflow: hidden;
   border-radius: 30px;
 }
@@ -1561,17 +1562,6 @@ svg {
   position: relative;
   z-index: 1;
   align-self: center;
-}
-
-.about-title {
-  max-width: 100%;
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3.1rem);
-  font-weight: 760;
-  letter-spacing: -0.05em;
-  line-height: 1.15;
-  perspective: 900px;
-  perspective-origin: 50% 45%;
 }
 
 .about-copy > p:not(.eyebrow) {
@@ -1796,8 +1786,8 @@ svg {
   perspective-origin: 50% 45%;
 }
 
-/* Shared 3D page main titles: .view-title and .about-title reuse the home
-   hero extrusion, drag rotation, inertia and click-to-spin interaction. */
+/* Shared 3D page main titles: .view-title (catalog, about and details) reuses
+   the home hero extrusion, drag rotation, inertia and click-to-spin. */
 .page-title-3d {
   display: flex;
   flex-wrap: wrap;
@@ -1857,10 +1847,6 @@ svg {
   background-position: var(--title-light, 44%) 50%;
   background-size: 180% 100%;
   -webkit-text-fill-color: transparent;
-}
-
-.about-title .page-title-3d__segment--accent .page-title-3d__layer--face {
-  background-image: var(--accent-title-gradient);
 }
 
 .page-title-3d__layer--back {
@@ -3921,10 +3907,11 @@ body {
 .about-block__title {
   margin: 0;
   color: #f0f8ff;
+  font-family: var(--font-sans);
   font-size: clamp(1.45rem, 2.6vw, 2rem);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
 }
 
 .about-block__title span {
@@ -3945,7 +3932,7 @@ body {
 
 .about-copy > p.about-lede {
   max-width: 58ch;
-  margin: 18px 0 0;
+  margin: 0;
   color: #aebfd4;
   font-size: calc(0.95rem * var(--reading-scale));
   line-height: 1.9;

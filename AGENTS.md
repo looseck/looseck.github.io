@@ -14,13 +14,14 @@
 ## 0. 当前交接快照（每次动手前先读，完成后更新）
 
 - 更新日期：2026-12-27
-- 当前阶段：回归脚本入库、交接规范整理、弱网兜底、立绘馆轻量增强、共享自绘下拉组件与外观主题 2.0 已完成；下一步按确认顺序推进新功能。
+- 当前阶段：回归脚本入库、交接规范整理、弱网兜底、立绘馆轻量增强、共享自绘下拉组件、外观主题 2.0、字体与标题规范（含关于页主标题改造）已完成；下一步按确认顺序推进新功能。
 - 快照核对规则（快照是线索，不是唯一事实源）：
   - 开工先对照 `git status`、`git log -5` 与实际代码；快照与仓库或用户最新指令不一致时，以实际仓库和用户指令为准，并在当次改动中顺手修正快照。
   - 「下一步建议」始终是候选，即使写着“已确认方向”，开始实现前仍先说明方案并等确认（用户已明确下达执行指令的除外）。
   - 不按“7 天 / 最近 3 次提交”机械过期或删除线索；若更新日期距当前较久，或最近完成与 `git log` 对不上，先把对应条目标「待核对」并核对，再继续。
   - 每次收工更新更新日期、当前阶段、最近完成、下一步和已知注意点；历史流水账变长时归档到 `docs/handoff.md`，快照保持简短。
 - 最近完成：
+  - 字体与标题规范（2026-12-27）：新增 `docs/typography.md`（字体栈、L0–L4 标题层级、3D 组成元素、3D 使用门槛、变更约定），同步 `README.md` / `docs/README.md` / `docs/development.md` / `docs/site-experience.md` / `tests/README.md` / 建造日志 / NOW.md / 助手更新文案；关于页 `#about-title` 改为 `.view-title` 并移出 README 卡片（`.about-header` 内，眉题随标题外移），移除 `.about-title` 独立样式与 `shared/page-title-3d.js` 的 `.about-title` 选择器；`.about-panel` 改为与 `.view-shell` 同宽左对齐、`.about-lede` 去掉额外上边距；L2 区块标题 `.section-title` / `.about-block__title` 统一为 sans 760 / `-0.045em` / `1.15`；新增 `tests/typography.test.mjs` 11 项（桌面四路由主标题一致、关于页结构 / 对齐、L2 / L3 2D 规范、390 / 844×390 / 320 无溢出），全量 7 套 227 项通过（`node tests/run-all.mjs` 7/7；首次整套运行时 `gallery-stage-nav` 因外站 CDN 偶发单次超时，单独复测 23/23 通过后整套复跑 7/7 通过）。
   - 外观主题 2.0：五套主题 `html[data-accent]` 在原有交互强调色外新增主题基调变量 `--theme-bg*` / `--theme-ambient-*-rgb` / `--theme-nav-bg*` / `--theme-flow-*-rgb`，页面底色、环境光、网格光球、导航玻璃、主按钮 / 弹窗 / 共享下拉与立绘馆页面 chrome 跟随主题；`shared/site-flow.js` 着色器改为 `uColorA/B/C` uniform，`appearancechange` 与上下文恢复时同步重绘；立绘馆角色卡 / 六属性按钮与首页四张入口卡保留固有识别色，高对比 `html` 根元素统一 `#04070d`。`tests/gallery-select.test.mjs` 默认强调色断言改为青 `#64e7ff`；新增 `tests/theme-surfaces.test.mjs` 15 项（五套主题底色 / 环境光 / 导航 / 主按钮 / 3D 标题 / 流动背景 uniform、立绘馆 chrome 与元素色边界、390 手机、高对比、减弱动效）；全量 6 套 216 项通过，文档 / `AGENTS.md` / 建造日志 / 助手更新文案同步。
   - 共享自定义下拉组件（`shared/select.js` + `style.css` 第 26 节）：新增可复用 `enhanceSelect` / `enhanceAllSelects`，原生 select 保留作尺寸与取值同步层，桌面锚定菜单（36px 选项）、手机底部面板（54px 选项 / 44px 关闭按钮），支持键盘、互斥、滚动锁、焦点归还、路由销毁与 `destroy()` 还原；高对比与减弱动效覆盖。立绘馆 4 个下拉（职业 / 初始星级 / 排序 / 手机详情形态）已接入，默认强调色读取站点主题 `--cyan`，模块 CSS 通过 `--ui-select-*` 映射配色尺寸；新增 `tests/gallery-select.test.mjs` 32 项。
   - 回归脚本入库 `tests/`：共享 `helpers/browser.mjs`（随机端口、Chrome 自动定位、CLI 参数），立绘馆舞台箭头 23 项、分页 52 项、增强功能 35 项、共享下拉 32 项、主题表面 15 项、移动端 6 视口 × 9 路由 + 手势 59 项，共 216 项全部通过（`node tests/run-all.mjs`）；`tests/README.md` 记录命令与边界。
@@ -37,7 +38,7 @@
 - 环境与脚本：
   - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
   - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
-  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 共享下拉 / 主题表面 / 移动端回归六套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
+  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 共享下拉 / 主题表面 / 字体标题 / 移动端回归七套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
 - 已知注意点：
   - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
   - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。

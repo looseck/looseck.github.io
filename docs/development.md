@@ -34,7 +34,7 @@ shared/
   nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、回正、可见性暂停与减弱动效
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出与深度配置
-  page-title-3d.js             页面 / 详情标题 3D 复用：静态标题扫描、动态标题监听与长标题换行
+  page-title-3d.js             页面 / 详情标题 3D 复用（只扫描 .view-title）：静态标题扫描、动态标题监听与长标题换行
   title-depth.js               3D 标题挤出层主题色读取与颜色混合工具
   appearance.js                外观设置：五套主题（强调色 + 底色 / 环境光 / 流动背景）、阅读字号、高对比阅读与持久化
   edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
@@ -128,7 +128,7 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 ### 测试、发布与文档
 
 - 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题（检查底色 / 导航 / 按钮 / 共享控件与流动背景同步，立绘馆元素色不变）+ 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
-- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 6 套共 216 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32、主题表面与 WebGL 流动背景联动 15，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
+- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 7 套共 227 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32、主题表面与 WebGL 流动背景联动 15、字体与标题规范 11，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
 - 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 
@@ -137,3 +137,4 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 - 根字号固定 `16px`，正文 `1rem / 1.7`；外观设置中的「阅读字号」通过 `--reading-scale` 局部放大正文类文本（标准 1.0× / 大 1.15× / 特大 1.3×），不改变根字号与固定控件布局。
 - 面向用户的字号使用 `rem`；导航和状态至少 `0.9rem`，卡片标题至少 `1.15rem`，简介至少 `0.9rem`，标签至少 `0.8rem`。
 - 等宽字体栈包含 `Microsoft YaHei`、`PingFang SC`、`Noto Sans SC`，中文不会落到不可读的等宽字体。
+- 标题层级、字体栈与 3D 标题使用门槛统一记录在 [typography.md](typography.md)：L0 首页品牌字、L1 页面主标题（`.view-title`，含关于页）、L2 2D 区块标题（`.section-title` / `.about-block__title`）、L3 卡片 / 条目标题、L3b 弹窗标题、L4 微标签；3D 只给首页 `h1` 与每路由唯一的 `.view-title`。

@@ -1,8 +1,8 @@
 /* ==========================================================================
    Page title 3D — reuse the home hero extrusion on every page main title
    --------------------------------------------------------------------------
-   Enhances .view-title (arcade / tools / gallery / module details) and
-   .about-title. Inline <span> accents become gradient faces, plain text
+   Enhances .view-title (arcade / tools / gallery / about / module details).
+   Inline <span> accents become gradient faces, plain text
    becomes the solid face, and each segment receives a Z-axis stack built by
    the shared extruded-title engine. A MutationObserver picks up titles that
    are rendered later by lazy modules (gallery, game and tool details).
@@ -12,7 +12,7 @@ import { createExtrudedTitle } from './extruded-title.js';
 import { mixColor, readAccentDepth } from './title-depth.js';
 
 const COMPACT_QUERY = '(max-width: 640px)';
-const TITLE_SELECTOR = '.view-title, .about-title';
+const TITLE_SELECTOR = '.view-title';
 
 const SOLID_NEAR = [54, 106, 188];
 const SOLID_FAR = [7, 16, 38];
