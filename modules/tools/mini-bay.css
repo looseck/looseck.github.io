@@ -1,0 +1,332 @@
+/* ==========================================================================
+   Module: mini-bay (小工具舱)
+   Single-page card bay shell. All selectors live under .mod-mini-bay-* or
+   .mod-mini-card* so the rest of the site stays untouched.
+   ========================================================================== */
+
+.mod-mini-bay-root {
+  --mb-accent: #74ffd0;
+  --mb-accent-soft: rgba(116, 255, 208, 0.11);
+  --mb-accent-line: rgba(116, 255, 208, 0.34);
+  --mb-text: #f2f8fb;
+  --mb-soft: #b9c7d6;
+  --mb-muted: #8194a9;
+  --mb-line: rgba(255, 255, 255, 0.09);
+  --mb-mono: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", "Consolas",
+    "Microsoft YaHei", "PingFang SC", monospace;
+  display: block;
+  min-width: 0;
+  color: var(--mb-text);
+}
+
+.mod-mini-bay-root *,
+.mod-mini-bay-root *::before,
+.mod-mini-bay-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-mini-bay-root :focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+/* Head ------------------------------------------------------------------- */
+
+.mod-mini-bay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.mod-mini-bay-kicker {
+  margin: 0;
+  color: var(--mb-accent);
+  font-family: var(--mb-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.mod-mini-bay-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 0.7rem;
+  color: var(--mb-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--mb-line);
+  border-radius: 999px;
+  font-family: var(--mb-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-mini-bay-count__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mb-accent);
+  box-shadow: 0 0 8px rgba(116, 255, 208, 0.75);
+}
+
+/* Grid ------------------------------------------------------------------- */
+
+.mod-mini-bay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.mod-mini-card {
+  position: relative;
+  grid-column: span 1;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 100% at 8% 0%, rgba(116, 255, 208, 0.075), transparent 42%),
+    linear-gradient(180deg, rgba(12, 20, 34, 0.86), rgba(5, 9, 17, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  animation: mini-bay-card-in 260ms ease both;
+  animation-delay: calc(var(--mini-card-index, 0) * 70ms);
+}
+
+.mod-mini-card--wide {
+  grid-column: 1 / -1;
+}
+
+.mod-mini-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--mb-accent-line), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.mod-mini-card[data-state="loading"] {
+  min-height: 220px;
+}
+
+@keyframes mini-bay-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Card chrome ------------------------------------------------------------ */
+
+.mod-mini-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 1rem 1.05rem 0;
+}
+
+.mod-mini-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  color: var(--mb-accent);
+  background: var(--mb-accent-soft);
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 12px;
+}
+
+.mod-mini-card__icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.mod-mini-card__heading {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mod-mini-card__title {
+  margin: 0;
+  color: var(--mb-text);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+.mod-mini-card__code {
+  margin: 0.16rem 0 0;
+  color: var(--mb-accent);
+  font-family: var(--mb-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+}
+
+.mod-mini-card__local {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.5rem;
+  color: var(--mb-accent);
+  background: var(--mb-accent-soft);
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 999px;
+  font-family: var(--mb-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+.mod-mini-card__desc {
+  margin: 0.6rem 1.05rem 0;
+  color: var(--mb-soft);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.mod-mini-card__body {
+  min-width: 0;
+  padding: 0.9rem 1.05rem 1.05rem;
+}
+
+.mod-mini-card__loading,
+.mod-mini-card__error {
+  margin: 0;
+  padding: 0.85rem 0.95rem;
+  color: var(--mb-muted);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+
+.mod-mini-card__error {
+  color: #ffb4be;
+  border-color: rgba(255, 114, 133, 0.38);
+}
+
+/* High-contrast reading mode --------------------------------------------- */
+
+html[data-contrast="high"] .mod-mini-bay-root {
+  --mb-text: #ffffff;
+  --mb-soft: #e8eef8;
+  --mb-muted: #c7d4e6;
+  --mb-line: rgba(255, 255, 255, 0.42);
+  --mb-accent-line: rgba(116, 255, 208, 0.75);
+}
+
+html[data-contrast="high"] .mod-mini-card {
+  background: #0b111b !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.44) !important;
+  box-shadow: none !important;
+}
+
+html[data-contrast="high"] .mod-mini-card::before {
+  display: none !important;
+}
+
+html[data-contrast="high"] .mod-mini-bay-count {
+  background: #0b111b;
+  border-color: rgba(255, 255, 255, 0.44);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .mod-mini-bay-head {
+    gap: 0.4rem 0.6rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .mod-mini-bay-kicker {
+    font-size: 0.63rem;
+    letter-spacing: 0.09em;
+  }
+
+  .mod-mini-bay-count {
+    min-height: 28px;
+    padding: 0 0.56rem;
+    font-size: 0.62rem;
+  }
+
+  .mod-mini-bay-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .mod-mini-card,
+  .mod-mini-card--wide {
+    grid-column: 1 / -1;
+  }
+
+  .mod-mini-card__head {
+    padding: 0.9rem 0.85rem 0;
+  }
+
+  .mod-mini-card__desc {
+    margin: 0.55rem 0.85rem 0;
+  }
+
+  .mod-mini-card__body {
+    padding: 0.8rem 0.85rem 0.9rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .mod-mini-card {
+    border-radius: 18px;
+  }
+
+  .mod-mini-card__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .mod-mini-card__icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .mod-mini-card__title {
+    font-size: 0.98rem;
+  }
+
+  .mod-mini-card__code {
+    font-size: 0.59rem;
+    letter-spacing: 0.08em;
+  }
+
+  .mod-mini-card__desc {
+    font-size: 0.77rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-mini-card {
+    animation: none !important;
+  }
+
+  .mod-mini-bay-root *,
+  .mod-mini-bay-root *::before,
+  .mod-mini-bay-root *::after {
+    transition-duration: 0.001ms !important;
+  }
+}

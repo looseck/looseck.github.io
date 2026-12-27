@@ -55,6 +55,18 @@ export const TOOLS = [
     cover: "assets/covers/cooling.svg",
     coverAlt: "基地冷却核心空调机组封面",
   },
+  {
+    id: "mini-bay",
+    title: "小工具舱",
+    summary: "随开随用的本地小工具合集：文本净化、洗净链接、去乱换行与隐私打码，所有处理都在浏览器本地完成。",
+    tags: ["小工具合集", "文本净化", "本地处理"],
+    status: "available",
+    featured: true,
+    order: 3,
+    accent: "#74ffd0",
+    cover: "assets/covers/mini-bay.svg",
+    coverAlt: "小工具舱卡片墙封面",
+  },
 ];
 
 // 关于页基地终端、README 与命令面板共用的站点事实数据。

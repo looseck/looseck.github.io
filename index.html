@@ -573,11 +573,11 @@
             <div class="portal-card__content">
               <p class="portal-card__kicker">UTILITY_ZONE</p>
               <h3 class="portal-card__title">工具箱</h3>
-              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气。</p>
+              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气，小工具舱内置本地文本净化。</p>
               <div class="portal-card__meta" aria-hidden="true">
                 <span>AUTO SYNC</span>
                 <span>USAGE INSIGHT</span>
-                <span>01 TOOL</span>
+                <span>03 TOOLS</span>
               </div>
             </div>
 
@@ -746,8 +746,8 @@
             <div class="about-now" aria-label="当前状态">
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
-                <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 立绘详情桌面分页长名字改为省略号截断，角色名按属性色轻微渐变</li>
+                <li><span>NOW</span>继续打磨基地工具与移动端细节，小工具舱后续按需追加卡片</li>
+                <li><span>LAST</span>2026.12.27 · 工具箱新增小工具舱，首张文本净化器卡片可直接本地净化文本</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">TOOLS</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">小工具舱上线：文本净化器直接内嵌可用</h4>
+                <p>工具箱新增第三项「小工具舱」：不是目录页，也没有三级详情，小工具直接以卡片形式嵌在页面里就能用。首张卡片「文本净化器（TEXT_PURIFIER.EXE）」支持去隐藏字符、洗净链接（自动去掉 utm_* 与 B 站、公众号、YouTube、X 等常见追踪参数）、去乱换行、中英加空格和隐私打码，提供一键净化、还原原文、复制、清空与 Ctrl / ⌘ + Enter 快捷键；已处理状态下切换规则始终从原文重算，手动编辑后则以当前文本为准。所有内容只在浏览器内存中处理、不上传也不保存，只记住规则开关。桌面两列为跨列宽卡，手机单列，320 / 390 / 高对比 / 减弱动效 / 五套主题均已适配；新增小工具只需在 mini-bay 清单追加卡片与对应 JS / CSS，后续卡片多了再做折叠。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>

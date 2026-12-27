@@ -12,6 +12,7 @@
 | [gallery.md](gallery.md) | 立绘馆：列表、详情、素材加载、收藏、随机漫游、分页与壁纸导出 |
 | [electricity.md](electricity.md) | 电费管家：腾讯云函数采集、部署维护、性能容错、移动端分层与用量口径 |
 | [cooling.md](cooling.md) | 基地冷却核心：气流、温控、功耗、天气、控制台指令与清理适配 |
+| [mini-bay.md](mini-bay.md) | 小工具舱：内嵌卡片架构、文本净化器五条规则、原文重算、本地隐私、扩展方式与回归说明 |
 | [assistant.md](assistant.md) | 大肥鱼本地助手：入口、面板、本地 FAQ 与回归说明 |
 | [development.md](development.md) | 完整文件结构、路由与模块规范、数据/主题/移动端/资源预算/测试/发布规范、样式约定（回归测试入口见 [tests/README.md](../tests/README.md)） |
 | [pwa-and-site-files.md](pwa-and-site-files.md) | 分享卡片、PWA、404、robots、sitemap 与缓存 |

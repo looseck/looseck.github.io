@@ -58,6 +58,10 @@ try {
       ready: `.mod-electricity-root`
     },
     {
+      route: 'tool/mini-bay', name: '小工具舱',
+      ready: `.mod-mini-card[data-state="ready"]`
+    },
+    {
       route: 'about', name: '关于我',
       ready: `section[data-view="about"]:not([hidden]) .about-panel`
     }
