@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 手机端导航栏去掉顶部纯黑遮罩条，未滚动与滚动后统一半透明渐变</li>
+                <li><span>LAST</span>2026.12.27 · 修复外观弹窗右侧点击横向滚动条，主题色 / 阅读字号切换加上共享滑动滑块</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,46 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">外观弹窗滑动滑块与滚动条修复</h4>
+                <p>外观设置弹窗以前在右侧按钮（关闭、赛博粉、特大、高对比、恢复默认）点击时，偶尔会在底部闪出一条横向滚动条：点击水波纹直接挂在可纵向滚动的 dialog 里，膨胀时把 scrollWidth 撑宽了。现在改成外层只做圆角裁切、内层负责滚动，水波纹被裁在弹窗内，游戏确认框也顺手加固成同样结构。另外主题强调色和阅读字号两排选项都换成了与游戏模式一致的共享滑块，切换时 420ms 缓动滑到新选项，首开与重复打开瞬时对齐不乱滑，减弱动效直接落位，高对比改为纯色块，手机端同步生效。新增 appearance-panel.test.mjs 12 项回归，桌面 / 390 / 320 / 矮视口截图目检无溢出。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">经典 / 异变模式切换换成共享滑动滑块</h4>
+                <p>霓虹贪吃蛇和霓虹 2048 的「经典 / 异变」按钮不再各自淡变背景：两枚按钮共用一个绝对定位的高亮滑块，点击后按与 GAME_SWITCH 切换条相同的 420ms 缓动从旧选项滑到新选项，宽度和高度同步贴合，经典青色渐变与异变粉金渐变通过叠层交叉淡入，描边颜色 240ms 跟随。按钮只保留文字颜色变化，首屏 / 缩放 / 字体加载只校准不播动画，减弱动效直接落位，高对比模式改为纯色滑块 + 透明选中按钮；手机端圆角与按钮一致，44px 触控目标与一屏布局不变。game-modes.test.mjs 扩至 47 项并新增桌面端与手机端模式滑块中间帧验证，桌面 / 390 无横向溢出。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">霓虹 2048 撤销一步补上回滑动画</h4>
+                <p>以前点「撤销一步」盘面会直接跳回上一步，和正常滑动时的动画不一致。现在撤销时分数、步数与百搭块立即恢复，方块会从移动后的落点沿原方向滑回撤销前的格子，合并时被吞掉的方块从结果格分回原位，上一步随机生成的新方块同步缩小淡出。动画 120ms，和正常移动同一套缓动；动画途中立刻再滑动会结束剩余动画并直接开始新一步，不吞按键；减弱动效下直接落位。新增 number-merge-undo.test.mjs 6 项回归，game-modes.test.mjs 43 项继续通过。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">游戏切换条：滑动指示块 + 自适应下拉</h4>
+                <p>游戏详情页的 GAME_SWITCH 切换条不再靠每个按钮各自淡变：选中高亮改为一个共享指示块，点击切换时沿顶部导航同样的 420ms 缓动从旧游戏滑到新游戏，描边颜色跟随目标游戏（贪吃蛇青 / 2048 紫）；未选中标签预留等宽「当前」占位，滑动时宽度不抖动。手机端 ≤640px 在超过 4 个游戏或标签放不下时自动收成单行下拉（44px 触发器 + 共享底部面板 54px 选项），宽屏超过 6 个游戏也切下拉；桌面 2–6 个游戏保持标签横向滚动、当前项自动居中、边缘渐隐。对局中通过下拉切换同样先弹确认框并退回当前值；首屏、深链、前进后退、缩放只校准不播动画，减弱动效直接落位，高对比模式为纯色深底白框。新增 game-switch.test.mjs 30 项，320 / 360 / 380 / 390 / 844×390 / 1280 无横向溢出。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
@@ -1165,8 +1205,9 @@
     id="appearance-dialog"
     aria-labelledby="appearance-title"
   >
-    <div class="appearance-panel">
-      <header class="appearance-head">
+    <div class="appearance-scroll">
+      <div class="appearance-panel">
+        <header class="appearance-head">
         <div>
           <p class="appearance-kicker">SYSTEM // APPEARANCE</p>
           <h2 class="appearance-title" id="appearance-title">外观设置</h2>
@@ -1182,6 +1223,7 @@
           <p>只改变按钮、导航高亮、焦点与界面点缀，各游戏和模块自己的配色保持不变。</p>
         </div>
         <div class="appearance-accent-grid" role="radiogroup" aria-labelledby="appearance-accent-label" data-accent-group>
+          <span class="appearance-accent-indicator" aria-hidden="true"></span>
           <button type="button" class="appearance-swatch" role="radio" aria-checked="true" data-accent-option="cyan" style="--swatch: #64e7ff; --swatch-2: #6c8dff;">
             <span class="appearance-swatch__dot" aria-hidden="true"></span>
             <span class="appearance-swatch__name">赛博青</span>
@@ -1216,6 +1258,7 @@
           <p>放大正文、简介、卡片说明与立绘名称，游戏棋盘和固定控件不受影响。</p>
         </div>
         <div class="appearance-segment" role="radiogroup" aria-labelledby="appearance-reading-label" data-reading-group>
+          <span class="appearance-reading-indicator" aria-hidden="true"></span>
           <button type="button" role="radio" aria-checked="true" data-reading-option="std">
             <span>标准</span>
             <small>1.0×</small>
@@ -1252,6 +1295,7 @@
         <p class="appearance-hint" data-appearance-status aria-live="polite">更改会立即生效，并保存在本机浏览器。</p>
         <button class="btn btn--ghost btn--compact" type="button" data-appearance-reset>恢复默认</button>
       </footer>
+      </div>
     </div>
   </dialog>
 
@@ -1261,15 +1305,17 @@
     aria-labelledby="game-switch-confirm-title"
     aria-describedby="game-switch-confirm-desc"
   >
-    <div class="game-confirm__panel">
-      <p class="game-confirm__kicker">SYSTEM // SWITCH_GUARD</p>
-      <h2 class="game-confirm__title" id="game-switch-confirm-title">当前对局尚未结束</h2>
-      <p class="game-confirm__desc" id="game-switch-confirm-desc">
-        切换到「<strong data-game-confirm-target></strong>」会放弃当前这一局的进度，最高分不会受影响。
-      </p>
-      <div class="game-confirm__actions">
-        <button type="button" class="btn btn--ghost btn--compact" data-game-confirm-cancel>继续游戏</button>
-        <button type="button" class="btn btn--primary btn--compact" data-game-confirm-accept>放弃并切换</button>
+    <div class="game-confirm__scroll">
+      <div class="game-confirm__panel">
+        <p class="game-confirm__kicker">SYSTEM // SWITCH_GUARD</p>
+        <h2 class="game-confirm__title" id="game-switch-confirm-title">当前对局尚未结束</h2>
+        <p class="game-confirm__desc" id="game-switch-confirm-desc">
+          切换到「<strong data-game-confirm-target></strong>」会放弃当前这一局的进度，最高分不会受影响。
+        </p>
+        <div class="game-confirm__actions">
+          <button type="button" class="btn btn--ghost btn--compact" data-game-confirm-cancel>继续游戏</button>
+          <button type="button" class="btn btn--primary btn--compact" data-game-confirm-accept>放弃并切换</button>
+        </div>
       </div>
     </div>
   </dialog>

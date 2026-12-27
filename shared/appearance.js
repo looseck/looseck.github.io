@@ -7,6 +7,7 @@
    ========================================================================== */
 
 import { readJSON, writeJSON } from './storage.js';
+import { initModeIndicator } from './mode-indicator.js';
 
 const STORAGE_KEY = 'geekbase.appearance.v1';
 const ACCENT_OPTIONS = Object.freeze(['cyan', 'violet', 'mint', 'amber', 'pink']);
@@ -69,6 +70,8 @@ export function initAppearance() {
   const dialog = document.getElementById('appearance-dialog');
   const accentGroup = dialog?.querySelector('[data-accent-group]');
   const readingGroup = dialog?.querySelector('[data-reading-group]');
+  const accentIndicator = dialog?.querySelector('.appearance-accent-indicator');
+  const readingIndicator = dialog?.querySelector('.appearance-reading-indicator');
   const accentButtons = Array.from(document.querySelectorAll('[data-accent-option]'));
   const readingButtons = Array.from(document.querySelectorAll('[data-reading-option]'));
   const contrastToggle = dialog?.querySelector('[data-contrast-toggle]');
@@ -80,13 +83,26 @@ export function initAppearance() {
   let state = loadAppearance();
   let lastTrigger = null;
 
+  const accentIndicatorControl = initModeIndicator({
+    container: accentGroup,
+    indicator: accentIndicator,
+    buttons: accentButtons,
+    activeAttribute: 'aria-checked'
+  });
+  const readingIndicatorControl = initModeIndicator({
+    container: readingGroup,
+    indicator: readingIndicator,
+    buttons: readingButtons,
+    activeAttribute: 'aria-checked'
+  });
+
   applyAppearance(state, false);
 
   function setStatus(message) {
     if (statusEl) statusEl.textContent = message;
   }
 
-  function syncControls() {
+  function syncControls(animate = false) {
     accentButtons.forEach((button) => {
       const checked = button.dataset.accentOption === state.accent;
       button.setAttribute('aria-checked', String(checked));
@@ -99,6 +115,8 @@ export function initAppearance() {
     });
     contrastToggle?.setAttribute('aria-checked', String(state.contrast === 'high'));
     if (resetButton) resetButton.disabled = isDefaultAppearance(state);
+    accentIndicatorControl.move(animate);
+    readingIndicatorControl.move(animate);
   }
 
   function persistState(message) {
@@ -109,7 +127,7 @@ export function initAppearance() {
   function commit(patch, message) {
     state = normalizeAppearance({ ...state, ...patch });
     applyAppearance(state, true);
-    syncControls();
+    syncControls(true);
     persistState(message);
   }
 
@@ -201,6 +219,8 @@ export function initAppearance() {
     setStatus(DEFAULT_HINT);
     root.classList.add('is-appearance-open');
     dialog.showModal();
+    accentIndicatorControl.move(false);
+    readingIndicatorControl.move(false);
     window.requestAnimationFrame(() => {
       const selected = accentGroup?.querySelector('[aria-checked="true"]');
       selected?.focus({ preventScroll: true });
@@ -241,7 +261,7 @@ export function initAppearance() {
     }
     state = next;
     applyAppearance(state, true);
-    syncControls();
+    syncControls(true);
   });
 
   syncControls();

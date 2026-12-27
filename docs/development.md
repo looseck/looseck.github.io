@@ -32,6 +32,7 @@ shared/
   click-fx.js                  全站克制版点击反馈：控件涟漪、空白光晕与高光碎光
   select.js                    共享自绘下拉组件：原生 select 同步层、桌面锚定菜单 / 手机底部面板、键盘与路由清理
   nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
+  mode-indicator.js            共享分段控件滑块：420ms 滑动、instant 校准、支持 aria-pressed / aria-checked，测量抵消祖先缩放
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、入页回正、回正、可见性暂停与减弱动效
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出、深度配置与 viewentered 入场回正
   page-title-3d.js             页面 / 详情标题 3D 复用（只扫描 .view-title）：静态标题扫描、动态标题监听、viewentered 入场回正与长标题换行
@@ -99,7 +100,8 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 - **主题变量**：共享界面和控件优先使用交互强调变量 `--cyan` / `--cyan-rgb` / `--blue` / `--blue-rgb`、`--accent-btn-gradient`、`--text`，以及主题基调变量 `--theme-bg` / `--theme-bg-mid` / `--theme-bg-deep`、`--theme-ambient-1/2/3-rgb`、`--theme-nav-bg` / `--theme-nav-bg-scrolled`、`--theme-flow-a/b/c-rgb`，自动跟随五套外观主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）。页面壳、导航、标题、按钮、弹窗和共享控件跟主题；模块固有语义色（立绘馆六元素色与角色卡、首页入口卡识别色、电费金黄、冷却核心模式色、游戏画布配色）不要套用主题色。`shared/title-depth.js` 与 `shared/site-flow.js` 都监听 `appearancechange` 实时换色。
 - **字号**：根字号固定 `16px`；正文读字号通过 `--reading-scale` 局部缩放，不放大固定控件和棋盘。面向用户的最小字号按「样式」章节执行，不要在模块里写死比全局更小的正文。
 - **高对比模式**：新增面板、气泡、弹窗、输入框和入口，需要在自身 CSS 里补充 `html[data-contrast="high"]` 覆盖：纯色深底（如 `#0b111b`）、无背景图、无阴影、无 `backdrop-filter`，文字保持白色或主题强调色；`html` 根元素与页面 / 背景统一覆盖为纯色 `#04070d`，不随主题底色变化。
-- **点击反馈**：按钮、链接、卡片可以复用 `shared/click-fx.js` 的涟漪；新增不需要涟漪的区域（如游戏棋盘、立绘舞台、助手面板）要加入 `SKIP_INTERACTIVE_SELECTOR` 或 `IGNORE_PULSE_SELECTOR`，避免在画布或浮层上闪特效。
+- **点击反馈**：按钮、链接、卡片可以复用 `shared/click-fx.js` 的涟漪；新增不需要涟漪的区域（如游戏棋盘、立绘舞台、助手面板）要加入 `SKIP_INTERACTIVE_SELECTOR` 或 `IGNORE_PULSE_SELECTOR`，避免在画布或浮层上闪特效。带涟漪的 `<dialog>` 不要把滚动放在 `dialog` 自身：外层保持 `overflow: hidden; overflow: clip`（不成为滚动容器，让直接挂在 `dialog` 的 `.click-fx-ripple--dialog` 被圆角裁切），滚动交给内层 `.xxx__scroll`（`overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain`）；否则水波纹膨胀会撑出 `scrollWidth` 并在底部闪现横向滚动条。
+- **共享滑块**：分段切换（游戏模式、外观弹窗主题色 / 阅读字号等）优先复用 `shared/mode-indicator.js` 的 `initModeIndicator`；用 `aria-pressed` 时保持默认参数，用 `aria-checked` 时传 `activeAttribute: 'aria-checked'`。选中按钮改为透明底只留文字色，高亮全部由绝对定位指示块绘制；首开 / 重开弹窗用 `move(false)` 瞬时定位，点击与存储事件用 `move(true)`，高对比改纯色、减弱动效直接落位。测量会按容器 `offsetWidth / offsetHeight` 抵消祖先 `scale()`，弹窗入场动画期间不需要延迟测量。
 - **共享下拉**：需要自绘下拉时不要手写一套弹层，直接复用 `shared/select.js`：对原生 `<select>` 调用 `enhanceSelect(select, { label, eyebrow, sheetTitle })`，或用 `enhanceAllSelects(root, options)` 批量增强。原生 select 留在 DOM 作为布局尺寸和取值同步层；返回的控制器可通过 `refresh()` 在原生值变化后同步触发器文本，模块 cleanup 时调用 `destroy()` 还原并销毁体层浮层。默认强调色跟随站点主题 `--cyan` / `--cyan-rgb`；立绘馆是首个接入模块（职业 / 初始星级 / 排序 / 手机详情形态），通过 CSS 映射 `--ui-select-accent*` 到 `--mod-gallery-accent*` 并按 `--ui-select-*` 变量映射底色、圆角、字号、内边距。高对比与减弱动效由共享样式兜底。
 
 ### 移动端、性能与资源规范

@@ -1,3 +1,4 @@
+import { initModeIndicator } from '../../shared/mode-indicator.js';
 import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
 export const id = 'snake';
@@ -107,6 +108,7 @@ const TEMPLATE = `
 
         <div class="mod-snake-modebar" role="group" aria-label="游戏模式">
           <div class="mod-snake-mode-switch" role="group" aria-label="切换游戏模式">
+            <span class="mod-snake-mode-indicator" aria-hidden="true"></span>
             <button class="mod-snake-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
             <button class="mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
           </div>
@@ -315,6 +317,8 @@ export function mount(container) {
     best: $('#mod-snake-best'),
     length: $('#mod-snake-length'),
     speed: $('#mod-snake-speed'),
+    modeSwitch: $('.mod-snake-mode-switch'),
+    modeIndicator: $('.mod-snake-mode-indicator'),
     modeButtons: Array.from(container.querySelectorAll('.mod-snake-mode-button')),
     modeStatus: $('#mod-snake-mode-status'),
     directionButtons: Array.from(container.querySelectorAll('.mod-snake-dpad-button')),
@@ -389,6 +393,12 @@ export function mount(container) {
   const MOBILE_TIGHT_CANVAS = 268;
   const mobileControlsQuery = window.matchMedia('(max-width: 680px), (orientation: landscape) and (max-height: 520px)');
   const mobilePortraitQuery = window.matchMedia('(max-width: 680px) and (orientation: portrait)');
+  const modeIndicator = initModeIndicator({
+    container: elements.modeSwitch,
+    indicator: elements.modeIndicator,
+    buttons: elements.modeButtons,
+    signal
+  });
 
   resetRound();
   bindEvents();
@@ -1502,10 +1512,13 @@ export function mount(container) {
   }
 
   function updateModeUI() {
-    elements.root.dataset.mode = mode;
+    const nextMode = normalizeMode(mode);
+    const modeChanged = elements.root.dataset.mode !== nextMode;
+    elements.root.dataset.mode = nextMode;
     elements.modeButtons.forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     });
+    modeIndicator.move(modeChanged);
     if (elements.resultBestLabel) {
       elements.resultBestLabel.textContent = mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST';
     }

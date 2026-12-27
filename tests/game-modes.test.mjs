@@ -691,8 +691,8 @@ try {
   await t.setViewport(390, 844, { mobile: true });
   const themes = ['cyan', 'violet', 'mint', 'amber', 'pink'];
   for (const game of [
-    { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', button: '.mod-snake-mode-button', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', modebar: '.mod-snake-modebar', board: '.mod-snake-board', start: '#mod-snake-start', cancel: '#mod-snake-mode-cancel' },
-    { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', button: '.mod-number-merge-mode-button', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', modebar: '.mod-number-merge-modebar', board: '.mod-number-merge-board', start: '#mod-number-merge-start', cancel: '#mod-number-merge-mode-cancel' }
+    { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', button: '.mod-snake-mode-button', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', indicator: '.mod-snake-mode-indicator', modebar: '.mod-snake-modebar', board: '.mod-snake-board', start: '#mod-snake-start', cancel: '#mod-snake-mode-cancel' },
+    { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', button: '.mod-number-merge-mode-button', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', indicator: '.mod-number-merge-mode-indicator', modebar: '.mod-number-merge-modebar', board: '.mod-number-merge-board', start: '#mod-number-merge-start', cancel: '#mod-number-merge-mode-cancel' }
   ]) {
     await t.goto(game.route, 700);
     await js(`(() => {
@@ -713,7 +713,10 @@ try {
         } catch (error) {}
         window.dispatchEvent(new CustomEvent('appearancechange', { detail: { accent: ${JSON.stringify(theme)} } }));
         const btn = document.querySelector(${JSON.stringify(game.mutantButton)});
+        const indicator = document.querySelector(${JSON.stringify(game.indicator)});
         const style = getComputedStyle(btn);
+        const indicatorStyle = indicator ? getComputedStyle(indicator) : null;
+        const indicatorBefore = indicator ? getComputedStyle(indicator, '::before') : null;
         const board = ${rectExpr(game.board)};
         const bar = ${rectExpr(game.modebar)};
         return {
@@ -721,14 +724,18 @@ try {
           color: style.color,
           backgroundImage: style.backgroundImage,
           backgroundColor: style.backgroundColor,
+          indicatorImage: indicatorStyle ? indicatorStyle.backgroundImage : 'none',
+          indicatorLayerImage: indicatorBefore ? indicatorBefore.backgroundImage : 'none',
+          indicatorOpacity: indicatorStyle ? indicatorStyle.opacity : '0',
+          mutantLayerOpacity: indicatorBefore ? indicatorBefore.opacity : '0',
           barInBoard: bar.left >= board.left - 1 && bar.right <= board.right + 1,
           overflow: document.documentElement.scrollWidth > window.innerWidth + 1
         };
       })()`));
     }
     check(
-      `${game.name}：五套主题下异变模式按钮保持可读高亮、模式栏不溢出`,
-      themeChecks.every((item) => item.backgroundImage !== 'none' && item.color !== 'rgba(0, 0, 0, 0)' && item.barInBoard && !item.overflow),
+      `${game.name}：五套主题下模式滑块与异变按钮保持可读高亮、模式栏不溢出`,
+      themeChecks.every((item) => item.indicatorImage !== 'none' && item.indicatorLayerImage !== 'none' && item.indicatorOpacity === '1' && item.mutantLayerOpacity === '1' && item.color !== 'rgba(0, 0, 0, 0)' && item.barInBoard && !item.overflow),
       JSON.stringify(themeChecks)
     );
 
@@ -736,7 +743,9 @@ try {
     await sleep(280);
     const highContrast = await js(`(() => {
       const btn = document.querySelector(${JSON.stringify(game.mutantButton)});
+      const indicator = document.querySelector(${JSON.stringify(game.indicator)});
       const style = getComputedStyle(btn);
+      const indicatorStyle = indicator ? getComputedStyle(indicator) : null;
       const modes = [...document.querySelectorAll(${JSON.stringify(game.button)})].map((el) => {
         const s = getComputedStyle(el);
         return { pressed: el.getAttribute('aria-pressed'), color: s.color, background: s.backgroundColor, image: s.backgroundImage };
@@ -745,15 +754,19 @@ try {
         activeColor: style.color,
         activeBg: style.backgroundColor,
         activeImage: style.backgroundImage,
+        indicatorBg: indicatorStyle ? indicatorStyle.backgroundColor : '',
+        indicatorImage: indicatorStyle ? indicatorStyle.backgroundImage : '',
         modes
       };
     })()`);
     check(
-      `${game.name}：高对比阅读模式下模式按钮改为纯色块、高亮与未选中状态区分清楚`,
-      highContrast.activeBg === 'rgb(255, 114, 205)'
+      `${game.name}：高对比阅读模式下模式滑块改为纯色块、高亮与未选中状态区分清楚`,
+      highContrast.indicatorBg === 'rgb(255, 114, 205)'
+        && highContrast.indicatorImage === 'none'
+        && highContrast.activeBg === 'rgba(0, 0, 0, 0)'
         && highContrast.activeImage === 'none'
         && highContrast.modes.length === 2
-        && highContrast.modes.some((item) => item.pressed === 'true' && item.background === 'rgb(255, 114, 205)')
+        && highContrast.modes.some((item) => item.pressed === 'true' && item.background === 'rgba(0, 0, 0, 0)')
         && highContrast.modes.some((item) => item.pressed === 'false' && item.background === 'rgb(11, 17, 27)'),
       JSON.stringify(highContrast)
     );
@@ -800,6 +813,57 @@ try {
     await sleep(100);
   }
   await t.setReducedMotion(false);
+
+  /* ======================================================================
+     5. 模式切换共享滑块：选中跟随、420ms 滑动过渡、桌面与手机对齐
+     ====================================================================== */
+  for (const viewport of [
+    { label: '1280 桌面', width: 1280, height: 900, mobile: false },
+    { label: '390 手机', width: 390, height: 844, mobile: true }
+  ]) {
+    await t.setViewport(viewport.width, viewport.height, { mobile: viewport.mobile, touch: viewport.mobile, dpr: 1 });
+    for (const game of [
+      { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', classicButton: '.mod-snake-mode-button[data-mode="classic"]', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', indicator: '.mod-snake-mode-indicator' },
+      { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', classicButton: '.mod-number-merge-mode-button[data-mode="classic"]', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', indicator: '.mod-number-merge-mode-indicator' }
+    ]) {
+      await t.goto(game.route, 800);
+      const centerExpr = (selector) => `(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2, width: b.width, height: b.height };
+      })()`;
+
+      const initial = await js(`(() => {
+        const root = document.querySelector(${JSON.stringify(game.root)});
+        const classic = document.querySelector(${JSON.stringify(game.classicButton)});
+        if (root.dataset.mode !== 'classic') classic.click();
+        return root.dataset.mode;
+      })()`);
+      await sleep(560);
+      const classicCenter = await js(centerExpr(game.classicButton));
+      const mutantCenter = await js(centerExpr(game.mutantButton));
+      const before = await js(centerExpr(game.indicator));
+      await js(`document.querySelector(${JSON.stringify(game.mutantButton)}).click(); true`);
+      await sleep(55);
+      const during = await js(centerExpr(game.indicator));
+      await sleep(520);
+      const after = await js(centerExpr(game.indicator));
+      const pressed = await js(`document.querySelector(${JSON.stringify(game.mutantButton)}).getAttribute('aria-pressed')`);
+      const overflow = await js(`document.documentElement.scrollWidth > window.innerWidth + 1`);
+
+      const midBetween = during && before && after && Math.abs(before.x - classicCenter.x) < 2
+        && Math.abs(after.x - mutantCenter.x) < 2
+        && during.x > classicCenter.x + 1
+        && during.x < mutantCenter.x - 1;
+
+      check(
+        `${viewport.label} ${game.name}：模式滑块在经典 / 异变间滑动过渡并对齐选中按钮`,
+        initial === 'classic' && pressed === 'true' && midBetween && !overflow,
+        JSON.stringify({ initial, pressed, classicCenter, mutantCenter, before, during, after, overflow })
+      );
+    }
+  }
 
   code = t.finish();
 } catch (error) {

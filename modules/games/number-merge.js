@@ -1,3 +1,4 @@
+import { initModeIndicator } from '../../shared/mode-indicator.js';
 import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
 export const id = 'number-merge';
@@ -100,6 +101,7 @@ const TEMPLATE = `
 
         <div class="mod-number-merge-modebar" role="group" aria-label="游戏模式">
           <div class="mod-number-merge-mode-switch" role="group" aria-label="切换游戏模式">
+            <span class="mod-number-merge-mode-indicator" aria-hidden="true"></span>
             <button class="mod-number-merge-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
             <button class="mod-number-merge-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
           </div>
@@ -250,6 +252,8 @@ export function mount(container) {
     best: $('#mod-number-merge-best'),
     moves: $('#mod-number-merge-moves'),
     top: $('#mod-number-merge-top'),
+    modeSwitch: $('.mod-number-merge-mode-switch'),
+    modeIndicator: $('.mod-number-merge-mode-indicator'),
     modeButtons: Array.from(container.querySelectorAll('.mod-number-merge-mode-button')),
     modeStatus: $('#mod-number-merge-mode-status'),
     modeDialog: $('#mod-number-merge-mode-dialog'),
@@ -292,12 +296,22 @@ export function mount(container) {
   let undoState = null;
   let animating = false;
   let moveTimer = 0;
+  let undoTimer = 0;
+  let undoAnimating = false;
+  let undoGhosts = [];
   let swipeStart = null;
   let gridMetrics = { size: 0, gap: 0, cell: 0 };
   let resizeObserver = null;
   let fitFrame = 0;
   let lastChain = 0;
   let pendingMode = null;
+
+  const modeIndicator = initModeIndicator({
+    container: elements.modeSwitch,
+    indicator: elements.modeIndicator,
+    buttons: elements.modeButtons,
+    signal
+  });
 
   init();
 
@@ -434,6 +448,18 @@ export function mount(container) {
       moveTimer = 0;
     }
     animating = false;
+    finishUndoAnimation();
+  }
+
+  function finishUndoAnimation() {
+    if (undoTimer) {
+      window.clearTimeout(undoTimer);
+      timers.delete(undoTimer);
+      undoTimer = 0;
+    }
+    for (const tile of undoGhosts) tile.el?.remove();
+    undoGhosts = [];
+    undoAnimating = false;
   }
 
   function handleKeyDown(event) {
@@ -522,6 +548,7 @@ export function mount(container) {
       elements.modeDialog.open ||
       !DIRECTIONS[direction]
     ) return false;
+    if (undoAnimating) finishUndoAnimation();
 
     const snapshot = captureState();
     const newBoard = createEmptyBoard();
@@ -595,6 +622,17 @@ export function mount(container) {
       const survivor = tile.removedInto;
       tile.targetRow = survivor.targetRow;
       tile.targetCol = survivor.targetCol;
+    }
+
+    snapshot.destinations = new Map();
+    for (const row of board) {
+      for (const tile of row) {
+        if (!tile) continue;
+        snapshot.destinations.set(tile.id, {
+          row: tile.targetRow ?? tile.row,
+          col: tile.targetCol ?? tile.col
+        });
+      }
     }
 
     undoState = snapshot;
@@ -732,6 +770,21 @@ export function mount(container) {
 
     const snapshot = undoState;
     undoState = null;
+    const snapshotIds = new Set();
+    if (snapshot.ids) {
+      for (const row of snapshot.ids) {
+        for (const tileId of row) {
+          if (tileId) snapshotIds.add(tileId);
+        }
+      }
+    }
+    const leavingTiles = [];
+    for (const row of board) {
+      for (const tile of row) {
+        if (tile && !snapshotIds.has(tile.id)) leavingTiles.push(tile);
+      }
+    }
+
     board = createEmptyBoard();
     tilesById.clear();
     elements.tileLayer.replaceChildren();
@@ -740,20 +793,62 @@ export function mount(container) {
     hasWon = snapshot.hasWon;
     lastChain = 0;
 
+    const restoredTiles = [];
+    let hasMotion = false;
     for (let r = 0; r < SIZE; r += 1) {
       for (let c = 0; c < SIZE; c += 1) {
         const cell = snapshot.grid[r][c];
         if (!cell) continue;
         const wild = typeof cell === 'object' && cell.wild === true;
         const value = wild ? 0 : cell;
-        const tile = createTile(value, r, c, { animate: false, wild });
+        const destination = snapshot.ids?.[r]?.[c]
+          ? snapshot.destinations?.get(snapshot.ids[r][c])
+          : null;
+        const startRow = destination ? destination.row : r;
+        const startCol = destination ? destination.col : c;
+        if (startRow !== r || startCol !== c) hasMotion = true;
+        const tile = createTile(value, r, c, {
+          animate: false,
+          wild,
+          startRow: prefersReducedMotion ? r : startRow,
+          startCol: prefersReducedMotion ? c : startCol
+        });
         board[r][c] = tile;
+        restoredTiles.push(tile);
       }
     }
 
     state = 'active';
     renderHud();
-    updateUI();
+    if (!prefersReducedMotion && (hasMotion || leavingTiles.length)) {
+      for (const tile of leavingTiles) {
+        if (!tile.el) continue;
+        tile.inner?.classList.remove(
+          'mod-number-merge-tile-inner--spawn',
+          'mod-number-merge-tile-inner--merged'
+        );
+        tile.el.classList.add('mod-number-merge-tile--leaving');
+        tile.el.style.zIndex = '1';
+        elements.tileLayer.append(tile.el);
+        undoGhosts.push(tile);
+      }
+      undoAnimating = true;
+      updateUI();
+      // 让刚插入的快照方块先停在移动后的落点，再沿原方向滑回撤销前的格子。
+      void elements.tileLayer.offsetWidth;
+      if (hasMotion) {
+        for (const tile of restoredTiles) setTileTransform(tile, tile.row, tile.col);
+      }
+      undoTimer = later(() => {
+        undoTimer = 0;
+        for (const tile of undoGhosts) tile.el?.remove();
+        undoGhosts = [];
+        undoAnimating = false;
+      }, ANIM_MS);
+    } else {
+      for (const tile of leavingTiles) tile.el?.remove();
+      updateUI();
+    }
     announce('已撤销上一步。');
   }
 
@@ -763,6 +858,7 @@ export function mount(container) {
         if (!tile) return 0;
         return tile.wild ? { wild: true } : tile.value;
       })),
+      ids: board.map((row) => row.map((tile) => (tile ? tile.id : 0))),
       score,
       moves,
       hasWon
@@ -786,7 +882,12 @@ export function mount(container) {
     return tile;
   }
 
-  function createTile(value, row, col, { animate = false, wild = false } = {}) {
+  function createTile(value, row, col, {
+    animate = false,
+    wild = false,
+    startRow = row,
+    startCol = col
+  } = {}) {
     const el = document.createElement('div');
     el.className = 'mod-number-merge-tile';
     el.style.zIndex = '2';
@@ -818,6 +919,9 @@ export function mount(container) {
     tilesById.set(tile.id, tile);
     elements.tileLayer.append(el);
     positionTile(tile);
+    if (startRow !== row || startCol !== col) {
+      setTileTransform(tile, startRow, startCol);
+    }
 
     if (animate) {
       later(() => inner.classList.remove('mod-number-merge-tile-inner--spawn'), 220);
@@ -902,10 +1006,13 @@ export function mount(container) {
   }
 
   function updateModeUI() {
-    elements.root.dataset.mode = mode;
+    const nextMode = normalizeMode(mode);
+    const modeChanged = elements.root.dataset.mode !== nextMode;
+    elements.root.dataset.mode = nextMode;
     elements.modeButtons.forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     });
+    modeIndicator.move(modeChanged);
     syncModeStatus(true);
   }
 
@@ -971,7 +1078,6 @@ export function mount(container) {
     pendingMode = null;
     if (elements.modeDialog.open) closeModeDialog();
     prepareIdleBoard();
-    updateModeUI();
     fitBoardToViewport();
   }
 
@@ -1072,13 +1178,18 @@ export function mount(container) {
     }
   }
 
+  function setTileTransform(tile, row, col) {
+    if (!tile?.el || gridMetrics.size <= 0) return;
+    const x = col * (gridMetrics.cell + gridMetrics.gap);
+    const y = row * (gridMetrics.cell + gridMetrics.gap);
+    tile.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+
   function positionTile(tile) {
     if (!tile || !tile.el || gridMetrics.size <= 0) return;
-    const x = tile.col * (gridMetrics.cell + gridMetrics.gap);
-    const y = tile.row * (gridMetrics.cell + gridMetrics.gap);
     tile.el.style.width = `${gridMetrics.cell}px`;
     tile.el.style.height = `${gridMetrics.cell}px`;
-    tile.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    setTileTransform(tile, tile.row, tile.col);
     tile.el.dataset.row = String(tile.row);
     tile.el.dataset.col = String(tile.col);
   }
@@ -1243,6 +1354,12 @@ export function mount(container) {
       window.clearTimeout(moveTimer);
       moveTimer = 0;
     }
+    if (undoTimer) {
+      window.clearTimeout(undoTimer);
+      undoTimer = 0;
+    }
+    undoGhosts = [];
+    undoAnimating = false;
     if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;

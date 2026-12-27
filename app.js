@@ -10,6 +10,7 @@ import { initCommandPalette } from './shared/command-palette.js';
 import { initAppearance } from './shared/appearance.js';
 import { initEdgeRail } from './shared/edge-rail.js';
 import { initMobileNav } from './shared/mobile-nav.js';
+import { enhanceSelect } from './shared/select.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -110,7 +111,10 @@ let navIndicator = null;
 let baseTerminal = null;
 let lastRoute = null;
 let pendingGameSwitchTarget = null;
+let pendingGameIndicator = null;
 let gameWasRunningBeforeConfirm = false;
+let gameSwitcherCleanup = null;
+let gameSwitcherCloseOverlay = null;
 
 const zhCollator = new Intl.Collator('zh-CN', {
   sensitivity: 'base',
@@ -287,6 +291,7 @@ export function renderModule(kind, id) {
   const item = collection.find((entry) => entry.id === id);
 
   if (!root) return;
+  if (isGame) teardownGameSwitcher();
   root.replaceChildren();
 
   if (!item) {
@@ -301,6 +306,7 @@ export function renderModule(kind, id) {
       activeId: id,
       body: '<p class="module-load-state">请返回列表检查可用模块。</p>'
     });
+    if (isGame) hydrateGameSwitcher(root, id);
     return;
   }
 
@@ -319,6 +325,7 @@ export function renderModule(kind, id) {
     activeId: item.id,
     body: loadState
   });
+  if (isGame) hydrateGameSwitcher(root, item.id);
 
   if (item.status === 'wip') return;
 
@@ -391,12 +398,17 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
   `;
 }
 
+const GAME_SWITCH_COMPACT_LIMIT = 4;
+const GAME_SWITCH_WIDE_LIMIT = 6;
+
 function renderGameSwitcher(activeId) {
   const games = sortItems(GAMES).filter((item) => item && item.status === 'available');
   const activeIsListed = games.some((item) => item.id === activeId);
   if (games.length < 2 && activeIsListed) return '';
   if (games.length === 0) return '';
 
+  const activeGame = games.find((game) => game.id === activeId);
+  const activeAccent = sanitizeAccent(activeGame ? activeGame.accent : games[0]?.accent);
   const itemsMarkup = games.map((game, index) => {
     const isCurrent = game.id === activeId;
     const accent = sanitizeAccent(game.accent);
@@ -411,17 +423,379 @@ function renderGameSwitcher(activeId) {
       >
         <span class="detail-game-switch__code">${code}</span>
         <span class="detail-game-switch__name">${escapeHTML(game.title)}</span>
-        ${isCurrent ? '<span class="detail-game-switch__state">当前</span>' : ''}
+        <span class="detail-game-switch__state"${isCurrent ? '' : ' aria-hidden="true"'}>当前</span>
       </a>
     `;
   }).join('');
 
+  const optionsMarkup = games.map((game, index) => {
+    const isCurrent = game.id === activeId;
+    const code = `GAME_${String(index + 1).padStart(2, '0')}`;
+    return `<option value="${escapeHTML(game.id)}"${isCurrent ? ' selected' : ''}>${code} · ${escapeHTML(game.title)}</option>`;
+  }).join('');
+
   return `
-    <nav class="detail-game-switch" aria-label="切换游戏" data-game-switch-bar>
+    <nav class="detail-game-switch" aria-label="切换游戏" data-game-switch-bar data-mode="tabs">
       <span class="detail-game-switch__label" aria-hidden="true">GAME_SWITCH // ${String(games.length).padStart(2, '0')}</span>
-      <div class="detail-game-switch__list">${itemsMarkup}</div>
+      <div class="detail-game-switch__list">
+        <span class="detail-game-switch__indicator" aria-hidden="true" style="--accent: ${activeAccent};"></span>
+        ${itemsMarkup}
+      </div>
+      <div class="detail-game-switch__compact" hidden>
+        <select
+          class="detail-game-switch__select"
+          id="detail-game-switch-select"
+          data-game-switch-select
+          aria-label="切换游戏"
+        >${optionsMarkup}</select>
+      </div>
     </nav>
   `;
+}
+
+function teardownGameSwitcher() {
+  if (typeof gameSwitcherCleanup === 'function') {
+    try {
+      gameSwitcherCleanup();
+    } catch (error) {
+      console.error('[LOOSECK] Game switcher cleanup failed:', error);
+    }
+  }
+  gameSwitcherCleanup = null;
+  gameSwitcherCloseOverlay = null;
+}
+
+function hydrateGameSwitcher(root, activeId) {
+  if (!(root instanceof HTMLElement)) return;
+  const switcher = root.querySelector('[data-game-switch-bar]');
+  if (!switcher) {
+    pendingGameIndicator = null;
+    return;
+  }
+
+  teardownGameSwitcher();
+
+  const list = switcher.querySelector('.detail-game-switch__list');
+  const compact = switcher.querySelector('.detail-game-switch__compact');
+  const indicator = switcher.querySelector('.detail-game-switch__indicator');
+  const select = switcher.querySelector('select[data-game-switch-select]');
+  if (!(list instanceof HTMLElement) || !(compact instanceof HTMLElement) || !(indicator instanceof HTMLElement)) {
+    return;
+  }
+
+  const items = Array.from(list.querySelectorAll('.detail-game-switch__item'));
+  const currentItem = items.find((item) => item.dataset.gameSwitch === activeId)
+    || items.find((item) => item.classList.contains('is-current'))
+    || null;
+  const activeGameId = currentItem?.dataset.gameSwitch || activeId || '';
+  const initialPending = pendingGameIndicator && pendingGameIndicator.toId === activeGameId
+    ? pendingGameIndicator
+    : null;
+  pendingGameIndicator = null;
+
+  const abort = new AbortController();
+  const { signal } = abort;
+  const compactViewportMedia = window.matchMedia('(max-width: 640px)');
+  const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let disposed = false;
+  let positioned = false;
+  let relayoutFrame = 0;
+  let motionFrame = 0;
+  let animTimer = 0;
+  let indicatorAnimating = false;
+  let pendingRelayout = false;
+  let selectControl = null;
+
+  function settleIndicatorAnimation() {
+    indicatorAnimating = true;
+    if (animTimer) window.clearTimeout(animTimer);
+    animTimer = window.setTimeout(() => {
+      animTimer = 0;
+      indicatorAnimating = false;
+      if (pendingRelayout && !disposed) {
+        pendingRelayout = false;
+        queueRelayout();
+      }
+    }, 440);
+  }
+
+  if (select instanceof HTMLSelectElement) {
+    if (currentItem) select.value = activeGameId;
+    selectControl = enhanceSelect(select, {
+      eyebrow: 'GAME_SWITCH',
+      sheetTitle: '切换游戏'
+    });
+  }
+  gameSwitcherCloseOverlay = selectControl ? () => selectControl.close() : null;
+
+  function setIndicatorAccent(item) {
+    const accent = item?.style.getPropertyValue('--accent').trim();
+    if (accent) indicator.style.setProperty('--accent', accent);
+  }
+
+  function itemBox(item) {
+    const listRect = list.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    return {
+      x: rect.left - listRect.left + list.scrollLeft,
+      y: rect.top - listRect.top + list.scrollTop,
+      w: rect.width,
+      h: rect.height
+    };
+  }
+
+  function setIndicatorGeometry(box) {
+    indicator.style.setProperty('--game-switch-indicator-x', `${box.x.toFixed(2)}px`);
+    indicator.style.setProperty('--game-switch-indicator-y', `${box.y.toFixed(2)}px`);
+    indicator.style.setProperty('--game-switch-indicator-w', `${box.w.toFixed(2)}px`);
+    indicator.style.setProperty('--game-switch-indicator-h', `${box.h.toFixed(2)}px`);
+  }
+
+  function updateOverflowState() {
+    if (list.hidden) {
+      list.classList.remove('has-overflow-left', 'has-overflow-right');
+      return;
+    }
+    list.classList.toggle('has-overflow-left', list.scrollLeft > 1);
+    list.classList.toggle('has-overflow-right', list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  }
+
+  function centerCurrentInList() {
+    if (!currentItem || list.hidden) return;
+    const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
+    if (maxScroll <= 1) {
+      list.scrollLeft = 0;
+      return;
+    }
+    const listRect = list.getBoundingClientRect();
+    const itemRect = currentItem.getBoundingClientRect();
+    const itemContentLeft = itemRect.left - listRect.left + list.scrollLeft;
+    const target = itemContentLeft - (list.clientWidth - itemRect.width) / 2;
+    list.scrollLeft = Math.max(0, Math.min(maxScroll, target));
+  }
+
+  function isItemVisible(item) {
+    if (!item || list.hidden) return false;
+    const listRect = list.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    return rect.right > listRect.left + 2 && rect.left < listRect.right - 2;
+  }
+
+  function measureTabOverflow() {
+    const restoreCompact = list.hidden;
+    if (restoreCompact) {
+      list.hidden = false;
+      compact.hidden = true;
+    }
+    const overflows = list.scrollWidth > list.clientWidth + 1;
+    if (restoreCompact) {
+      list.hidden = true;
+      compact.hidden = false;
+    }
+    return overflows;
+  }
+
+  function applyMode() {
+    const compactViewport = compactViewportMedia.matches;
+    const limit = compactViewport ? GAME_SWITCH_COMPACT_LIMIT : GAME_SWITCH_WIDE_LIMIT;
+    let compactMode = items.length > limit;
+    if (!compactMode && compactViewport) compactMode = measureTabOverflow();
+    const nextMode = compactMode ? 'compact' : 'tabs';
+    const changed = switcher.dataset.mode !== nextMode;
+    if (changed) {
+      switcher.dataset.mode = nextMode;
+      list.hidden = compactMode;
+      compact.hidden = !compactMode;
+    }
+    return changed;
+  }
+
+  function positionIndicator({ animateFrom = null } = {}) {
+    if (motionFrame) {
+      window.cancelAnimationFrame(motionFrame);
+      motionFrame = 0;
+    }
+    if (!currentItem || list.hidden) {
+      indicator.classList.remove('is-ready');
+      return;
+    }
+
+    centerCurrentInList();
+    updateOverflowState();
+
+    const reduced = reducedMedia.matches;
+    const fromItem = animateFrom
+      && animateFrom !== currentItem
+      && !reduced
+      && isItemVisible(animateFrom)
+      ? animateFrom
+      : null;
+
+    if (!positioned) {
+      indicator.classList.add('is-instant');
+      if (fromItem) {
+        setIndicatorAccent(fromItem);
+        setIndicatorGeometry(itemBox(fromItem));
+        indicator.classList.add('is-ready');
+        void indicator.offsetWidth;
+        motionFrame = window.requestAnimationFrame(() => {
+          motionFrame = 0;
+          if (disposed) return;
+          indicator.classList.remove('is-instant');
+          void indicator.offsetWidth;
+          setIndicatorAccent(currentItem);
+          setIndicatorGeometry(itemBox(currentItem));
+          updateOverflowState();
+          settleIndicatorAnimation();
+        });
+      } else {
+        indicator.classList.remove('is-ready');
+        setIndicatorAccent(currentItem);
+        setIndicatorGeometry(itemBox(currentItem));
+        void indicator.offsetWidth;
+        motionFrame = window.requestAnimationFrame(() => {
+          motionFrame = 0;
+          if (disposed) return;
+          indicator.classList.remove('is-instant');
+          indicator.classList.add('is-ready');
+          updateOverflowState();
+        });
+      }
+      positioned = true;
+      return;
+    }
+
+    indicator.classList.add('is-instant');
+    indicator.classList.add('is-ready');
+    if (fromItem) {
+      setIndicatorAccent(fromItem);
+      setIndicatorGeometry(itemBox(fromItem));
+      void indicator.offsetWidth;
+      motionFrame = window.requestAnimationFrame(() => {
+        motionFrame = 0;
+        if (disposed) return;
+        indicator.classList.remove('is-instant');
+        void indicator.offsetWidth;
+        setIndicatorAccent(currentItem);
+        setIndicatorGeometry(itemBox(currentItem));
+        updateOverflowState();
+        settleIndicatorAnimation();
+      });
+      return;
+    }
+
+    setIndicatorAccent(currentItem);
+    setIndicatorGeometry(itemBox(currentItem));
+    void indicator.offsetWidth;
+    motionFrame = window.requestAnimationFrame(() => {
+      motionFrame = 0;
+      if (disposed) return;
+      indicator.classList.remove('is-instant');
+      updateOverflowState();
+    });
+  }
+
+  function queueRelayout() {
+    if (disposed) return;
+    if (indicatorAnimating) {
+      pendingRelayout = true;
+      return;
+    }
+    if (relayoutFrame) return;
+    relayoutFrame = window.requestAnimationFrame(() => {
+      relayoutFrame = 0;
+      if (disposed || !switcher.isConnected) return;
+      if (indicatorAnimating) {
+        pendingRelayout = true;
+        return;
+      }
+      const modeChanged = applyMode();
+      if (switcher.dataset.mode === 'compact') {
+        indicator.classList.remove('is-ready');
+        positioned = false;
+        return;
+      }
+      if (modeChanged) positioned = false;
+      positionIndicator();
+    });
+  }
+
+  list.addEventListener('scroll', updateOverflowState, { passive: true, signal });
+  list.addEventListener('wheel', (event) => {
+    if (list.hidden || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const maxScroll = list.scrollWidth - list.clientWidth;
+    if (maxScroll <= 1) return;
+    const next = Math.max(0, Math.min(maxScroll, list.scrollLeft + event.deltaY));
+    if (next === list.scrollLeft) return;
+    event.preventDefault();
+    list.scrollLeft = next;
+  }, { passive: false, signal });
+
+  if (select instanceof HTMLElement) {
+    select.addEventListener('change', () => {
+      const targetId = select.value;
+      const currentId = getCurrentGameId();
+      if (!targetId || targetId === currentId) return;
+      if (isCurrentGameInProgress()) {
+        const hasCurrent = currentId && Array.from(select.options).some((option) => option.value === currentId);
+        select.value = hasCurrent ? currentId : (select.options[0]?.value || '');
+        selectControl?.refresh();
+        openGameSwitchConfirm(targetId);
+        return;
+      }
+      pendingGameIndicator = { fromId: currentId, toId: targetId };
+      navigateToGame(targetId);
+    }, { signal });
+  }
+
+  window.addEventListener('resize', queueRelayout, { passive: true, signal });
+  const onMediaChange = () => queueRelayout();
+  if (typeof compactViewportMedia.addEventListener === 'function') {
+    compactViewportMedia.addEventListener('change', onMediaChange);
+    reducedMedia.addEventListener('change', onMediaChange);
+  } else {
+    compactViewportMedia.addListener(onMediaChange);
+    reducedMedia.addListener(onMediaChange);
+  }
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      if (!disposed) queueRelayout();
+    }).catch(() => {});
+  }
+
+  gameSwitcherCleanup = () => {
+    disposed = true;
+    abort.abort();
+    if (relayoutFrame) window.cancelAnimationFrame(relayoutFrame);
+    if (motionFrame) window.cancelAnimationFrame(motionFrame);
+    if (animTimer) window.clearTimeout(animTimer);
+    relayoutFrame = 0;
+    motionFrame = 0;
+    animTimer = 0;
+    indicatorAnimating = false;
+    pendingRelayout = false;
+    if (typeof compactViewportMedia.removeEventListener === 'function') {
+      compactViewportMedia.removeEventListener('change', onMediaChange);
+      reducedMedia.removeEventListener('change', onMediaChange);
+    } else {
+      compactViewportMedia.removeListener(onMediaChange);
+      reducedMedia.removeListener(onMediaChange);
+    }
+    selectControl?.destroy();
+    selectControl = null;
+  };
+
+  applyMode();
+  if (switcher.dataset.mode === 'tabs') {
+    const fromItem = initialPending
+      ? items.find((item) => item.dataset.gameSwitch === initialPending.fromId)
+      : null;
+    positionIndicator({ animateFrom: fromItem });
+  } else {
+    indicator.classList.remove('is-ready');
+    indicator.classList.add('is-instant');
+  }
+  updateOverflowState();
 }
 
 function getDetailStatusText(kind, status) {
@@ -433,6 +807,7 @@ function getDetailStatusText(kind, status) {
 
 function setDetailError(root, listRoute, listLabel, title, message, activeId = null) {
   if (!root) return;
+  teardownGameSwitcher();
   root.innerHTML = renderDetailShell({
     listRoute,
     listLabel,
@@ -444,6 +819,7 @@ function setDetailError(root, listRoute, listLabel, title, message, activeId = n
     activeId,
     body: `<p class="module-load-state module-load-state--error" role="alert">${escapeHTML(message)}</p>`
   });
+  if (listRoute === '#arcade') hydrateGameSwitcher(root, activeId);
 }
 
 /* --------------------------------------------------------------------------
@@ -572,6 +948,19 @@ export function route() {
   const parsed = parseHash();
   const previousRoute = lastRoute;
   lastRoute = parsed;
+  if (typeof gameSwitcherCloseOverlay === 'function') {
+    const closeSwitcherOverlay = gameSwitcherCloseOverlay;
+    gameSwitcherCloseOverlay = null;
+    try {
+      closeSwitcherOverlay();
+    } catch {}
+  }
+  if (
+    pendingGameIndicator &&
+    (parsed.view !== 'game' || parsed.id !== pendingGameIndicator.toId)
+  ) {
+    pendingGameIndicator = null;
+  }
   const restoreGalleryListScroll = Boolean(
     previousRoute &&
       previousRoute.view === 'gallery' &&
@@ -615,6 +1004,7 @@ export function route() {
 
   Object.values(dynamicViews).forEach(({ root, section }) => {
     if (!root || root === leavingDynamicView?.root) return;
+    if (root === gameViewRoot && previousView === 'game') teardownGameSwitcher();
     root.replaceChildren();
     resetModuleViewClasses(section);
   });
@@ -670,6 +1060,7 @@ export function route() {
       previousSection.inert = false;
       previousSection.removeAttribute('inert');
       previousSection.removeAttribute('aria-hidden');
+      if (leavingDynamicView?.root === gameViewRoot) teardownGameSwitcher();
       if (leavingDynamicView?.root?.isConnected) leavingDynamicView.root.replaceChildren();
       resetModuleViewClasses(previousSection);
     }, 200);
@@ -783,6 +1174,15 @@ function navigateToGame(targetId) {
   window.location.hash = nextHash;
 }
 
+function isCurrentGameInProgress() {
+  const api = cleanupCurrent;
+  return Boolean(
+    typeof api === 'function' &&
+      typeof api.isInProgress === 'function' &&
+      api.isInProgress() === true
+  );
+}
+
 function closeGameSwitchConfirm(accepted) {
   if (!gameSwitchDialog || !gameSwitchDialog.open) {
     pendingGameSwitchTarget = null;
@@ -802,7 +1202,10 @@ function openGameSwitchConfirm(targetId) {
     const shouldSwitch = window.confirm(
       `当前对局尚未结束，切换到「${targetName}」会放弃本局进度。确定切换吗？`
     );
-    if (shouldSwitch) navigateToGame(targetId);
+    if (shouldSwitch) {
+      pendingGameIndicator = { fromId: getCurrentGameId(), toId: targetId };
+      navigateToGame(targetId);
+    }
     return;
   }
 
@@ -849,16 +1252,13 @@ function initGameSwitcher() {
         return;
       }
 
-      const api = cleanupCurrent;
-      const inProgress = Boolean(
-        typeof api === 'function' &&
-          typeof api.isInProgress === 'function' &&
-          api.isInProgress() === true
-      );
-      if (!inProgress) return;
+      if (isCurrentGameInProgress()) {
+        event.preventDefault();
+        openGameSwitchConfirm(targetId);
+        return;
+      }
 
-      event.preventDefault();
-      openGameSwitchConfirm(targetId);
+      pendingGameIndicator = { fromId: getCurrentGameId(), toId: targetId };
     });
   }
 
@@ -878,6 +1278,7 @@ function initGameSwitcher() {
     pendingGameSwitchTarget = null;
 
     if (accepted && targetId) {
+      pendingGameIndicator = { fromId: getCurrentGameId(), toId: targetId };
       gameWasRunningBeforeConfirm = false;
       navigateToGame(targetId);
       return;
