@@ -25,6 +25,16 @@ const compactMedia = window.matchMedia(COMPACT_QUERY);
 const controllers = new Set();
 let installed = false;
 
+function isActiveHeading(heading) {
+  const view = heading.closest('.view');
+  return Boolean(
+    view &&
+    !view.hidden &&
+    view.dataset.view === document.body.dataset.view &&
+    heading.getClientRects().length > 0
+  );
+}
+
 function parseSegments(heading) {
   const pieces = [];
   let buffer = '';
@@ -168,6 +178,9 @@ function enhanceHeading(heading) {
     const record = { heading, controller, refreshDepthColors };
     controllers.add(record);
     heading._title3dRecord = record;
+    // Detail and gallery titles are enhanced after the route has rendered;
+    // play once here when they are created inside the active view.
+    if (isActiveHeading(heading)) controller.playEntry?.();
   }
   return controller;
 }
@@ -228,10 +241,22 @@ export function installPageTitles3D(container = document.getElementById('main') 
   };
   window.addEventListener('appearancechange', handleAppearanceChange);
 
+  const handleViewEntered = (event) => {
+    const viewName = event.detail?.view;
+    if (!viewName) return;
+    const active = [...controllers].find((record) => {
+      const view = record.heading.closest('.view');
+      return view && !view.hidden && view.dataset.view === viewName && record.heading.getClientRects().length > 0;
+    });
+    active?.controller?.playEntry?.();
+  };
+  window.addEventListener('viewentered', handleViewEntered);
+
   return {
     destroy() {
       observer.disconnect();
       window.removeEventListener('appearancechange', handleAppearanceChange);
+      window.removeEventListener('viewentered', handleViewEntered);
       if (scanFrame) window.cancelAnimationFrame(scanFrame);
       controllers.forEach((record) => record.controller?.destroy?.());
       controllers.clear();

@@ -710,6 +710,9 @@ export function route() {
 
   document.body.dataset.view = activeView;
   baseTerminal?.setActive(activeView);
+  window.dispatchEvent(new CustomEvent('viewentered', {
+    detail: { view: activeView, id: parsed.id || null, initial: !previousView }
+  }));
 }
 
 function updateNav(view) {

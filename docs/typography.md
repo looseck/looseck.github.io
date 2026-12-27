@@ -35,10 +35,17 @@
 1. **视觉正面（face）**：保持可读的主文字。普通文字为 `#f0f8ff` 白字，带一层很淡的主题辉光；`<span>` 强调段透明填充，显示 `--accent-title-gradient` 主题渐变，`background-position` 跟随 `--title-light` 移动，形成随拖动变化的受光感。
 2. **挤出副本（back layers）**：同一文字沿 Z 轴向前叠多层，颜色取 `--back-color`（由 `shared/title-depth.js` 依据当前主题的 `--title-accent-near-rgb` / `--title-accent-far-rgb` 混合计算），从靠近正面的亮色过渡到远处深色。首页 `LOOSECK` 桌面 18 层 / 紧凑屏 12 层，步进 `0.95px`；页面标题按字号自适应总深度（`fontSize × 0.14`，限制 `5.6–12.5px`，桌面 `0.8px` 步进每段最多 15 层副本，紧凑屏 `0.55px` 步进每段最多 11 层）。
 3. **场景与透视**：外层场景设 `perspective: 900px`、`perspective-origin: 50% 45%`、`transform-style: preserve-3d`；页面标题默认 `rotateX(7deg) rotateY(-14deg)`，首页 `rotateX(8deg) rotateY(-16deg)`。这些倾斜角度让「厚度」在不操作时也能被看见。
-4. **交互与光照**：`shared/extruded-title.js` 负责指针拖动（横向约 `0.42°/px`、纵向约 `0.34°/px`，带范围限制）、松手惯性、点击整圈旋转（首页 680ms / 页面 640ms）、停手约 2.4–2.6 秒后回正、`--title-light` 受光更新、可见性暂停与 `prefers-reduced-motion` 静止降级。标题横向拖动由 `touch-action: pan-y` 承接，纵向滑动仍用于页面滚动。
+4. **交互与光照**：`shared/extruded-title.js` 负责指针拖动（横向约 `0.42°/px`、纵向约 `0.34°/px`，带范围限制）、松手惯性、点击整圈旋转（首页 680ms / 页面 640ms）、停手约 2.4–2.6 秒后回正、`--title-light` 受光更新、路由进入时的入页回正、可见性暂停与 `prefers-reduced-motion` 静止降级。标题横向拖动由 `touch-action: pan-y` 承接，纵向滑动仍用于页面滚动。
 5. **无障碍文本**：原 `h1/h2` 保留在 DOM 并加 `.sr-only` 与 `aria-label`（页面标题由 `page-title-3d.js` 接管），所有视觉层 `aria-hidden`、不接收指针事件；键盘焦点仍落在原 `h2` 上，焦点轮廓保持 `none`。
 6. **主题联动**：切换外观主题时，背面层级颜色、正面渐变与受光位置随 `appearancechange` 更新；高对比模式仍保留 3D 几何，但不依赖模糊玻璃来保证可读性。
 7. **主题色边界**：3D 字体只使用主题强调色与白 / 深色过渡，不使用立绘馆六属性色（火 / 水 / 土 / 光 / 暗 / 虚）、角色卡识别色或首页四入口卡固定色。
+
+## 入场动画（入页回正）
+
+- **触发**：`app.js` 的 `route()` 在更新 `body.dataset.view` 后派发 `viewentered` 事件；`shared/hero-title-3d.js` 监听首页视图，`shared/page-title-3d.js` 只对当前活动视图的唯一 `.view-title` 播放。详情 / 立绘馆动态标题在 `enhanceHeading()` 创建时若已是当前活动标题也会自动播放一次，因此首次打开深链、切页、进入详情与返回首页都会播放；同页筛选、翻页、弹窗不触发路由，不重播。
+- **参数**：在默认姿态上额外偏转横向 `+6°`、纵向 `-12°`（页面标题 `13° / -26°` 回到 `7° / -14°`，首页品牌字 `14° / -28°` 回到 `8° / -16°`），延迟约 `70ms` 起步，时长 `560ms`，`easeOutBack` 约 7% 峰值过冲（对应约 `0.5–1°` 的轻过冲）；只做回正，不新增位移、缩放、弹跳或扫光层。`--title-light` 随 `ry` 自然变化，受光渐变随之扫过。
+- **接管与降级**：入场过程中按下 / 拖动指针会立即取消入场并由交互接管（不跳变），点击整圈旋转也会取消入场；入场完成前不会触发空闲自动旋转；`prefers-reduced-motion: reduce` 下直接跳过，保持默认姿态。
+- **回归**：`tests/title-entry.test.mjs` 覆盖首次进入、路由切换、首页品牌字、详情动态标题、立绘馆列表 / 详情、同页翻页不重播、交互接管、减弱动效与 390 手机端无溢出。
 
 ## 3D 使用门槛（硬规则）
 

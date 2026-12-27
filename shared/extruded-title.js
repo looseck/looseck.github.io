@@ -4,7 +4,8 @@
    Draws a title as layered text: the caller renders one front face per
    segment and provides a rebuildLayers() callback that appends duplicate
    layers along Z. This module owns the 3D transform, drag rotation, inertia,
-   click-to-spin, idle return, visibility pausing and reduced-motion behavior.
+   click-to-spin, page-entry settle, idle return, visibility pausing and
+   reduced-motion behavior.
    ========================================================================== */
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
@@ -21,7 +22,11 @@ export function createExtrudedTitle({
   maxRX = 30,
   idleDelay = 2600,
   spinDuration = 680,
-  spinTilt = 5
+  spinTilt = 5,
+  entryRX = 6,
+  entryRY = -12,
+  entryDuration = 560,
+  entryDelay = 70
 }) {
   if (!root || !scene || typeof depthControls !== 'function' || typeof rebuildLayers !== 'function') {
     return null;
@@ -56,6 +61,7 @@ export function createExtrudedTitle({
   let velocityY = 0;
   let idleAt = 0;
   let spin = null;
+  let entry = null;
   let rafId = 0;
   let lastStepAt = 0;
   let visible = true;
@@ -90,8 +96,44 @@ export function createExtrudedTitle({
     idleAt = now + delay;
   }
 
+  // Ease-out with a ~7% peak overshoot. With the default 6° / 12° entry
+  // offsets the overshoot stays around 0.5–1° before settling at rest.
+  function entryEase(progress) {
+    const c1 = 1.4;
+    const c3 = c1 + 1;
+    const shifted = progress - 1;
+    return 1 + c3 * shifted * shifted * shifted + c1 * shifted * shifted;
+  }
+
+  function playEntry(options = {}) {
+    if (destroyed || reduced || activePointer !== null) return;
+    const requestedDelay = Number(options.delay);
+    const delay = Math.max(0, Number.isFinite(requestedDelay) ? requestedDelay : entryDelay);
+    spin = null;
+    velocityX = 0;
+    velocityY = 0;
+    dragging = false;
+    moved = false;
+    scene.classList.remove('is-dragging');
+    entry = {
+      startAt: 0,
+      delay,
+      duration: Math.max(1, entryDuration),
+      fromRX: baseRX + entryRX,
+      fromRY: baseRY + entryRY
+    };
+    rx = entry.fromRX;
+    ry = entry.fromRY;
+    targetRX = entry.fromRX;
+    targetRY = entry.fromRY;
+    idleAt = Number.POSITIVE_INFINITY;
+    applyTransform();
+    schedule();
+  }
+
   function startSpin(now) {
     if (reduced) return;
+    entry = null;
     const fromY = ry;
     let toY = baseRY + 360 * Math.ceil((fromY - baseRY + 1) / 360);
     if (toY - fromY < 200) toY += 360;
@@ -112,6 +154,35 @@ export function createExtrudedTitle({
     // Normalize easing and inertia to 60fps so phones, 120Hz screens and
     // slower devices all feel the same.
     const factor = Math.max(0.25, dt * 60);
+
+    if (entry) {
+      if (!entry.startAt) {
+        entry.startAt = now + entry.delay;
+        if (entry.delay > 0) {
+          rx = entry.fromRX;
+          ry = entry.fromRY;
+          return;
+        }
+      }
+      if (now < entry.startAt) {
+        rx = entry.fromRX;
+        ry = entry.fromRY;
+        return;
+      }
+      const progress = clamp((now - entry.startAt) / entry.duration, 0, 1);
+      const eased = entryEase(progress);
+      rx = entry.fromRX + (baseRX - entry.fromRX) * eased;
+      ry = entry.fromRY + (baseRY - entry.fromRY) * eased;
+      if (progress >= 1) {
+        entry = null;
+        rx = baseRX;
+        ry = baseRY;
+        targetRX = baseRX;
+        targetRY = baseRY;
+        idleAt = now + idleDelay;
+      }
+      return;
+    }
 
     if (spin) {
       const progress = clamp((now - spin.start) / spin.duration, 0, 1);
@@ -163,7 +234,7 @@ export function createExtrudedTitle({
   }
 
   function atRest() {
-    if (spin || dragging) return false;
+    if (spin || dragging || entry) return false;
     if (Math.abs(velocityX) > 0.03 || Math.abs(velocityY) > 0.03) return false;
     const restY = shortestBaseOrientation(ry);
     return Math.abs(rx - baseRX) < 0.02 && Math.abs(ry - restY) < 0.02;
@@ -217,6 +288,11 @@ export function createExtrudedTitle({
     dragging = false;
     moved = false;
     spin = null;
+    if (entry) {
+      entry = null;
+      targetRX = rx;
+      targetRY = ry;
+    }
     velocityX = 0;
     velocityY = 0;
     startX = event.clientX;
@@ -330,6 +406,7 @@ export function createExtrudedTitle({
       dragging = false;
       moved = false;
       spin = null;
+      entry = null;
       velocityX = 0;
       velocityY = 0;
       rx = baseRX;
@@ -381,6 +458,7 @@ export function createExtrudedTitle({
 
   return {
     refreshDepth: () => syncDepth(true),
+    playEntry,
     destroy() {
       destroyed = true;
       stopLoop();

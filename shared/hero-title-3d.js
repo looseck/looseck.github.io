@@ -83,7 +83,7 @@ export function initHeroTitle3D(root = document.querySelector('[data-title-3d]')
 
   window.addEventListener('appearancechange', refreshDepthColors);
 
-  return createExtrudedTitle({
+  const controller = createExtrudedTitle({
     root,
     scene,
     depthControls,
@@ -93,4 +93,19 @@ export function initHeroTitle3D(root = document.querySelector('[data-title-3d]')
     minRX: -24,
     maxRX: 32
   });
+  if (!controller) return null;
+
+  const view = root.closest('.view');
+  const handleViewEntered = (event) => {
+    if (!view || event.detail?.view !== view.dataset.view) return;
+    controller.playEntry?.();
+  };
+  window.addEventListener('viewentered', handleViewEntered);
+  const destroy = controller.destroy;
+  controller.destroy = () => {
+    window.removeEventListener('viewentered', handleViewEntered);
+    window.removeEventListener('appearancechange', refreshDepthColors);
+    destroy?.();
+  };
+  return controller;
 }

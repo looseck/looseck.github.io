@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 字体与标题规范：关于页主标题统一，README 卡片新增「基地档案」</li>
+                <li><span>LAST</span>2026.12.27 · 3D 标题入页回正：每次进入页面播放一次克制入场动画</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">3D 标题入页回正</h4>
+                <p>为首页品牌字与每个路由唯一的 3D 页面主标题加入克制的“入页回正”动画：每次路由进入延迟约 70ms，从额外偏转横向 +6° / 纵向 -12° 用 560ms 缓动回正，末段带约 1° 轻过冲，受光渐变随偏转自然扫过；不加位移、缩放、弹跳或额外扫光层，指针按下 / 拖动可立即接管，减弱动效下跳过，同页筛选 / 翻页 / 弹窗不重播；补 title-entry.test.mjs 22 项回归。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
