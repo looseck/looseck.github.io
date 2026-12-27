@@ -1,6 +1,7 @@
 /* ==========================================================================
    LOOSECK — Global styles
    A shared cyber/geek theme for the portal and game lobby.
+
    Sections:
    01. Tokens & reset
    02. Ambient background
@@ -15,8 +16,38 @@
    11. Shared animations
    12. Hover treatments
    13. Responsive layout
-   14. Readability & type scale
-   15. Reduced motion
+   14. Readability & type scale (+ second responsive/touch pass)
+   15. Click feedback (restrained mode)
+   16. Reduced motion (global)
+   17. Header command trigger & mobile command FAB
+   18. Base terminal (about page)
+   19. About page — README, terminal & build log
+   20. Command palette
+   21. Responsive adjustments for new sections
+   22. Game switcher & switch guard
+   23. Appearance settings & high-contrast reading mode
+   24. Mobile edge rail (appearance + command)
+   25. Mobile navigation drawer
+
+   Responsive map (component-scoped, not a single global breakpoint):
+   - ≤1180 / ≤1080 : command trigger collapse, hide nav status
+   - ≤980           : portal grid 2 columns, about panel single column
+   - ≤960 (+ short landscape) : compact header, command/appearance FABs,
+                       edge rail, assistant entry
+   - ≤820           : terminal / about blocks single column
+   - ≤760 (+ short landscape) : mobile drawer navigation replaces inline nav
+                       and hides the left edge rail
+   - ≤720           : nav-shell blur fallback + footer bottom safe padding
+   - ≤640           : command palette sheet, terminal stats 2-col, game
+                       switcher stack, appearance bottom sheet
+   - ≤600 / ≤560 / ≤540 / ≤420 / ≤400 / ≤380 / ≤350 : small-screen trims
+   - landscape height ≤520 : short-viewport compact header / layouts
+
+   Most media blocks stay next to the component they override. Repeated
+   breakpoints across sections are intentional layers; do not merge them
+   across a later base-rule section without a before/after computed-style
+   diff. Section 14's base readability rules sit between the section 13
+   layout media pass and section 14's touch-size media pass on purpose.
    ========================================================================== */
 
 /* 01. Tokens & reset
@@ -468,13 +499,6 @@ svg {
   background: linear-gradient(90deg, transparent, rgba(var(--cyan-rgb), 0.55), transparent);
   content: "";
   opacity: 0.55;
-}
-
-@media (max-width: 720px) {
-  .nav-shell {
-    -webkit-backdrop-filter: blur(11px) saturate(135%);
-    backdrop-filter: blur(11px) saturate(135%);
-  }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2780,7 +2804,9 @@ h2[tabindex="-1"]:focus-visible {
    14. Readability & type scale
    Root stays at 16px. This pass converts human-facing UI to a comfortable
    rem-based scale and increases line-height/padding without changing the
-   cyber visual language.
+   cyber visual language. Its responsive/touch-size media queries come after
+   the base rules below so they intentionally override section 13's earlier
+   layout pass; keep them in this order.
    ========================================================================== */
 
 html {
@@ -3170,6 +3196,11 @@ body {
 }
 
 @media (max-width: 720px) {
+  .nav-shell {
+    -webkit-backdrop-filter: blur(11px) saturate(135%);
+    backdrop-filter: blur(11px) saturate(135%);
+  }
+
   .site-footer {
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
@@ -4531,7 +4562,7 @@ html.is-command-open {
 }
 
 /* ==========================================================================
-   21. Game switcher & switch guard
+   22. Game switcher & switch guard
    ========================================================================== */
 
 .detail-game-switch {
@@ -4768,7 +4799,7 @@ html.is-game-confirm-open {
 }
 
 /* ==========================================================================
-   22. Appearance settings & high-contrast reading mode
+   23. Appearance settings & high-contrast reading mode
    ========================================================================== */
 
 html.is-appearance-open {
@@ -5396,7 +5427,7 @@ html[data-contrast="high"] :is(
 }
 
 /* ==========================================================================
-   23. Mobile edge rail (appearance + command)
+   24. Mobile edge rail (appearance + command)
    On mobile the two floating buttons collapse into a slim left-edge strip.
    First tap pops them out; a second tap triggers the original action. Desktop
    keeps the original independent floating buttons.
@@ -5587,7 +5618,7 @@ html[data-contrast="high"] .edge-rail__dots i {
 }
 
 /* ==========================================================================
-   24. Mobile navigation drawer
+   25. Mobile navigation drawer
    Below the mobile breakpoint the inline nav becomes a left hamburger plus a
    slide-in drawer. Desktop navigation and the right assistant rail are
    untouched. The panel stays opaque (no backdrop-filter) for phone scrolling.
