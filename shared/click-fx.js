@@ -16,7 +16,10 @@ const INTERACTIVE_SELECTOR = 'a[href], button, [role="button"], summary';
 const SKIP_INTERACTIVE_SELECTOR = [
   '.skip-link',
   '[data-click-fx="off"]',
-  '.mod-gallery-stage'
+  '.mod-gallery-stage',
+  '.ui-select__trigger',
+  '.ui-select__option',
+  '.ui-select__close'
 ].join(', ');
 const IGNORE_PULSE_SELECTOR = [
   'a',

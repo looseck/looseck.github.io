@@ -28,6 +28,7 @@
    23. Appearance settings & high-contrast reading mode
    24. Mobile edge rail (appearance + command)
    25. Mobile navigation drawer
+   26. Shared custom select (ui-select)
 
    Responsive map (component-scoped, not a single global breakpoint):
    - ≤1180 / ≤1080 : command trigger collapse, hide nav status
@@ -6161,4 +6162,453 @@ html[data-contrast="high"] :is(
   background: #0b111b !important;
   border-color: rgba(255, 255, 255, 0.4) !important;
   box-shadow: none !important;
+}
+
+/* ==========================================================================
+   26. Shared custom select (ui-select)
+   Reusable native-select enhancement: shared/select.js overlays a themed
+   trigger on the hidden native select and renders a fixed listbox on <body>.
+   Desktop = anchored menu; compact screens = bottom sheet + backdrop.
+   Modules theme via --ui-select-* variables on .ui-select__box.
+   ========================================================================== */
+
+.ui-select__box {
+  --ui-select-accent: var(--mint, #74ffd0);
+  --ui-select-accent-rgb: var(--mint-rgb, 116, 255, 208);
+  --ui-select-color: var(--text, #eef6ff);
+  --ui-select-muted: var(--muted, #8493aa);
+  --ui-select-option: var(--text-soft, #b4c2d8);
+  --ui-select-bg: rgba(4, 9, 17, 0.62);
+  --ui-select-border: var(--line-strong, rgba(154, 199, 255, 0.22));
+  --ui-select-radius: 9px;
+  --ui-select-font-size: 0.84rem;
+  --ui-select-pad-left: 9px;
+  --ui-select-pad-right: 26px;
+  --ui-select-arrow-right: 9px;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-select__native {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ui-select__trigger {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--ui-select-pad-right) 0 var(--ui-select-pad-left);
+  overflow: hidden;
+  color: var(--ui-select-color);
+  background: var(--ui-select-bg);
+  border: 1px solid var(--ui-select-border);
+  border-radius: var(--ui-select-radius);
+  font-family: inherit;
+  font-size: var(--ui-select-font-size);
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.ui-select__trigger:focus-visible {
+  border-color: rgba(var(--ui-select-accent-rgb), 0.6);
+  outline: 2px solid rgba(var(--ui-select-accent-rgb), 0.42);
+  outline-offset: 1px;
+}
+
+.ui-select__trigger[aria-expanded="true"] {
+  border-color: rgba(var(--ui-select-accent-rgb), 0.55);
+}
+
+.ui-select__trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ui-select__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select__chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--ui-select-arrow-right);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--ui-select-muted);
+  border-bottom: 1.5px solid var(--ui-select-muted);
+  content: "";
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.2s var(--ease-out, ease), border-color 0.2s ease;
+  pointer-events: none;
+}
+
+.ui-select__trigger[aria-expanded="true"] .ui-select__chevron {
+  border-color: var(--ui-select-accent);
+  transform: translateY(-70%) rotate(-135deg);
+}
+
+/* Shared popup layer (appended to <body>, fixed so it never clips in panels) */
+html.ui-select-open {
+  overflow: hidden;
+}
+
+.ui-select__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10004;
+  background: rgba(1, 5, 11, 0.66);
+}
+
+.ui-select__panel {
+  --ui-select-accent: var(--mint, #74ffd0);
+  --ui-select-accent-rgb: 116, 255, 208;
+  position: fixed;
+  z-index: 10005;
+  display: flex;
+  flex-direction: column;
+  color: var(--text, #eef7ff);
+  background: linear-gradient(180deg, #0d1929 0%, #08111e 100%);
+  border: 1px solid rgba(var(--ui-select-accent-rgb), 0.34);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(174, 255, 241, 0.08);
+  font-family: var(--font-sans, "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei", sans-serif);
+}
+
+.ui-select__panel[data-mode="menu"] {
+  max-height: min(280px, calc(100vh - 16px));
+  padding: 6px;
+  border-radius: 13px;
+  animation: ui-select-menu-in 0.12s ease-out;
+}
+
+.ui-select__panel[data-mode="sheet"] {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: min(100%, 430px);
+  max-height: min(82vh, 520px);
+  margin: 0 auto;
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(174, 255, 241, 0.09);
+  animation: ui-select-sheet-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ui-select__sheet-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-select__grip {
+  width: 38px;
+  height: 4px;
+  margin: 2px auto 0;
+  background: rgba(137, 170, 203, 0.38);
+  border-radius: 999px;
+}
+
+.ui-select__sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 4px;
+}
+
+.ui-select__sheet-copy {
+  min-width: 0;
+}
+
+.ui-select__eyebrow {
+  overflow: hidden;
+  color: var(--ui-select-accent);
+  font-family: var(--font-mono, "Cascadia Code", "Consolas", monospace);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select__title {
+  margin-top: 2px;
+  color: var(--text, #eef8ff);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+
+.ui-select__close {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -4px -6px 0;
+  color: var(--muted, #8493aa);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.ui-select__close:focus-visible {
+  outline: 2px solid rgba(var(--ui-select-accent-rgb), 0.42);
+  outline-offset: 1px;
+}
+
+.ui-select__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-select__panel[data-mode="sheet"] .ui-select__list {
+  max-height: min(52vh, 360px);
+  padding-top: 2px;
+}
+
+.ui-select__option {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--ui-select-option);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-select__panel[data-mode="sheet"] .ui-select__option {
+  min-height: 54px;
+  padding: 0 14px;
+  border-radius: 13px;
+  font-size: 0.9375rem;
+}
+
+.ui-select__option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select__option-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid rgba(154, 183, 212, 0.32);
+  border-radius: 50%;
+}
+
+.ui-select__panel[data-mode="sheet"] .ui-select__option-mark {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-select__option[aria-selected="true"] {
+  color: #effffb;
+  background: linear-gradient(90deg, rgba(var(--ui-select-accent-rgb), 0.14), rgba(var(--ui-select-accent-rgb), 0.035));
+  border-color: rgba(var(--ui-select-accent-rgb), 0.28);
+  font-weight: 600;
+}
+
+.ui-select__option[aria-selected="true"] .ui-select__option-mark {
+  border-color: var(--ui-select-accent);
+  box-shadow: 0 0 10px rgba(var(--ui-select-accent-rgb), 0.25);
+}
+
+.ui-select__option[aria-selected="true"] .ui-select__option-mark::after {
+  width: 8px;
+  height: 8px;
+  background: var(--ui-select-accent);
+  border-radius: 50%;
+  content: "";
+}
+
+.ui-select__panel[data-mode="sheet"] .ui-select__option[aria-selected="true"] .ui-select__option-mark::after {
+  width: 10px;
+  height: 10px;
+}
+
+/* Desktop menu uses a compact check glyph instead of the bottom-sheet radio. */
+.ui-select__panel[data-mode="menu"] .ui-select__option-mark {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.ui-select__panel[data-mode="menu"] .ui-select__option[aria-selected="true"] .ui-select__option-mark::after {
+  width: auto;
+  height: auto;
+  color: var(--ui-select-accent);
+  background: none;
+  border-radius: 0;
+  content: "✓";
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ui-select__option.is-active:not([aria-selected="true"]) {
+  color: var(--text, #eef6ff);
+  background: rgba(var(--ui-select-accent-rgb), 0.08);
+  border-color: rgba(var(--ui-select-accent-rgb), 0.14);
+}
+
+.ui-select__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.ui-select__foot {
+  flex: 0 0 auto;
+  padding: 9px 4px 0;
+  color: var(--muted, #8493aa);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .ui-select__option:hover:not(:disabled):not([aria-selected="true"]) {
+    color: var(--text, #eef6ff);
+    background: rgba(var(--ui-select-accent-rgb), 0.06);
+  }
+}
+
+@keyframes ui-select-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-select-sheet-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-contrast="high"] .ui-select__trigger {
+  color: #ffffff;
+  background: #0b111b;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+  transition: none;
+}
+
+html[data-contrast="high"] .ui-select__chevron {
+  border-color: #ffffff;
+  transition: none;
+}
+
+html[data-contrast="high"] .ui-select__panel {
+  color: #ffffff;
+  background: #0b111b;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+  animation: none;
+}
+
+html[data-contrast="high"] .ui-select__backdrop {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+html[data-contrast="high"] .ui-select__option {
+  color: #ffffff;
+  background: transparent;
+}
+
+html[data-contrast="high"] .ui-select__option[aria-selected="true"] {
+  color: #0b111b;
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-contrast="high"] .ui-select__option.is-active:not([aria-selected="true"]) {
+  color: #ffffff;
+  background: #17354a;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+html[data-contrast="high"] .ui-select__option-mark {
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .ui-select__option[aria-selected="true"] .ui-select__option-mark {
+  border-color: #0b111b;
+}
+
+html[data-contrast="high"] .ui-select__option[aria-selected="true"] .ui-select__option-mark::after {
+  color: #0b111b;
+  background: #0b111b;
+}
+
+html[data-contrast="high"] .ui-select__eyebrow {
+  color: #ffffff;
+}
+
+html[data-contrast="high"] .ui-select__title {
+  color: #ffffff;
+}
+
+html[data-contrast="high"] .ui-select__grip {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+html[data-contrast="high"] .ui-select__close {
+  color: #ffffff;
+  background: #0b111b;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+html[data-contrast="high"] .ui-select__foot {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-select__trigger,
+  .ui-select__chevron,
+  .ui-select__option {
+    transition: none;
+  }
+
+  .ui-select__panel,
+  .ui-select__panel[data-mode="menu"],
+  .ui-select__panel[data-mode="sheet"] {
+    animation: none;
+  }
 }

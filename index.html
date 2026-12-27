@@ -744,7 +744,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 立绘馆收藏备份、排序筛选与随机壁纸</li>
+                <li><span>LAST</span>2026.12.27 · 立绘馆接入共享自绘下拉（桌面菜单 / 手机底部面板）</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -860,6 +860,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">共享自绘下拉组件</h4>
+                <p>新增跨模块可复用的赛博风下拉组件（shared/select.js），替换立绘馆筛选面板的职业 / 初始星级 / 排序以及手机详情页的立绘形态原生下拉弹层。原生 select 留在 DOM 中作为布局尺寸和取值同步层，桌面端展开锚定菜单，手机端展开带标题与关闭按钮的底部面板；支持触摸 / 鼠标、Enter / Space / 方向键 / Home / End / Escape 键盘操作、一次只展开一个、打开时锁定背景滚动、关闭后归还焦点、切页自动销毁浮层，并提供高对比纯色与减弱动效覆盖。后续其他模块也可直接复用同一组件。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>

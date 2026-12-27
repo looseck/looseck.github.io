@@ -9,6 +9,7 @@
 
 import { HEROES, SOURCE, PORTRAIT_SHEET, ELEMENTS, ROLES, STARS } from './gallery-data.js';
 import { escapeHTML } from '../../shared/dom.js';
+import { enhanceSelect } from '../../shared/select.js';
 import { readJSON, writeJSON } from '../../shared/storage.js';
 import { sparkBurst, sparkBurstAt } from '../../shared/click-fx.js';
 import { VIDEO_FPS, VIDEO_TARGET_SECONDS, createMp4Encoder, findAvcConfig } from './video-export.js';
@@ -756,7 +757,7 @@ function filterPanelMarkup({ open = true } = {}) {
           </label>
 
           <div class="mod-gallery-select-row">
-            <label class="mod-gallery-select">
+            <div class="mod-gallery-select">
               <span>职业</span>
               <span class="mod-gallery-select__wrap">
                 <select id="mod-gallery-role" aria-label="职业">
@@ -764,8 +765,8 @@ function filterPanelMarkup({ open = true } = {}) {
                   ${ROLES.map((role) => `<option value="${escapeHTML(role)}"${filter.role === role ? ' selected' : ''}>${escapeHTML(role)}</option>`).join('')}
                 </select>
               </span>
-            </label>
-            <label class="mod-gallery-select">
+            </div>
+            <div class="mod-gallery-select">
               <span>初始星级</span>
               <span class="mod-gallery-select__wrap">
                 <select id="mod-gallery-stars" aria-label="初始星级">
@@ -773,14 +774,14 @@ function filterPanelMarkup({ open = true } = {}) {
                   ${STARS.map((star) => `<option value="${star}"${String(filter.stars) === String(star) ? ' selected' : ''}>${star} 星</option>`).join('')}
                 </select>
               </span>
-            </label>
+            </div>
           </div>
 
           <div class="mod-gallery-elements" role="group" aria-label="属性">
             ${elementButtons}
           </div>
 
-          <label class="mod-gallery-select mod-gallery-select--sort">
+          <div class="mod-gallery-select mod-gallery-select--sort">
             <span>排序</span>
             <span class="mod-gallery-select__wrap">
               <select id="mod-gallery-sort" aria-label="排序">
@@ -789,7 +790,7 @@ function filterPanelMarkup({ open = true } = {}) {
                 <option value="sets-asc"${filter.sort === 'sets-asc' ? ' selected' : ''}>立绘套数：少 → 多</option>
               </select>
             </span>
-          </label>
+          </div>
 
           <div class="mod-gallery-count-row">
             <span id="mod-gallery-count" role="status" aria-live="polite"></span>
@@ -921,6 +922,9 @@ function bindFilterPanel(panel, onChange, { onFavoritesChanged } = {}) {
   const roleSelect = panel.querySelector('#mod-gallery-role');
   const starsSelect = panel.querySelector('#mod-gallery-stars');
   const sortSelect = panel.querySelector('#mod-gallery-sort');
+  const roleControl = enhanceSelect(roleSelect, { eyebrow: 'FILTER' });
+  const starsControl = enhanceSelect(starsSelect, { eyebrow: 'FILTER' });
+  const sortControl = sortSelect ? enhanceSelect(sortSelect, { eyebrow: 'FILTER' }) : null;
   const resetButton = panel.querySelector('#mod-gallery-filter-reset');
   const favFilterButton = panel.querySelector('#mod-gallery-fav-filter');
   const unfavFilterButton = panel.querySelector('#mod-gallery-unfav-filter');
@@ -936,8 +940,11 @@ function bindFilterPanel(panel, onChange, { onFavoritesChanged } = {}) {
   function syncUI() {
     if (document.activeElement !== searchInput) searchInput.value = filter.query;
     roleSelect.value = filter.role;
+    roleControl?.refresh();
     starsSelect.value = String(filter.stars);
+    starsControl?.refresh();
     if (sortSelect) sortSelect.value = FILTER_SORTS.has(filter.sort) ? filter.sort : 'default';
+    sortControl?.refresh();
     elementBox.querySelectorAll('.mod-gallery-el-btn').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.element === filter.element));
     });
@@ -1043,6 +1050,11 @@ function bindFilterPanel(panel, onChange, { onFavoritesChanged } = {}) {
     emit();
   });
 
+  syncUI.destroy = () => {
+    roleControl?.destroy();
+    starsControl?.destroy();
+    sortControl?.destroy();
+  };
   syncUI();
   return syncUI;
 }
@@ -1534,6 +1546,7 @@ function mountList(root, { restoreListScroll = false } = {}) {
       resizeFrame = 0;
     }
     resultsObserver?.disconnect();
+    syncFilterUI.destroy?.();
     window.removeEventListener('storage', onStorage);
   };
 }
@@ -2543,10 +2556,10 @@ function detailContentMarkup(hero) {
     <option value="${i}">${escapeHTML(set.label)}</option>
   `).join('');
   const formPickerMarkup = hero.sets.length > 1
-    ? `<label class="mod-gallery-form-picker">
+    ? `<div class="mod-gallery-form-picker">
          <span class="mod-gallery-form-picker__tag" aria-hidden="true">形态</span>
          <select class="mod-gallery-form-select" id="mod-gallery-form-select" aria-label="切换立绘形态">${formOptionsMarkup}</select>
-       </label>`
+       </div>`
     : `<span class="mod-gallery-form-picker mod-gallery-form-picker--static"><span class="mod-gallery-form-picker__tag" aria-hidden="true">形态</span><span class="mod-gallery-form-picker__value">${escapeHTML(hero.sets[0].label)}</span></span>`;
 
   const prevMarkup = prevHero
@@ -2676,6 +2689,9 @@ function setupDetailViewer(container, hero, options = {}) {
   const statusEl = container.querySelector('.mod-gallery-status');
   const formsBox = container.querySelector('.mod-gallery-forms');
   const formSelect = container.querySelector('#mod-gallery-form-select');
+  const formControl = formSelect
+    ? enhanceSelect(formSelect, { eyebrow: 'FORM', sheetTitle: '选择立绘形态' })
+    : null;
   const animBox = container.querySelector('#mod-gallery-anims');
   const pauseBtn = container.querySelector('#mod-gallery-pause');
   const resetBtn = container.querySelector('#mod-gallery-reset');
@@ -2709,6 +2725,7 @@ function setupDetailViewer(container, hero, options = {}) {
       button.setAttribute('aria-pressed', String(i === currentIndex));
     });
     if (formSelect) formSelect.value = String(currentIndex);
+    formControl?.refresh();
     if (illustNameEl) illustNameEl.textContent = hero.sets[currentIndex].illust;
   }
 
@@ -2853,6 +2870,7 @@ function setupDetailViewer(container, hero, options = {}) {
   const cleanup = () => {
     destroyed = true;
     navPointerAbort.abort();
+    formControl?.destroy();
     if (loadController) loadController.abort();
     if (viewer) viewer.destroy();
     viewer = null;
@@ -3783,6 +3801,7 @@ function mountDetail(root, heroId) {
     cleanupViewer();
     cleanupViewer = () => {};
     viewerApi = null;
+    syncFilterUI.destroy?.();
   };
 }
 

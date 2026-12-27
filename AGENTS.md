@@ -14,14 +14,15 @@
 ## 0. 当前交接快照（每次动手前先读，完成后更新）
 
 - 更新日期：2026-12-27
-- 当前阶段：回归脚本入库、交接规范整理、弱网兜底与立绘馆轻量增强已完成；下一步按确认顺序推进新功能。
+- 当前阶段：回归脚本入库、交接规范整理、弱网兜底、立绘馆轻量增强与共享自绘下拉组件已完成；下一步按确认顺序推进新功能。
 - 快照核对规则（快照是线索，不是唯一事实源）：
   - 开工先对照 `git status`、`git log -5` 与实际代码；快照与仓库或用户最新指令不一致时，以实际仓库和用户指令为准，并在当次改动中顺手修正快照。
   - 「下一步建议」始终是候选，即使写着“已确认方向”，开始实现前仍先说明方案并等确认（用户已明确下达执行指令的除外）。
   - 不按“7 天 / 最近 3 次提交”机械过期或删除线索；若更新日期距当前较久，或最近完成与 `git log` 对不上，先把对应条目标「待核对」并核对，再继续。
   - 每次收工更新更新日期、当前阶段、最近完成、下一步和已知注意点；历史流水账变长时归档到 `docs/handoff.md`，快照保持简短。
 - 最近完成：
-  - 回归脚本入库 `tests/`：共享 `helpers/browser.mjs`（随机端口、Chrome 自动定位、CLI 参数），立绘馆舞台箭头 23 项、分页 52 项、增强功能 35 项、移动端 6 视口 × 9 路由 + 手势 59 项，共 169 项全部通过（`node tests/run-all.mjs`）；`tests/README.md` 记录命令与边界。
+  - 共享自定义下拉组件（`shared/select.js` + `style.css` 第 26 节）：新增可复用 `enhanceSelect` / `enhanceAllSelects`，原生 select 保留作尺寸与取值同步层，桌面锚定菜单（36px 选项）、手机底部面板（54px 选项 / 44px 关闭按钮），支持键盘、互斥、滚动锁、焦点归还、路由销毁与 `destroy()` 还原；高对比与减弱动效覆盖。立绘馆 4 个下拉（职业 / 初始星级 / 排序 / 手机详情形态）已接入，模块 CSS 通过 `--ui-select-*` 映射配色尺寸；新增 `tests/gallery-select.test.mjs` 32 项。
+  - 回归脚本入库 `tests/`：共享 `helpers/browser.mjs`（随机端口、Chrome 自动定位、CLI 参数），立绘馆舞台箭头 23 项、分页 52 项、增强功能 35 项、共享下拉 32 项、移动端 6 视口 × 9 路由 + 手势 59 项，共 201 项全部通过（`node tests/run-all.mjs`）；`tests/README.md` 记录命令与边界。
   - 维护规范小改：`AGENTS.md` 增加红线速查与快照核对规则（不按日期机械过期），补充准确的移动端手势/键盘验收；`docs/assistant.md` 增加未来 AI 代理硬规则；`docs/development.md` 增加资源预算与 `tests/` 用法，同步 README / docs 索引。
   - 立绘馆轻量增强：筛选面板新增只看未收藏（与只看收藏互斥）、按立绘套数升降序排序、收藏 JSON 导出 / 增量导入（512 KB 校验、过滤未知/重复 id、不覆盖本机收藏）；列表结果栏新增「随机壁纸」，加载就绪后自动打开现有导出面板，失败/超时/切页清理 pending；320/390 结果栏双按钮等宽并排，无横向溢出（`191e3ba`）。
   - 弱网样式兜底与一次自动重试：`index.html` 内联启动遮罩，`style.css` 失败/超时自动重试，仍失败显示可重载错误页（`74dacc5`）。
@@ -35,7 +36,7 @@
 - 环境与脚本：
   - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
   - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
-  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 移动端回归四套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
+  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 共享下拉 / 移动端回归五套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
 - 已知注意点：
   - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
   - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。
@@ -200,7 +201,7 @@ tests/                     无头浏览器回归测试、共享 helper 与测试
 - 2026-12-27：README 拆分——根目录 `README.md` 精简为项目概览、路由、功能索引与简表；详细内容迁入 `docs/`（site-experience、games、gallery、electricity、cooling、assistant、development、pwa-and-site-files 与 docs/README.md 索引）。`AGENTS.md` 保留根目录。仅文档移动与链接调整，未改任何运行时代码。
 - 2026-12-27：弱网样式兜底——`index.html` 内联首屏启动遮罩，`style.css` 加载失败或 5 秒超时自动重试一次，仍失败则显示可重载的错误页；`assistant.css` 静默重试一次。正常网络下 320 / 390 / 1280 计算样式与改前 0 差异；弱网模拟 17 项检查通过。未引入 Service Worker。
 - 2026-12-27：新增第 0 节「当前交接快照」，并在改动前流程中规定每次开工先读、收工更新，作为跨对话/跨设备的仓库内交接记忆。
-- 2026-12-27：关键回归脚本入库 `tests/`——共享 `tests/helpers/browser.mjs`（随机空闲端口、Chrome 自动定位、`--site` / `--chrome` / `--shots` 参数），整理立绘馆舞台箭头、分页、增强功能与移动端回归四套脚本，`node tests/run-all.mjs` 统一执行；截图默认写系统临时目录并清理。
+- 2026-12-27：关键回归脚本入库 `tests/`——共享 `tests/helpers/browser.mjs`（随机空闲端口、Chrome 自动定位、`--site` / `--chrome` / `--shots` 参数），整理立绘馆舞台箭头、分页、增强功能、共享下拉与移动端回归五套脚本，`node tests/run-all.mjs` 统一执行；截图默认写系统临时目录并清理。
 
 候选（按收益/风险排序，不一次性全做）：
 

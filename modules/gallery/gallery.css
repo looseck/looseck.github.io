@@ -268,6 +268,28 @@
   pointer-events: none;
 }
 
+/* shared/select.js enhancement: keep the native select as layout sizer, hide
+   its CSS caret and theme the overlay trigger with the gallery tokens. */
+.mod-gallery-select__wrap.ui-select-host::after,
+.mod-gallery-form-picker.ui-select-host::after {
+  display: none;
+}
+
+.mod-gallery-select__wrap .ui-select__box {
+  --ui-select-accent: var(--mod-gallery-accent);
+  --ui-select-accent-rgb: var(--mod-gallery-accent-rgb);
+  --ui-select-color: var(--mod-gallery-text);
+  --ui-select-muted: var(--mod-gallery-muted);
+  --ui-select-option: var(--mod-gallery-soft);
+  --ui-select-bg: rgba(4, 9, 17, 0.62);
+  --ui-select-border: var(--mod-gallery-line-strong);
+  --ui-select-radius: 9px;
+  --ui-select-font-size: 0.78rem;
+  --ui-select-pad-left: 9px;
+  --ui-select-pad-right: 24px;
+  --ui-select-arrow-right: 9px;
+}
+
 .mod-gallery-select select {
   width: 100%;
   height: 34px;
@@ -2441,6 +2463,10 @@
     font-size: 1rem;
   }
 
+  .mod-gallery-select__wrap .ui-select__box {
+    --ui-select-font-size: 1rem;
+  }
+
   .mod-gallery-select {
     gap: 4px;
   }
@@ -2787,6 +2813,23 @@
     flex: 1 1 auto;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .mod-gallery-form-picker .ui-select__box {
+    --ui-select-accent: var(--mod-gallery-accent);
+    --ui-select-accent-rgb: var(--mod-gallery-accent-rgb);
+    --ui-select-color: var(--mod-gallery-soft);
+    --ui-select-muted: var(--mod-gallery-accent);
+    --ui-select-option: var(--mod-gallery-soft);
+    --ui-select-bg: rgba(255, 255, 255, 0.035);
+    --ui-select-border: rgba(var(--mod-gallery-accent-rgb), 0.35);
+    --ui-select-radius: 12px;
+    --ui-select-font-size: 0.86rem;
+    --ui-select-pad-left: 10px;
+    --ui-select-pad-right: 28px;
+    --ui-select-arrow-right: 10px;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
