@@ -4,7 +4,7 @@
    WebGL runtime: all answers come from data.js metadata and local FAQ rules.
    ========================================================================== */
 
-import { GAMES, TOOLS, SITE_FACTS } from './data.js';
+import { GAMES, TOOLS, SITE_FACTS } from '../../data.js';
 
 const MOBILE_QUERY = '(max-width: 960px), (orientation: landscape) and (max-height: 520px)';
 const PEEK_MS = 5000;

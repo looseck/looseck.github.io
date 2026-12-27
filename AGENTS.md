@@ -28,10 +28,10 @@ app.js                     hash 路由、模块注册与按需加载、共享卡
 style.css                  全站全局样式：tokens、导航、首页、关于、命令面板、外观、移动导航、响应式
 data.js                    GAMES / TOOLS 元数据与 SITE_FACTS（站点级唯一事实源）
 data.json                  电费余额历史（腾讯云函数自动写入，保持根目录）
-assistant.js / .css        大肥鱼本地助手（当前在根目录，属于历史遗留，后续可迁入 modules/assistant/）
 manifest.webmanifest / favicon.ico / robots.txt / sitemap.xml
 shared/                    跨模块复用的工具与全局行为（无业务路由）
 modules/
+  assistant/assistant.js|css  全局常驻的大肥鱼本地助手（非路由模块，由 index.html 直接入口）
   games/<id>.js|css        路由模块：贪吃蛇、霓虹 2048
   tools/<id>.js|css        路由模块：电费管家、基地冷却核心
   gallery/                 立绘馆：gallery.js/.css、gallery-data.js（生成）、video-export.js
@@ -65,7 +65,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 5. CSS：所有选择器使用 `.mod-{module}-*` 前缀；不写裸 `button` / `canvas` / `img` 全局选择器；不覆盖全局 CSS 变量；补高对比与减弱动效兜底。
 6. 持久化统一用 `shared/storage.js`，key 使用 `mod-{id}-...` 且带版本号。
 7. 封面放 `assets/covers/{id}.webp|svg`，列表图加 `loading="lazy"` 与明确尺寸；正式模块不能缺封面。
-8. 同步 `assistant.js` 的 `ALIASES`、`DETAILS` 与「最近更新」文案；同步 README、`index.html` 建造日志；在本地工作区补充或运行对应回归测试。
+8. 同步 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 与「最近更新」文案；同步 README、`index.html` 建造日志；在本地工作区补充或运行对应回归测试。
 
 ## 5. CSS 与响应式规范
 
@@ -110,7 +110,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 
 ## 7. 数据与外部契约
 
-- `data.js`：`GAMES` / `TOOLS` 是卡片列表的唯一事实源；改完检查 `app.js`、`shared/command-palette.js`、`shared/base-terminal.js`、`assistant.js`、README 与关于页统计是否一致。
+- `data.js`：`GAMES` / `TOOLS` 是卡片列表的唯一事实源；改完检查 `app.js`、`shared/command-palette.js`、`shared/base-terminal.js`、`modules/assistant/assistant.js`、README 与关于页统计是否一致。
 - `data.json`：公开静态文件，只保存 `[{time, balance}]`；由腾讯云函数定时追加并提交，**不要手动编辑**。本地提交前先 `git pull --rebase origin main`，避免与自动提交冲突。
 - `modules/gallery/gallery-data.js`：自动生成的 173 角色数据，不手改单条；来源更新后用生成流程覆盖。
 - 密钥、账号、表号、Cookie、抓取 URL、Token 只存在腾讯云函数环境变量或私有配置中；公开文档举例一律用 `https://example.com/...`。
@@ -132,7 +132,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 
 ## 9. 文档、提交与发布
 
-- 用户可见改动同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」、`assistant.js` 的相关 FAQ / 「最近更新」（若影响回答）。
+- 用户可见改动同步更新：`README.md` 对应章节 / 文件结构、`index.html` 关于页「建造日志」、`modules/assistant/assistant.js` 的相关 FAQ / 「最近更新」（若影响回答）。
 - 提交信息使用 `feat:` / `fix:` / `refactor:` / `style:` / `docs:` / `chore:` 前缀；一次提交只做一件事；结构整理单独提交，不与功能混合。
 - 发布顺序：`git status` → `git diff --check` → `git add` → `git commit` → `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建后用 `?x=时间戳` 的 `curl` 检查关键文件。
 - GitHub Pages 资源默认 `cache-control: max-age=600`，手机普通刷新可能读到旧 CSS/JS；需要时提醒用户清站点缓存 / 无痕窗口或等约 2 分钟，不要误判为没提交。
@@ -145,12 +145,12 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 
 - 2026-12-27：`modules/gallery/gallery.css` 响应式块合并归位（4 段 720 合并为 1 段、2 段 380 合并、竖屏箭头规则归位），49 组视口/状态计算样式快照前后 0 差异。
 - 2026-12-27：建立本文件 `AGENTS.md`；README 增加入口并修正助手移动端入口描述。
+- 2026-12-27：`assistant.js` / `assistant.css` 迁入 `modules/assistant/`，更新 `index.html` 两处引用与 `../../data.js` 导入路径；不增加 `index.js` 包装。
 
 候选（按收益/风险排序，不一次性全做）：
 
-1. **低风险**：把 `assistant.js` / `assistant.css` 迁入 `modules/assistant/`，更新 `index.html` 两处引用与 `assistant.js` 的 `../../data.js` 导入路径；CSS 相对资源保持 `document.baseURI` 逻辑不变。不需要额外 `index.js` 包装，保持现有直接入口风格。
-2. **中风险**：`style.css` 纯结构整理——合并重复媒体查询、修正重复章节号（当前有两个“21”）、补断点地图；先不拆文件、不改视觉效果，逐视口计算样式 diff。
-3. **低风险文档**：README 体积较大，可拆为 `README.md` 概览 + `docs/*.md` 功能细节；先不移动任何代码。
+1. **中风险**：`style.css` 纯结构整理——合并重复媒体查询、修正重复章节号（当前有两个“21”）、补断点地图；先不拆文件、不改视觉效果，逐视口计算样式 diff。
+2. **低风险文档**：README 体积较大，可拆为 `README.md` 概览 + `docs/*.md` 功能细节；先不移动任何代码。
 
 明确不做：
 

@@ -152,15 +152,15 @@ python -m http.server 8000
 
 ## 大肥鱼本地助手
 
-页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板。当前**不接入任何外部 AI API**：不请求模型、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP，桌面右下角全身入口立绘）、`assets/fatfish/notify-done.png`（192×192 透明头像，对话面板标题、欢迎卡、机器人消息头像以及手机端 52×52 鱼头像按钮，桌面与手机共用）和 `assistant.js` / `assistant.css`。
+页面右下角（手机端为右侧贴边细条）是静态大肥鱼 + 本地 FAQ 对话面板。当前**不接入任何外部 AI API**：不请求模型、不联网、不把输入或对话写入 localStorage，只使用 `assets/fatfish/fatfish.webp`（约 83KB 透明 WebP，桌面右下角全身入口立绘）、`assets/fatfish/notify-done.png`（192×192 透明头像，对话面板标题、欢迎卡、机器人消息头像以及手机端 52×52 鱼头像按钮，桌面与手机共用）和 `modules/assistant/assistant.js` / `assistant.css`。
 
 - **桌面端入口**：右下角固定显示全高的大肥鱼立绘 +「大肥鱼 · 本地问答」标签，点击打开右下角浮窗（宽约 392px，高约 620px）；进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时自动隐藏入口，避免遮挡棋盘与立绘舞台，离开后恢复。
 - **手机端入口**（≤960px 或横屏矮视口）：沿用右侧 16px 宽 `assistant-edge` 竖向细条，第一次点击弹出 52×52 鱼头像按钮 `assistant-peek`（使用 `notify-done.png` 透明头像），第二次点击打开对话面板；5 秒无操作、点击外部、滚动或切页自动收回细条。路由切换会自动关闭面板。
 - **面板布局**：桌面端右下角浮窗；手机端为底部抽屉（宽 100%，高度 `min(620px, 74dvh)`，输入框 16px 防 iOS 自动放大）；横屏矮视口改为右侧卡片。支持点击遮罩、关闭按钮或 Esc 关闭，焦点回到入口。
 - **本地 FAQ 能力**：问候 / 感谢 / 告别 / 身份介绍、游戏与工具列表、按名称或别名匹配具体游戏/工具（贪吃蛇、2048、电费管家、基地冷却核心 / 空调）、追问玩法并复用上一轮主题（`lastTopic`）、立绘馆、外观设置、全局命令面板、最近更新、站点介绍、API/联网状态说明；未识别问题会提示可问范围并提示「清空对话」。所有回复用 `textContent` 渲染，站内链接只允许 `#game/snake`、`#game/number-merge`、`#tool/electricity`、`#tool/cooling`、`#gallery`、`#about` 等白名单 hash，点击后自动关闭面板并跳转。
-- **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
+- **数据联动**：游戏数量、名称、简介与立绘角色数（173）直接来自 `data.js` 的 `GAMES` / `TOOLS` / `SITE_FACTS`；后续若把接口接到服务端代理，只需替换 `modules/assistant/assistant.js` 的 `answerQuestion`，前端答案渲染、限长输入与面板交互无需重写。
 - **样式与性能**：沿用全局 `--cyan` / `--cyan-rgb` 主题变量，五套主题色自动跟随；没有新增 `backdrop-filter`、WebGL 或常驻 rAF，静态透明 WebP 只有约 83KB，不依赖额外运行时；`prefers-reduced-motion` 关闭动画，高对比模式下入口、面板、气泡、输入框全部改为纯色 `#0b111b` 底、无背景图无阴影。
-- **网络与回归**：助手只请求同源的静态大肥鱼图片与 `assistant.js` / `assistant.css`，不加载任何模型或额外运行时。本地工作区的回归脚本 `assistant_test.mjs`（未入库）覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
+- **网络与回归**：助手只请求同源的静态大肥鱼图片与 `modules/assistant/assistant.css` / `assistant.js`，不加载任何模型或额外运行时。本地工作区的回归脚本 `assistant_test.mjs`（未入库）覆盖 63 项检查（桌面/手机/320/横屏、两段式入口、FAQ、追问、链接跳转、路由隐藏、高对比、无多余模型请求与零运行时错误）。
 
 ## 电费自动采集（腾讯云函数）
 
@@ -267,8 +267,9 @@ index.html                     唯一入口和 7 个 data-view 视图
 app.js                         hash 路由、排序、卡片渲染、模块 JS/CSS 按需加载
 data.js                        GAMES / TOOLS 元数据与 SITE_FACTS（建站日期、立绘角色数）
 style.css                      站点级样式、视图壳、共用卡片样式
-assistant.js                   大肥鱼本地助手：入口、两段式右侧细条、对话面板与本地 FAQ 规则
-assistant.css                  大肥鱼助手入口、底部抽屉 / 桌面浮窗、气泡与高对比样式
+modules/assistant/
+  assistant.js                 大肥鱼本地助手：入口、两段式右侧细条、对话面板与本地 FAQ 规则
+  assistant.css                大肥鱼助手入口、底部抽屉 / 桌面浮窗、气泡与高对比样式
 assets/fatfish/fatfish.webp    静态透明大肥鱼立绘（460×994，约 83KB）
 assets/fatfish/notify-*.png    192×192 透明表情头像（面板默认用 notify-done.png，其余为状态表情素材）
 manifest.webmanifest           PWA 清单（安装到桌面）
@@ -322,9 +323,9 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
 - **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
-- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `modules/assistant/assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
-- 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `assistant.js` 的站点介绍；不要只加 DOM 不加路由。
+- 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `modules/assistant/assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
 - 路由切换由 `app.js` 统一调用上一模块的清理函数；任何模块都不能依赖“上一个页面留下的 DOM / 定时器 / window 监听器”。模块 `cleanup()` 只负责中止请求、定时器、动画帧、Observer 和事件监听等运行时资源，不要自行 `replaceChildren()` 或提前移除影响离场布局的外层 class；跨视图离场时由路由保留最后一帧，并在 200ms 过渡结束后统一清空动态根节点、移除外层 `mod-*` 布局类。同路由切换、减少动态效果或快速连续导航时，路由会立即回收旧 DOM。
 - 立绘馆与游戏 / 工具详情模块按需加载期间，视图通过 `:has(> … > .module-load-state)` 保持至少一屏高度（`100vh / 100svh`），防止页面内容尚未挂载时页脚被顶到视口中部闪一下；模块挂载完成后规则自动失效。
@@ -337,12 +338,12 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
    - `status`：`available`（可玩 / 可用）或 `wip`（开发中）；`hidden` 会被命令面板跳过；
    - `featured`：布尔值，优先排在列表前面；`order`：数字排序值；
    - `accent`：卡片强调色（hex 或 rgb）；`cover`：封面路径；`coverAlt`：有信息量时填写，纯装饰可留空。
-2. **注册与按需加载**：在 `app.js` 的 `GAME_MODULES` / `TOOL_MODULES` 增加动态 `import()`，并在 `MODULE_STYLES` 的 `game` / `tool` 映射里登记 CSS 路径。模块 JS 和 CSS 只在进入详情页时加载，**不要把模块样式链接写进 `index.html`**；`index.html` 只保留全局的 `style.css` 和 `assistant.css`。
+2. **注册与按需加载**：在 `app.js` 的 `GAME_MODULES` / `TOOL_MODULES` 增加动态 `import()`，并在 `MODULE_STYLES` 的 `game` / `tool` 映射里登记 CSS 路径。模块 JS 和 CSS 只在进入详情页时加载，**不要把模块样式链接写进 `index.html`**；`index.html` 只保留全局的 `style.css` 和 `modules/assistant/assistant.css`。
 3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
 4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
 5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
 6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP，2048、电费与冷却核心 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
-7. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
+7. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
 8. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
 
 ### 数据、主题与视觉规范
@@ -366,7 +367,7 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 ### 大肥鱼助手维护
 
 - 当前助手是**纯本地 FAQ 模式**：不请求 API、不联网、不写 `localStorage`，所有输入和回复都用 `textContent` 渲染，不解析 HTML；站内跳转仅允许 `#` 开头的 hash 链接。
-- 新增或调整站点内容时，除了更新 `data.js` / 页面文案，还要同步检查 `assistant.js` 的：`QUICK_QUESTIONS` 快捷问题、`ALIASES` 模块别名、`DETAILS` 玩法说明、`FAQ` 规则和「最近更新」文本；游戏 / 工具列表和立绘数量会自动读取 `GAMES` / `TOOLS` / `SITE_FACTS`，不需要重复写死。
+- 新增或调整站点内容时，除了更新 `data.js` / 页面文案，还要同步检查 `modules/assistant/assistant.js` 的：`QUICK_QUESTIONS` 快捷问题、`ALIASES` 模块别名、`DETAILS` 玩法说明、`FAQ` 规则和「最近更新」文本；游戏 / 工具列表和立绘数量会自动读取 `GAMES` / `TOOLS` / `SITE_FACTS`，不需要重复写死。
 - 暂时不要把大模型 API Key 放进前端。后续接入 AI 时按「服务端代理 + 服务端保存 Key + 单 IP/每日限额 + `max_tokens` 和输入长度限制 + 预算封顶」实现，前端只调用自己的 Serverless 接口；切换时保留现有本地 FAQ 作为兜底。
 
 ### 电费数据与密钥安全
