@@ -2,7 +2,7 @@
 
 > 返回 [项目概览](../README.md)
 
-详细功能与开发文档都在本目录；`README.md` 保持简短，作为 GitHub 仓库首页入口。改动代码前请先读根目录 [`AGENTS.md`](../AGENTS.md)。
+详细功能与开发文档都在本目录；`README.md` 保持简短，作为 GitHub 仓库首页入口。改动代码前请先读根目录 [`AGENTS.md`](../AGENTS.md)，其中第 0 节「当前交接快照」记录当前进度、下一步和已知注意点。
 
 | 文档 | 内容 |
 | --- | --- |
@@ -15,4 +15,4 @@
 | [development.md](development.md) | 完整文件结构、路由与模块规范、数据/主题/移动端/测试/发布规范、样式约定 |
 | [pwa-and-site-files.md](pwa-and-site-files.md) | 分享卡片、PWA、404、robots、sitemap 与缓存 |
 
-`AGENTS.md` 保留在仓库根目录：它是 Agent / 协作者打开仓库时应先发现的维护规范，不随功能文档移入 `docs/`。
+`AGENTS.md` 保留在仓库根目录：它是 Agent / 协作者打开仓库时应先发现的维护规范，不随功能文档移入 `docs/`。详细交接历史如变长，再归档到 `docs/handoff.md`；当前交接信息始终以 `AGENTS.md` 第 0 节为准。

@@ -1,6 +1,30 @@
 # LOOSECK 开发规范（AGENTS.md）
 
-本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件、`README.md` / `docs/` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
+本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件（含第 0 节「当前交接快照」）、`README.md` / `docs/` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
+
+## 0. 当前交接快照（每次动手前先读，完成后更新）
+
+- 更新日期：2026-12-27
+- 当前阶段：维护规范化与弱网兜底已完成；新功能尚未开工，下一步按确认顺序推进。
+- 最近完成：
+  - 弱网样式兜底与一次自动重试：`index.html` 内联启动遮罩，`style.css` 失败/超时自动重试，仍失败显示可重载错误页（`74dacc5`）。
+  - README 拆分到 `docs/`，根目录 `README.md` 保留概览与索引（`3b6f551`）。
+  - `style.css` 纯结构整理：补断点地图、修正章节号 21–25、合并 720px 块（`9f221cf`）。
+  - 大肥鱼助手迁入 `modules/assistant/`（`a67a113`）；立绘馆响应式块整理（`b510390`）。
+- 下一步建议（已与用户确认方向，动手前仍需先说明方案并等确认）：
+  1. 立绘馆轻量增强：收藏导出/导入、随机壁纸、筛选增强等。
+  2. 霓虹扫雷新游戏模块。
+  3. 基地彩蛋 / 成就系统（依赖前面模块的里程碑数据）。
+  - 番茄钟暂缓，不做。
+- 环境与脚本：
+  - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
+  - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
+  - 回归脚本只在云主机工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 和 `/tmp/*.mjs`，未入库；常用：`gallery_stage_nav_test.mjs`、`assistant_test.mjs`、`appearance_test.mjs`、`mobile_regression.mjs`。
+- 已知注意点：
+  - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
+  - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。
+  - 全站样式在 `style.css` + 模块 CSS + `modules/assistant/assistant.css`；`style.css` 暂不拆文件。
+  - 功能细节看 `docs/`；详细历史如需扩展，另建 `docs/handoff.md` 归档，不在本快照堆流水账。
 
 ## 1. 项目底线
 
@@ -13,11 +37,11 @@
 
 ## 2. 改动前流程（必须执行）
 
-1. 阅读本文件 + `README.md` / `docs/` 对应功能章节 + 相关文件。
-2. 执行 `git status`、`git log -1` 确认工作区与最新提交；跨设备工作时先 `git pull --rebase origin main`，不要覆盖另一台设备已推送的提交。
+1. 先读本文件第 0 节「当前交接快照」+ `README.md` / `docs/` 对应功能章节 + 相关文件。
+2. 执行 `git status`、`git log -5` 确认工作区与最新提交；跨设备工作时先 `git pull --rebase origin main`，不要覆盖另一台设备已推送的提交。
 3. 先说明：现状、方案、影响文件、风险与验证方式。涉及**新功能、结构变更、大范围 CSS** 时，先经用户确认再动手；用户已明确下达执行指令的除外。
 4. 明确本次不改什么，尤其是桌面端、其他模块、`data.json`、助手 FAQ。
-5. 改动完成后按第 8 节验证，再按第 9 节提交。
+5. 改动完成后按第 8 节验证，更新本文件第 0 节「当前交接快照」，再按第 9 节提交。
 
 ## 3. 目录与文件归属
 
@@ -142,6 +166,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 - GitHub Pages 资源默认 `cache-control: max-age=600`，手机普通刷新可能读到旧 CSS/JS；需要时提醒用户清站点缓存 / 无痕窗口或等约 2 分钟，不要误判为没提交。
 - 每次推送后提醒 Windows 本地仓库执行 `git pull --rebase origin main`。
 - 本文件随架构调整同步更新；`README.md` 只留概览与文档索引，功能细节在 `docs/*.md`，不要与这里重复且互相矛盾。
+- 每次完成工作都要更新第 0 节「当前交接快照」：保留当前阶段、最近完成、下一步、已知坑；历史条目变多时归档到 `docs/handoff.md`，保持快照简短，不写隐私或密钥。
 
 ## 10. 后续结构改进路线（经用户确认后逐项执行）
 
@@ -153,6 +178,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 - 2026-12-27：`style.css` 纯结构整理——补全文件头章节索引与断点地图；修正重复/顺延章节编号（21–25）；将唯一可安全合并的两处 `max-width:720px`（`.nav-shell` 模糊 + 页脚安全留白）合并归位到 Section 14 响应式尾部。其余跨 section 重复断点为有意的级联分层（Section 14 基础可读性规则夹在两轮响应式之间），保留原位并加注释。71 组页面/视口/状态计算样式快照前后 0 差异。
 - 2026-12-27：README 拆分——根目录 `README.md` 精简为项目概览、路由、功能索引与简表；详细内容迁入 `docs/`（site-experience、games、gallery、electricity、cooling、assistant、development、pwa-and-site-files 与 docs/README.md 索引）。`AGENTS.md` 保留根目录。仅文档移动与链接调整，未改任何运行时代码。
 - 2026-12-27：弱网样式兜底——`index.html` 内联首屏启动遮罩，`style.css` 加载失败或 5 秒超时自动重试一次，仍失败则显示可重载的错误页；`assistant.css` 静默重试一次。正常网络下 320 / 390 / 1280 计算样式与改前 0 差异；弱网模拟 17 项检查通过。未引入 Service Worker。
+- 2026-12-27：新增第 0 节「当前交接快照」，并在改动前流程中规定每次开工先读、收工更新，作为跨对话/跨设备的仓库内交接记忆。
 
 候选（按收益/风险排序，不一次性全做）：
 
