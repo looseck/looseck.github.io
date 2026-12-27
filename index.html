@@ -41,10 +41,140 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png?v=20261226">
   <link rel="shortcut icon" href="/favicon.ico?v=20261226">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png?v=20261226">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="modules/assistant/assistant.css">
+  <style id="boot-fallback-style">
+    #boot-fallback { display: none; }
+    html.boot-pending,
+    html.boot-failed { background: #05070d; color: #eef6ff; color-scheme: dark; }
+    html.boot-pending body > :not(#boot-fallback),
+    html.boot-failed body > :not(#boot-fallback) { display: none !important; }
+    html.boot-pending #boot-fallback,
+    html.boot-failed #boot-fallback {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      box-sizing: border-box;
+      background:
+        radial-gradient(520px 360px at 50% 38%, rgba(100, 231, 255, 0.12), transparent 72%),
+        #05070d;
+      color: #eef6ff;
+      font-family: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      text-align: center;
+    }
+    #boot-fallback .boot-fallback__kicker {
+      margin: 0;
+      color: #64e7ff;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+    #boot-fallback .boot-fallback__title { margin: 4px 0 0; font-size: 20px; font-weight: 650; }
+    #boot-fallback .boot-fallback__desc { margin: 0; color: #b4c2d8; font-size: 14px; line-height: 1.7; }
+    #boot-fallback .boot-fallback__btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-top: 12px;
+      padding: 0 20px;
+      border: 1px solid rgba(100, 231, 255, 0.45);
+      border-radius: 999px;
+      background: rgba(100, 231, 255, 0.12);
+      color: #eef6ff;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    html.boot-pending #boot-fallback [data-boot-error],
+    html.boot-failed #boot-fallback [data-boot-loading] { display: none; }
+    html.boot-failed #boot-fallback .boot-fallback__btn { display: inline-flex; }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var state = { ready: false, retried: false, timer: 0 };
+
+      root.classList.add('boot-pending');
+
+      function clearBoot() {
+        if (state.ready) return;
+        state.ready = true;
+        window.clearTimeout(state.timer);
+        root.classList.remove('boot-pending', 'boot-failed');
+      }
+
+      function failBoot(link) {
+        if (state.ready) return;
+        window.clearTimeout(state.timer);
+        if (!state.retried) {
+          state.retried = true;
+          var retry = document.createElement('link');
+          retry.id = 'site-style-retry';
+          retry.rel = 'stylesheet';
+          retry.href = 'style.css?retry=' + Date.now();
+          retry.onload = clearBoot;
+          retry.onerror = function () { failBoot(retry); };
+          link.replaceWith(retry);
+          state.timer = window.setTimeout(function () { failBoot(retry); }, 5000);
+          return;
+        }
+        root.classList.remove('boot-pending');
+        root.classList.add('boot-failed');
+      }
+
+      function styleLoad(link) {
+        if (link && (link.id === 'site-style' || link.id === 'site-style-retry')) clearBoot();
+      }
+
+      function styleError(link) {
+        if (link && link.id === 'site-style') failBoot(link);
+      }
+
+      function assistantError(link) {
+        if (!link || link.dataset.retried) return;
+        var retry = document.createElement('link');
+        retry.dataset.retried = '1';
+        retry.rel = 'stylesheet';
+        retry.href = 'modules/assistant/assistant.css?retry=' + Date.now();
+        retry.onerror = function () {
+          console.warn('[LOOSECK] Assistant stylesheet retry failed');
+        };
+        link.replaceWith(retry);
+      }
+
+      window.__looseckBoot = { styleLoad: styleLoad, styleError: styleError, assistantError: assistantError };
+
+      window.setTimeout(function () {
+        if (state.ready) return;
+        var link = document.getElementById('site-style') || document.getElementById('site-style-retry');
+        if (link) failBoot(link);
+      }, 5000);
+
+      window.addEventListener('DOMContentLoaded', function () {
+        var btn = document.querySelector('[data-boot-retry]');
+        if (btn) btn.addEventListener('click', function () { window.location.reload(); });
+      });
+    })();
+  </script>
+  <link id="site-style" rel="stylesheet" href="style.css"
+        onload="__looseckBoot.styleLoad(this)" onerror="__looseckBoot.styleError(this)">
+  <link id="assistant-style" rel="stylesheet" href="modules/assistant/assistant.css"
+        onerror="__looseckBoot.assistantError(this)">
 </head>
 <body>
+  <div id="boot-fallback" role="status" aria-live="polite">
+    <p class="boot-fallback__kicker">LOOSECK // NETWORK</p>
+    <p class="boot-fallback__title" data-boot-loading>正在连接基地</p>
+    <p class="boot-fallback__desc" data-boot-loading>正在加载界面样式…</p>
+    <p class="boot-fallback__title" data-boot-error>界面样式加载失败</p>
+    <p class="boot-fallback__desc" data-boot-error>网络不太稳定，请点击下方按钮重新加载。</p>
+    <button class="boot-fallback__btn" type="button" data-boot-retry>重新加载页面</button>
+  </div>
+
   <a class="skip-link" href="#main" data-skip-link>跳到主要内容</a>
 
   <!-- Ambient background -->

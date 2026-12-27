@@ -152,6 +152,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 - 2026-12-27：`assistant.js` / `assistant.css` 迁入 `modules/assistant/`，更新 `index.html` 两处引用与 `../../data.js` 导入路径；不增加 `index.js` 包装。
 - 2026-12-27：`style.css` 纯结构整理——补全文件头章节索引与断点地图；修正重复/顺延章节编号（21–25）；将唯一可安全合并的两处 `max-width:720px`（`.nav-shell` 模糊 + 页脚安全留白）合并归位到 Section 14 响应式尾部。其余跨 section 重复断点为有意的级联分层（Section 14 基础可读性规则夹在两轮响应式之间），保留原位并加注释。71 组页面/视口/状态计算样式快照前后 0 差异。
 - 2026-12-27：README 拆分——根目录 `README.md` 精简为项目概览、路由、功能索引与简表；详细内容迁入 `docs/`（site-experience、games、gallery、electricity、cooling、assistant、development、pwa-and-site-files 与 docs/README.md 索引）。`AGENTS.md` 保留根目录。仅文档移动与链接调整，未改任何运行时代码。
+- 2026-12-27：弱网样式兜底——`index.html` 内联首屏启动遮罩，`style.css` 加载失败或 5 秒超时自动重试一次，仍失败则显示可重载的错误页；`assistant.css` 静默重试一次。正常网络下 320 / 390 / 1280 计算样式与改前 0 差异；弱网模拟 17 项检查通过。未引入 Service Worker。
 
 候选（按收益/风险排序，不一次性全做）：
 
