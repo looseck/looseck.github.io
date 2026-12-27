@@ -1,12 +1,13 @@
 /* ==========================================================================
    Module: gallery · 立绘馆
    列表筛选 + 详情舞台（Spine 3.8 WebGL）。
-   所有选择器以 .mod-gallery-* 隔离；强调色沿用站点 mint 主色。
+   所有选择器以 .mod-gallery-* 隔离；页面强调色跟随站点主题色，
+   角色卡与属性标签保留各自的元素色（--el / --el-rgb）。
    ========================================================================== */
 
 .mod-gallery-root {
-  --mod-gallery-accent: var(--mint, #74ffd0);
-  --mod-gallery-accent-rgb: var(--mint-rgb, 116, 255, 208);
+  --mod-gallery-accent: var(--cyan, #64e7ff);
+  --mod-gallery-accent-rgb: var(--cyan-rgb, 100, 231, 255);
   --mod-gallery-text: var(--text, #eef6ff);
   --mod-gallery-soft: var(--text-soft, #b4c2d8);
   --mod-gallery-muted: var(--muted, #8493aa);
@@ -54,7 +55,7 @@
 .mod-gallery-head-code {
   flex: 0 0 auto;
   margin: 0;
-  color: rgba(116, 255, 208, 0.55);
+  color: rgba(var(--mod-gallery-accent-rgb), 0.55);
   font-family: var(--mod-gallery-mono);
   font-size: 0.62rem;
   letter-spacing: 0.12em;
@@ -662,13 +663,13 @@
 }
 
 .mod-gallery-card__link:hover {
-  border-color: rgba(var(--el-rgb, 116, 255, 208), 0.46);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(var(--el-rgb, 116, 255, 208), 0.12);
+  border-color: rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.46);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.12);
   transform: translateY(-3px);
 }
 
 .mod-gallery-card__link:active {
-  border-color: rgba(var(--el-rgb, 116, 255, 208), 0.5);
+  border-color: rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.5);
   transform: scale(0.985);
   transition-duration: 0.1s;
 }
@@ -686,7 +687,7 @@
   height: var(--mod-gallery-cover-h);
   overflow: hidden;
   background:
-    radial-gradient(ellipse 70% 78% at 50% 42%, rgba(var(--el-rgb, 116, 255, 208), 0.16), transparent 72%),
+    radial-gradient(ellipse 70% 78% at 50% 42%, rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.16), transparent 72%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, rgba(20, 29, 47, 0.9), rgba(7, 11, 19, 0.96));
   border-bottom: 1px solid var(--mod-gallery-line);
@@ -714,7 +715,7 @@
 
 .mod-gallery-card__code {
   left: 10px;
-  color: rgba(var(--el-rgb, 116, 255, 208), 0.9);
+  color: rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.9);
 }
 
 .mod-gallery-card__sets {
@@ -1610,7 +1611,7 @@
 
 .mod-gallery-form[aria-pressed="true"] {
   color: #05131a;
-  background: linear-gradient(135deg, var(--mod-gallery-accent), #9df0ff);
+  background: linear-gradient(135deg, var(--mod-gallery-accent), var(--blue, #6c8dff));
   border-color: transparent;
   box-shadow: 0 8px 20px rgba(var(--mod-gallery-accent-rgb), 0.18);
   font-weight: 700;
@@ -1852,7 +1853,7 @@
   padding: 10px 16px;
   color: #eef6ff;
   background: rgba(8, 13, 23, 0.94);
-  border: 1px solid rgba(116, 255, 208, 0.32);
+  border: 1px solid rgba(var(--mod-gallery-accent-rgb), 0.32);
   border-radius: 999px;
   box-shadow: 0 14px 38px rgba(0, 0, 0, 0.46);
   font-size: 0.8rem;
@@ -1902,9 +1903,9 @@
   max-height: min(88svh, 760px);
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 44% at 0% 0%, rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.1), transparent 68%),
+    radial-gradient(ellipse 80% 44% at 0% 0%, rgba(var(--mod-gallery-accent-rgb), 0.1), transparent 68%),
     linear-gradient(160deg, rgba(17, 24, 40, 0.99), rgba(5, 9, 17, 0.995));
-  border: 1px solid rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.26);
+  border: 1px solid rgba(var(--mod-gallery-accent-rgb), 0.26);
   border-radius: 24px;
   box-shadow:
     0 28px 80px rgba(0, 0, 0, 0.56),
@@ -1922,7 +1923,7 @@
 
 .mod-gallery-export__eyebrow {
   margin: 0 0 5px;
-  color: var(--mod-gallery-accent, #74ffd0);
+  color: var(--mod-gallery-accent);
   font-family: var(--mod-gallery-mono, monospace);
   font-size: 0.58rem;
   letter-spacing: 0.14em;
@@ -1953,8 +1954,8 @@
 }
 
 .mod-gallery-export__close:hover {
-  color: var(--mod-gallery-accent, #74ffd0);
-  border-color: rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.5);
+  color: var(--mod-gallery-accent);
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.5);
 }
 
 .mod-gallery-export__close:disabled {
@@ -1984,7 +1985,7 @@
   padding: 12px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.08), transparent 72%),
+    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(var(--mod-gallery-accent-rgb), 0.08), transparent 72%),
     rgba(4, 8, 16, 0.75);
   border: 1px solid var(--mod-gallery-line, rgba(154, 199, 255, 0.12));
   border-radius: 16px;
@@ -2013,7 +2014,7 @@
 
 .mod-gallery-export.is-video-result .mod-gallery-export__preview {
   background:
-    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.08), transparent 72%),
+    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(var(--mod-gallery-accent-rgb), 0.08), transparent 72%),
     #02050b;
 }
 
@@ -2047,7 +2048,7 @@
 
 .mod-gallery-export__hero {
   margin: 0;
-  color: var(--mod-gallery-accent, #74ffd0);
+  color: var(--mod-gallery-accent);
   font-family: var(--mod-gallery-mono, monospace);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
@@ -2134,7 +2135,7 @@
 }
 
 .mod-gallery-export-option:hover {
-  border-color: rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.4);
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.4);
 }
 
 .mod-gallery-export-option:active {
@@ -2142,10 +2143,10 @@
 }
 
 .mod-gallery-export-option[aria-pressed="true"] {
-  color: var(--mod-gallery-accent, #74ffd0);
-  background: rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.1);
-  border-color: rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.56);
-  box-shadow: 0 0 0 3px rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.07);
+  color: var(--mod-gallery-accent);
+  background: rgba(var(--mod-gallery-accent-rgb), 0.1);
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.56);
+  box-shadow: 0 0 0 3px rgba(var(--mod-gallery-accent-rgb), 0.07);
 }
 
 .mod-gallery-export-option[aria-pressed="true"] span {
@@ -2156,7 +2157,7 @@
 .mod-gallery-export__close:focus-visible,
 .mod-gallery-export__submit:focus-visible,
 .mod-gallery-export__actions .btn:focus-visible {
-  outline: 2px solid var(--mod-gallery-accent, #74ffd0);
+  outline: 2px solid var(--mod-gallery-accent);
   outline-offset: 2px;
 }
 
@@ -2228,10 +2229,10 @@
   min-height: 40px;
   padding: 0 18px;
   color: #05131a;
-  background: linear-gradient(135deg, var(--mod-gallery-accent, #74ffd0), #9df0ff);
+  background: linear-gradient(135deg, var(--mod-gallery-accent), var(--blue, #6c8dff));
   border: 1px solid transparent;
   border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(var(--mod-gallery-accent-rgb, 116, 255, 208), 0.18);
+  box-shadow: 0 8px 22px rgba(var(--mod-gallery-accent-rgb), 0.18);
   font-family: var(--mod-gallery-mono, monospace);
   font-size: 0.72rem;
   font-weight: 700;
@@ -3241,7 +3242,7 @@
   }
 
   .mod-gallery-card__link:active {
-    border-color: rgba(var(--el-rgb, 116, 255, 208), 0.5);
+    border-color: rgba(var(--el-rgb, var(--mod-gallery-accent-rgb)), 0.5);
     transform: scale(0.985);
   }
 }

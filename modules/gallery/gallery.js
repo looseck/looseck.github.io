@@ -3368,7 +3368,7 @@ function setupExportDialog(dialog, getViewerApi) {
             await navigator.share({ files: [file], title: filename });
             if (trusted) {
               const rect = els.submitBtn.getBoundingClientRect();
-              sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { rgb: '116, 255, 208', count: 7 });
+              sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 7 });
             }
             close(true);
             showGalleryToast(isVideo ? '已打开系统分享面板，可保存视频到相册' : '已打开系统分享面板，可保存到相册');
@@ -3388,7 +3388,7 @@ function setupExportDialog(dialog, getViewerApi) {
 
       if (trusted) {
         const rect = els.submitBtn.getBoundingClientRect();
-        sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { rgb: '116, 255, 208', count: 7 });
+        sparkBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 7 });
       }
       triggerBlobDownload(blob, filename);
       if (typeof dialog.close === 'function') dialog.close();

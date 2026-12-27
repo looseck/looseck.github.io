@@ -36,10 +36,10 @@ shared/
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出与深度配置
   page-title-3d.js             页面 / 详情标题 3D 复用：静态标题扫描、动态标题监听与长标题换行
   title-depth.js               3D 标题挤出层主题色读取与颜色混合工具
-  appearance.js                外观设置：五套强调色、阅读字号、高对比阅读、持久化与外观弹窗
+  appearance.js                外观设置：五套主题（强调色 + 底色 / 环境光 / 流动背景）、阅读字号、高对比阅读与持久化
   edge-rail.js                 手机左边缘细轨：外观设置与命令按钮首次点击弹出、自动缩回（761–960px 及非抽屉布局）
   mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作
-  site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场（60fps、游戏路由常驻）、指针波纹、降级与减弱动效
+  site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场（主题调色、60fps、游戏路由常驻）、指针波纹、降级与减弱动效
   base-terminal.js             关于页基地终端：时钟、问候、建站天数、模块统计、时间进度与本地每日一言
   command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
 modules/
@@ -59,7 +59,7 @@ assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、5 个 *.test.mjs、run-all.mjs、README.md
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、6 个 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -96,11 +96,11 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 ### 数据、主题与视觉规范
 
 - **视觉方向**：蓝黑赛博霓虹风，保持现有玻璃胶囊、细边框、终端等宽小字和轻量发光；不要引入外部 UI 框架或 CDN 脚本。
-- **主题变量**：共享界面和控件优先使用 `--cyan`、`--cyan-rgb`、`--blue`、`--accent-btn-gradient`、`--bg`、`--text` 等全局变量，自动跟随五套主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）；游戏画布可以保留自己的配色，但手机端控件文字、按钮和边框应尽量跟随主题色。
+- **主题变量**：共享界面和控件优先使用交互强调变量 `--cyan` / `--cyan-rgb` / `--blue` / `--blue-rgb`、`--accent-btn-gradient`、`--text`，以及主题基调变量 `--theme-bg` / `--theme-bg-mid` / `--theme-bg-deep`、`--theme-ambient-1/2/3-rgb`、`--theme-nav-bg` / `--theme-nav-bg-scrolled`、`--theme-flow-a/b/c-rgb`，自动跟随五套外观主题（赛博青 / 霓虹紫 / 薄荷绿 / 琥珀橙 / 赛博粉）。页面壳、导航、标题、按钮、弹窗和共享控件跟主题；模块固有语义色（立绘馆六元素色与角色卡、首页入口卡识别色、电费金黄、冷却核心模式色、游戏画布配色）不要套用主题色。`shared/title-depth.js` 与 `shared/site-flow.js` 都监听 `appearancechange` 实时换色。
 - **字号**：根字号固定 `16px`；正文读字号通过 `--reading-scale` 局部缩放，不放大固定控件和棋盘。面向用户的最小字号按「样式」章节执行，不要在模块里写死比全局更小的正文。
-- **高对比模式**：新增面板、气泡、弹窗、输入框和入口，需要在自身 CSS 里补充 `html[data-contrast="high"]` 覆盖：纯色深底（如 `#0b111b`）、无背景图、无阴影、无 `backdrop-filter`，文字保持白色或主题强调色。
+- **高对比模式**：新增面板、气泡、弹窗、输入框和入口，需要在自身 CSS 里补充 `html[data-contrast="high"]` 覆盖：纯色深底（如 `#0b111b`）、无背景图、无阴影、无 `backdrop-filter`，文字保持白色或主题强调色；`html` 根元素与页面 / 背景统一覆盖为纯色 `#04070d`，不随主题底色变化。
 - **点击反馈**：按钮、链接、卡片可以复用 `shared/click-fx.js` 的涟漪；新增不需要涟漪的区域（如游戏棋盘、立绘舞台、助手面板）要加入 `SKIP_INTERACTIVE_SELECTOR` 或 `IGNORE_PULSE_SELECTOR`，避免在画布或浮层上闪特效。
-- **共享下拉**：需要自绘下拉时不要手写一套弹层，直接复用 `shared/select.js`：对原生 `<select>` 调用 `enhanceSelect(select, { label, eyebrow, sheetTitle })`，或用 `enhanceAllSelects(root, options)` 批量增强。原生 select 留在 DOM 作为布局尺寸和取值同步层；返回的控制器可通过 `refresh()` 在原生值变化后同步触发器文本，模块 cleanup 时调用 `destroy()` 还原并销毁体层浮层。立绘馆是首个接入模块（职业 / 初始星级 / 排序 / 手机详情形态）；模块只需在自身 CSS 映射 `--ui-select-*` 变量（强调色、底色、圆角、字号、内边距）即可贴合主题，高对比与减弱动效由共享样式兜底。
+- **共享下拉**：需要自绘下拉时不要手写一套弹层，直接复用 `shared/select.js`：对原生 `<select>` 调用 `enhanceSelect(select, { label, eyebrow, sheetTitle })`，或用 `enhanceAllSelects(root, options)` 批量增强。原生 select 留在 DOM 作为布局尺寸和取值同步层；返回的控制器可通过 `refresh()` 在原生值变化后同步触发器文本，模块 cleanup 时调用 `destroy()` 还原并销毁体层浮层。默认强调色跟随站点主题 `--cyan` / `--cyan-rgb`；立绘馆是首个接入模块（职业 / 初始星级 / 排序 / 手机详情形态），通过 CSS 映射 `--ui-select-accent*` 到 `--mod-gallery-accent*` 并按 `--ui-select-*` 变量映射底色、圆角、字号、内边距。高对比与减弱动效由共享样式兜底。
 
 ### 移动端、性能与资源规范
 
@@ -127,8 +127,8 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 
 ### 测试、发布与文档
 
-- 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题 + 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
-- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 5 套共 201 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
+- 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题（检查底色 / 导航 / 按钮 / 共享控件与流动背景同步，立绘馆元素色不变）+ 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
+- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 6 套共 216 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32、主题表面与 WebGL 流动背景联动 15，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
 - 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 

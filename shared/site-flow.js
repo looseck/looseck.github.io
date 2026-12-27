@@ -23,6 +23,9 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform vec2 uPointer;
 uniform float uIntensity;
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform vec3 uColorC;
 
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -133,14 +136,10 @@ void main() {
   float wash = smoothstep(-0.25, 0.65, n) * 0.5 + 0.5;
 
   float hue = clamp(0.5 + 0.5 * sin(p.x * 1.05 - p.y * 0.75 + n * 1.9 + 0.7 + t * 0.025), 0.0, 1.0);
-  vec3 cyan = vec3(0.34, 0.88, 1.0);
-  vec3 blue = vec3(0.30, 0.47, 1.0);
-  vec3 violet = vec3(0.66, 0.44, 1.0);
-  vec3 pink = vec3(1.0, 0.45, 0.80);
-
-  vec3 col = mix(blue, cyan, smoothstep(0.05, 0.72, hue));
-  col = mix(col, violet, smoothstep(0.55, 0.95, hue) * 0.82);
-  col = mix(col, pink, smoothstep(0.88, 1.0, hue) * 0.25);
+  // Palette comes from the active appearance theme (--theme-flow-*-rgb).
+  vec3 col = mix(uColorB, uColorA, smoothstep(0.05, 0.72, hue));
+  col = mix(col, uColorC, smoothstep(0.55, 0.95, hue) * 0.74);
+  col = mix(col, uColorA, smoothstep(0.88, 1.0, hue) * 0.22);
 
   float pointerGlow = exp(-dp * dp * 6.5);
   float vignette = smoothstep(1.08, 0.24, length(p * vec2(0.78, 1.0)));
@@ -213,6 +212,26 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   let buffer = null;
   let positionLocation = -1;
   let uniforms = null;
+  const flowColors = {
+    a: [100 / 255, 231 / 255, 255 / 255],
+    b: [96 / 255, 146 / 255, 255 / 255],
+    c: [168 / 255, 124 / 255, 255 / 255]
+  };
+
+  function parseFlowColor(name, fallback) {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
+    const nums = String(raw || '').split(',').map((part) => Number(part.trim()));
+    if (nums.length !== 3 || !nums.every((num) => Number.isFinite(num) && num >= 0 && num <= 255)) {
+      return fallback;
+    }
+    return nums.map((num) => num / 255);
+  }
+
+  function syncFlowColors() {
+    flowColors.a = parseFlowColor('--theme-flow-a-rgb', flowColors.a);
+    flowColors.b = parseFlowColor('--theme-flow-b-rgb', flowColors.b);
+    flowColors.c = parseFlowColor('--theme-flow-c-rgb', flowColors.c);
+  }
 
   try {
     gl = canvas.getContext('webgl', {
@@ -249,7 +268,10 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
       resolution: gl.getUniformLocation(program, 'uResolution'),
       time: gl.getUniformLocation(program, 'uTime'),
       pointer: gl.getUniformLocation(program, 'uPointer'),
-      intensity: gl.getUniformLocation(program, 'uIntensity')
+      intensity: gl.getUniformLocation(program, 'uIntensity'),
+      colorA: gl.getUniformLocation(program, 'uColorA'),
+      colorB: gl.getUniformLocation(program, 'uColorB'),
+      colorC: gl.getUniformLocation(program, 'uColorC')
     };
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
@@ -309,6 +331,9 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     gl.uniform1f(uniforms.time, elapsed);
     gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
     gl.uniform1f(uniforms.intensity, 0.84);
+    gl.uniform3fv(uniforms.colorA, flowColors.a);
+    gl.uniform3fv(uniforms.colorB, flowColors.b);
+    gl.uniform3fv(uniforms.colorC, flowColors.c);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -415,6 +440,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   function onContextRestored() {
     contextLost = false;
     if (initGL()) {
+      syncFlowColors();
       canvas.classList.add('is-live');
       width = 0;
       height = 0;
@@ -423,6 +449,12 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     }
   }
 
+  syncFlowColors();
+  function onAppearanceChange() {
+    syncFlowColors();
+    if (shouldRun()) draw(performance.now());
+  }
+  window.addEventListener('appearancechange', onAppearanceChange);
   resize();
   if (reduced) {
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -453,6 +485,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
       window.removeEventListener('pointerdown', attachPointer);
+      window.removeEventListener('appearancechange', onAppearanceChange);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);

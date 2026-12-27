@@ -90,6 +90,21 @@
   --title-accent-far-rgb: 26, 20, 74;
   --reading-scale: 1;
 
+  /* Theme surface tokens: each accent preset changes the page base tint,
+     ambient glows, nav glass and WebGL flow colours together, so switching
+     themes changes the whole atmosphere instead of only borders/glows. */
+  --theme-bg: #040a13;
+  --theme-bg-mid: #071120;
+  --theme-bg-deep: #020509;
+  --theme-ambient-1-rgb: 55, 120, 255;
+  --theme-ambient-2-rgb: 126, 95, 255;
+  --theme-ambient-3-rgb: 100, 231, 255;
+  --theme-nav-bg: rgba(7, 13, 25, 0.58);
+  --theme-nav-bg-scrolled: rgba(5, 10, 19, 0.68);
+  --theme-flow-a-rgb: 100, 231, 255;
+  --theme-flow-b-rgb: 96, 146, 255;
+  --theme-flow-c-rgb: 168, 124, 255;
+
   --font-sans: "Avenir Next", "Segoe UI Variable Text", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Avenir Next Condensed", "Arial Narrow",
@@ -104,8 +119,9 @@
   --header-offset: 112px;
 }
 
-/* Theme accent presets (appearance settings). Overrides the shared accent
-   tokens used by navigation, buttons, focus states, terminal and cards. */
+/* Theme accent presets (appearance settings). Overrides both the shared
+   accent tokens and the surface tokens so each preset gets its own base tint,
+   ambient glow, nav glass and flowing background palette. */
 html[data-accent="violet"] {
   --cyan: #b08cff;
   --cyan-rgb: 176, 140, 255;
@@ -117,6 +133,17 @@ html[data-accent="violet"] {
   --accent-title-gradient: linear-gradient(102deg, #fff4ff 0%, #e4c8ff 22%, #b98cff 48%, #ff72cd 76%, #ffa6df 100%);
   --title-accent-near-rgb: 150, 102, 232;
   --title-accent-far-rgb: 42, 18, 62;
+  --theme-bg: #0a0617;
+  --theme-bg-mid: #130b29;
+  --theme-bg-deep: #05030d;
+  --theme-ambient-1-rgb: 140, 92, 255;
+  --theme-ambient-2-rgb: 255, 85, 190;
+  --theme-ambient-3-rgb: 176, 140, 255;
+  --theme-nav-bg: rgba(15, 9, 32, 0.62);
+  --theme-nav-bg-scrolled: rgba(10, 6, 24, 0.74);
+  --theme-flow-a-rgb: 176, 140, 255;
+  --theme-flow-b-rgb: 255, 108, 205;
+  --theme-flow-c-rgb: 118, 97, 255;
 }
 
 html[data-accent="mint"] {
@@ -130,6 +157,17 @@ html[data-accent="mint"] {
   --accent-title-gradient: linear-gradient(102deg, #f1fffb 0%, #9affdf 24%, #74ffd0 48%, #58dfff 74%, #7c9dff 100%);
   --title-accent-near-rgb: 52, 148, 152;
   --title-accent-far-rgb: 12, 42, 54;
+  --theme-bg: #031012;
+  --theme-bg-mid: #062020;
+  --theme-bg-deep: #020809;
+  --theme-ambient-1-rgb: 38, 190, 180;
+  --theme-ambient-2-rgb: 60, 135, 255;
+  --theme-ambient-3-rgb: 116, 255, 208;
+  --theme-nav-bg: rgba(6, 20, 22, 0.62);
+  --theme-nav-bg-scrolled: rgba(4, 15, 17, 0.74);
+  --theme-flow-a-rgb: 116, 255, 208;
+  --theme-flow-b-rgb: 84, 214, 255;
+  --theme-flow-c-rgb: 72, 150, 220;
 }
 
 html[data-accent="amber"] {
@@ -143,6 +181,17 @@ html[data-accent="amber"] {
   --accent-title-gradient: linear-gradient(102deg, #fff8ec 0%, #ffd393 24%, #ffbe73 48%, #ff986b 74%, #ff7f8f 100%);
   --title-accent-near-rgb: 156, 100, 62;
   --title-accent-far-rgb: 48, 24, 20;
+  --theme-bg: #100b06;
+  --theme-bg-mid: #1e1209;
+  --theme-bg-deep: #080502;
+  --theme-ambient-1-rgb: 255, 150, 80;
+  --theme-ambient-2-rgb: 255, 95, 105;
+  --theme-ambient-3-rgb: 255, 190, 115;
+  --theme-nav-bg: rgba(25, 16, 9, 0.64);
+  --theme-nav-bg-scrolled: rgba(18, 11, 6, 0.76);
+  --theme-flow-a-rgb: 255, 190, 115;
+  --theme-flow-b-rgb: 255, 126, 90;
+  --theme-flow-c-rgb: 255, 86, 120;
 }
 
 html[data-accent="pink"] {
@@ -156,6 +205,17 @@ html[data-accent="pink"] {
   --accent-title-gradient: linear-gradient(102deg, #fff2fc 0%, #ffb0eb 24%, #ff7ad9 48%, #ff5a9f 74%, #ff3d8a 100%);
   --title-accent-near-rgb: 198, 86, 160;
   --title-accent-far-rgb: 60, 18, 48;
+  --theme-bg: #120712;
+  --theme-bg-mid: #220b20;
+  --theme-bg-deep: #09030a;
+  --theme-ambient-1-rgb: 255, 90, 190;
+  --theme-ambient-2-rgb: 170, 90, 255;
+  --theme-ambient-3-rgb: 255, 145, 220;
+  --theme-nav-bg: rgba(28, 10, 27, 0.62);
+  --theme-nav-bg-scrolled: rgba(20, 7, 20, 0.75);
+  --theme-flow-a-rgb: 255, 122, 217;
+  --theme-flow-b-rgb: 255, 82, 155;
+  --theme-flow-c-rgb: 170, 105, 255;
 }
 
 html[data-reading="large"] {
@@ -177,7 +237,7 @@ html {
   font-size: 16px;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
-  background: var(--bg);
+  background: var(--theme-bg);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -195,7 +255,7 @@ body {
   margin: 0;
   overflow-x: clip;
   color: var(--text);
-  background: var(--bg);
+  background: var(--theme-bg);
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
@@ -331,10 +391,10 @@ svg {
   z-index: 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 92% 58% at 50% -18%, rgba(var(--blue-rgb), 0.24), transparent 64%),
-    radial-gradient(ellipse 44% 44% at 92% 17%, rgba(var(--violet-rgb), 0.11), transparent 72%),
-    radial-gradient(ellipse 50% 50% at 3% 66%, rgba(var(--cyan-rgb), 0.055), transparent 72%),
-    linear-gradient(180deg, #05070d 0%, #070a13 54%, #04060c 100%);
+    radial-gradient(ellipse 92% 58% at 50% -18%, rgba(var(--theme-ambient-1-rgb), 0.36), transparent 64%),
+    radial-gradient(ellipse 44% 44% at 92% 17%, rgba(var(--theme-ambient-2-rgb), 0.20), transparent 72%),
+    radial-gradient(ellipse 54% 54% at 3% 66%, rgba(var(--theme-ambient-3-rgb), 0.10), transparent 72%),
+    linear-gradient(180deg, var(--theme-bg) 0%, var(--theme-bg-mid) 54%, var(--theme-bg-deep) 100%);
   pointer-events: none;
 }
 
@@ -356,8 +416,8 @@ svg {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(var(--cyan-rgb), 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--cyan-rgb), 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(var(--theme-ambient-3-rgb), 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--theme-ambient-3-rgb), 0.065) 1px, transparent 1px);
   background-size: 64px 64px;
   -webkit-mask-image: radial-gradient(ellipse 88% 72% at 50% 4%, #000 8%, transparent 78%);
   mask-image: radial-gradient(ellipse 88% 72% at 50% 4%, #000 8%, transparent 78%);
@@ -380,8 +440,8 @@ svg {
   height: 48vw;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(63, 112, 255, 0.27) 0%,
-    rgba(63, 112, 255, 0.12) 38%,
+    rgba(var(--theme-ambient-1-rgb), 0.30) 0%,
+    rgba(var(--theme-ambient-1-rgb), 0.13) 38%,
     transparent 72%
   );
 }
@@ -393,8 +453,8 @@ svg {
   height: 38vw;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(160, 79, 255, 0.16) 0%,
-    rgba(160, 79, 255, 0.07) 40%,
+    rgba(var(--theme-ambient-2-rgb), 0.20) 0%,
+    rgba(var(--theme-ambient-2-rgb), 0.09) 40%,
     transparent 72%
   );
 }
@@ -406,8 +466,8 @@ svg {
   height: 44vw;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(var(--cyan-rgb), 0.085) 0%,
-    rgba(var(--cyan-rgb), 0.035) 42%,
+    rgba(var(--theme-ambient-3-rgb), 0.13) 0%,
+    rgba(var(--theme-ambient-3-rgb), 0.055) 42%,
     transparent 72%
   );
 }
@@ -462,17 +522,18 @@ svg {
   gap: 22px;
   min-height: 66px;
   padding: 10px 12px 10px 16px;
-  background-color: rgba(7, 13, 25, 0.58);
+  background-color: var(--theme-nav-bg);
   background-image:
     linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.015) 42%, rgba(255, 255, 255, 0.055) 100%),
-    linear-gradient(180deg, rgba(32, 56, 92, 0.18), rgba(3, 7, 15, 0.14));
-  border: 1px solid rgba(190, 228, 255, 0.15);
+    linear-gradient(180deg, rgba(var(--cyan-rgb), 0.15), rgba(var(--blue-rgb), 0.08));
+  border: 1px solid rgba(var(--cyan-rgb), 0.26);
   border-radius: 20px;
   box-shadow:
     0 18px 48px rgba(0, 0, 0, 0.32),
     0 0 0 1px rgba(0, 0, 0, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 8px 28px rgba(var(--cyan-rgb), 0.10);
   -webkit-backdrop-filter: blur(16px) saturate(145%);
   backdrop-filter: blur(16px) saturate(145%);
   transition:
@@ -482,11 +543,11 @@ svg {
 }
 
 .site-header.is-scrolled .nav-shell {
-  background-color: rgba(5, 10, 19, 0.68);
-  border-color: rgba(var(--cyan-rgb), 0.24);
+  background-color: var(--theme-nav-bg-scrolled);
+  border-color: rgba(var(--cyan-rgb), 0.42);
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.44),
-    0 6px 24px rgba(var(--cyan-rgb), 0.08),
+    0 6px 28px rgba(var(--cyan-rgb), 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     inset 0 -1px 0 rgba(0, 0, 0, 0.24);
 }
@@ -536,11 +597,11 @@ svg {
   width: 44px;
   height: 44px;
   overflow: hidden;
-  background: #07101c;
-  border: 1px solid rgba(var(--cyan-rgb), 0.28);
+  background: var(--theme-bg-mid);
+  border: 1px solid rgba(var(--cyan-rgb), 0.46);
   border-radius: 13px;
   box-shadow:
-    0 6px 22px rgba(var(--cyan-rgb), 0.16),
+    0 6px 26px rgba(var(--cyan-rgb), 0.30),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
   place-items: center;
 }
@@ -612,13 +673,13 @@ svg {
   width: var(--nav-indicator-w, 0px);
   height: var(--nav-indicator-h, 0px);
   background:
-    linear-gradient(120deg, rgba(var(--cyan-rgb), 0.2), rgba(var(--blue-rgb), 0.11)),
+    linear-gradient(120deg, rgba(var(--cyan-rgb), 0.36), rgba(var(--blue-rgb), 0.22)),
     rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(var(--cyan-rgb), 0.3);
+  border: 1px solid rgba(var(--cyan-rgb), 0.55);
   border-radius: 999px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 0 22px rgba(var(--cyan-rgb), 0.1);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 26px rgba(var(--cyan-rgb), 0.24);
   opacity: 0;
   pointer-events: none;
   transform: translate3d(var(--nav-indicator-x, 0px), var(--nav-indicator-y, 0px), 0);
@@ -848,13 +909,14 @@ svg {
   width: min(980px, 100vw);
   height: min(620px, 76vw);
   background:
-    radial-gradient(ellipse at center, rgba(var(--blue-rgb), 0.14), transparent 65%),
+    radial-gradient(ellipse at center, rgba(var(--cyan-rgb), 0.22), transparent 65%),
+    radial-gradient(ellipse at 50% 36%, rgba(var(--blue-rgb), 0.15), transparent 56%),
     conic-gradient(
       from 90deg at 50% 50%,
       transparent 0deg,
-      rgba(var(--cyan-rgb), 0.035) 75deg,
+      rgba(var(--cyan-rgb), 0.09) 75deg,
       transparent 150deg,
-      rgba(var(--violet-rgb), 0.04) 250deg,
+      rgba(var(--blue-rgb), 0.09) 250deg,
       transparent 320deg
     );
   border-radius: 50%;
@@ -933,7 +995,7 @@ svg {
 .hero-title__word--solid .hero-title__layer--face {
   color: #f0f8ff;
   text-shadow:
-    0 0 46px rgba(var(--blue-rgb), 0.22),
+    0 0 54px rgba(var(--blue-rgb), 0.36),
     0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
@@ -971,7 +1033,7 @@ svg {
 }
 
 .hero__rule::after {
-  background: linear-gradient(90deg, rgba(var(--violet-rgb), 0.36), transparent);
+  background: linear-gradient(90deg, rgba(var(--blue-rgb), 0.42), transparent);
 }
 
 .hero__rule-diamond {
@@ -1215,8 +1277,8 @@ svg {
 }
 
 .portal-card--arcade {
-  --accent: var(--cyan);
-  --accent-rgb: var(--cyan-rgb);
+  --accent: #64e7ff;
+  --accent-rgb: 100, 231, 255;
 }
 
 .portal-card--utility {
@@ -3391,9 +3453,9 @@ body {
   left: 0;
   width: var(--fx-s, 4px);
   height: var(--fx-s, 4px);
-  background: rgb(var(--fx-rgb, 116, 255, 208));
+  background: rgb(var(--fx-rgb, 100, 231, 255));
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(var(--fx-rgb, 116, 255, 208), 0.65);
+  box-shadow: 0 0 8px rgba(var(--fx-rgb, 100, 231, 255), 0.65);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%) translate(0, 0) scale(0.35);
@@ -5303,6 +5365,7 @@ html.is-appearance-open {
 
 /* High-contrast pure-colour reading mode (opt-in via appearance settings). */
 html[data-contrast="high"] {
+  background: #04070d;
   --panel: #0b111b;
   --panel-strong: #070b12;
   --line: rgba(255, 255, 255, 0.32);
@@ -6173,8 +6236,8 @@ html[data-contrast="high"] :is(
    ========================================================================== */
 
 .ui-select__box {
-  --ui-select-accent: var(--mint, #74ffd0);
-  --ui-select-accent-rgb: var(--mint-rgb, 116, 255, 208);
+  --ui-select-accent: var(--cyan, #64e7ff);
+  --ui-select-accent-rgb: var(--cyan-rgb, 100, 231, 255);
   --ui-select-color: var(--text, #eef6ff);
   --ui-select-muted: var(--muted, #8493aa);
   --ui-select-option: var(--text-soft, #b4c2d8);
@@ -6275,8 +6338,8 @@ html.ui-select-open {
 }
 
 .ui-select__panel {
-  --ui-select-accent: var(--mint, #74ffd0);
-  --ui-select-accent-rgb: 116, 255, 208;
+  --ui-select-accent: var(--cyan, #64e7ff);
+  --ui-select-accent-rgb: var(--cyan-rgb, 100, 231, 255);
   position: fixed;
   z-index: 10005;
   display: flex;

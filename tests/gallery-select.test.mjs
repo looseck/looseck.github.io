@@ -215,7 +215,7 @@ try {
     && sheetOpen.heights.every((h) => h >= 54)
     && JSON.stringify(sheetOpen.selected) === JSON.stringify(['全部星级'])
     && sheetOpen.active === 'mod-gallery-stars-opt-0'
-    && sheetOpen.accent === '#74ffd0'
+    && sheetOpen.accent === '#64e7ff'
     && sheetOpen.panelLeft >= -0.5 && sheetOpen.panelRight <= sheetOpen.viewportW + 0.5
     && sheetOpen.panelBottom <= sheetOpen.viewportH + 0.5
     && sheetOpen.scrollW <= sheetOpen.viewportW + 1,
