@@ -1,9 +1,9 @@
 /**
- * 霓虹贪吃蛇手机端操控面板（D3 一屏化修订）回归：
+ * 霓虹贪吃蛇手机端操控面板（B 方案 + 下方暂停/重开）回归：
  * - 手机竖屏恢复 NEON_SNAKE.EXE 标题行与状态胶囊；390 宽时棋盘卡片保持满宽（对齐 2048 卡片）；
- * - 暂停 / 重开在「经典 / 异变」模式栏右侧，44×44 图标按钮，aria-label 与状态同步；
- * - 下方控制面板为单行双拇指方向键（← → | ↑ ↓）+ 滑动提示，中心伪按键隐藏；
- * - 390×722（含浏览器底栏的真实可用视口）与 320×568 启动后，标题行 / 分数 / 模式栏 / 棋盘 / 方向键全部在一屏内；
+ * - 下方控制面板为倒 T 形方向键（↑ 在上，← ↓ → 在下，48px），暂停 / 重开回到面板右侧，模式栏右侧显示滑动提示；
+ * - 390×722（含浏览器底栏的真实可用视口）启动后，标题行 / 分数 / 模式栏 / 棋盘 / 方向键 / 暂停重开全部在一屏内；
+ * - 320×568 极窄屏保留标题、44px 倒 T 方向键与面板按钮，棋盘等比缩小以保证一屏；
  * - 844×390 矮横屏保留棋盘 + 方向键左右并排与侧栏按钮；1280 桌面基线不变；
  * - 五套主题 / 高对比 / 减弱动效 / 竖屏 ↔ 横屏旋转。
  * 运行：node tests/snake-controls.test.mjs
@@ -141,6 +141,8 @@ try {
       coreButtons: core.querySelectorAll('button').length,
       tipsDisplay: getComputedStyle(tips).display,
       tipsText: tips.textContent.replace(/\\s+/g, ' ').trim(),
+      hintDisplay: getComputedStyle(document.querySelector('.mod-snake-portrait-hint')).display,
+      hintText: document.querySelector('.mod-snake-portrait-hint').textContent.trim(),
       tipsRect: ${rectExpr('.mod-snake-control-tips')},
       panelRect: ${rectExpr('.mod-snake-panel--controls')},
       actionsInPanel: Boolean(actions.closest('.mod-snake-panel--controls')),
@@ -170,45 +172,45 @@ try {
   );
 
   check(
-    '390 贪吃蛇：暂停 / 重开移到模式栏右侧，44×44 触控目标、aria-label 正确，状态文字隐藏',
-    snake390.actionsParent.includes('mod-snake-modebar')
+    '390 贪吃蛇：暂停 / 重开回到下方控制面板右侧，48×48 触控目标、aria-label 正确，模式栏右侧改为滑动提示',
+    snake390.actionsParent.includes('mod-snake-control-actions')
+      && snake390.actionsInPanel
       && snake390.modeStatusDisplay === 'none'
-      && snake390.actionRects.every((item) => item.w >= 44 && item.h >= 44 && item.display !== 'none')
+      && snake390.hintDisplay !== 'none'
+      && snake390.hintText === '滑动棋盘也能转向'
+      && snake390.actionRects.every((item) => item.w >= 48 && item.h >= 48 && item.display !== 'none')
       && snake390.actionRects[0].aria === '暂停'
       && snake390.actionRects[1].aria === '重开'
       && snake390.board.left - 1 <= snake390.panelRect.left
       && snake390.panelRect.right <= snake390.board.right + 1,
-    JSON.stringify({ actionsParent: snake390.actionsParent, actionRects: snake390.actionRects, modeStatus: snake390.modeStatusDisplay })
+    JSON.stringify({ actionsParent: snake390.actionsParent, actionRects: snake390.actionRects, modeStatus: snake390.modeStatusDisplay, hint: snake390.hintText })
   );
 
   check(
-    '390 贪吃蛇：控制面板为单行双拇指方向键（← → | ↑ ↓）+ 滑动提示，伪中心键隐藏，面板高度 ≤ 72px',
-    snake390.tipsDisplay === 'flex'
-      && snake390.tipsText.includes('滑动棋盘也能转向')
+    '390 贪吃蛇：控制面板为倒 T 形方向键（↑ 在上，← ↓ → 在下，48px），伪中心键隐藏，面板高度 ≤ 120px',
+    snake390.tipsDisplay === 'none'
       && snake390.titleDisplay !== 'none'
-      && snake390.kickerDisplay === 'none'
-      && snake390.copyDisplay === 'none'
+      && snake390.controlActionsDisplay !== 'none'
       && row390.buttons.length === 4
       && row390.buttons.every((item) => item.w === 48 && item.h === 48)
-      && row390.buttons.every((item) => Math.abs(item.top - row390.buttons[0].top) <= 1)
+      && row390.buttons.find((item) => item.dir === 'up').top
+        < row390.buttons.find((item) => item.dir === 'left').top
+      && row390.buttons.find((item) => item.dir === 'left').top === row390.buttons.find((item) => item.dir === 'down').top
+      && row390.buttons.find((item) => item.dir === 'down').top === row390.buttons.find((item) => item.dir === 'right').top
       && row390.buttons.find((item) => item.dir === 'left').left
-        < row390.buttons.find((item) => item.dir === 'right').left
-      && row390.buttons.find((item) => item.dir === 'right').left + 48
-        < row390.buttons.find((item) => item.dir === 'up').left
-      && row390.buttons.find((item) => item.dir === 'up').left
         < row390.buttons.find((item) => item.dir === 'down').left
+      && row390.buttons.find((item) => item.dir === 'down').left
+        < row390.buttons.find((item) => item.dir === 'right').left
+      && Math.abs(row390.buttons.find((item) => item.dir === 'up').left - row390.buttons.find((item) => item.dir === 'down').left) <= 1
       && snake390.coreTag === 'SPAN'
       && snake390.coreHidden === 'true'
       && snake390.coreButtons === 0
       && snake390.coreBefore === 'none'
       && snake390.coreLabel === 'SWIPE'
       && row390.coreDisplay === 'none'
-      && !snake390.actionsInPanel
-      && snake390.controlActionsDisplay === 'none'
-      && snake390.tipsRect.right <= snake390.panelRect.right - 1
-      && snake390.panelRect.bottom - snake390.panelRect.top <= 72
+      && snake390.panelRect.bottom - snake390.panelRect.top <= 120
       && !snake390.overflow,
-    JSON.stringify({ row390, snake390: { panel: snake390.panelRect, tips: snake390.tipsRect, core: row390.coreDisplay } })
+    JSON.stringify({ row390, snake390: { panel: snake390.panelRect, hints: snake390.hintDisplay, core: row390.coreDisplay } })
   );
 
   // 交互：从模式栏暂停 / 继续 / 重开，并验证方向键可点
@@ -300,7 +302,7 @@ try {
     };
   })()`);
   check(
-    '390×722 真实可用视口：启动后标题行 / 分数 / 模式栏 / 棋盘 / 方向键全部在一屏内，棋盘仍与 2048 同宽',
+    '390×722 真实可用视口：启动后标题行 / 分数 / 模式栏 / 棋盘 / 倒 T 方向键 / 暂停重开全部在一屏内，棋盘仍与 2048 同宽',
     oneScreen390.status === '运行中'
       && oneScreen390.head.top >= oneScreen390.headerBottom - 1
       && oneScreen390.scores.top >= oneScreen390.head.bottom - 1
@@ -319,7 +321,6 @@ try {
      4. 320 小屏竖屏：保持标题与 44px 方向键，必要时只缩小棋盘以确保一屏
      ====================================================================== */
   await t.setViewport(320, 568, { mobile: true });
-  const merge320Width = await mergeBoardWidth(320, 568);
   await openRoute('game/snake', '.mod-snake-root');
   await ensureClassicSnake();
   const snake320Idle = await js(`(() => {
@@ -373,21 +374,21 @@ try {
     };
   })()`);
   check(
-    '320 贪吃蛇：保留标题行、模式栏按钮、单行 44px 方向键与提示，棋盘缩到刚好一屏但不窄于 2048',
+    '320 贪吃蛇：保留标题行、44px 倒 T 方向键与面板右侧暂停重开，棋盘等比缩到刚好一屏',
     snake320Idle.headDisplay === 'flex'
       && snake320Idle.name === 'NEON_SNAKE.EXE'
-      && snake320Idle.actionsParent.includes('mod-snake-modebar')
+      && snake320Idle.actionsParent.includes('mod-snake-control-actions')
+      && snake320Idle.actionsInPanel
       && snake320Idle.board.width <= snake320Idle.layout.width + 1
-      && snake320Idle.board.width >= merge320Width - 1
+      && snake320Idle.board.width >= 220
       && snake320Idle.pause.width >= 44 && snake320Idle.pause.height >= 44
       && snake320Idle.reset.width >= 44 && snake320Idle.reset.height >= 44
       && snake320Idle.modebar.right <= snake320Idle.board.right + 1
-      && snake320Idle.tipsDisplay === 'flex'
-      && snake320Idle.tipsRight <= snake320Idle.panelRight - 1
+      && snake320Idle.tipsDisplay === 'none'
       && snake320Idle.dpadSizes.length === 4
       && snake320Idle.dpadSizes.every((item) => item.w >= 44 && item.h >= 44)
       && !snake320Idle.overflow,
-    JSON.stringify({ snake320Idle, merge320Width })
+    JSON.stringify({ snake320Idle })
   );
   check(
     '320×568：启动后标题行、分数、模式栏、棋盘与方向键全部在一屏内，无需纵向滚动',
@@ -509,7 +510,7 @@ try {
     const pause = getComputedStyle(document.querySelector('#mod-snake-pause-button'));
     const reset = getComputedStyle(document.querySelector('#mod-snake-reset'));
     const dpad = getComputedStyle(document.querySelector('.mod-snake-dpad-down'));
-    const title = getComputedStyle(document.querySelector('.mod-snake-control-title'));
+    const hint = getComputedStyle(document.querySelector('.mod-snake-portrait-hint'));
     return {
       pauseBg: pause.backgroundColor,
       pauseImage: pause.backgroundImage,
@@ -520,12 +521,12 @@ try {
       dpadBg: dpad.backgroundColor,
       dpadImage: dpad.backgroundImage,
       dpadShadow: dpad.boxShadow,
-      titleColor: title.color,
+      hintColor: hint.color,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1
     };
   })()`);
   check(
-    '390 贪吃蛇：高对比阅读模式下模式栏图标按钮与方向键改纯色块、提示文字清晰、无横向溢出',
+    '390 贪吃蛇：高对比阅读模式下暂停重开与方向键改纯色块、模式栏提示清晰、无横向溢出',
     highContrast.pauseBg === 'rgb(16, 27, 42)'
       && highContrast.resetBg === 'rgb(16, 27, 42)'
       && highContrast.dpadBg === 'rgb(16, 27, 42)'
@@ -535,7 +536,7 @@ try {
       && highContrast.pauseColor === 'rgb(100, 231, 255)'
       && highContrast.pauseShadow === 'none'
       && highContrast.dpadShadow === 'none'
-      && highContrast.titleColor === 'rgb(255, 255, 255)'
+      && highContrast.hintColor === 'rgb(215, 226, 238)'
       && !highContrast.overflow,
     JSON.stringify(highContrast)
   );
@@ -582,13 +583,13 @@ try {
     overflow: document.documentElement.scrollWidth > window.innerWidth + 1
   }))()`);
   check(
-    '390 ↔ 844×390 旋转视口：暂停 / 重开随断点回到模式栏或侧栏，标题行、棋盘宽度与单行面板恢复',
+    '390 ↔ 844×390 旋转视口：转回竖屏后标题行、棋盘宽度与倒 T 控制面板恢复，按钮仍在下方',
     rotatedLandscape.actionsParent.includes('mod-snake-control-actions')
       && !rotatedLandscape.overflow
-      && rotatedPortrait.actionsParent.includes('mod-snake-modebar')
+      && rotatedPortrait.actionsParent.includes('mod-snake-control-actions')
       && rotatedPortrait.headDisplay === 'flex'
       && Math.abs(rotatedPortrait.boardWidth - merge390Width) <= 1
-      && rotatedPortrait.panelHeight <= 72
+      && rotatedPortrait.panelHeight <= 120
       && !rotatedPortrait.overflow,
     JSON.stringify({ rotatedLandscape, rotatedPortrait })
   );

@@ -111,6 +111,7 @@ const TEMPLATE = `
             <button class="mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
           </div>
           <span class="mod-snake-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
+          <span class="mod-snake-portrait-hint" aria-hidden="true">滑动棋盘也能转向</span>
         </div>
 
         <div class="mod-snake-stage">
@@ -305,7 +306,6 @@ export function mount(container) {
     pauseIcon: $('#mod-snake-pause-icon'),
     resetButton: $('#mod-snake-reset'),
     toolbar: $('.mod-snake-toolbar'),
-    modebar: $('.mod-snake-modebar'),
     actions: $('.mod-snake-actions'),
     controlActions: $('#mod-snake-control-actions'),
     controlPanel: $('.mod-snake-panel--controls'),
@@ -858,12 +858,10 @@ export function mount(container) {
   }
 
   function syncControlLayout() {
-    const { actions, toolbar, modebar, controlActions } = elements;
-    if (!actions || !toolbar || !modebar || !controlActions) return;
+    const { actions, toolbar, controlActions } = elements;
+    if (!actions || !toolbar || !controlActions) return;
 
-    if (mobilePortraitQuery.matches) {
-      if (actions.parentElement !== modebar) modebar.append(actions);
-    } else if (mobileControlsQuery.matches) {
+    if (mobileControlsQuery.matches) {
       if (actions.parentElement !== controlActions) controlActions.append(actions);
     } else if (actions.parentElement !== toolbar) {
       toolbar.append(actions);
