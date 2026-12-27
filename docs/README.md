@@ -8,7 +8,7 @@
 | --- | --- |
 | [site-experience.md](site-experience.md) | 路由切换过渡、顶部导航与手机抽屉、基地终端、关于页、命令面板、外观设置、全站动效、3D 标题与流动背景、点击反馈、桌面滚动性能 |
 | [typography.md](typography.md) | 字体栈与 L0–L4 标题层级、3D 标题组成元素、入页回正入场动画与使用门槛、关于页主标题落点与变更约定 |
-| [games.md](games.md) | 小游戏：贪吃蛇、霓虹 2048 与游戏切换保护 |
+| [games.md](games.md) | 小游戏：贪吃蛇、霓虹 2048（经典 / 异变双模式）与游戏切换保护 |
 | [gallery.md](gallery.md) | 立绘馆：列表、详情、素材加载、收藏、随机漫游、分页与壁纸导出 |
 | [electricity.md](electricity.md) | 电费管家：腾讯云函数采集、部署维护、性能容错、移动端分层与用量口径 |
 | [cooling.md](cooling.md) | 基地冷却核心：气流、温控、功耗、天气、控制台指令与清理适配 |

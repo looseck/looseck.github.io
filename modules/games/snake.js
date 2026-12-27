@@ -1,4 +1,4 @@
-import { readNumber, writeNumber } from '../../shared/storage.js';
+import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
 export const id = 'snake';
 export const title = '霓虹贪吃蛇';
@@ -11,6 +11,30 @@ const TICK_STEP = 10;
 const FOODS_PER_LEVEL = 3;
 const SCORE_PER_FOOD = 10;
 const BEST_KEY = 'mod-snake-best';
+const MUTANT_BEST_KEY = 'mod-snake-best-mutant';
+const MODE_KEY = 'mod-snake-mode-v1';
+const SPECIAL_EVERY = 3;
+const SPECIAL_LIFETIME_MS = 6000;
+const PULSE_SCORE = 30;
+const RISK_SCORE = 50;
+const SLOW_MS = 2000;
+const SLOW_FACTOR = 1.38;
+const OVERDRIVE_MS = 5000;
+const OVERDRIVE_FACTOR = 1.25;
+const COMBO_WINDOW_MS = 5000;
+const COMBO_STEP = 0.25;
+const COMBO_MAX_MULTIPLIER = 2;
+const MIN_EFFECTIVE_TICK = 55;
+const MODE_LABELS = Object.freeze({
+  classic: '经典',
+  mutant: '异变'
+});
+const FOOD_LABELS = Object.freeze({
+  normal: '普通核心',
+  pulse: '脉冲核心',
+  risk: '风险核心'
+});
+const MODES = Object.freeze(['classic', 'mutant']);
 
 const DIRECTIONS = Object.freeze({
   up: Object.freeze({ x: 0, y: -1, name: 'up' }),
@@ -80,6 +104,14 @@ const TEMPLATE = `
             <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-speed">×1.0</span></dd>
           </div>
         </dl>
+
+        <div class="mod-snake-modebar" role="group" aria-label="游戏模式">
+          <div class="mod-snake-mode-switch" role="group" aria-label="切换游戏模式">
+            <button class="mod-snake-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
+            <button class="mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
+          </div>
+          <span class="mod-snake-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
+        </div>
 
         <div class="mod-snake-stage">
           <div class="mod-snake-canvas-wrap" id="mod-snake-canvas-wrap">
@@ -185,6 +217,14 @@ const TEMPLATE = `
               <span class="mod-snake-mission-index" aria-hidden="true">03</span>
               <span>别撞上网格边界，也别让头部咬到身体。</span>
             </li>
+            <li class="mod-snake-mission mod-snake-mission--mutant" data-mode-only="mutant">
+              <span class="mod-snake-mission-index" aria-hidden="true">04</span>
+              <span>异变：每吃下 3 个普通核心，下一个核心会变成限时 6 秒的特殊核心。脉冲核心 +30 分并缓速 2 秒；风险核心 +50 分并过载加速 5 秒。</span>
+            </li>
+            <li class="mod-snake-mission mod-snake-mission--mutant" data-mode-only="mutant">
+              <span class="mod-snake-mission-index" aria-hidden="true">05</span>
+              <span>异变：5 秒内连续吃到核心会累积连击，分数最高 ×2.0；断连后重新计算。异变最高分单独记录。</span>
+            </li>
           </ul>
         </section>
       </aside>
@@ -204,7 +244,7 @@ const TEMPLATE = `
             <strong class="mod-snake-result-value" id="mod-snake-result-score">000</strong>
           </div>
           <span class="mod-snake-result-best">
-            PERSONAL_BEST
+            <span id="mod-snake-result-best-label">PERSONAL_BEST</span>
             <strong class="mod-snake-result-best-value" id="mod-snake-result-best">000</strong>
           </span>
         </div>
@@ -221,6 +261,18 @@ const TEMPLATE = `
         <div class="mod-snake-result-actions">
           <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-retry" type="button">再来一局</button>
           <button class="mod-snake-button mod-snake-button--ghost" id="mod-snake-back" type="button">返回待机</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="mod-snake-dialog mod-snake-dialog--mode" id="mod-snake-mode-dialog" aria-labelledby="mod-snake-mode-dialog-title" aria-describedby="mod-snake-mode-dialog-copy">
+      <div class="mod-snake-result-shell mod-snake-result-shell--mode">
+        <p class="mod-snake-result-kicker">MODE_SWITCH // CONFIRM</p>
+        <h2 class="mod-snake-mode-dialog-title" id="mod-snake-mode-dialog-title">切换游戏模式？</h2>
+        <p class="mod-snake-mode-dialog-copy" id="mod-snake-mode-dialog-copy">当前对局进行中，切换后本局将结束并返回待机。</p>
+        <div class="mod-snake-mode-dialog-actions">
+          <button class="mod-snake-button mod-snake-button--ghost" id="mod-snake-mode-cancel" type="button">继续本局</button>
+          <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-mode-confirm" type="button">结束并切换</button>
         </div>
       </div>
     </dialog>
@@ -257,9 +309,16 @@ export function mount(container) {
     best: $('#mod-snake-best'),
     length: $('#mod-snake-length'),
     speed: $('#mod-snake-speed'),
+    modeButtons: Array.from(container.querySelectorAll('.mod-snake-mode-button')),
+    modeStatus: $('#mod-snake-mode-status'),
     directionButtons: Array.from(container.querySelectorAll('.mod-snake-dpad-button')),
     announcement: $('#mod-snake-announcement'),
     dialog: $('#mod-snake-result'),
+    modeDialog: $('#mod-snake-mode-dialog'),
+    modeDialogTitle: $('#mod-snake-mode-dialog-title'),
+    modeDialogCopy: $('#mod-snake-mode-dialog-copy'),
+    modeDialogCancel: $('#mod-snake-mode-cancel'),
+    modeDialogConfirm: $('#mod-snake-mode-confirm'),
     resultClose: $('#mod-snake-result-close'),
     resultBack: $('#mod-snake-back'),
     resultRetry: $('#mod-snake-retry'),
@@ -268,6 +327,7 @@ export function mount(container) {
     resultReason: $('#mod-snake-result-reason'),
     resultScore: $('#mod-snake-result-score'),
     resultBest: $('#mod-snake-result-best'),
+    resultBestLabel: $('#mod-snake-result-best-label'),
     resultLength: $('#mod-snake-result-length'),
     resultSpeed: $('#mod-snake-result-speed')
   };
@@ -283,6 +343,7 @@ export function mount(container) {
   const controller = new AbortController();
   const { signal } = controller;
   const timers = new Set();
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed = false;
   let state = 'idle';
   let snake = [];
@@ -290,7 +351,12 @@ export function mount(container) {
   let direction = DIRECTIONS.right;
   let directionQueue = [];
   let score = 0;
-  let bestScore = Math.max(0, Math.floor(readNumber(BEST_KEY, 0)));
+  let mode = normalizeMode(readJSON(MODE_KEY, 'classic'));
+  let bestByMode = {
+    classic: Math.max(0, Math.floor(readNumber(BEST_KEY, 0))),
+    mutant: Math.max(0, Math.floor(readNumber(MUTANT_BEST_KEY, 0)))
+  };
+  let bestScore = bestByMode[mode];
   let foodsEaten = 0;
   let currentTick = INITIAL_TICK;
   let animationId = 0;
@@ -301,6 +367,17 @@ export function mount(container) {
   let announcementTimer = 0;
   let resizeObserver = null;
   let fitFrame = 0;
+  let normalStreak = 0;
+  let specialCount = 0;
+  let specialRemaining = 0;
+  let slowRemaining = 0;
+  let overdriveRemaining = 0;
+  let combo = 0;
+  let lastEatAt = -Infinity;
+  let runElapsed = 0;
+  let lastMutantStatusAt = -1;
+  let pendingMode = null;
+  let resumeAfterModeCancel = false;
   const VIEWPORT_FIT_GAP = 10;
   const MOBILE_MIN_CANVAS = 168;
   const MOBILE_TIGHT_CANVAS = 268;
@@ -309,6 +386,7 @@ export function mount(container) {
   resetRound();
   bindEvents();
   syncControlLayout();
+  updateModeUI();
   updateUI();
   renderHud();
   observeCanvas();
@@ -330,6 +408,24 @@ export function mount(container) {
     elements.resumeButton.addEventListener('click', resumeGame, { signal });
     elements.pauseButton.addEventListener('click', togglePause, { signal });
     elements.resetButton.addEventListener('click', startGame, { signal });
+
+    elements.modeButtons.forEach((button) => {
+      button.addEventListener(
+        'click',
+        () => requestModeSwitch(button.dataset.mode),
+        { signal }
+      );
+    });
+    elements.modeDialogCancel.addEventListener('click', closeModeDialog, { signal });
+    elements.modeDialogConfirm.addEventListener('click', confirmModeSwitch, { signal });
+    elements.modeDialog.addEventListener('close', handleModeDialogClosed, { signal });
+    elements.modeDialog.addEventListener(
+      'click',
+      (event) => {
+        if (event.target === elements.modeDialog) closeModeDialog();
+      },
+      { signal }
+    );
 
     elements.directionButtons.forEach((button) => {
       button.addEventListener(
@@ -408,8 +504,17 @@ export function mount(container) {
     foodsEaten = 0;
     currentTick = INITIAL_TICK;
     score = 0;
+    normalStreak = 0;
+    specialCount = 0;
+    specialRemaining = 0;
+    slowRemaining = 0;
+    overdriveRemaining = 0;
+    combo = 0;
+    lastEatAt = -Infinity;
+    runElapsed = 0;
+    lastMutantStatusAt = -1;
     snake = createInitialSnake();
-    food = spawnFood();
+    food = spawnFood('normal');
     swipeStart = null;
   }
 
@@ -420,6 +525,7 @@ export function mount(container) {
     clearResultState();
     updateUI();
     renderHud();
+    syncMutantStatus(true);
     draw(performance.now());
     announce('游戏开始。使用方向键、WASD 或滑动棋盘控制霓虹蛇。');
     if (shouldReveal) revealPlayfield();
@@ -468,6 +574,7 @@ export function mount(container) {
     resetRound();
     updateUI();
     renderHud();
+    syncMutantStatus(true);
     draw(performance.now());
 
     if (options.announce) announce('已回到待机状态。');
@@ -476,13 +583,50 @@ export function mount(container) {
   function updateFrame(now) {
     if (disposed || state !== 'running') return;
 
-    const delta = Math.min(now - previousFrame, 120);
+    const delta = Math.min(Math.max(0, now - previousFrame), 120);
     previousFrame = now;
     accumulator += delta;
 
+    if (mode === 'mutant') {
+      runElapsed += delta;
+      let hudDirty = false;
+
+      if (slowRemaining > 0) {
+        slowRemaining = Math.max(0, slowRemaining - delta);
+        if (slowRemaining === 0) hudDirty = true;
+      }
+      if (overdriveRemaining > 0) {
+        overdriveRemaining = Math.max(0, overdriveRemaining - delta);
+        if (overdriveRemaining === 0) hudDirty = true;
+      }
+      if (food && food.kind !== 'normal') {
+        specialRemaining = Math.max(0, specialRemaining - delta);
+        if (specialRemaining === 0) {
+          const expiredKind = food.kind;
+          food = { ...food, kind: 'normal' };
+          announce(`${FOOD_LABELS[expiredKind]}已消散，恢复为普通核心。`);
+          syncMutantStatus(true);
+        }
+      }
+      if (combo > 0 && runElapsed - lastEatAt > COMBO_WINDOW_MS) {
+        combo = 0;
+        syncMutantStatus(true);
+      }
+      if (hudDirty) {
+        renderHud();
+        syncMutantStatus(true);
+      }
+      if (runElapsed - lastMutantStatusAt >= 100) {
+        lastMutantStatusAt = runElapsed;
+        syncMutantStatus();
+      }
+    }
+
     let processedTicks = 0;
-    while (state === 'running' && accumulator >= currentTick && processedTicks < 4) {
-      accumulator -= currentTick;
+    while (state === 'running' && processedTicks < 4) {
+      const tick = getEffectiveTick();
+      if (accumulator < tick) break;
+      accumulator -= tick;
       step();
       processedTicks += 1;
     }
@@ -524,12 +668,66 @@ export function mount(container) {
       return;
     }
 
+    if (mode === 'mutant') {
+      handleMutantEat();
+      return;
+    }
+
     score += SCORE_PER_FOOD;
     foodsEaten += 1;
     currentTick = getTickForFoods(foodsEaten);
-    food = spawnFood();
+    food = spawnFood('normal');
     renderHud({ popScore: true });
 
+    if (!food) endGame('win');
+  }
+
+  function handleMutantEat() {
+    const eatenKind = food.kind || 'normal';
+    const basePoints =
+      eatenKind === 'pulse' ? PULSE_SCORE : eatenKind === 'risk' ? RISK_SCORE : SCORE_PER_FOOD;
+    combo = runElapsed - lastEatAt <= COMBO_WINDOW_MS ? combo + 1 : 1;
+    lastEatAt = runElapsed;
+    const multiplier = Math.min(COMBO_MAX_MULTIPLIER, 1 + COMBO_STEP * (combo - 1));
+    const gained = Math.round(basePoints * multiplier);
+
+    score += gained;
+    foodsEaten += 1;
+    currentTick = getTickForFoods(foodsEaten);
+    specialRemaining = 0;
+
+    let nextFood = null;
+    let announcement = '';
+
+    if (eatenKind === 'normal') {
+      normalStreak += 1;
+      if (normalStreak >= SPECIAL_EVERY) {
+        normalStreak = 0;
+        specialCount += 1;
+        const nextKind = specialCount % 2 === 1 ? 'pulse' : 'risk';
+        nextFood = spawnFood(nextKind);
+        if (nextFood) {
+          specialRemaining = SPECIAL_LIFETIME_MS;
+          announcement = `${FOOD_LABELS[nextKind]}出现，${SPECIAL_LIFETIME_MS / 1000} 秒内吃掉它。`;
+        }
+      } else {
+        nextFood = spawnFood('normal');
+      }
+    } else {
+      if (eatenKind === 'pulse') {
+        slowRemaining = SLOW_MS;
+        announcement = `脉冲核心 +${gained} 分，缓速 ${SLOW_MS / 1000} 秒。`;
+      } else {
+        overdriveRemaining = OVERDRIVE_MS;
+        announcement = `风险核心 +${gained} 分，过载加速 ${OVERDRIVE_MS / 1000} 秒。`;
+      }
+      nextFood = spawnFood('normal');
+    }
+
+    food = nextFood;
+    renderHud({ popScore: true });
+    syncMutantStatus(true);
+    if (announcement) announce(announcement);
     if (!food) endGame('win');
   }
 
@@ -540,16 +738,18 @@ export function mount(container) {
     animationId = 0;
     accumulator = 0;
 
-    const isNewRecord = score > bestScore;
+    const isNewRecord = score > bestByMode[mode];
     state = 'over';
 
     if (isNewRecord) {
-      bestScore = score;
-      writeNumber(BEST_KEY, bestScore);
+      bestByMode[mode] = score;
+      writeNumber(mode === 'mutant' ? MUTANT_BEST_KEY : BEST_KEY, bestByMode[mode]);
     }
+    bestScore = bestByMode[mode];
 
     updateUI();
     renderHud();
+    syncMutantStatus(true);
     draw(performance.now());
     presentResult(reason, isNewRecord);
     announce(getGameOverAnnouncement(reason));
@@ -576,7 +776,7 @@ export function mount(container) {
   }
 
   function handleKeyDown(event) {
-    if (disposed || elements.dialog.open) return;
+    if (disposed || elements.dialog.open || elements.modeDialog.open) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isTypingTarget(event.target)) return;
 
@@ -927,9 +1127,16 @@ export function mount(container) {
   }
 
   function drawSnakeHead(head, cell) {
+    const isOverdrive = mode === 'mutant' && overdriveRemaining > 0;
+    const isSlowed = mode === 'mutant' && slowRemaining > 0;
+
     ctx.save();
-    ctx.fillStyle = '#87f3ff';
-    ctx.shadowColor = 'rgba(100, 231, 255, 0.9)';
+    ctx.fillStyle = isOverdrive ? '#ffd166' : isSlowed ? '#9fe8ff' : '#87f3ff';
+    ctx.shadowColor = isOverdrive
+      ? 'rgba(255, 209, 102, 0.9)'
+      : isSlowed
+        ? 'rgba(159, 232, 255, 0.9)'
+        : 'rgba(100, 231, 255, 0.9)';
     ctx.shadowBlur = cell * 0.8;
     ctx.beginPath();
     ctx.arc(head.x, head.y, cell * 0.34, 0, Math.PI * 2);
@@ -965,6 +1172,11 @@ export function mount(container) {
   }
 
   function drawFood(currentFood, cell, now) {
+    if (mode === 'mutant' && currentFood.kind && currentFood.kind !== 'normal') {
+      drawSpecialFood(currentFood, cell, now);
+      return;
+    }
+
     const pulse = state === 'running' ? (Math.sin(now / 260) + 1) / 2 : 0.45;
     const centerX = (currentFood.x + 0.5) * cell;
     const centerY = (currentFood.y + 0.5) * cell;
@@ -1001,6 +1213,99 @@ export function mount(container) {
     ctx.setLineDash([2, 4]);
     ctx.beginPath();
     ctx.arc(centerX, centerY, cell * (0.38 + pulse * 0.05), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSpecialFood(currentFood, cell, now) {
+    const isPulse = currentFood.kind === 'pulse';
+    const palette = isPulse
+      ? {
+          glow: '100, 231, 255',
+          main: '#78f2ff',
+          core: '#f2ffff',
+          shadow: 'rgba(100, 231, 255, 0.95)'
+        }
+      : {
+          glow: '255, 150, 76',
+          main: '#ff9a52',
+          core: '#fff1cf',
+          shadow: 'rgba(255, 150, 70, 0.95)'
+        };
+    const motion = state === 'running' && !prefersReducedMotion;
+    const pulse = motion ? (Math.sin(now / 180) + 1) / 2 : 0.45;
+    const centerX = (currentFood.x + 0.5) * cell;
+    const centerY = (currentFood.y + 0.5) * cell;
+    const coreSize = cell * (0.2 + pulse * 0.035);
+
+    const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.25);
+    glow.addColorStop(0, `rgba(${palette.glow}, 0.34)`);
+    glow.addColorStop(0.5, `rgba(${palette.glow}, 0.12)`);
+    glow.addColorStop(1, `rgba(${palette.glow}, 0)`);
+
+    ctx.save();
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, cell * 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(centerX, centerY);
+    if (isPulse) {
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = palette.main;
+      ctx.shadowColor = palette.shadow;
+      ctx.shadowBlur = cell * 0.8;
+      roundedRectPath(-coreSize, -coreSize, coreSize * 2, coreSize * 2, cell * 0.12);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.core;
+      ctx.lineWidth = Math.max(1, cell * 0.06);
+      ctx.beginPath();
+      ctx.arc(0, 0, coreSize * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.rotate(motion ? now / 900 : 0);
+      ctx.fillStyle = palette.main;
+      ctx.shadowColor = palette.shadow;
+      ctx.shadowBlur = cell * 0.8;
+      ctx.beginPath();
+      for (let index = 0; index < 3; index += 1) {
+        const angle = -Math.PI / 2 + (index * Math.PI * 2) / 3;
+        const px = Math.cos(angle) * coreSize * 1.25;
+        const py = Math.sin(angle) * coreSize * 1.25;
+        if (index === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.core;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreSize * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const remaining = Math.max(0, Math.min(1, specialRemaining / SPECIAL_LIFETIME_MS));
+    ctx.save();
+    ctx.strokeStyle = `rgba(${palette.glow}, 0.25)`;
+    ctx.lineWidth = Math.max(1.5, cell * 0.08);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, cell * 0.46, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = palette.main;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(
+      centerX,
+      centerY,
+      cell * 0.46,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * remaining
+    );
     ctx.stroke();
     ctx.restore();
   }
@@ -1130,7 +1435,140 @@ export function mount(container) {
     return Math.max(MIN_TICK, INITIAL_TICK - level * TICK_STEP);
   }
 
-  function spawnFood() {
+  function getEffectiveTick() {
+    if (mode !== 'mutant') return currentTick;
+    let tick = currentTick;
+    if (slowRemaining > 0) tick *= SLOW_FACTOR;
+    if (overdriveRemaining > 0) tick *= OVERDRIVE_FACTOR;
+    return Math.max(MIN_EFFECTIVE_TICK, tick);
+  }
+
+  function normalizeMode(value) {
+    return MODES.includes(value) ? value : 'classic';
+  }
+
+  function updateModeUI() {
+    elements.root.dataset.mode = mode;
+    elements.modeButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    });
+    if (elements.resultBestLabel) {
+      elements.resultBestLabel.textContent = mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST';
+    }
+    syncMutantStatus(true);
+  }
+
+  function requestModeSwitch(nextMode) {
+    const target = normalizeMode(nextMode);
+    if (disposed || target === mode) return;
+
+    if (state !== 'running' && state !== 'paused') {
+      applyMode(target);
+      announce(`已切换至${MODE_LABELS[target]}模式。`);
+      return;
+    }
+
+    pendingMode = target;
+    resumeAfterModeCancel = state === 'running';
+    if (state === 'running') pauseGame(false);
+
+    elements.modeDialogTitle.textContent = `切换至${MODE_LABELS[target]}模式？`;
+    elements.modeDialogCopy.textContent =
+      `当前对局进行中，切换后本局将结束并返回待机。${MODE_LABELS[mode]}模式的最高分不会被影响。`;
+
+    if (typeof elements.modeDialog.showModal === 'function') {
+      if (!elements.modeDialog.open) elements.modeDialog.showModal();
+    } else {
+      elements.modeDialog.setAttribute('open', '');
+    }
+    later(() => elements.modeDialogCancel.focus({ preventScroll: true }), 30);
+  }
+
+  function applyMode(nextMode) {
+    mode = normalizeMode(nextMode);
+    writeJSON(MODE_KEY, mode);
+    bestScore = bestByMode[mode];
+    if (elements.resultBestLabel) {
+      elements.resultBestLabel.textContent = mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST';
+    }
+    resetToIdle();
+    updateModeUI();
+    renderHud();
+    syncMutantStatus(true);
+    fitBoardToViewport();
+  }
+
+  function closeModeDialog() {
+    if (typeof elements.modeDialog.close === 'function' && elements.modeDialog.open) {
+      elements.modeDialog.close();
+      return;
+    }
+    if (elements.modeDialog.hasAttribute('open')) {
+      elements.modeDialog.removeAttribute('open');
+      handleModeDialogClosed();
+    }
+  }
+
+  function confirmModeSwitch() {
+    const next = pendingMode;
+    pendingMode = null;
+    resumeAfterModeCancel = false;
+    closeModeDialog();
+    if (!next) return;
+
+    applyMode(next);
+    announce(`已切换至${MODE_LABELS[next]}模式。`);
+    later(() => {
+      if (disposed) return;
+      const activeButton = elements.modeButtons.find((button) => button.dataset.mode === next);
+      activeButton?.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function handleModeDialogClosed() {
+    if (disposed || !pendingMode) return;
+    pendingMode = null;
+    if (resumeAfterModeCancel && state === 'paused') resumeGame();
+    resumeAfterModeCancel = false;
+  }
+
+  function syncMutantStatus(force = false) {
+    if (!elements.modeStatus) return;
+
+    const specialKind = food && food.kind !== 'normal' ? food.kind : '';
+    const nextCombo = mode === 'mutant' && combo > 0 ? String(combo) : '';
+    const nextSpecial = mode === 'mutant' ? specialKind : '';
+    const nextEffect = mode === 'mutant'
+      ? [
+          slowRemaining > 0 ? 'slow' : '',
+          overdriveRemaining > 0 ? 'overdrive' : ''
+        ].filter(Boolean).join(' ')
+      : '';
+    if (elements.root.dataset.combo !== nextCombo) elements.root.dataset.combo = nextCombo;
+    if (elements.root.dataset.special !== nextSpecial) elements.root.dataset.special = nextSpecial;
+    if (elements.root.dataset.effect !== nextEffect) elements.root.dataset.effect = nextEffect;
+
+    let text;
+    if (mode === 'classic') {
+      text = '经典规则 · 最高分独立';
+    } else if (state === 'idle') {
+      text = '每 3 个核心\u200b触发特殊核心';
+    } else if (state === 'over') {
+      text = '本局结束 · 最高分已记录';
+    } else {
+      const parts = [];
+      if (combo >= 2) parts.push(`连击\u00a0×${combo}`);
+      if (slowRemaining > 0) parts.push(`缓速\u00a0${(slowRemaining / 1000).toFixed(1)}s`);
+      if (overdriveRemaining > 0) parts.push(`过载\u00a0${(overdriveRemaining / 1000).toFixed(1)}s`);
+      if (specialKind) parts.push(`${FOOD_LABELS[specialKind]}\u00a0${(specialRemaining / 1000).toFixed(1)}s`);
+      text = parts.length ? parts.join(' · ') : '等待连击';
+    }
+
+    if (!force && elements.modeStatus.textContent === text) return;
+    elements.modeStatus.textContent = text;
+  }
+
+  function spawnFood(kind = 'normal') {
     const occupied = new Set(snake.map((segment) => `${segment.x},${segment.y}`));
     const freeCells = [];
 
@@ -1141,7 +1579,7 @@ export function mount(container) {
     }
 
     return freeCells.length
-      ? freeCells[Math.floor(Math.random() * freeCells.length)]
+      ? { ...freeCells[Math.floor(Math.random() * freeCells.length)], kind }
       : null;
   }
 
@@ -1154,7 +1592,8 @@ export function mount(container) {
   }
 
   function formatSpeed() {
-    return `×${(INITIAL_TICK / currentTick).toFixed(1)}`;
+    const tick = mode === 'mutant' ? getEffectiveTick() : currentTick;
+    return `×${(INITIAL_TICK / tick).toFixed(1)}`;
   }
 
   function cleanup() {
@@ -1177,6 +1616,10 @@ export function mount(container) {
     if (elements.dialog.open) {
       elements.dialog.close();
     }
+    if (elements.modeDialog.open) {
+      elements.modeDialog.close();
+    }
+    pendingMode = null;
   }
 
   cleanup.isInProgress = () => state === 'running' || state === 'paused';

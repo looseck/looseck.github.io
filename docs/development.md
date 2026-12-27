@@ -44,8 +44,8 @@ shared/
   command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
 modules/
   games/
-    snake.js / snake.css       霓虹贪吃蛇
-    number-merge.js / .css     霓虹 2048（方向键 / WASD / 滑动、单步撤销、最高分持久化）
+    snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
+    number-merge.js / .css     霓虹 2048（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
   tools/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
@@ -59,7 +59,7 @@ assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、6 个 *.test.mjs、run-all.mjs、README.md
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、9 个 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -128,7 +128,7 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 ### 测试、发布与文档
 
 - 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题（检查底色 / 导航 / 按钮 / 共享控件与流动背景同步，立绘馆元素色不变）+ 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
-- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 8 套共 250 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32、主题表面与 WebGL 流动背景联动 15、字体与标题规范 12、3D 标题入页回正 22，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
+- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前 9 套共 293 项：立绘馆舞台箭头 23、分页与返回记忆 52、收藏备份 / 筛选排序 / 随机壁纸 35、共享下拉 32、主题表面与 WebGL 流动背景联动 15、字体与标题规范 12、3D 标题入页回正 22、小游戏双模式 43，以及 6 个手机视口 × 9 条路由与舞台手势 59；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
 - 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 

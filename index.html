@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 3D 标题入页回正：每次进入页面播放一次克制入场动画</li>
+                <li><span>LAST</span>2026.12.27 · 小游戏经典 / 异变双模式：贪吃蛇加入脉冲 / 风险核心与连击，2048 加入百搭块与连锁加成</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">ARCADE</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">小游戏经典 / 异变双模式</h4>
+                <p>霓虹贪吃蛇与霓虹 2048 分别加入独立的「经典 / 异变」模式条：经典保持原规则与手感；贪吃蛇异变每吃 3 个普通核心交替生成限时 6 秒的脉冲核心（+30 分、缓速 2 秒）与风险核心（+50 分、过载 5 秒），5 秒连击窗口分数倍率最高 ×2.0；2048 异变每 7 步生成霓虹百搭块（场上最多 2 个，与任意数字合并取数字方 ×2），一步多次合并触发连锁加成（每多一段 +25%）。两个模式最高分分开保存并记住上次模式，对局中切换先确认（取消继续本局 / 确认结束并回到待机）；补 game-modes.test.mjs 43 项回归，覆盖确定性流程、撤销百搭块、独立最高分、1280 / 390 / 320 / 844×390 布局、五套主题 / 高对比 / 减弱动效。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
