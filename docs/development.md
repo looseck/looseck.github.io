@@ -50,7 +50,7 @@ modules/
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
-    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移与双击放大/复位、角色收藏、随机漫游与 PNG / MP4 壁纸导出
+    gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移、双击 100%↔200% 切换、角色收藏、随机漫游与 PNG / MP4 壁纸导出
     video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.webp       贪吃蛇封面图
 assets/covers/number-merge.svg 2048 封面图
@@ -58,6 +58,7 @@ assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、4 个 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -68,7 +69,7 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 
 - 全站是原生 HTML + CSS + ES Modules，无打包和构建步骤；必须通过 HTTP 静态服务器运行，不能直接双击 `index.html`（`file://` 会被浏览器拦截模块加载）。
 - **桌面 / 手机导航联动**：桌面 `.site-nav` 与手机抽屉 `.mobile-nav-link` 都使用 `data-nav`，`app.js` 的 `updateNav()` 会同时更新两套 `aria-current="page"`；新增顶级导航时 `index.html` 的内联导航、抽屉导航、`app.js` 的 `VIEW_NAMES` / 路由分支、命令面板索引和助手介绍必须一起改。
-- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `modules/assistant/assistant.js` 对应回答与本地工作区的 `assistant_test.mjs`（未入库）；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。
+- **助手 FAQ 同步**：外观 / 命令面板入口、立绘馆分页规则或“最近更新”发生较大变化时，同步更新 `modules/assistant/assistant.js` 对应回答；手机端入口以右侧 16px 细条的两段式入口为准（首次点开展开头像气泡，再点打开底部面板），不要写回旧的左侧贴边细条。助手专项回归脚本尚未迁入 `tests/`（旧工作区 `assistant_test.mjs` 含过时的高对比断言，清理前不作为门禁）。
 - 当前固定有 7 个 `main > section[data-view]` 视图：`portals`、`arcade`、`game`、`tools`、`tool`、`gallery`、`about`。hash 路由解析、`document.title`、导航高亮都在 `app.js` 的 `route()` / `VIEW_NAMES` 中处理。
 - 新增游戏或工具只沿用 `#game/{id}` / `#tool/{id}`，不需要新建顶级视图。新增顶级页面时必须同步改：`index.html` 的 `section[data-view]` 与导航、`app.js` 的 `VIEW_NAMES` / 路由分支、`404.html` 的返回入口、`shared/command-palette.js` 的主导航索引，以及 `modules/assistant/assistant.js` 的站点介绍；不要只加 DOM 不加路由。
 - 使用 `history.pushState` 的站内导航必须派发 `new CustomEvent('app:routechange')`（立绘馆详情已这样做），否则全局助手和入口收起逻辑收不到路由变化。
@@ -106,6 +107,7 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 - **性能红线**：不要新增 `backdrop-filter`（卡片玻璃用渐变 + 边框 + 阴影模拟「仿玻璃」）；不要新增常驻 `requestAnimationFrame`、持续呼吸 `box-shadow` 动画或大面积模糊；动画优先只改 `transform` / `opacity`。页面不可见、路由切走或元素离开视口时，计时器和渲染循环要暂停或停止。
 - **减弱动效**：所有新增动画和过渡必须写 `@media (prefers-reduced-motion: reduce)` 关闭或缩短；JS 动画要读取 `matchMedia('(prefers-reduced-motion: reduce)')` 并支持运行时切换。
 - **按需加载**：大资源（Spine 运行时、立绘素材、模块样式、命令面板的立绘索引）只在需要时加载；图片加 `loading="lazy"` 与明确宽高；大体积 WebGL / 模型 / 视频导出代码不进首屏。
+- **资源预算**：首屏不新增同步阻塞 JS/CSS；新路由模块的 JS 与 CSS 继续动态 `import()` / 按需加载，不把模块样式链接塞进 `index.html`。新增数据文件不要写进首屏同步脚本，预计超过约 100 KB 且只在单个模块使用时改按需 `import()` 或 `fetch`；`gallery-data.js`（约 65 KB）已随立绘馆模块按需加载，不需要改成流式 JSON。新增或替换图片先看实际显示尺寸与体积，优先 WebP、`loading="lazy"` 与明确宽高；静态封面和助手图保持百 KB 级以内，不按固定像素边长硬砍（现有 `fatfish.webp` 为 460×994 / 约 82 KB，要兼顾高分屏清晰度）。
 - **资源约束**：优先原生 SVG、CSS 和轻量 WebP；不引入新的第三方 CDN 依赖；静态封面和助手图控制在百 KB 级以内。暂不注册 Service Worker（GitHub Pages 已有约 10 分钟缓存，避免旧版本难刷新）。
 - **无障碍**：弹窗使用原生 `<dialog>` 或等价焦点管理，支持 `Esc`、点击遮罩、关闭按钮和关闭后归还焦点；动态消息使用 `aria-live`；图标按钮必须有 `aria-label`，装饰图 `alt=""`；键盘操作（`Enter` / `Space` / 方向键）不能破坏默认滚动。
 
@@ -113,7 +115,7 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 
 - 当前助手是**纯本地 FAQ 模式**：不请求 API、不联网、不写 `localStorage`，所有输入和回复都用 `textContent` 渲染，不解析 HTML；站内跳转仅允许 `#` 开头的 hash 链接。
 - 新增或调整站点内容时，除了更新 `data.js` / 页面文案，还要同步检查 `modules/assistant/assistant.js` 的：`QUICK_QUESTIONS` 快捷问题、`ALIASES` 模块别名、`DETAILS` 玩法说明、`FAQ` 规则和「最近更新」文本；游戏 / 工具列表和立绘数量会自动读取 `GAMES` / `TOOLS` / `SITE_FACTS`，不需要重复写死。
-- 暂时不要把大模型 API Key 放进前端。后续接入 AI 时按「服务端代理 + 服务端保存 Key + 单 IP/每日限额 + `max_tokens` 和输入长度限制 + 预算封顶」实现，前端只调用自己的 Serverless 接口；切换时保留现有本地 FAQ 作为兜底。
+- 暂时不要把大模型 API Key 放进前端。后续接入 AI 时按 [`assistant.md`](assistant.md) 的「未来接入 AI 的硬规则」实现（服务端代理、环境变量保存 Key、Origin 白名单、按 IP/全局限流与预算封顶、输入输出限制与文本转义、本地 FAQ 兜底）。
 
 ### 电费数据与密钥安全
 
@@ -124,7 +126,7 @@ preview/                       本地界面预览图（已在 .gitignore 中忽�
 ### 测试、发布与文档
 
 - 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题 + 三档字号 + 高对比，涉及动画时测试 `prefers-reduced-motion`。
-- 关键交互（贪吃蛇手机控件、外观设置、大肥鱼助手、立绘馆滚动恢复 / 导出等）建议继续用无头 Chromium + CDP 脚本做回归；当前测试脚本在本地工作区，尚未纳入仓库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器。
+- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前覆盖立绘馆舞台箭头、分页与返回记忆、收藏备份 / 筛选排序 / 随机壁纸、6 个手机视口 × 9 条路由与舞台手势；说明见 [`tests/README.md`](../tests/README.md)。站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
 - 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 

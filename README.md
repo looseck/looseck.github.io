@@ -57,6 +57,7 @@ shared/                     跨模块共享行为与工具
 modules/                    assistant、gallery、games、tools
 assets/                     封面、立绘封面、助手图、图标
 vendor/                     按需加载的第三方运行时
+tests/                      无头 Chromium 回归测试（node tests/run-all.mjs）
 docs/                       功能与开发文档
 AGENTS.md                   改动前必读的维护规范
 ```

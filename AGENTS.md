@@ -2,12 +2,28 @@
 
 本文件是后续修改本站的 Agent / 协作者必须优先遵守的操作规范。**动手改任何文件之前，先完整阅读本文件（含第 0 节「当前交接快照」）、`README.md` / `docs/` 对应章节和所改文件顶部注释。** 若本文件与 README / 当前代码冲突，先停下来确认，不要默默选边；确认后在同一次改动里修正文档。
 
+> **红线速查（开工前先扫一遍；这是摘要，完整规则见对应章节，不要只读摘要）**
+> - 不引入打包器、框架、CDN 脚本、在线字体或新运行时依赖；不新增 `backdrop-filter`、常驻 `requestAnimationFrame`、大范围模糊/常驻呼吸阴影。
+> - 密钥、Cookie、Token、抓取地址不进前端、仓库、文档、注释或提交信息；模型 API Key 只放服务端环境变量。
+> - 不手改 `data.json` / `modules/gallery/gallery-data.js`；不移动 `data.json`，不拆散 `data.js` 的 `GAMES` / `TOOLS`。
+> - 不往根目录新增功能脚本或样式；文件移动单独 `refactor:` 提交，不与功能改动混在一起。
+> - 桌面端是基线：手机端改动不得改变桌面布局与交互；必须验证 320 / 390 / 844×390 / 1280 且无横向溢出。
+> - 立绘馆保持既有交互：平移无边界（超出舞台裁切）、手机左右箭头只响应单指短按、双击在 100%↔200% 间切换、手机主要触控目标 ≥44px（桌面紧凑基线不强制放大）。
+> - 新功能未验证不报完成；涉及新功能 / 结构变更 / 大范围 CSS 先给方案并等确认（用户已明确下令除外）；每次收工更新第 0 节快照。
+
 ## 0. 当前交接快照（每次动手前先读，完成后更新）
 
 - 更新日期：2026-12-27
-- 当前阶段：维护规范化、弱网兜底与立绘馆轻量增强已完成；下一步按确认顺序推进新功能。
+- 当前阶段：回归脚本入库、交接规范整理、弱网兜底与立绘馆轻量增强已完成；下一步按确认顺序推进新功能。
+- 快照核对规则（快照是线索，不是唯一事实源）：
+  - 开工先对照 `git status`、`git log -5` 与实际代码；快照与仓库或用户最新指令不一致时，以实际仓库和用户指令为准，并在当次改动中顺手修正快照。
+  - 「下一步建议」始终是候选，即使写着“已确认方向”，开始实现前仍先说明方案并等确认（用户已明确下达执行指令的除外）。
+  - 不按“7 天 / 最近 3 次提交”机械过期或删除线索；若更新日期距当前较久，或最近完成与 `git log` 对不上，先把对应条目标「待核对」并核对，再继续。
+  - 每次收工更新更新日期、当前阶段、最近完成、下一步和已知注意点；历史流水账变长时归档到 `docs/handoff.md`，快照保持简短。
 - 最近完成：
-  - 立绘馆轻量增强：筛选面板新增只看未收藏（与只看收藏互斥）、按立绘套数升降序排序、收藏 JSON 导出 / 增量导入（512 KB 校验、过滤未知/重复 id、不覆盖本机收藏）；列表结果栏新增「随机壁纸」，加载就绪后自动打开现有导出面板，失败/超时/切页清理 pending；320/390 结果栏双按钮等宽并排，无横向溢出（当前提交）。
+  - 回归脚本入库 `tests/`：共享 `helpers/browser.mjs`（随机端口、Chrome 自动定位、CLI 参数），立绘馆舞台箭头 23 项、分页 52 项、增强功能 35 项、移动端 6 视口 × 9 路由 + 手势 59 项，共 169 项全部通过（`node tests/run-all.mjs`）；`tests/README.md` 记录命令与边界。
+  - 维护规范小改：`AGENTS.md` 增加红线速查与快照核对规则（不按日期机械过期），补充准确的移动端手势/键盘验收；`docs/assistant.md` 增加未来 AI 代理硬规则；`docs/development.md` 增加资源预算与 `tests/` 用法，同步 README / docs 索引。
+  - 立绘馆轻量增强：筛选面板新增只看未收藏（与只看收藏互斥）、按立绘套数升降序排序、收藏 JSON 导出 / 增量导入（512 KB 校验、过滤未知/重复 id、不覆盖本机收藏）；列表结果栏新增「随机壁纸」，加载就绪后自动打开现有导出面板，失败/超时/切页清理 pending；320/390 结果栏双按钮等宽并排，无横向溢出（`191e3ba`）。
   - 弱网样式兜底与一次自动重试：`index.html` 内联启动遮罩，`style.css` 失败/超时自动重试，仍失败显示可重载错误页（`74dacc5`）。
   - README 拆分到 `docs/`，根目录 `README.md` 保留概览与索引（`3b6f551`）。
   - `style.css` 纯结构整理：补断点地图、修正章节号 21–25、合并 720px 块（`9f221cf`）。
@@ -19,11 +35,12 @@
 - 环境与脚本：
   - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
   - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
-  - 回归脚本只在云主机工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 和 `/tmp/*.mjs`，未入库；常用：`gallery_stage_nav_test.mjs`（23/23）、`gallery_pagination_test.mjs`（53/53）、`/tmp/gallery_enhance_test.mjs`（32/32，含收藏备份/排序/随机壁纸/320·390 布局）、`assistant_test.mjs`、`appearance_test.mjs`、`mobile_regression.mjs`。
+  - 回归脚本已入库 `tests/`（共享 helper + 立绘馆舞台 / 分页 / 增强 / 移动端回归四套），说明见 `tests/README.md`；运行 `node tests/run-all.mjs`（Node 22+ + Chromium，可加 `--site` / `--chrome`）。旧工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 与 `/tmp/*.mjs` 副本不再是事实源；助手旧脚本待清理后再入库。
 - 已知注意点：
   - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
   - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。
   - 全站样式在 `style.css` + 模块 CSS + `modules/assistant/assistant.css`；`style.css` 暂不拆文件。
+  - `tests/` 无 npm 依赖，需 Node 22+ 与 Chromium/Chrome；默认截图写系统临时目录并清理，不提交。立绘馆舞台手势与随机壁纸自动弹窗会访问外站 CDN，离线时随机壁纸用明确失败/超时提示作为可接受降级。
   - 功能细节看 `docs/`；详细历史如需扩展，另建 `docs/handoff.md` 归档，不在本快照堆流水账。
 
 ## 1. 项目底线
@@ -69,6 +86,7 @@ assets/
   icons/                   PWA / 浏览器图标
   og-cover.png             分享封面
 vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
+tests/                     无头浏览器回归测试、共享 helper 与测试说明（tests/README.md）
 ```
 
 归属规则：
@@ -93,7 +111,7 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 5. CSS：所有选择器使用 `.mod-{module}-*` 前缀；不写裸 `button` / `canvas` / `img` 全局选择器；不覆盖全局 CSS 变量；补高对比与减弱动效兜底。
 6. 持久化统一用 `shared/storage.js`，key 使用 `mod-{id}-...` 且带版本号。
 7. 封面放 `assets/covers/{id}.webp|svg`，列表图加 `loading="lazy"` 与明确尺寸；正式模块不能缺封面。
-8. 同步 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 与「最近更新」文案；同步 README、`index.html` 建造日志；在本地工作区补充或运行对应回归测试。
+8. 同步 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 与「最近更新」文案；同步 README、`index.html` 建造日志；在 `tests/` 补充或运行对应回归测试（`node tests/run-all.mjs`）。
 
 ## 5. CSS 与响应式规范
 
@@ -152,9 +170,12 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
   - 触摸 / 键盘路径、返回/前进、快速切换路由；
   - 改动外观：5 套主题 + 三档字号 + 高对比；
   - 改动动画：`prefers-reduced-motion` 开与关。
+- **移动端手势与键盘（新增或修改相关交互时）**：
+  - 立绘馆当前约定：双指缩放 / 单指拖动不触发翻页；手机左右箭头只响应单指短按（位移 ≤10px、时长 ≤600ms），拖动、多指或双指缩放取消，首尾禁用；双击在 100%↔200% 间切换（以落点为锚点）；放大后单指平移**不设边界**、超出舞台裁切，不要擅自写成“有边界”或“左右滑切换”。
+  - 手机端主要交互控件触控目标 ≥44×44px；桌面紧凑基线不强制放大。手机输入框保持 16px 字号；弹层 / 抽屉打开时锁背景滚动、关闭后恢复并归还焦点；键盘弹出时新增 / 改动的输入框不应被遮挡。
 - **纯结构整理 / 文件移动（不改行为）**：
   - 保留整理前副本，对所有目标元素计算样式 + 位置做前后逐项 diff，要求 0 差异（或明确证明差异仅来自新需求）；
-  - 跑对应回归脚本。若工作区测试脚本本身已过时/基线失败，先确认失败来自旧断言而非本次改动，并在汇报里说明。
+  - 跑对应回归脚本（`node tests/run-all.mjs` 或单个脚本）。若测试脚本本身已过时/基线失败，先确认失败来自旧断言而非本次改动，并在汇报里说明。
 - **功能改动**：覆盖正常路径、边界、手势与键盘、弹窗焦点归还、滚动锁定、存储失败降级；新模块测试进入/离开后无残留监听器和定时器。
 - 提交前执行 `git diff --check`，确认变更文件都在预期范围内；不得顺手混入无关格式化或文档重写。
 
@@ -179,11 +200,12 @@ vendor/                    spine-webgl.js、mp4-muxer.mjs（仅按需加载）
 - 2026-12-27：README 拆分——根目录 `README.md` 精简为项目概览、路由、功能索引与简表；详细内容迁入 `docs/`（site-experience、games、gallery、electricity、cooling、assistant、development、pwa-and-site-files 与 docs/README.md 索引）。`AGENTS.md` 保留根目录。仅文档移动与链接调整，未改任何运行时代码。
 - 2026-12-27：弱网样式兜底——`index.html` 内联首屏启动遮罩，`style.css` 加载失败或 5 秒超时自动重试一次，仍失败则显示可重载的错误页；`assistant.css` 静默重试一次。正常网络下 320 / 390 / 1280 计算样式与改前 0 差异；弱网模拟 17 项检查通过。未引入 Service Worker。
 - 2026-12-27：新增第 0 节「当前交接快照」，并在改动前流程中规定每次开工先读、收工更新，作为跨对话/跨设备的仓库内交接记忆。
+- 2026-12-27：关键回归脚本入库 `tests/`——共享 `tests/helpers/browser.mjs`（随机空闲端口、Chrome 自动定位、`--site` / `--chrome` / `--shots` 参数），整理立绘馆舞台箭头、分页、增强功能与移动端回归四套脚本，`node tests/run-all.mjs` 统一执行；截图默认写系统临时目录并清理。
 
 候选（按收益/风险排序，不一次性全做）：
 
 1. **暂缓 / 高成本**：`style.css` 按 Section 拆分文件——会改变级联加载顺序与 HTTP 请求数，须先有全站视觉回归与构建/合并方案；当前明确不拆。
-2. **低风险**：清理过时测试脚本选择器，并把关键回归脚本整理入库或统一放置（当前测试脚本仍只在本地工作区，未入库）。
+2. **低风险**：清理工作区过时旧脚本（如 `assistant_test.mjs` 旧高对比断言），以后新增模块时同步向 `tests/` 补回归脚本，不再把关键回归留在个人工作区。
 
 明确不做：
 
