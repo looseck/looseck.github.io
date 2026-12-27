@@ -237,6 +237,10 @@
   gap: 8px;
 }
 
+.mod-gallery-select--sort {
+  width: 100%;
+}
+
 .mod-gallery-select {
   display: flex;
   flex-direction: column;
@@ -403,6 +407,85 @@
   text-align: center;
 }
 
+.mod-gallery-fav-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mod-gallery-fav-modes .mod-gallery-fav-filter {
+  justify-content: center;
+  min-width: 0;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+
+.mod-gallery-fav-filter--unfav > span[aria-hidden="true"] {
+  color: var(--mod-gallery-muted);
+}
+
+.mod-gallery-fav-filter--unfav:hover {
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.48);
+}
+
+.mod-gallery-fav-filter--unfav[aria-pressed="true"] {
+  color: var(--mod-gallery-accent);
+  background: rgba(var(--mod-gallery-accent-rgb), 0.12);
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.58);
+}
+
+.mod-gallery-fav-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--mod-gallery-line);
+}
+
+.mod-gallery-fav-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 6px;
+  color: var(--mod-gallery-soft);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--mod-gallery-line);
+  border-radius: 8px;
+  font-size: 0.68rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.mod-gallery-fav-tool > span[aria-hidden="true"] {
+  color: var(--mod-gallery-muted);
+  font-size: 0.78rem;
+}
+
+.mod-gallery-fav-tool:hover:not(:disabled) {
+  color: var(--mod-gallery-accent);
+  background: rgba(var(--mod-gallery-accent-rgb), 0.06);
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.42);
+}
+
+.mod-gallery-fav-tool:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mod-gallery-fav-tool:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-gallery-fav-tool:focus-visible {
+  outline: 2px solid var(--mod-gallery-accent);
+  outline-offset: 2px;
+}
+
 .mod-gallery-reset {
   padding: 3px 9px;
   color: var(--mod-gallery-soft);
@@ -455,6 +538,13 @@
   outline: none;
 }
 
+.mod-gallery-results-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .mod-gallery-random-btn {
   display: inline-flex;
   flex: 0 0 auto;
@@ -483,6 +573,10 @@
   color: var(--mod-gallery-accent);
   background: rgba(var(--mod-gallery-accent-rgb), 0.07);
   border-color: rgba(var(--mod-gallery-accent-rgb), 0.46);
+}
+
+.mod-gallery-random-btn--wallpaper {
+  border-color: rgba(var(--mod-gallery-accent-rgb), 0.28);
 }
 
 .mod-gallery-random-btn:active {
@@ -2368,6 +2462,35 @@
     font-size: 0.78rem;
   }
 
+  .mod-gallery-fav-modes .mod-gallery-fav-filter {
+    padding: 0 6px;
+  }
+
+  .mod-gallery-fav-tool {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+  }
+
+  .mod-gallery-results-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mod-gallery-results-label {
+    flex: 1 0 100%;
+  }
+
+  .mod-gallery-results-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .mod-gallery-results-actions .mod-gallery-random-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .mod-gallery-random-btn {
     min-height: 44px;
     padding: 0 14px;
@@ -3115,6 +3238,27 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   opacity: 0.9;
 }
 
+html[data-contrast="high"] .mod-gallery-select select,
+html[data-contrast="high"] .mod-gallery-fav-tool,
+html[data-contrast="high"] .mod-gallery-fav-modes .mod-gallery-fav-filter,
+html[data-contrast="high"] .mod-gallery-random-btn {
+  color: #ffffff;
+  background: #0b111b;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+  transition: none;
+}
+
+html[data-contrast="high"] .mod-gallery-fav-modes .mod-gallery-fav-filter[aria-pressed="true"] {
+  color: #0b111b;
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-contrast="high"] .mod-gallery-fav-tool:disabled {
+  opacity: 0.55;
+}
+
 /* 无障碍：减少动态效果 */
 
 @media (prefers-reduced-motion: reduce) {
@@ -3130,6 +3274,7 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   .mod-gallery-chip,
   .mod-gallery-el-btn,
   .mod-gallery-reset,
+  .mod-gallery-fav-tool,
   .mod-gallery-hero-row,
   .mod-gallery-detail-content,
   .mod-gallery-canvas,
@@ -3175,6 +3320,7 @@ html[data-contrast="high"] .mod-gallery-stage-nav {
   .mod-gallery-chip:active,
   .mod-gallery-el-btn:active,
   .mod-gallery-reset:active,
+  .mod-gallery-fav-tool:active,
   .mod-gallery-fav:active,
   .mod-gallery-fav-filter:active,
   .mod-gallery-random-btn:active,

@@ -5,21 +5,21 @@
 ## 0. 当前交接快照（每次动手前先读，完成后更新）
 
 - 更新日期：2026-12-27
-- 当前阶段：维护规范化与弱网兜底已完成；新功能尚未开工，下一步按确认顺序推进。
+- 当前阶段：维护规范化、弱网兜底与立绘馆轻量增强已完成；下一步按确认顺序推进新功能。
 - 最近完成：
+  - 立绘馆轻量增强：筛选面板新增只看未收藏（与只看收藏互斥）、按立绘套数升降序排序、收藏 JSON 导出 / 增量导入（512 KB 校验、过滤未知/重复 id、不覆盖本机收藏）；列表结果栏新增「随机壁纸」，加载就绪后自动打开现有导出面板，失败/超时/切页清理 pending；320/390 结果栏双按钮等宽并排，无横向溢出（当前提交）。
   - 弱网样式兜底与一次自动重试：`index.html` 内联启动遮罩，`style.css` 失败/超时自动重试，仍失败显示可重载错误页（`74dacc5`）。
   - README 拆分到 `docs/`，根目录 `README.md` 保留概览与索引（`3b6f551`）。
   - `style.css` 纯结构整理：补断点地图、修正章节号 21–25、合并 720px 块（`9f221cf`）。
   - 大肥鱼助手迁入 `modules/assistant/`（`a67a113`）；立绘馆响应式块整理（`b510390`）。
 - 下一步建议（已与用户确认方向，动手前仍需先说明方案并等确认）：
-  1. 立绘馆轻量增强：收藏导出/导入、随机壁纸、筛选增强等。
-  2. 霓虹扫雷新游戏模块。
-  3. 基地彩蛋 / 成就系统（依赖前面模块的里程碑数据）。
+  1. 霓虹扫雷新游戏模块。
+  2. 基地彩蛋 / 成就系统（依赖前面模块的里程碑数据）。
   - 番茄钟暂缓，不做。
 - 环境与脚本：
   - 云主机仓库：`/home/user/.doubao/agent_mode/workspace/site-review`；线上：`https://looseck.github.io/`。
   - Windows 本地仓库：`C:\Users\xgckx\Documents\deepseek\my-website`，同步后执行 `git pull --rebase origin main`。
-  - 回归脚本只在云主机工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 和 `/tmp/*.mjs`，未入库；常用：`gallery_stage_nav_test.mjs`、`assistant_test.mjs`、`appearance_test.mjs`、`mobile_regression.mjs`。
+  - 回归脚本只在云主机工作区 `/home/user/.doubao/agent_mode/workspace/*.mjs` 和 `/tmp/*.mjs`，未入库；常用：`gallery_stage_nav_test.mjs`（23/23）、`gallery_pagination_test.mjs`（53/53）、`/tmp/gallery_enhance_test.mjs`（32/32，含收藏备份/排序/随机壁纸/320·390 布局）、`assistant_test.mjs`、`appearance_test.mjs`、`mobile_regression.mjs`。
 - 已知注意点：
   - GitHub Pages 约 10 分钟缓存，推送后等构建并用 `?x=时间戳` 验证。
   - 远端可能有 `data.json` 自动提交，提交前先 `git pull --rebase origin main`。

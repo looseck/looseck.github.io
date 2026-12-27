@@ -744,7 +744,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节</li>
-                <li><span>LAST</span>2026.12.27 · 立绘馆手机端侧边切换箭头与顶部随机按钮</li>
+                <li><span>LAST</span>2026.12.27 · 立绘馆收藏备份、排序筛选与随机壁纸</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -860,6 +860,16 @@
           </div>
 
           <ol class="build-log">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-27">2026.12.27</time>
+                <span class="build-log__tag">GALLERY</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">立绘馆收藏备份、筛选排序与随机壁纸</h4>
+                <p>筛选面板新增「只看未收藏」（与只看收藏互斥）、按立绘套数升降序排序，以及收藏 JSON 导出 / 导入：导出按档案顺序写入合法角色 id，导入限制 512 KB 并校验 schema / 版本，过滤未知与重复 id 后增量合并，不覆盖本机已有收藏。列表结果栏新增「随机壁纸」，随机抽一位角色并在立绘加载完成后自动打开现有导出面板；加载失败或超时只轻提示，不延迟弹窗。手机端结果栏标题独占一行、两个按钮等宽并排，筛选面板新增控件保持 44px 触控高度，320 / 390 无横向溢出，并补高对比与减少动态效果覆盖。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
