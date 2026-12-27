@@ -1564,6 +1564,23 @@ svg {
   align-self: center;
 }
 
+.about-panel__title {
+  margin: 0;
+  color: #f0f8ff;
+  font-family: var(--font-sans);
+  font-size: clamp(1.25rem, 2.1vw, 1.6rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.about-panel__title span {
+  color: transparent;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 .about-copy > p:not(.eyebrow) {
   max-width: 55ch;
   margin: 19px 0 0;

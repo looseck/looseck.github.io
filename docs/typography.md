@@ -21,6 +21,7 @@
 | **L0 品牌字** | 首页品牌 `LOOSECK` | `h1.hero-title`（仅首页） | display + 大写 | 900 | `clamp(3.15rem, 10.6vw, 8.5rem)` | `-0.055em` / `0.83` | 白色正面 + 主题渐变强调段；3D 可交互 |
 | **L1 页面主标题** | 每个路由唯一的主标题 | `.view-title`（游戏大厅 / 工具箱 / 立绘馆 / 关于我）；详情页 `.view-title.detail-title` | display | 900 | 页面 `clamp(3.2rem, 7.5vw, 5.9rem)`；详情 `clamp(2.65rem, 6vw, 4.7rem)`；≤600px 页面 `clamp(2.65rem, 14vw, 4rem)`、详情 `clamp(2.2rem, 11vw, 3rem)`；矮视口 页面 `clamp(1.8rem, 4.4vw, 2.4rem)`、详情 `clamp(1.7rem, 4vw, 2.2rem)` | `-0.055em` / `0.96` | 白色正面 + 最多一段主题渐变（`<span>` 强调）；3D 可交互；不进玻璃卡，直接放在页面深色背景上 |
 | **L2 区块标题** | 主区块 / 子区块 | 主区块 `.section-title`（如「选择你的入口」）；子区块 `.about-block__title`（如「基地终端」「建造日志」） | sans | 760 | 主区块 `clamp(1.8rem, 3.6vw, 2.7rem)`；子区块 `clamp(1.45rem, 2.6vw, 2rem)` | `-0.045em` / `1.15` | 白字，可选一个强调词用 `--accent-gradient` 裁切文字；**一律不做 3D** |
+| **L2 卡片小标题** | 玻璃卡内部的文档小标题 | `.about-panel__title`（如 README 卡里的「基地档案」） | sans | 760 | `clamp(1.25rem, 2.1vw, 1.6rem)`，比子区块小半档 | `-0.04em` / `1.2` | 白字 + 最多一个主题渐变强调词（「档案」）；**2D，不做 3D** |
 | **L3 卡片 / 条目标题** | 入口卡、模块卡、建造日志条目 | `.portal-card__title`、`.module-card__title`、`.build-log__title` | sans | 720–730 | `clamp(1.15rem, 1.9vw, 1.32rem)` 至 `clamp(1.36rem, 2vw, 1.6rem)`，阅读字号模式按 `--reading-scale` 放大 | `-0.03em` 至 `-0.035em` / 1.25–1.35 | 纯白，无渐变、无 3D |
 | **L3b 弹窗标题** | 外观设置、游戏切换确认等弹窗 | `.appearance-title`、`.game-confirm__title` | display | 850 | 外观 `1.65rem`；确认框 `clamp(1.35rem, 5vw, 1.7rem)` | `-0.02em` / `1.15` | 保留独立的弹窗标题小档，不改视觉；**2D** |
 | **L4 微标签 / 状态** | 眉题、终端标题、时间与状态 | `.eyebrow`、`.terminal-block__title`、`.about-block__note` 等 | mono | 500–600 | 约 `0.56–0.76rem` | `0.08–0.18em` 大写（中文保持原形） | 静音灰或主题强调色；2D |
@@ -53,11 +54,11 @@
 - 首页：`h1#hero-title.hero-title`（L0，`shared/hero-title-3d.js`）。
 - 页面主标题：`#arcade-title`、`#tools-title`、`#gallery-title`、`#about-title`，以及游戏 / 工具 / 立绘详情 `h2.view-title.detail-title`（L1，`shared/page-title-3d.js` 只扫描 `.view-title`）。
 - 区块标题：首页 `#portals-title.section-title`、关于页 `.about-block__title`（L2，2D）；`.about-title` 旧类已移除，关于页标题不再有独立的字体 / 字号覆盖。
-- 关于页：`#about-title` 位于 `.about-header` 内、`.about-panel.glass` 之外（卡片外只保留主标题）；`IDENTITY_FILE // README.md` 眉题留在 README 卡片内并位于 `.about-lede` 正文之前，卡片与页面标题左右对齐，眉题与正文间距 14px。
+- 关于页：`#about-title` 位于 `.about-header` 内、`.about-panel.glass` 之外（卡片外只保留主标题）；卡片内阅读顺序为 `IDENTITY_FILE // README.md` 眉题 → `.about-panel__title`「基地档案」（“档案”主题渐变）→ `.about-lede` 正文，标题与正文间距 14px；卡片与页面标题左右对齐。
 
 ## 变更约定
 
 1. 新增页面标题时复用 `.view-title`，并确保当前路由只有它一个 3D 标题；新增区块标题时按 L2 的「主区块 / 子区块」两档选择字号，不要另起字重和字距。
-2. 调整标题大小、字重、字距或行高时，同步更新本规范、`style.css` 对应规则与 `tests/typography.test.mjs`。
+2. 卡片内文档型小标题统一复用 `.about-panel__title`；调整标题大小、字重、字距或行高时，同步更新本规范、`style.css` 对应规则与 `tests/typography.test.mjs`。
 3. 不引入在线字体、新字体文件或打包器；字体栈变化需同时检查中文回退与 320px 窄屏换行。
 4. 主题相关改动需同时验证 `tests/theme-surfaces.test.mjs` 与 `tests/typography.test.mjs`，确保 3D 颜色边界不被打破。

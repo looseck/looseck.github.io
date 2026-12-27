@@ -115,18 +115,48 @@ try {
     const header = document.querySelector('.about-header');
     const title = document.querySelector('#about-title');
     const panel = document.querySelector('.about-panel');
+    const copy = panel?.querySelector('.about-copy');
+    const eyebrow = copy?.querySelector(':scope > .eyebrow');
+    const cardTitle = copy?.querySelector(':scope > .about-panel__title');
+    const lede = copy?.querySelector(':scope > .about-lede');
     return {
       header: Boolean(header),
       titleInHeader: Boolean(header && title && header.contains(title)),
       eyebrowInHeader: Boolean(header && header.querySelector('.eyebrow')),
-      eyebrowInPanel: Boolean(panel && panel.querySelector('.eyebrow')),
-      eyebrowBeforeLede: Boolean(panel && panel.querySelector('.about-copy > .eyebrow + .about-lede')),
+      eyebrowInPanel: Boolean(eyebrow),
+      cardTitleInPanel: Boolean(cardTitle),
+      cardTitleText: cardTitle?.textContent.trim() || '',
+      cardTitleAccent: cardTitle?.querySelector('span')?.textContent.trim() || '',
+      eyebrowBeforeCardTitle: Boolean(eyebrow && cardTitle && eyebrow.nextElementSibling === cardTitle),
+      cardTitleBeforeLede: Boolean(cardTitle && lede && cardTitle.nextElementSibling === lede),
       titleInPanel: Boolean(panel && panel.contains(title)),
       titleBeforePanel: Boolean(title && panel && (title.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING)),
-      hasLede: Boolean(panel && panel.querySelector('.about-lede')),
+      hasLede: Boolean(lede),
       hasFacts: Boolean(panel && panel.querySelector('.about-facts')),
       hasNow: Boolean(panel && panel.querySelector('.about-now')),
       hasChips: Boolean(panel && panel.querySelector('.about-chips'))
+    };
+  })()`);
+
+  const aboutCardTitle = await js(`(() => {
+    const el = document.querySelector('.about-panel__title');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const span = el.querySelector('span');
+    const scs = span ? getComputedStyle(span) : null;
+    return {
+      exists: true,
+      cls: el.className,
+      fontFamily: cs.fontFamily,
+      fontSize: parseFloat(cs.fontSize),
+      fontWeight: cs.fontWeight,
+      letterSpacing: parseFloat(cs.letterSpacing),
+      lineHeight: parseFloat(cs.lineHeight),
+      has3d: Boolean(el.querySelector('.page-title-3d')),
+      enhanced: el.classList.contains('title-3d-enhanced') || false,
+      accentText: span?.textContent.trim() || '',
+      accentGradient: Boolean(scs && scs.backgroundImage.includes('linear-gradient')),
+      accentClip: scs ? (scs.backgroundClip || scs.webkitBackgroundClip) : ''
     };
   })()`);
 
@@ -140,8 +170,8 @@ try {
     sameDesktop && parseFloat(about.fontSize) > 90,
     JSON.stringify({ arcade: { s: arcade.fontSize, w: arcade.fontWeight, f: arcade.fontFamily }, gallery: { s: gallery.fontSize, w: gallery.fontWeight, f: gallery.fontFamily }, about: { s: about.fontSize, w: about.fontWeight, f: about.fontFamily, ls: about.letterSpacing, lh: about.lineHeight } }));
 
-  check('桌面：关于页标题在卡片外，IDENTITY_FILE 眉题留在 README 卡片内且位于正文前，卡片内容完整',
-    aboutStructure.header && aboutStructure.titleInHeader && !aboutStructure.eyebrowInHeader && aboutStructure.eyebrowInPanel && aboutStructure.eyebrowBeforeLede && !aboutStructure.titleInPanel && aboutStructure.titleBeforePanel && aboutStructure.hasLede && aboutStructure.hasFacts && aboutStructure.hasNow && aboutStructure.hasChips
+  check('桌面：关于页标题在卡片外；IDENTITY_FILE 眉题与「基地档案」小标题留在卡片内且位于正文前，卡片内容完整',
+    aboutStructure.header && aboutStructure.titleInHeader && !aboutStructure.eyebrowInHeader && aboutStructure.eyebrowInPanel && aboutStructure.cardTitleInPanel && aboutStructure.cardTitleText === '基地档案' && aboutStructure.cardTitleAccent === '档案' && aboutStructure.eyebrowBeforeCardTitle && aboutStructure.cardTitleBeforeLede && !aboutStructure.titleInPanel && aboutStructure.titleBeforePanel && aboutStructure.hasLede && aboutStructure.hasFacts && aboutStructure.hasNow && aboutStructure.hasChips
     && about.inPanel === false && about.top < about.panel.top,
     JSON.stringify({ aboutStructure, about: { inPanel: about.inPanel, top: about.top, panelTop: about.panel?.top } }));
 
@@ -157,6 +187,15 @@ try {
     && l2RatioOk(homeL2) && l2RatioOk(aboutL2)
     && homeL2.fontSize > aboutL2.fontSize,
     JSON.stringify({ homeL2, aboutL2 }));
+
+  check('L2 卡片小标题：「基地档案」为 2D sans 760、字号小于「基地终端」，强调词使用主题渐变',
+    aboutCardTitle && !aboutCardTitle.has3d && !aboutCardTitle.enhanced
+    && aboutCardTitle.fontWeight === '760'
+    && aboutCardTitle.fontFamily === aboutL2.fontFamily
+    && aboutCardTitle.fontSize < aboutL2.fontSize
+    && Math.abs(aboutCardTitle.lineHeight / aboutCardTitle.fontSize - 1.2) < 0.01
+    && aboutCardTitle.accentText === '档案' && aboutCardTitle.accentGradient && aboutCardTitle.accentClip === 'text',
+    JSON.stringify({ aboutCardTitle, aboutBlockFontSize: aboutL2.fontSize }));
 
   check('L3：入口卡片标题保持 2D、sans 730，不使用 3D',
     homeL2.card && homeL2.card.fontWeight === '730' && !homeL2.card.has3d && !homeL2.card.in3d && homeL2.card.fontFamily.startsWith('"Avenir Next"'),
