@@ -16,5 +16,6 @@
 | [assistant.md](assistant.md) | 大肥鱼本地助手：入口、面板、本地 FAQ 与回归说明 |
 | [development.md](development.md) | 完整文件结构、路由与模块规范、数据/主题/移动端/资源预算/测试/发布规范、样式约定（回归测试入口见 [tests/README.md](../tests/README.md)） |
 | [pwa-and-site-files.md](pwa-and-site-files.md) | 分享卡片、PWA、404、robots、sitemap 与缓存 |
+| [handoff.md](handoff.md) | 历史交接归档：旧「最近完成」与结构改进已完成记录（平时不必读） |
 
-`AGENTS.md` 保留在仓库根目录：它是 Agent / 协作者打开仓库时应先发现的维护规范，不随功能文档移入 `docs/`。详细交接历史如变长，再归档到 `docs/handoff.md`；当前交接信息始终以 `AGENTS.md` 第 0 节为准。
+`AGENTS.md` 保留在仓库根目录：它是 Agent / 协作者打开仓库时应先发现的维护规范，不随功能文档移入 `docs/`。历史交接细节归档在 [`handoff.md`](handoff.md)，当前交接信息始终以 `AGENTS.md` 第 0 节为准。
