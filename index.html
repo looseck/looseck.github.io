@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节，小工具舱后续按需追加卡片</li>
-                <li><span>LAST</span>2026.12.28 · 建造日志压缩为短摘要，默认展示最近 8 条，早期记录可展开查看</li>
+                <li><span>LAST</span>2026.12.28 · 文本净化器改为规则实时开关，手机与桌面同步换用五列图标托盘</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -866,6 +866,16 @@
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">TOOLS</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">文本净化器改为规则实时开关与图标托盘</h4>
+                <p>去掉一键净化与还原按钮，五条规则选中即自动净化、取消即撤销、全关还原原文；规则区改为五列图标托盘，手机与桌面同步改版。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
                 <span class="build-log__tag">DOCS</span>
               </div>
               <div class="build-log__body">
@@ -934,7 +944,7 @@
                 <p>游戏详情页切换条改用共享滑动指示块，游戏变多时自动收成下拉选择；对局中切换仍先确认，手机端与桌面端均不溢出。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">MOBILE</span>
@@ -1166,7 +1176,7 @@
             </li>
           </ol>
           <div class="build-log__more-wrap">
-            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 22 条</button>
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 23 条</button>
           </div>
         </section>
       </div>

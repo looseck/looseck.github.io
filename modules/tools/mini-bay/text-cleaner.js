@@ -11,7 +11,7 @@ const RULES_KEY = 'mod-text-cleaner-rules-v1';
 const RULE_DEFS = Object.freeze([
   {
     key: 'invisible',
-    label: '去隐藏字符',
+    label: '隐藏字符',
     hint: '清理零宽字符、BOM、软连字符与控制字符，统一不换行空格和换行符',
     icon: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 3.5 20.5 20.5M10.6 10.7a2.2 2.2 0 0 0 2.8 2.8M9.4 5.4A9.7 9.7 0 0 1 12 5c4.4 0 8 3.2 9.5 7-.5 1.3-1.3 2.5-2.3 3.5M6.2 7.2A11.6 11.6 0 0 0 2.5 12c1.5 3.8 5.1 7 9.5 7 1.4 0 2.8-.3 4-.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   },
@@ -23,13 +23,13 @@ const RULE_DEFS = Object.freeze([
   },
   {
     key: 'linebreaks',
-    label: '去乱换行',
+    label: '整理换行',
     hint: '合并被硬换行拆开的段落，保留空行、标题、列表、引用与代码块',
     icon: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M3 12h15a3 3 0 0 1 0 6h-4M16 16l-2 2 2 2M3 18h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   },
   {
     key: 'cjkSpace',
-    label: '中英加空格',
+    label: '中英空格',
     hint: '在中英文 / 数字相邻处补一个空格，跳过链接、邮箱与代码',
     icon: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h8M8 3v2c0 3.2-1.8 5.8-4.5 7.5M5.5 8.5c1 1.8 2.6 3.2 4.7 4M13 20l4-9 4 9M14.4 17h5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   },
@@ -501,22 +501,15 @@ const TEMPLATE = `
 
     <div class="mod-tc-meta">
       <span data-tc-count>0 字</span>
-      <span class="mod-tc-meta__hint" id="mod-tc-hint">Ctrl / ⌘ + Enter 快速净化</span>
+      <span class="mod-tc-meta__hint" id="mod-tc-hint">切换规则即时生效</span>
     </div>
 
     <div class="mod-tc-rules" role="group" aria-label="净化规则">
+      <div class="mod-tc-rules__head" aria-hidden="true">
+        <span class="mod-tc-rules__label">净化规则</span>
+        <span class="mod-tc-rules__count">已开启 <b data-tc-rule-count>0</b> / 5</span>
+      </div>
       <div class="mod-tc-rules__list">${chipMarkup()}</div>
-    </div>
-
-    <div class="mod-tc-actions">
-      <button type="button" class="mod-tc-primary" data-tc-run>
-        ${WAND_ICON}
-        <span>一键净化</span>
-      </button>
-      <button type="button" class="mod-tc-ghost" data-tc-restore disabled>
-        ${UNDO_ICON}
-        <span>还原原文</span>
-      </button>
     </div>
 
     <p class="mod-tc-foot">LOCAL_ONLY // 文本只在当前页面内存中处理，不上传、不保存；仅记住规则开关。</p>
@@ -545,20 +538,28 @@ export function mount(container) {
     status: $('[data-tc-status]'),
     statusText: $('[data-tc-status-text]'),
     count: $('[data-tc-count]'),
+    ruleCount: $('[data-tc-rule-count]'),
     copy: $('[data-tc-copy]'),
     clear: $('[data-tc-clear]'),
-    run: $('[data-tc-run]'),
-    restore: $('[data-tc-restore]'),
     chips: Array.from(container.querySelectorAll('[data-tc-rule]'))
   };
 
   const rules = loadRules();
-  let originalText = null;
-  let processed = false;
+  let originalText = '';
+  let hasSource = false;
   let copyTimer = 0;
+  let applyTimer = 0;
+  let pastePending = false;
+  let pasteResetTimer = 0;
+  let composing = false;
   let disposed = false;
   const controller = new AbortController();
   const { signal } = controller;
+
+  const activeRuleCount = () => RULE_DEFS.reduce(
+    (total, def) => total + (rules[def.key] ? 1 : 0),
+    0
+  );
 
   const setStatus = (text, tone = 'idle') => {
     refs.status.dataset.tone = tone;
@@ -580,7 +581,6 @@ export function mount(container) {
     const hasText = refs.input.value.length > 0;
     refs.copy.disabled = !hasText;
     refs.clear.disabled = !hasText;
-    refs.restore.disabled = originalText === null || originalText === refs.input.value;
   };
 
   const syncChips = () => {
@@ -588,6 +588,7 @@ export function mount(container) {
       const key = chip.dataset.tcRule;
       chip.setAttribute('aria-pressed', rules[key] ? 'true' : 'false');
     });
+    if (refs.ruleCount) refs.ruleCount.textContent = String(activeRuleCount());
   };
 
   const resetCopyButton = () => {
@@ -599,24 +600,56 @@ export function mount(container) {
     refs.copy.setAttribute('aria-label', '复制结果');
   };
 
-  const run = () => {
-    const current = refs.input.value;
-    if (current.length === 0) {
-      setStatus('先粘贴或输入要清洗的文本', 'warn');
-      refs.input.focus();
-      return;
+  const cancelApply = () => {
+    if (applyTimer) window.clearTimeout(applyTimer);
+    applyTimer = 0;
+    if (pasteResetTimer) window.clearTimeout(pasteResetTimer);
+    pasteResetTimer = 0;
+    pastePending = false;
+  };
+
+  const setInputValue = (text, { preserveCaret = false } = {}) => {
+    if (refs.input.value === text) return;
+    const caretStart = refs.input.selectionStart;
+    const caretEnd = refs.input.selectionEnd;
+    const focused = document.activeElement === refs.input;
+    refs.input.value = text;
+    if (preserveCaret && focused) {
+      const max = text.length;
+      try {
+        refs.input.setSelectionRange(Math.min(caretStart ?? max, max), Math.min(caretEnd ?? max, max));
+      } catch {}
     }
-    if (!RULE_DEFS.some((def) => rules[def.key])) {
-      setStatus('请至少开启一条规则', 'warn');
+  };
+
+  const refreshFromSource = ({ preserveCaret = false } = {}) => {
+    cancelApply();
+    const base = hasSource ? originalText : refs.input.value;
+    if (!base) {
+      originalText = '';
+      hasSource = false;
+      setInputValue('');
+      resetCopyButton();
+      setStatus('等待输入', 'idle');
+      updateCount();
+      updateButtons();
       return;
     }
 
-    const base = processed && originalText !== null ? originalText : current;
-    if (!processed && originalText === null) originalText = current;
+    originalText = base;
+    hasSource = true;
+
+    if (activeRuleCount() === 0) {
+      setInputValue(base, { preserveCaret });
+      resetCopyButton();
+      setStatus('未启用规则 · 显示原文', 'idle');
+      updateCount();
+      updateButtons();
+      return;
+    }
 
     const result = processText(base, rules);
-    refs.input.value = result.text;
-    processed = true;
+    setInputValue(result.text, { preserveCaret });
     resetCopyButton();
     const summary = summarizeResult(result, base);
     setStatus(summary.text, summary.tone);
@@ -624,31 +657,68 @@ export function mount(container) {
     updateButtons();
   };
 
-  refs.input.addEventListener('input', () => {
-    const wasProcessed = processed;
-    originalText = null;
-    processed = false;
+  const scheduleManualApply = () => {
+    if (applyTimer) window.clearTimeout(applyTimer);
+    setStatus('正在编辑 · 停手后自动净化', 'idle');
+    applyTimer = window.setTimeout(() => {
+      applyTimer = 0;
+      if (disposed) return;
+      refreshFromSource({ preserveCaret: true });
+    }, 420);
+  };
+
+  refs.input.addEventListener('paste', () => {
+    pastePending = true;
+    if (pasteResetTimer) window.clearTimeout(pasteResetTimer);
+    pasteResetTimer = window.setTimeout(() => {
+      pastePending = false;
+      pasteResetTimer = 0;
+    }, 150);
+  }, { signal });
+
+  refs.input.addEventListener('compositionstart', () => {
+    composing = true;
+    cancelApply();
+  }, { signal });
+
+  refs.input.addEventListener('compositionend', () => {
+    composing = false;
+    const value = refs.input.value;
+    if (!value || activeRuleCount() === 0) return;
+    scheduleManualApply();
+  }, { signal });
+
+  refs.input.addEventListener('input', (event) => {
+    const wasPaste = pastePending || event?.inputType === 'insertFromPaste';
+    cancelApply();
+    const value = refs.input.value;
+    originalText = value;
+    hasSource = value.length > 0;
     resetCopyButton();
     updateCount();
     updateButtons();
-    const value = refs.input.value;
+
     if (!value) {
       setStatus('等待输入', 'idle');
-    } else if (wasProcessed) {
-      setStatus('文本已修改 · 可再次净化', 'idle');
-    } else {
-      const currentStatus = refs.statusText.textContent;
-      if (currentStatus === '等待输入' || currentStatus === '已清空' || refs.status.dataset.tone === 'warn') {
-        setStatus('可净化', 'idle');
-      }
+      return;
     }
-  }, { signal });
 
-  refs.input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      run();
+    if (activeRuleCount() === 0) {
+      setStatus('未启用规则 · 显示原文', 'idle');
+      return;
     }
+
+    if (composing) {
+      setStatus('正在编辑 · 停手后自动净化', 'idle');
+      return;
+    }
+
+    if (wasPaste) {
+      refreshFromSource({ preserveCaret: false });
+      return;
+    }
+
+    scheduleManualApply();
   }, { signal });
 
   refs.chips.forEach((chip) => {
@@ -658,16 +728,26 @@ export function mount(container) {
       rules[key] = !rules[key];
       syncChips();
       saveRules(rules);
-      if (processed && originalText !== null) setStatus('规则已更新 · 可再次净化', 'idle');
+
+      if (!refs.input.value && !hasSource) {
+        cancelApply();
+        setStatus('等待输入', 'idle');
+        updateButtons();
+        return;
+      }
+      if (!hasSource) {
+        originalText = refs.input.value;
+        hasSource = true;
+      }
+      refreshFromSource({ preserveCaret: false });
     }, { signal });
   });
 
-  refs.run.addEventListener('click', run, { signal });
-
   refs.clear.addEventListener('click', () => {
+    cancelApply();
     refs.input.value = '';
-    originalText = null;
-    processed = false;
+    originalText = '';
+    hasSource = false;
     resetCopyButton();
     updateCount();
     updateButtons();
@@ -675,19 +755,8 @@ export function mount(container) {
     refs.input.focus();
   }, { signal });
 
-  refs.restore.addEventListener('click', () => {
-    if (originalText === null) return;
-    refs.input.value = originalText;
-    originalText = null;
-    processed = false;
-    resetCopyButton();
-    updateCount();
-    updateButtons();
-    setStatus('已还原原文', 'idle');
-    refs.input.focus();
-  }, { signal });
-
   refs.copy.addEventListener('click', async () => {
+    if (applyTimer) refreshFromSource({ preserveCaret: false });
     const text = refs.input.value;
     if (!text) return;
     let ok = false;
@@ -730,6 +799,7 @@ export function mount(container) {
   return function cleanup() {
     if (disposed) return;
     disposed = true;
+    cancelApply();
     if (copyTimer) window.clearTimeout(copyTimer);
     copyTimer = 0;
     controller.abort();

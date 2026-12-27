@@ -51,7 +51,7 @@ modules/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
     mini-bay.js / .css         小工具舱外壳：内嵌小工具卡片、子工具 CSS 按需注入与清理
-    mini-bay/                  小工具卡片目录：text-cleaner.js / .css 文本净化器（去隐藏字符、洗净链接、去乱换行、中英空格、隐私打码）
+    mini-bay/                  小工具卡片目录：text-cleaner.js / .css 文本净化器（隐藏字符、洗净链接、整理换行、中英空格、隐私打码）
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
     gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移、双击 100%↔200% 切换、角色收藏、随机漫游与 PNG / MP4 壁纸导出
