@@ -721,7 +721,7 @@
   }
 
   .mod-wt-btn--decode svg {
-    transform: rotate(-90deg);
+    transform: rotate(90deg);
   }
 
   .mod-wt-bar {
@@ -980,7 +980,7 @@ html[data-contrast="high"] .mod-wt-status[data-tone="warn"] {
   }
 
   .mod-wt-btn--decode svg {
-    transform: rotate(-90deg);
+    transform: rotate(90deg);
   }
 
   .mod-wt-bar {

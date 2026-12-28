@@ -103,6 +103,51 @@ try {
   })()`);
   check('已打开的窗口再次点击摘要卡：不重复播放展开动画', flipAgain.flipCount === 0, JSON.stringify(flipAgain));
 
+  const dockReplay = await js(`(async () => {
+    const win = document.querySelector('.mod-mb-win[data-mb-win="text-cleaner"]');
+    const dockBtn = document.querySelector('[data-mb-dock-item="text-cleaner"]');
+    dockBtn.click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const cs = getComputedStyle(win);
+    const visibleClick = {
+      cls: win.className,
+      opacity: Number(cs.opacity),
+      transform: cs.transform,
+      fromDockAnims: win.getAnimations().filter((anim) => anim.animationName === 'mod-mb-win-from-dock').length
+    };
+    win.querySelector('[data-mb-win-min]').click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    document.querySelector('[data-mb-dock-item="text-cleaner"]').click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const restored = {
+      cls: win.className,
+      fromDockAnims: win.getAnimations().filter((anim) => anim.animationName === 'mod-mb-win-from-dock').length
+    };
+    await new Promise((resolve) => setTimeout(resolve, 340));
+    const settledCs = getComputedStyle(win);
+    const settled = {
+      cls: win.className,
+      opacity: Number(settledCs.opacity),
+      transform: settledCs.transform,
+      activeAnims: win.getAnimations().filter((anim) => anim.playState === 'running').map((anim) => anim.animationName || 'waapi')
+    };
+    return { visibleClick, restored, settled };
+  })()`);
+  check('工具坞点击已显示窗口只置顶、不重播入场动画；最小化后恢复才播放 from-dock 动画',
+    !dockReplay.visibleClick.cls.includes('is-from-dock')
+    && dockReplay.visibleClick.opacity === 1
+    && dockReplay.visibleClick.fromDockAnims === 0
+    && dockReplay.restored.cls.includes('is-from-dock')
+    && dockReplay.restored.fromDockAnims > 0,
+    JSON.stringify(dockReplay));
+  check('从工具坞恢复动画结束后不重播默认入场动画（消除浮出后二次闪烁）',
+    !dockReplay.settled.cls.includes('is-from-dock')
+    && !dockReplay.settled.cls.includes('is-entering')
+    && dockReplay.settled.opacity === 1
+    && (dockReplay.settled.transform === 'none' || dockReplay.settled.transform === 'matrix(1, 0, 0, 1, 0, 0)')
+    && dockReplay.settled.activeAnims.length === 0,
+    JSON.stringify(dockReplay.settled));
+
   // ---------- 2. 天气刷新动效 ----------
   await js(`document.querySelector('[data-mb-open="weather"]').click(); true`);
   await waitTool('weather');

@@ -58,6 +58,14 @@ try {
     await sleep(240);
   }
 
+  async function realClick(x, y) {
+    await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
+    await sleep(30);
+    await t.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await sleep(40);
+    await t.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  }
+
   const readCleaner = () => js(`(() => {
     const root = document.querySelector('.mod-tc-root');
     if (!root) return null;
@@ -309,6 +317,37 @@ try {
     reopenedWeather.roots === 1 && reopenedWeather.temp === '13' && reopenedWeather.visible
     && reopenedWeather.styles.length === 1 && reopenedWeather.calls === beforeRefresh + 1,
     JSON.stringify(reopenedWeather));
+
+  const maxBtnPoint = () => js(`(() => {
+    const btn = document.querySelector('[data-mb-win="weather"] [data-mb-win-max]');
+    const rect = btn.getBoundingClientRect();
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, overSvg: Boolean(hit && hit.tagName.toLowerCase() === 'svg' && hit.closest('[data-mb-win-max]')) };
+  })()`);
+  const maxPoint1 = await maxBtnPoint();
+  await realClick(maxPoint1.x, maxPoint1.y);
+  await sleep(300);
+  const maxedByMouse = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="weather"]');
+    const rect = win.getBoundingClientRect();
+    return { maxed: win.classList.contains('is-maximized'), left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) };
+  })()`);
+  const maxPoint2 = await maxBtnPoint();
+  await realClick(maxPoint2.x, maxPoint2.y);
+  await sleep(300);
+  const restoredByMouse = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="weather"]');
+    const rect = win.getBoundingClientRect();
+    return { maxed: win.classList.contains('is-maximized'), width: Math.round(rect.width), left: Math.round(rect.left) };
+  })()`);
+  check('真实鼠标点击最大化按钮中心（SVG 图标）可稳定最大化并再次点击还原，pointerdown 不替换按钮节点',
+    maxPoint1.overSvg && maxPoint2.overSvg
+    && maxedByMouse.maxed && maxedByMouse.left === 16 && maxedByMouse.top === 16
+    && maxedByMouse.width >= 1200 && maxedByMouse.height >= 800
+    && !restoredByMouse.maxed && restoredByMouse.width === 480,
+    JSON.stringify({ maxPoint1, maxPoint2, maxedByMouse, restoredByMouse }));
 
   // ---------- 4. 文本净化器窗口与核心规则 ----------
   await openTool('text-cleaner');
@@ -572,6 +611,7 @@ try {
     tcWin.querySelector('[data-mb-win-max]').click();
     const flipRunning = tcWin.getAnimations().some((a) => a.playState === 'running');
     const flipTransform = getComputedStyle(tcWin).transform !== 'none';
+    await wait(260);
     tcWin.querySelector('[data-mb-win-max]').click();
     const restoreFlip = tcWin.getAnimations().length > 0;
     tcWin.getAnimations().forEach((a) => { try { a.finish(); } catch {} });

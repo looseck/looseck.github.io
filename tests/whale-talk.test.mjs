@@ -564,6 +564,9 @@ try {
       buttonHeights: brs.map((r) => r.height),
       buttonWidths: brs.map((r) => Math.round(r.width)),
       encodeArrow: getComputedStyle(buttons[0].querySelector('svg')).transform,
+      decodeArrow: getComputedStyle(buttons[1].querySelector('svg')).transform,
+      encodeIconPath: buttons[0].querySelector('svg path').getAttribute('d'),
+      decodeIconPath: buttons[1].querySelector('svg path').getAttribute('d'),
       plainFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-plain]')).fontSize),
       cipherFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-cipher]')).fontSize),
       copySize: [copy.width, copy.height],
@@ -584,6 +587,9 @@ try {
     && desktop.buttonHeights.every((h) => h >= 43.5)
     && desktop.buttonWidths[0] > 100 && desktop.buttonWidths[1] > 100
     && desktop.encodeArrow !== 'none'
+    && desktop.decodeArrow === desktop.encodeArrow
+    && desktop.encodeIconPath.startsWith('M5 12h13')
+    && desktop.decodeIconPath.startsWith('M19 12H6')
     && desktop.plainFont === 16
     && desktop.cipherFont === 16
     && desktop.copySize.every((size) => size >= 43.5)
@@ -749,6 +755,9 @@ try {
       buttonHeights: brs.map((r) => r.height),
       buttonWidths: brs.map((r) => Math.round(r.width)),
       encodeArrow: getComputedStyle(buttons[0].querySelector('svg')).transform,
+      decodeArrow: getComputedStyle(buttons[1].querySelector('svg')).transform,
+      encodeIconPath: buttons[0].querySelector('svg path').getAttribute('d'),
+      decodeIconPath: buttons[1].querySelector('svg path').getAttribute('d'),
       plainFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-plain]')).fontSize),
       cipherFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-cipher]')).fontSize),
       copySize: [copy.width, copy.height],
@@ -772,6 +781,9 @@ try {
     && mobile390.buttonHeights.every((h) => h >= 43.5)
     && mobile390.buttonWidths[0] > 100 && mobile390.buttonWidths[1] > 100
     && mobile390.encodeArrow !== 'none'
+    && mobile390.decodeArrow === mobile390.encodeArrow
+    && mobile390.encodeIconPath.startsWith('M5 12h13')
+    && mobile390.decodeIconPath.startsWith('M19 12H6')
     && mobile390.plainFont === 16
     && mobile390.cipherFont === 16
     && mobile390.copySize.every((size) => size >= 43.5)

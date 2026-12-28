@@ -440,10 +440,29 @@ export function mount(container, context = {}) {
   }
 
   function cancelSessionAnimation(session) {
-    if (session?.flipAnim) {
+    if (!session) return;
+    if (session.flipAnim) {
       try { session.flipAnim.cancel(); } catch {}
       session.flipAnim = null;
     }
+    if (session.enterTimer) {
+      clearTimeout(session.enterTimer);
+      session.enterTimer = null;
+    }
+    session.el?.classList.remove('is-entering');
+  }
+
+  /* Base window has no persistent entry animation (so removing a temporary
+     animation class cannot restart another one and flash). Plain entries
+     opt into .is-entering; dock restores use .is-from-dock instead. */
+  function playWindowEnter(session) {
+    if (!session || prefersReducedMotion()) return;
+    cancelSessionAnimation(session);
+    session.el.classList.add('is-entering');
+    session.enterTimer = setTimeout(() => {
+      session.enterTimer = null;
+      session.el.classList.remove('is-entering');
+    }, MOTION.standard + 40);
   }
 
   function playWindowFlip(session, oldRect, duration = MOTION.standard) {
@@ -731,9 +750,11 @@ export function mount(container, context = {}) {
       closed: false,
       rect: null,
       maximized: false,
+      renderedMaximized: false,
       dragCleanup: null,
       flipAnim: null,
-      fromDockTimer: null
+      fromDockTimer: null,
+      enterTimer: null
     };
     win.style.setProperty('--mb-win-z', '1');
     windowsLayer.append(win);
@@ -783,7 +804,8 @@ export function mount(container, context = {}) {
       session.el.classList.toggle('is-active', active);
       if (active) session.el.style.setProperty('--mb-win-z', String(Math.max(1, state.zTop)));
       const maxBtn = session.el.querySelector('[data-mb-win-max]');
-      if (maxBtn) {
+      if (maxBtn && session.renderedMaximized !== session.maximized) {
+        session.renderedMaximized = session.maximized;
         maxBtn.innerHTML = session.maximized ? ICONS.restore : ICONS.max;
         maxBtn.title = session.maximized ? '还原窗口' : '最大化';
         maxBtn.setAttribute('aria-label', `${session.maximized ? '还原' : '最大化'} ${session.def.title}`);
@@ -1021,13 +1043,15 @@ export function mount(container, context = {}) {
       clearTimeout(session.fromDockTimer);
       session.fromDockTimer = null;
     }
-    const enteringFromDock = origin === 'dock';
+    const enteringFromDock = origin === 'dock' && !wasVisible;
     session.el.classList.toggle('is-from-dock', enteringFromDock);
     if (enteringFromDock) {
       session.fromDockTimer = setTimeout(() => {
         session.fromDockTimer = null;
         session.el.classList.remove('is-from-dock');
       }, MOTION.emphasis);
+    } else if (!originRect && !wasVisible) {
+      playWindowEnter(session);
     }
     ensureToolLoaded(session);
     syncUI();
@@ -1159,6 +1183,7 @@ export function mount(container, context = {}) {
     list.forEach((session) => {
       const oldRect = oldRects.get(session.id);
       if (oldRect) playWindowFlip(session, oldRect, MOTION.standard);
+      else playWindowEnter(session);
     });
     current.el.focus({ preventScroll: true });
   }

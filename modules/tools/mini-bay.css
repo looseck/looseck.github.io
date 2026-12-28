@@ -566,11 +566,14 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
-  animation: mod-mb-win-in var(--motion-standard) var(--ease-standard) both;
 }
 
 .mod-mb-win[hidden] {
   display: none;
+}
+
+.mod-mb-win.is-entering {
+  animation: mod-mb-win-in var(--motion-standard) var(--ease-standard) both;
 }
 
 @keyframes mod-mb-win-in {
@@ -579,7 +582,7 @@
 }
 
 .mod-mb-win.is-from-dock {
-  animation-name: mod-mb-win-from-dock;
+  animation: mod-mb-win-from-dock var(--motion-standard) var(--ease-standard) both;
 }
 
 @keyframes mod-mb-win-from-dock {

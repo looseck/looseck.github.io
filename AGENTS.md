@@ -16,13 +16,13 @@
 - 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
+  - 空当接龙牌角与浮窗修复（12-28）：空当接龙牌角横排点数 + 花色，桌面叠牌不再遮住花色；小工具舱工具坞点击已显示窗口只置顶不重播入场，最大化按钮不再于 pointerdown 替换图标节点，从工具坞恢复不再二次重播默认入场；详见 `docs/games.md`、`docs/mini-bay.md`。
   - 小工具舱搜索与深链（12-28）：子工具纳入 `MINI_BAY_TOOLS` 单一元数据，命令面板直达 `#tool/mini-bay/<id>` 并自动开浮窗 / 抽屉，地址栏与标题同步；新增工具按元数据登记自动继承；详见 `docs/mini-bay.md`。
   - 霓虹空当接龙（12-28）：第三款小游戏上线并改版（跳过扫雷），8 列 + 4 空槽 + 4 回收位、重开本牌 / 新牌局 / 撤销一步 / 自动收牌、手机模式栏今日牌局胶囊与激活态、换牌确认、异变「超频搬运」；详见 `docs/games.md`。
   - 小工具舱第二批动效（12-28）：摘要卡 → 浮窗 FLIP 展开、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行 160ms 轻闪与减弱动效；详见 `docs/mini-bay.md`。
   - 天气按 IP 自动定位（12-28）：共享天气层新增双源 IP 定位与 30 分钟位置缓存，按定位坐标取 Open-Meteo 并按位置缓存；两源失败回退杭州，冷却核心与天气窗城市名同步；详见 `docs/mini-bay.md`。
-  - 全站动效规范与令牌（12-28）：新增 `docs/motion.md` 与 `shared/motion.js`，全站交互过渡归到 `--motion-*` / `--ease-*` 档位并统一卡片、按钮、弹层节奏；详见 `docs/motion.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 空当接龙后续增强（每日牌局可解性校验 / 更多异变玩法，视用户需要）；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓，扫雷此前被跳过。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（22 套 545 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（22 套 549 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
 - 已知注意点（细节见 docs）：小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS`（标题 / 别名 / 标签 / 简介等唯一元数据）与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动获得筛选 / 命令面板搜索 / `#tool/mini-bay/<id>` 深链 / 浮窗 / 抽屉 / 按需加载，不改命令面板与路由），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；空当接龙手机一屏要点（挂载自动对齐吸顶导航 +4、短竖屏四按钮一行、320 收窄牌高、矮横屏左右并排、模式栏今日牌局胶囊与激活态）与每日同牌未接求解器见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
 
 ## 1. 项目底线

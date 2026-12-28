@@ -349,6 +349,41 @@ try {
     JSON.stringify(initialUi)
   );
 
+  const cornerLayout = await t.js(`(() => {
+    const columns = [...document.querySelectorAll('.mod-freecell-root .mod-freecell-column')];
+    const clipped = [];
+    let checked = 0;
+    for (const col of columns) {
+      const cards = [...col.querySelectorAll('.mod-freecell-card')];
+      for (let i = 0; i < cards.length - 1; i += 1) {
+        const card = cards[i];
+        const next = cards[i + 1];
+        const cardRect = card.getBoundingClientRect();
+        const nextRect = next.getBoundingClientRect();
+        const rank = card.querySelector('.mod-freecell-card-corner b').getBoundingClientRect();
+        const suit = card.querySelector('.mod-freecell-card-corner i').getBoundingClientRect();
+        checked += 1;
+        if (Math.max(rank.bottom, suit.bottom) > nextRect.top + 0.5
+          || Math.max(rank.right, suit.right) > cardRect.right - 0.5
+          || Math.min(rank.top, suit.top) < cardRect.top - 0.5) {
+          clipped.push({
+            id: card.dataset.cardId,
+            step: +(nextRect.top - cardRect.top).toFixed(1),
+            cornerBottom: +(Math.max(rank.bottom, suit.bottom) - cardRect.top).toFixed(1),
+            cornerRight: +(Math.max(rank.right, suit.right) - cardRect.left).toFixed(1),
+            cardW: +cardRect.width.toFixed(1)
+          });
+        }
+      }
+    }
+    return { checked, clipped };
+  })()`);
+  t.check(
+    '1280 桌面：每列叠放的牌都露出完整点数与花色，牌角不越出牌宽、不被下一张牌盖住',
+    cornerLayout.checked >= 40 && cornerLayout.clipped.length === 0,
+    JSON.stringify(cornerLayout)
+  );
+
   const beforeDeal = await board();
   t.check(
     '1280 桌面：进入即自动发一副可玩随机牌，初始 0 步且没有开始遮罩',
@@ -506,6 +541,7 @@ try {
   );
 
   /* 换牌确认：有进度时重开本牌 / 新牌局 / 今日牌局先确认，取消无副作用 */
+  await t.waitFor(`!document.querySelector('.mod-freecell-root [data-stage]')?.classList.contains('is-dealing')`, 1600);
   await t.js(`window.__fc.moveAny()`);
   await t.sleep(120);
   const beforeConfirm = await board();
@@ -735,6 +771,16 @@ try {
           || rect(dailyPillEl).right > innerWidth + 0.5 || rect(dailyPillEl).left < -0.5,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         rootOverflow: root.scrollWidth > root.clientWidth + 1,
+        allCornersVisible: [...root.querySelectorAll('.mod-freecell-column')].every((col) => {
+          const cards = [...col.querySelectorAll('.mod-freecell-card')];
+          return cards.every((card, index) => {
+            if (index === cards.length - 1) return true;
+            const cardRect = card.getBoundingClientRect();
+            const nextRect = cards[index + 1].getBoundingClientRect();
+            const corner = card.querySelector('.mod-freecell-card-corner').getBoundingClientRect();
+            return corner.bottom <= nextRect.top + 0.5 && corner.right <= cardRect.right - 0.5;
+          });
+        }),
         vw: innerWidth, vh: innerHeight,
         mode: root.dataset.mode
       };
@@ -746,8 +792,8 @@ try {
       && metrics.colMinW >= 24 && metrics.colSpread <= metrics.boardInnerW + 1;
     t.check(
       `${w}×${h} ${landscape ? '横屏' : '竖屏'}：8 列 / 52 张完整，牌桌贴齐吸顶导航下方，牌桌 + 控制区一屏内且无横向溢出`,
-      fits && noOverflow && metrics.colsCount === 8 && metrics.cardCount === 52,
-      JSON.stringify({ headerBottom: metrics.headerBottom, boardTop: metrics.board.top, boardBottom: metrics.board.bottom, asideBottom: metrics.aside.bottom, bottom: metrics.bottom, vh: h, colMinW: metrics.colMinW, boardInnerW: metrics.boardInnerW, overflow: metrics.overflow, rootOverflow: metrics.rootOverflow })
+      fits && noOverflow && metrics.colsCount === 8 && metrics.cardCount === 52 && metrics.allCornersVisible,
+      JSON.stringify({ headerBottom: metrics.headerBottom, boardTop: metrics.board.top, boardBottom: metrics.board.bottom, asideBottom: metrics.aside.bottom, bottom: metrics.bottom, vh: h, colMinW: metrics.colMinW, boardInnerW: metrics.boardInnerW, overflow: metrics.overflow, rootOverflow: metrics.rootOverflow, allCornersVisible: metrics.allCornersVisible })
     );
     if (!landscape) {
       const actionH = Math.min(...metrics.actions.map((x) => x.height));
