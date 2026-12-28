@@ -8,6 +8,8 @@ import {
   selectNextHours,
   cancelWeatherFetch,
 } from '../../../shared/weather.js';
+import { MOTION } from '../../../shared/motion.js';
+import { prefersReducedMotion } from '../../../shared/dom.js';
 
 export const id = 'weather';
 
@@ -124,14 +126,71 @@ export function mount(container, ctx = {}) {
   let disposed = false;
   let loading = false;
   let requestId = 0;
+  let tempFrame = 0;
+  let displayedTemp = null;
+  let previousMetrics = new Map();
+  let previousDaily = new Map();
+  let hasRendered = false;
 
   function setLoading(next) {
     loading = next;
     root.dataset.source = next ? 'loading' : root.dataset.source;
+    if (next && refs.badge.dataset.source !== 'loading') {
+      refs.badge.textContent = 'SYNC';
+      refs.badge.dataset.source = 'loading';
+      pulseBadge();
+    }
     refs.refresh.classList.toggle('is-spinning', next);
     refs.refresh.setAttribute('aria-busy', String(next));
     refs.refreshLabel.textContent = next ? '同步中' : '刷新';
     refs.sync.hidden = !next;
+  }
+
+  function pulseBadge() {
+    if (prefersReducedMotion()) return;
+    refs.badge.getAnimations().forEach((anim) => { try { anim.cancel(); } catch {} });
+    refs.badge.animate([
+      { transform: 'scale(0.9)', opacity: 0.55 },
+      { transform: 'scale(1.04)', opacity: 1, offset: 0.65 },
+      { transform: 'scale(1)', opacity: 1 }
+    ], {
+      duration: MOTION.fast,
+      easing: MOTION.easeFast
+    });
+  }
+
+  function setTempValue(nextTemp) {
+    const value = Number(nextTemp);
+    const text = formatTemp(value);
+    if (tempFrame) {
+      cancelAnimationFrame(tempFrame);
+      tempFrame = 0;
+    }
+    const previous = displayedTemp;
+    displayedTemp = value;
+    if (previous === null || !Number.isFinite(previous) || !Number.isFinite(value)
+      || prefersReducedMotion() || formatTemp(previous) === text) {
+      refs.temp.textContent = text;
+      return;
+    }
+    const duration = MOTION.indicator;
+    const start = performance.now();
+    const tick = (now) => {
+      if (disposed) {
+        tempFrame = 0;
+        return;
+      }
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      refs.temp.textContent = formatTemp(previous + (value - previous) * eased);
+      if (progress < 1) {
+        tempFrame = requestAnimationFrame(tick);
+      } else {
+        tempFrame = 0;
+        refs.temp.textContent = text;
+      }
+    };
+    tempFrame = requestAnimationFrame(tick);
   }
 
   function renderMetrics(data) {
@@ -144,13 +203,27 @@ export function mount(container, ctx = {}) {
       ['气压', `${c.pressure} hPa`],
       ['紫外线', `UV ${Number(data.uvMax || 0).toFixed(1)}`]
     ];
+    const nextMetrics = new Map();
     refs.metrics.replaceChildren();
     items.forEach(([label, value], index) => {
       const cell = makeEl('div', 'mod-mw-metric');
       if (index === 3) cell.classList.add('mod-mw-metric--wide');
-      cell.append(makeEl('span', 'mod-mw-metric__label', label), makeEl('strong', 'mod-mw-metric__value', value));
+      const valueNode = makeEl('strong', 'mod-mw-metric__value', value);
+      const previous = previousMetrics.get(label);
+      if (hasRendered && previous !== undefined && previous !== value && !prefersReducedMotion()) {
+        valueNode.animate([
+          { opacity: 0.45, transform: 'translateY(3px)' },
+          { opacity: 1, transform: 'translateY(0px)' }
+        ], {
+          duration: MOTION.fast,
+          easing: MOTION.easeFast
+        });
+      }
+      nextMetrics.set(label, value);
+      cell.append(makeEl('span', 'mod-mw-metric__label', label), valueNode);
       refs.metrics.append(cell);
     });
+    previousMetrics = nextMetrics;
   }
 
   function renderHourly(data) {
@@ -178,6 +251,7 @@ export function mount(container, ctx = {}) {
     const minAll = Math.min(...days.map((day) => day.min));
     const maxAll = Math.max(...days.map((day) => day.max));
     const span = Math.max(1, maxAll - minAll);
+    const nextDaily = new Map();
     refs.daily.replaceChildren();
     days.forEach((day, index) => {
       const row = makeEl('div', 'mod-mw-day');
@@ -192,16 +266,35 @@ export function mount(container, ctx = {}) {
       const track = makeEl('span', 'mod-mw-day__track');
       track.setAttribute('aria-hidden', 'true');
       const fill = makeEl('i', 'mod-mw-day__fill');
-      const lo = ((day.min - minAll) / span) * 100;
-      const hi = ((day.max - minAll) / span) * 100;
-      fill.style.setProperty('--mw-lo', `${Math.max(0, Math.min(100, lo)).toFixed(1)}%`);
-      fill.style.setProperty('--mw-hi', `${Math.max(0, Math.min(100, hi)).toFixed(1)}%`);
+      const lo = Math.max(0, Math.min(100, ((day.min - minAll) / span) * 100));
+      const hi = Math.max(0, Math.min(100, ((day.max - minAll) / span) * 100));
+      fill.style.setProperty('--mw-lo', `${lo.toFixed(1)}%`);
+      fill.style.setProperty('--mw-hi', `${hi.toFixed(1)}%`);
       track.append(fill);
       const stack = makeEl('span', 'mod-mw-day__stack');
       stack.append(icon, rain);
       row.append(name, stack, low, track, high);
       refs.daily.append(row);
+
+      const previous = previousDaily.get(day.date);
+      if (hasRendered && previous && !prefersReducedMotion()) {
+        const newWidth = Math.max(0.5, hi - lo);
+        const oldWidth = Math.max(0.5, previous.hi - previous.lo);
+        const dx = ((previous.lo - lo) / newWidth) * 100;
+        const sx = oldWidth / newWidth;
+        if (Math.abs(dx) > 0.5 || Math.abs(sx - 1) > 0.01) {
+          fill.animate([
+            { transformOrigin: 'left center', transform: `translateX(${dx.toFixed(2)}%) scaleX(${sx.toFixed(3)})` },
+            { transformOrigin: 'left center', transform: 'translateX(0%) scaleX(1)' }
+          ], {
+            duration: MOTION.standard,
+            easing: MOTION.easeStandard
+          });
+        }
+      }
+      nextDaily.set(day.date, { lo, hi });
     });
+    previousDaily = nextDaily;
   }
 
   function render(data, result = {}) {
@@ -212,11 +305,13 @@ export function mount(container, ctx = {}) {
     root.dataset.source = source;
     root.dataset.locationSource = location.source || 'default';
     refs.place.textContent = formatLocationLabel(location) || WEATHER_LOCATION.city;
-    refs.temp.textContent = formatTemp(c.temp);
+    setTempValue(c.temp);
     refs.desc.textContent = c.desc;
     refs.icon.innerHTML = ICONS[c.icon] || ICONS.cloudy;
+    const previousBadgeSource = refs.badge.dataset.source;
     refs.badge.textContent = sourceText(source);
     refs.badge.dataset.source = source;
+    if (previousBadgeSource && previousBadgeSource !== source) pulseBadge();
     const today = data.daily[0] || {};
     refs.range.textContent = `今日 ${formatTemp(today.min)}° ~ ${formatTemp(today.max)}°`;
     refs.sunrise.textContent = formatSunTime(data.sunrise);
@@ -236,6 +331,7 @@ export function mount(container, ctx = {}) {
     renderMetrics(data);
     renderHourly(data);
     renderDaily(data);
+    hasRendered = true;
   }
 
   async function load({ force = false, cachedFirst = true } = {}) {
@@ -274,6 +370,10 @@ export function mount(container, ctx = {}) {
   return function cleanup() {
     disposed = true;
     requestId += 1;
+    if (tempFrame) {
+      cancelAnimationFrame(tempFrame);
+      tempFrame = 0;
+    }
     cancelWeatherFetch();
   };
 }

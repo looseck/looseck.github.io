@@ -413,7 +413,18 @@ export function mount(container) {
     if (source === 'fallback') suffix = '离线模拟';
     if (source === 'live' && stamp) suffix = `更新 ${stamp}`;
     const range = today ? ` · 今日 ${Math.round(today.min)}~${Math.round(today.max)}°` : '';
-    ref.summaryText.textContent = `${data.location?.city || '当地'} ${Math.round(c.temp)}°C · ${c.desc}${range} · ${suffix}`;
+    const nextSummary = `${data.location?.city || '当地'} ${Math.round(c.temp)}°C · ${c.desc}${range} · ${suffix}`;
+    const changed = ref.summaryText.textContent && ref.summaryText.textContent !== nextSummary;
+    ref.summaryText.textContent = nextSummary;
+    if (changed && !prefersReducedMotion()) {
+      ref.summaryText.animate([
+        { opacity: 0.55, transform: 'translateY(2px)' },
+        { opacity: 1, transform: 'translateY(0px)' }
+      ], {
+        duration: MOTION.fast,
+        easing: MOTION.easeFast
+      });
+    }
   }
 
   /* ---------------- Dock / sheet / windows ---------------- */
@@ -463,6 +474,41 @@ export function mount(container) {
       { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)' }
     ], {
       duration,
+      easing: MOTION.easeStandard,
+      fill: 'both'
+    });
+    session.flipAnim = anim;
+    anim.finished.then(() => {
+      if (session.flipAnim === anim) session.flipAnim = null;
+      try { anim.cancel(); } catch {}
+    }).catch(() => {});
+  }
+
+  function playWindowExpand(session, originRect) {
+    if (!session || !originRect || prefersReducedMotion()) return;
+    const node = session.el;
+    const rect = node.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const sx = clamp(originRect.width / rect.width, 0.35, 1.15);
+    const sy = clamp(originRect.height / rect.height, 0.35, 1.15);
+    const dx = originRect.left - rect.left;
+    const dy = originRect.top - rect.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5
+      && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
+    cancelSessionAnimation(session);
+    const anim = node.animate([
+      {
+        transformOrigin: 'top left',
+        transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+        opacity: 0.55
+      },
+      {
+        transformOrigin: 'top left',
+        transform: 'translate(0px, 0px) scale(1, 1)',
+        opacity: 1
+      }
+    ], {
+      duration: MOTION.standard,
       easing: MOTION.easeStandard,
       fill: 'both'
     });
@@ -915,9 +961,14 @@ export function mount(container) {
   function openTool(toolId, { focus = true, origin = 'card' } = {}) {
     const def = MINI_TOOLS.find((item) => item.id === toolId);
     if (!def) return;
-    state.lastFocusTrigger = document.querySelector(`[data-mb-open="${toolId}"]`);
+    const trigger = document.querySelector(`[data-mb-open="${toolId}"]`);
+    state.lastFocusTrigger = trigger;
     let session = sessions.get(toolId);
     if (!session) session = createSession(def);
+    const wasVisible = !session.el.hidden && !session.closed && !session.minimized;
+    const originRect = origin === 'card' && !wasVisible && state.layout === 'desktop' && trigger
+      ? trigger.getBoundingClientRect()
+      : null;
     if (session.minimized || session.closed) cancelSessionAnimation(session);
     session.closed = false;
     session.minimized = false;
@@ -964,6 +1015,9 @@ export function mount(container) {
     }
     ensureToolLoaded(session);
     syncUI();
+    if (originRect && originRect.width && originRect.height) {
+      playWindowExpand(session, originRect);
+    }
     if (focus) session.el.focus({ preventScroll: true });
   }
 

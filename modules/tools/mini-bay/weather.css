@@ -190,6 +190,11 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1;
+  transition:
+    color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mw-badge[data-source="cache"] {
@@ -469,6 +474,7 @@
   min-width: 4px;
   background: linear-gradient(90deg, #6fd6ff, var(--mb-accent) 58%, #ffd479);
   border-radius: inherit;
+  transform-origin: left center;
 }
 
 .mod-mw-foot {
@@ -524,7 +530,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mod-mw-refresh,
-  .mod-mw-refresh svg {
+  .mod-mw-refresh svg,
+  .mod-mw-badge {
     transition: none;
     animation: none !important;
   }

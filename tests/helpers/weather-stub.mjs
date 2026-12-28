@@ -90,6 +90,22 @@ export const WEATHER_STUB = `(() => {
       const payload = JSON.parse(JSON.stringify(basePayload));
       if (latitude.startsWith('39.9')) payload.current.temperature_2m = 21.4;
       else if (latitude.startsWith('31.2')) payload.current.temperature_2m = 16.4;
+      const shifted = (() => {
+        try { return localStorage.getItem('__test_weather_shift') === '1'; } catch { return false; }
+      })();
+      if (shifted) {
+        payload.current.temperature_2m = 18.6;
+        payload.current.apparent_temperature = 16.1;
+        payload.current.relative_humidity_2m = 72;
+        payload.current.pressure_msl = 1004;
+        payload.current.wind_speed_10m = 14.2;
+        payload.current.weather_code = 1;
+        payload.daily.temperature_2m_max = [22, 20, 19, 23, 25, 21, 20];
+        payload.daily.temperature_2m_min = [12, 11, 10, 9, 11, 13, 12];
+        payload.daily.precipitation_probability_max = [5, 20, 10, 0, 0, 15, 5];
+        payload.daily.weather_code = [1, 2, 0, 0, 1, 80, 2];
+        payload.daily.uv_index_max = [5.2, 3.1, 4.2, 6.0, 5.5, 3.3, 4.7];
+      }
       return json(payload);
     }
     return original(input, init);

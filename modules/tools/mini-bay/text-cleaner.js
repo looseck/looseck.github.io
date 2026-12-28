@@ -5,6 +5,8 @@
    pasted text persistence — only the rule toggles are stored in localStorage.
    -------------------------------------------------------------------------- */
 import { readJSON, writeJSON } from '../../../shared/storage.js';
+import { MOTION } from '../../../shared/motion.js';
+import { prefersReducedMotion } from '../../../shared/dom.js';
 
 const RULES_KEY = 'mod-text-cleaner-rules-v1';
 
@@ -561,9 +563,28 @@ export function mount(container) {
     0
   );
 
+  let statusAnim = null;
+  const pulseStatus = () => {
+    if (prefersReducedMotion()) return;
+    if (statusAnim) { try { statusAnim.cancel(); } catch {} }
+    statusAnim = refs.status.animate([
+      { opacity: 0.55, transform: 'translateX(-2px)' },
+      { opacity: 1, transform: 'translateX(0px)' }
+    ], {
+      duration: MOTION.fast,
+      easing: MOTION.easeFast
+    });
+    const anim = statusAnim;
+    anim.finished.then(() => {
+      if (statusAnim === anim) statusAnim = null;
+    }).catch(() => {});
+  };
+
   const setStatus = (text, tone = 'idle') => {
+    const changed = refs.status.dataset.tone !== tone || refs.statusText.textContent !== text;
     refs.status.dataset.tone = tone;
     if (refs.statusText.textContent !== text) refs.statusText.textContent = text;
+    if (changed && refs.status.isConnected) pulseStatus();
   };
 
   const updateCount = () => {
@@ -802,6 +823,7 @@ export function mount(container) {
     cancelApply();
     if (copyTimer) window.clearTimeout(copyTimer);
     copyTimer = 0;
+    if (statusAnim) { try { statusAnim.cancel(); } catch {} statusAnim = null; }
     controller.abort();
   };
 }

@@ -16,13 +16,13 @@
 - 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
+  - 小工具舱第二批动效（12-28）：摘要卡 → 浮窗 FLIP 展开、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行 160ms 轻闪与减弱动效；详见 `docs/mini-bay.md`。
   - 天气按 IP 自动定位（12-28）：共享天气层新增双源 IP 定位与 30 分钟位置缓存，按定位坐标取 Open-Meteo 并按位置缓存；两源失败回退杭州，冷却核心与天气窗城市名同步；详见 `docs/mini-bay.md`。
   - 全站动效规范与令牌（12-28）：新增 `docs/motion.md` 与 `shared/motion.js`，全站交互过渡归到 `--motion-*` / `--ease-*` 档位并统一卡片、按钮、弹层节奏；详见 `docs/motion.md`。
   - 小工具舱抽屉开合统一（12-28）：打开与最小化 / 关闭共用 260ms 整块滑动节奏，关闭沿用真实内容快照；详见 `docs/mini-bay.md`。
   - 小工具舱浮窗工作台与切换动效（12-28）：左搜索筛选 + 右摘要卡、桌面浮窗 / 工具坞、手机抽屉；新增最小化 / 关闭幽灵、FLIP、抽屉内容快照整块下滑与筛选动效；详见 `docs/mini-bay.md`。
-  - 天气观测站上线（12-28）：新增共享 `shared/weather.js`，联网天气窗展示当前 / 24 小时 / 7 天并与基地冷却核心共用杭州缓存；详见 `docs/mini-bay.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 霓虹扫雷；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（19 套 461 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（20 套 473 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
 - 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（新工具自动获得筛选 / 浮窗 / 抽屉 / 按需加载），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
 
 ## 1. 项目底线

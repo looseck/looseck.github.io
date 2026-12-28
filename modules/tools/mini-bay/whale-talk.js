@@ -7,6 +7,8 @@
    and no plaintext / ciphertext persistence — only the four words are stored.
    -------------------------------------------------------------------------- */
 import { readJSON, writeJSON } from '../../../shared/storage.js';
+import { MOTION } from '../../../shared/motion.js';
+import { prefersReducedMotion } from '../../../shared/dom.js';
 
 const TOKENS_KEY = 'mod-whale-talk-tokens-v1';
 const DEFAULT_TOKENS = Object.freeze(['大', '肥', '鱼', '～']);
@@ -379,9 +381,28 @@ export function mount(container) {
   const controller = new AbortController();
   const { signal } = controller;
 
+  let statusAnim = null;
+  const pulseStatus = () => {
+    if (prefersReducedMotion()) return;
+    if (statusAnim) { try { statusAnim.cancel(); } catch {} }
+    statusAnim = refs.status.animate([
+      { opacity: 0.55, transform: 'translateX(-2px)' },
+      { opacity: 1, transform: 'translateX(0px)' }
+    ], {
+      duration: MOTION.fast,
+      easing: MOTION.easeFast
+    });
+    const anim = statusAnim;
+    anim.finished.then(() => {
+      if (statusAnim === anim) statusAnim = null;
+    }).catch(() => {});
+  };
+
   const setStatus = (text, tone = 'idle') => {
+    const changed = refs.status.dataset.tone !== tone || refs.statusText.textContent !== text;
     refs.status.dataset.tone = tone;
     if (refs.statusText.textContent !== text) refs.statusText.textContent = text;
+    if (changed && refs.status.isConnected) pulseStatus();
   };
 
   const updatePlainCount = () => {
@@ -706,6 +727,7 @@ export function mount(container) {
     if (disposed) return;
     disposed = true;
     cancelCopyFeedback();
+    if (statusAnim) { try { statusAnim.cancel(); } catch {} statusAnim = null; }
     controller.abort();
   };
 }
