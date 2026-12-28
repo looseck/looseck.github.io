@@ -1,8 +1,8 @@
 /**
  * 霓虹空当接龙（FreeCell）回归：
  * - 纯规则：52 张确定性洗牌、红黑交替叠放、合法序列、超频容量判定、安全自动收牌规则；
- * - 桌面交互：今日牌局确定性、移牌 / 撤销 / 重做、空槽、自动收牌、回收位、异变超频充能、模式切换确认；
- * - 存储：模式持久化、重开同牌保留牌局、每日牌局换日/刷新后仍一致；
+ * - 桌面交互：今日牌局确定性、移牌 / 撤销、空槽、自动收牌、回收位、异变超频充能、换牌确认；
+ * - 存储：模式持久化、重开本牌保留牌局、每日牌局换日/刷新后仍一致；
  * - 响应式一屏：390×844、390×722、380×682、375×667、360×640、320×568、844×390 无横向溢出并尽量一屏；
  * - 减弱动效 / 高对比、游戏切换进行中确认、离开路由清理。
  * 运行：node tests/freecell.test.mjs
@@ -143,7 +143,9 @@ async function installHelpers() {
           overclockNote: q('[data-overclock-note]').textContent.trim(),
           status: q('[data-status-text]').textContent.trim(),
           winHidden: q('[data-win]').hidden,
-          dealing: q('[data-stage]').classList.contains('is-dealing')
+          dealing: q('[data-stage]').classList.contains('is-dealing'),
+          dailyActive: q('[data-daily-pill]').classList.contains('is-active'),
+          dailyCurrent: q('[data-daily-pill]').getAttribute('aria-current')
         };
       },
       /* 通过真实点击找到任意一个合法移动并执行，返回 {ok, from, to}。 */
@@ -269,13 +271,38 @@ async function openFreecell({ width = 1280, height = 900, mobile = false } = {})
   await installHelpers();
 }
 
-async function clickAction(action) {
+async function clickAction(action, { accept = false } = {}) {
   await t.js(`(() => {
     const buttons = [...document.querySelectorAll('.mod-freecell-root [data-action="' + ${JSON.stringify(action)} + '"]')].filter((el) => el.offsetParent !== null);
     if (buttons.length) buttons[0].click();
     return buttons.length;
   })()`);
   await t.sleep(140);
+  if (accept && await confirmOpen()) {
+    await clickDialog('confirm');
+  }
+}
+
+const confirmOpen = () => t.js(`(() => { const d = document.querySelector('.mod-freecell-root [data-confirm-dialog]'); return Boolean(d && d.open); })()`);
+
+async function dialogInfo() {
+  return t.js(`(() => {
+    const d = document.querySelector('.mod-freecell-root [data-confirm-dialog]');
+    if (!d) return null;
+    return {
+      open: d.open,
+      kicker: d.querySelector('[data-dialog-kicker]').textContent.trim(),
+      title: d.querySelector('[data-dialog-title]').textContent.trim(),
+      copy: d.querySelector('[data-dialog-copy]').textContent.trim(),
+      confirm: d.querySelector('[data-dialog-confirm]').textContent.trim(),
+      cancel: d.querySelector('[data-dialog-cancel]').textContent.trim()
+    };
+  })()`);
+}
+
+async function clickDialog(value) {
+  await t.js(`document.querySelector('.mod-freecell-root [data-confirm-dialog] button[value="${value}"]').click(); true`);
+  await t.sleep(240);
 }
 
 async function clickMode(mode) {
@@ -286,7 +313,7 @@ async function clickMode(mode) {
 const board = () => t.js(`window.__fc.board()`);
 
 /* ========================================================================
-   2. 桌面 1280：加载、今日牌局确定性、移牌 / 撤销 / 重做、空槽
+   2. 桌面 1280：加载、今日牌局确定性、移牌 / 撤销、换牌确认、空槽
    ======================================================================== */
 try {
   await openFreecell();
@@ -327,6 +354,7 @@ try {
     '1280 桌面：进入即自动发一副可玩随机牌，初始 0 步且没有开始遮罩',
     /^#\d{6}$/.test(beforeDeal.deal) && beforeDeal.moves === 0 && beforeDeal.home === '0/52'
       && beforeDeal.status === '进行中' && beforeDeal.winHidden === true
+      && beforeDeal.dailyActive === false && beforeDeal.dailyCurrent === null
       && !await t.js(`Boolean(document.querySelector('.mod-freecell-start-mask, [data-start-mask]'))`),
     JSON.stringify({ deal: beforeDeal.deal, moves: beforeDeal.moves, status: beforeDeal.status })
   );
@@ -342,7 +370,7 @@ try {
     daily.deal === `#${browserDateKey}`
       && JSON.stringify(dailyCols) === JSON.stringify(expectedCols)
       && dailyCols.map((col) => col.length).join(',') === '7,7,7,7,6,6,6,6'
-      && daily.moves === 0,
+      && daily.moves === 0 && daily.dailyActive && daily.dailyCurrent === 'true',
     JSON.stringify({ deal: daily.deal, lens: dailyCols.map((col) => col.length) })
   );
 
@@ -361,14 +389,25 @@ try {
 
   await clickAction('undo');
   const afterUndo = await board();
-  await clickAction('redo');
-  const afterRedo = await board();
+  const destOps = await t.js(`(() => {
+    const root = document.querySelector('.mod-freecell-root');
+    return {
+      labels: [...root.querySelectorAll('.mod-freecell-actions .mod-freecell-button:not(.mod-freecell-button--overclock)')].map((el) => el.textContent.trim()),
+      redo: root.querySelectorAll('[data-action="redo"]').length,
+      restartLabel: root.querySelector('[data-action="restart"]').textContent.trim()
+    };
+  })()`);
   t.check(
-    '1280 桌面：撤销回退上一步且重做恢复，步数分别为 1 和 2',
+    '1280 桌面：操作区依次为重开本牌 / 新牌局 / 撤销一步 / 自动收牌，重做按钮与功能已移除',
+    JSON.stringify(destOps.labels) === JSON.stringify(['重开本牌', '新牌局', '撤销一步', '自动收牌'])
+      && destOps.redo === 0 && destOps.restartLabel === '重开本牌',
+    JSON.stringify(destOps)
+  );
+  t.check(
+    '1280 桌面：撤销回退上一步，步数回到 1 且牌面与移牌后一致',
     afterUndo.moves === 1 && JSON.stringify(afterUndo.cols) === JSON.stringify(afterMove.cols)
-      && afterRedo.moves === 2 && JSON.stringify(afterRedo.cols) === JSON.stringify(afterMove2.cols)
-      && afterUndo.hint.includes('撤销') && afterRedo.hint.includes('重做'),
-    JSON.stringify({ undo: afterUndo.moves, redo: afterRedo.moves, hintU: afterUndo.hint, hintR: afterRedo.hint })
+      && afterUndo.hint.includes('撤销'),
+    JSON.stringify({ undo: afterUndo.moves, hint: afterUndo.hint })
   );
 
   // 空槽：找列底单牌（不属于多牌序列）放进空槽，再撤销
@@ -405,7 +444,7 @@ try {
   );
 
   /* 自动收牌 UI：把挡牌搬走直到 A 在列顶，点自动收牌按钮，A 应归位 */
-  await clickAction('restart');
+  await clickAction('restart', { accept: true });
   const exposeAuto = await t.js(`window.__fc.exposeAce()`);
   const beforeAuto = await board();
   await clickAction('auto');
@@ -423,7 +462,7 @@ try {
   );
 
   /* 回收位 UI：重新暴露另一张 A，点选后点回收位 */
-  await clickAction('restart');
+  await clickAction('restart', { accept: true });
   const exposeFound = await t.js(`window.__fc.exposeAce()`);
   const beforeFound = await board();
   const foundSelect = await t.js(`(() => {
@@ -441,30 +480,111 @@ try {
   const afterFound = await board();
   await clickAction('undo');
   const afterFoundUndo = await board();
-  await clickAction('redo');
-  const afterFoundRedo = await board();
+  const foundRedoRemoved = await t.js(`!document.querySelector('.mod-freecell-root [data-action="redo"]')`);
   t.check(
-    '1280 桌面：A 可在列顶高亮回收位并点击收牌，撤销 / 重做保持回收位状态',
+    '1280 桌面：A 可在列顶高亮回收位并点击收牌，撤销恢复回收位状态且无重做入口',
     exposeFound.ok && foundSelect.valid && foundSelect.selectedId === exposeFound.cardId
       && foundSelect.home === '1/52' && foundSelect.slotCard === exposeFound.cardId
       && afterFound.moves === beforeFound.moves + 1
-      && afterFoundUndo.home === beforeFound.home && afterFoundRedo.home === '1/52',
-    JSON.stringify({ exposeFound, before: beforeFound.moves, after: afterFound.moves, undoHome: afterFoundUndo.home, redoHome: afterFoundRedo.home })
+      && afterFoundUndo.home === beforeFound.home && foundRedoRemoved,
+    JSON.stringify({ exposeFound, before: beforeFound.moves, after: afterFound.moves, undoHome: afterFoundUndo.home, redoRemoved: foundRedoRemoved })
   );
 
-  /* 重开同牌：保留 deal 文案与初始排列；再来一局换随机种子 */
+  /* 重开本牌：保留 deal 文案与初始排列；新牌局换随机种子 */
   const dealBeforeRestart = afterFound.deal;
-  await clickAction('restart');
+  await clickAction('restart', { accept: true });
   const afterRestart = await board();
   const afterNew = await t.js(`(() => { const b=[...document.querySelectorAll('.mod-freecell-root [data-action="new"]')].filter((el)=>el.offsetParent!==null)[0]; b.click(); return true; })()`);
   await t.sleep(160);
   const afterNewBoard = await board();
   t.check(
-    '1280 桌面：重开同牌保持同一 deal 并清空步数，再来一局换新随机牌局',
+    '1280 桌面：重开本牌保持同一 deal 并清空步数，新牌局换新随机牌局',
     afterRestart.deal === dealBeforeRestart && afterRestart.moves === 0 && afterRestart.home === '0/52'
       && /^#\d{6}$/.test(afterNewBoard.deal) && afterNewBoard.deal !== afterRestart.deal
       && afterNewBoard.moves === 0 && afterNew,
     JSON.stringify({ dealBeforeRestart, afterRestart: afterRestart.deal, newDeal: afterNewBoard.deal })
+  );
+
+  /* 换牌确认：有进度时重开本牌 / 新牌局 / 今日牌局先确认，取消无副作用 */
+  await t.js(`window.__fc.moveAny()`);
+  await t.sleep(120);
+  const beforeConfirm = await board();
+  await clickAction('new');
+  const newDialog = await dialogInfo();
+  await clickDialog('cancel');
+  const afterNewCancel = await board();
+  await clickAction('restart');
+  const restartDialog = await dialogInfo();
+  await clickDialog('cancel');
+  const afterRestartCancel = await board();
+  await clickAction('daily');
+  const dailyDialog = await dialogInfo();
+  await clickDialog('cancel');
+  const afterDailyCancel = await board();
+  t.check(
+    '1280 桌面：有进度时点重开本牌 / 新牌局 / 今日牌局弹统一确认框，取消保留原牌面、步数与撤销记录',
+    newDialog.open && newDialog.kicker === 'NEW_DEAL // CONFIRM' && newDialog.title.includes('新牌局')
+      && newDialog.confirm === '放弃并开新牌局'
+      && restartDialog.open && restartDialog.kicker === 'RESTART_DEAL // CONFIRM'
+      && restartDialog.title.includes('重开本牌') && restartDialog.confirm === '清空并重开'
+      && dailyDialog.open && dailyDialog.kicker === 'DAILY_DEAL // CONFIRM'
+      && dailyDialog.title.includes('今日牌局') && dailyDialog.confirm === '放弃并载入今日牌局'
+      && JSON.stringify(afterNewCancel) === JSON.stringify(beforeConfirm)
+      && JSON.stringify(afterRestartCancel) === JSON.stringify(beforeConfirm)
+      && JSON.stringify(afterDailyCancel) === JSON.stringify(beforeConfirm)
+      && !(await confirmOpen()),
+    JSON.stringify({ newDialog, restartDialog, dailyDialog, before: { deal: beforeConfirm.deal, moves: beforeConfirm.moves }, after: [afterNewCancel.moves, afterRestartCancel.moves, afterDailyCancel.moves] })
+  );
+
+  /* 确认重开本牌：清空进度保留同一副牌；0 步 / 已通关直接执行不弹确认 */
+  const dealBeforeConfirmRestart = beforeConfirm.deal;
+  await clickAction('restart');
+  const restartConfirmDialog = await dialogInfo();
+  await clickDialog('confirm');
+  const afterConfirmRestart = await board();
+  const directNewFromZero = await (async () => {
+    await clickAction('new');
+    return { open: await confirmOpen(), board: await board() };
+  })();
+  const directRestartFromZero = await (async () => {
+    await clickAction('restart');
+    return { open: await confirmOpen(), board: await board(), beforeDeal: directNewFromZero.board.deal };
+  })();
+  t.check(
+    '1280 桌面：确认重开本牌清空进度并保留同一副牌；0 步时新牌局 / 重开本牌不弹确认',
+    restartConfirmDialog.open && restartConfirmDialog.kicker === 'RESTART_DEAL // CONFIRM'
+      && afterConfirmRestart.deal === dealBeforeConfirmRestart && afterConfirmRestart.moves === 0
+      && afterConfirmRestart.home === '0/52'
+      && directNewFromZero.open === false
+      && /^#\d{6}$/.test(directNewFromZero.board.deal) && directNewFromZero.board.deal !== dealBeforeConfirmRestart
+      && directRestartFromZero.open === false && directRestartFromZero.board.deal === directRestartFromZero.beforeDeal
+      && directRestartFromZero.board.moves === 0,
+    JSON.stringify({ dialog: restartConfirmDialog, afterRestart: { deal: afterConfirmRestart.deal, moves: afterConfirmRestart.moves }, directNew: { open: directNewFromZero.open, deal: directNewFromZero.board.deal }, directRestart: { open: directRestartFromZero.open, deal: directRestartFromZero.board.deal, moves: directRestartFromZero.board.moves } })
+  );
+
+  /* 今日牌局按钮激活态：载入后常亮；重开本牌不变；新牌局还原无描边 */
+  await clickAction('daily');
+  const dailyLoaded = await board();
+  await t.js(`window.__fc.moveAny()`);
+  await t.sleep(120);
+  await clickAction('restart');
+  const dailyRestartDialog = await dialogInfo();
+  await clickDialog('confirm');
+  const dailyAfterRestart = await board();
+  await t.js(`window.__fc.moveAny()`);
+  await t.sleep(120);
+  await clickAction('new');
+  const dailyNewDialog = await dialogInfo();
+  await clickDialog('confirm');
+  const dailyAfterNew = await board();
+  t.check(
+    '1280 桌面：载入今日牌局后按钮激活，重开本牌保持金色激活态；新牌局确认后切回随机牌局并取消激活',
+    dailyLoaded.deal === `#${browserDateKey}` && dailyLoaded.dailyActive && dailyLoaded.dailyCurrent === 'true'
+      && dailyRestartDialog.open && dailyAfterRestart.deal === dailyLoaded.deal && dailyAfterRestart.moves === 0
+      && dailyAfterRestart.dailyActive && dailyAfterRestart.dailyCurrent === 'true'
+      && dailyNewDialog.open && /^#\d{6}$/.test(dailyAfterNew.deal) && dailyAfterNew.deal !== dailyLoaded.deal
+      && !dailyAfterNew.dailyActive && dailyAfterNew.dailyCurrent === null,
+    JSON.stringify({ loaded: { deal: dailyLoaded.deal, active: dailyLoaded.dailyActive, current: dailyLoaded.dailyCurrent }, restart: { deal: dailyAfterRestart.deal, active: dailyAfterRestart.dailyActive, current: dailyAfterRestart.dailyCurrent }, afterNew: { deal: dailyAfterNew.deal, active: dailyAfterNew.dailyActive, current: dailyAfterNew.dailyCurrent } })
   );
 
   /* 对局中切换模式：先确认，取消保留当前局，确认后同副牌按异变重开并保存模式 */
@@ -472,24 +592,25 @@ try {
   await t.sleep(120);
   const stateBeforeMode = await board();
   await clickMode('mutant');
-  const dialogOpen = await t.js(`document.querySelector('.mod-freecell-root [data-mode-dialog]').open`);
+  const modeDialog = await dialogInfo();
+  const dialogOpen = modeDialog.open;
   const stateAtDialog = await board();
-  await t.js(`document.querySelector('.mod-freecell-root [data-mode-dialog] button[value="cancel"]').click(); true`);
-  await t.sleep(220);
+  await clickDialog('cancel');
   const stateAfterCancel = await board();
   await clickMode('mutant');
-  await t.js(`document.querySelector('.mod-freecell-root [data-mode-dialog] button[value="switch"]').click(); true`);
-  await t.sleep(420);
+  await clickDialog('confirm');
+  await t.sleep(260);
   const stateAfterSwitch = await board();
   t.check(
-    '1280 桌面：对局中切异变弹确认框，取消保留步数与牌面，确认后同一副牌重开且模式持久化',
-    dialogOpen && stateAtDialog.mode === 'classic' && stateAfterCancel.mode === 'classic'
+    '1280 桌面：对局中切异变弹统一确认框，取消保留步数与牌面，确认后同一副牌重开且模式持久化',
+    dialogOpen && modeDialog.kicker === 'MODE_SWITCH // CONFIRM' && modeDialog.confirm === '重开并切换'
+      && stateAtDialog.mode === 'classic' && stateAfterCancel.mode === 'classic'
       && stateAfterCancel.moves === stateBeforeMode.moves && stateAfterCancel.deal === stateBeforeMode.deal
       && stateAfterSwitch.mode === 'mutant' && stateAfterSwitch.moves === 0 && stateAfterSwitch.home === '0/52'
       && stateAfterSwitch.deal === stateBeforeMode.deal
       && stateAfterSwitch.charge === '0/3'
       && await t.js(`JSON.parse(localStorage.getItem('mod-freecell-mode-v1')) === 'mutant'`),
-    JSON.stringify({ dialogOpen, before: { mode: stateBeforeMode.mode, moves: stateBeforeMode.moves, deal: stateBeforeMode.deal }, atDialog: stateAtDialog.mode, cancel: { mode: stateAfterCancel.mode, moves: stateAfterCancel.moves, deal: stateAfterCancel.deal }, after: { mode: stateAfterSwitch.mode, moves: stateAfterSwitch.moves, home: stateAfterSwitch.home, charge: stateAfterSwitch.charge, deal: stateAfterSwitch.deal }, ls: await t.js(`localStorage.getItem('mod-freecell-mode-v1')`) })
+    JSON.stringify({ dialogOpen, modeDialog, before: { mode: stateBeforeMode.mode, moves: stateBeforeMode.moves, deal: stateBeforeMode.deal }, atDialog: stateAtDialog.mode, cancel: { mode: stateAfterCancel.mode, moves: stateAfterCancel.moves, deal: stateAfterCancel.deal }, after: { mode: stateAfterSwitch.mode, moves: stateAfterSwitch.moves, home: stateAfterSwitch.home, charge: stateAfterSwitch.charge, deal: stateAfterSwitch.deal }, ls: await t.js(`localStorage.getItem('mod-freecell-mode-v1')`) })
   );
 
   /* 异变超频：从 0 步起 8 次有效移牌充 1 格（列顶→空槽，再在两个空槽间搬运），按钮解锁并可切换武装 */
@@ -585,11 +706,13 @@ try {
       const aside = root.querySelector('.mod-freecell-aside');
       const layout = root.querySelector('.mod-freecell-layout');
       const cols = [...root.querySelectorAll('.mod-freecell-column')].map((el) => rect(el));
-      const actions = [...root.querySelectorAll('.mod-freecell-actions .mod-freecell-button:not(.mod-freecell-button--overclock)')].map((el) => rect(el));
+      const actionEls = [...root.querySelectorAll('.mod-freecell-actions .mod-freecell-button:not(.mod-freecell-button--overclock)')];
+      const actions = actionEls.map((el) => rect(el));
       const overclock = rect(root.querySelector('[data-action="overclock"]'));
       const stage = rect(root.querySelector('[data-stage]'));
       const dailyPanel = root.querySelector('.mod-freecell-panel--daily');
-      const mobileOnly = root.querySelector('.mod-freecell-only-mobile');
+      const dailyPillEl = root.querySelector('[data-daily-pill]');
+      const chargeEl = root.querySelector('[data-charge-meter]');
       const b = rect(board); const a = rect(aside); const l = rect(layout); const hd = rect(header);
       return {
         headerBottom: hd.bottom,
@@ -601,10 +724,15 @@ try {
         boardInnerW: stage.width,
         cardCount: root.querySelectorAll('.mod-freecell-card').length,
         actions,
+        actionLabels: actionEls.map((el) => el.textContent.trim()),
         overclock,
         dailyDisplay: getComputedStyle(dailyPanel).display,
-        mobileOnlyDisplay: mobileOnly ? getComputedStyle(mobileOnly).display : 'missing',
-        actionOverflow: actions.some((x) => x.left < -0.5 || x.right > innerWidth + 0.5),
+        dailyPill: rect(dailyPillEl),
+        dailyPillDisplay: getComputedStyle(dailyPillEl).display,
+        modeSwitch: rect(root.querySelector('[data-mode-switch]')),
+        charge: rect(chargeEl),
+        actionOverflow: actions.some((x) => x.left < -0.5 || x.right > innerWidth + 0.5)
+          || rect(dailyPillEl).right > innerWidth + 0.5 || rect(dailyPillEl).left < -0.5,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         rootOverflow: root.scrollWidth > root.clientWidth + 1,
         vw: innerWidth, vh: innerHeight,
@@ -625,28 +753,43 @@ try {
       const actionH = Math.min(...metrics.actions.map((x) => x.height));
       const overH = metrics.overclock.height;
       t.check(
-        `${w}×${h} 竖屏：四个操作按钮高 ≥44px、超频按钮 ≥42px，手机隐藏每日侧栏但保留“今日牌局”入口`,
+        `${w}×${h} 竖屏：四个操作按钮高 ≥44px、顺序为重开本牌 / 新牌局 / 撤销 / 自动收牌，模式栏右侧今日牌局胶囊同高且不重叠`,
         metrics.actions.length === 4 && actionH >= 43.5 && overH >= 41.5
           && metrics.overclock.left >= -0.5 && metrics.overclock.right <= w + 0.5
-          && metrics.dailyDisplay === 'none' && metrics.mobileOnlyDisplay !== 'none',
-        JSON.stringify({ actionH, overH, actions: metrics.actions.map((x) => [Math.round(x.width), Math.round(x.height)]), dailyDisplay: metrics.dailyDisplay, mobileOnlyDisplay: metrics.mobileOnlyDisplay })
+          && JSON.stringify(metrics.actionLabels) === JSON.stringify(['重开本牌', '新牌局', '撤销一步', '自动收牌'])
+          && metrics.dailyDisplay === 'none' && metrics.dailyPillDisplay !== 'none'
+          && metrics.dailyPill.height >= 41.5
+          && metrics.dailyPill.left >= metrics.modeSwitch.right - 0.5
+          && metrics.dailyPill.right <= metrics.charge.left + 0.5,
+        JSON.stringify({ actionH, overH, actions: metrics.actions.map((x) => [Math.round(x.width), Math.round(x.height)]), actionLabels: metrics.actionLabels, dailyDisplay: metrics.dailyDisplay, dailyPill: metrics.dailyPill, modeSwitchRight: metrics.modeSwitch.right, chargeLeft: metrics.charge.left })
       );
     } else {
       const sideBySide = Math.abs(metrics.board.top - metrics.aside.top) < 6 && metrics.aside.left > metrics.board.right - 2;
       t.check(
-        '844×390 横屏：牌桌与侧栏左右并排、无横向溢出且底边在视口内',
-        sideBySide && metrics.aside.right <= w + 0.5 && metrics.bottom <= h + 0.5,
-        JSON.stringify({ board: metrics.board, aside: metrics.aside, overflow: metrics.overflow })
+        '844×390 横屏：牌桌与侧栏左右并排、今日牌局胶囊可见且无横向溢出、底边在视口内',
+        sideBySide && metrics.aside.right <= w + 0.5 && metrics.bottom <= h + 0.5
+          && metrics.dailyPillDisplay !== 'none' && metrics.dailyPill.height >= 21
+          && metrics.dailyPill.right <= metrics.aside.right + 0.5
+          && JSON.stringify(metrics.actionLabels) === JSON.stringify(['重开本牌', '新牌局', '撤销一步', '自动收牌']),
+        JSON.stringify({ board: metrics.board, aside: metrics.aside, overflow: metrics.overflow, dailyPill: metrics.dailyPill, asideRight: metrics.aside.right, labels: metrics.actionLabels })
       );
     }
     if (w === 390 && h === 844) {
-      const shortMode = await t.js(`(() => {
-        const root = document.querySelector('.mod-freecell-root');
-        const links = root.querySelector('.mod-freecell-panel-links');
-        const dailyLink = links.querySelector('[data-action="daily"]');
-        return { linksVisible: getComputedStyle(links).display !== 'none' && dailyLink.getBoundingClientRect().height > 0, linkText: dailyLink.textContent.trim() };
-      })()`);
-      t.check('390×844：底部保留“重开同牌 / 今日牌局”文字入口', shortMode.linksVisible && shortMode.linkText === '今日牌局', JSON.stringify(shortMode));
+      const beforeDaily = await board();
+      await clickAction('daily');
+      const afterDaily = await board();
+      await clickAction('restart');
+      const afterDailyRestart = await board();
+      const noLegacyLinks = await t.js(`!document.querySelector('.mod-freecell-root .mod-freecell-panel-links')`);
+      t.check(
+        '390×844：今日牌局胶囊默认无激活描边，点击载入后保持金色激活态，重开本牌后仍保持',
+        beforeDaily.dailyActive === false && afterDaily.dailyActive === true && afterDaily.dailyCurrent === 'true'
+          && afterDaily.deal === `#${browserDateKey}`
+          && afterDailyRestart.deal === afterDaily.deal && afterDailyRestart.moves === 0
+          && afterDailyRestart.dailyActive === true && afterDailyRestart.dailyCurrent === 'true'
+          && noLegacyLinks,
+        JSON.stringify({ before: { active: beforeDaily.dailyActive, current: beforeDaily.dailyCurrent }, after: { deal: afterDaily.deal, active: afterDaily.dailyActive, current: afterDaily.dailyCurrent }, restart: { deal: afterDailyRestart.deal, active: afterDailyRestart.dailyActive, current: afterDailyRestart.dailyCurrent }, noLegacyLinks })
+      );
     }
   }
 
@@ -698,10 +841,10 @@ try {
   await t.sleep(520);
   const cleaned = await t.js(`({
     roots: document.querySelectorAll('.mod-freecell-root').length,
-    dialogs: document.querySelectorAll('.mod-freecell-root [data-mode-dialog]').length,
+    dialogs: document.querySelectorAll('.mod-freecell-root [data-confirm-dialog]').length,
     hash: location.hash
   })`);
-  t.check('离开路由：空当接龙节点与模式弹窗清理干净', cleaned.roots === 0 && cleaned.dialogs === 0 && cleaned.hash === '#about', JSON.stringify(cleaned));
+  t.check('离开路由：空当接龙节点与确认弹窗清理干净', cleaned.roots === 0 && cleaned.dialogs === 0 && cleaned.hash === '#about', JSON.stringify(cleaned));
 
   t.check('没有控制台 / 运行时错误', t.runtimeErrors.length === 0, JSON.stringify(t.runtimeErrors));
   code = t.finish();

@@ -252,6 +252,26 @@
   background: rgba(4, 9, 17, 0.55);
 }
 
+.mod-freecell-mode-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Mobile-only daily shortcut; active state stays lit while the current deal
+   is the daily deal (including restart / mode switch of that same deal). */
+.mod-freecell-mode-daily {
+  display: none;
+}
+
+.mod-freecell-mode-daily.is-active {
+  color: var(--mod-freecell-gold);
+  border-color: rgba(255, 212, 121, 0.58);
+  background: rgba(255, 212, 121, 0.085);
+  box-shadow: 0 0 16px rgba(255, 212, 121, 0.12), inset 0 0 14px rgba(255, 212, 121, 0.06);
+}
+
 .mod-freecell-mode-switch {
   position: relative;
   display: inline-flex;
@@ -926,6 +946,10 @@
   background: linear-gradient(135deg, #fff6df, #ffdc8d 55%, #f6bc58);
 }
 
+.mod-freecell-button--restart {
+  border-color: rgba(255, 212, 121, 0.22);
+}
+
 .mod-freecell-button--overclock {
   grid-column: 1 / -1;
   justify-content: center;
@@ -985,45 +1009,6 @@
   color: #97a8bf;
   font-size: 10.5px;
   line-height: 1.65;
-}
-
-.mod-freecell-panel-links {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.mod-freecell-panel-links button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 7px;
-  appearance: none;
-  color: #9db0c8;
-  background: transparent;
-  font-family: var(--mod-freecell-mono);
-  font-size: 9px;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
-}
-
-.mod-freecell-panel-links button:hover {
-  color: var(--mod-freecell-gold);
-  background: rgba(255, 212, 121, 0.06);
-}
-
-.mod-freecell-panel-links button:focus-visible {
-  outline: 2px solid var(--mod-freecell-gold);
-  outline-offset: 2px;
-}
-
-.mod-freecell-only-mobile {
-  display: none;
 }
 
 .mod-freecell-daily-code {
@@ -1283,6 +1268,58 @@
     border-radius: 11px;
   }
 
+  .mod-freecell-mode-left {
+    gap: 5px;
+  }
+
+  .mod-freecell-mode-daily {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid rgba(154, 199, 255, 0.2);
+    border-radius: 11px;
+    appearance: none;
+    color: #b9c7db;
+    background: rgba(3, 8, 16, 0.84);
+    font-family: var(--mod-freecell-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--motion-fast) var(--ease-fast),
+      border-color var(--motion-fast) var(--ease-fast),
+      background var(--motion-fast) var(--ease-fast),
+      box-shadow var(--motion-fast) var(--ease-fast),
+      transform var(--motion-press) var(--ease-fast);
+  }
+
+  .mod-freecell-mode-daily svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+  }
+
+  .mod-freecell-mode-daily:not(.is-active):hover {
+    color: var(--mod-freecell-gold);
+    border-color: rgba(255, 212, 121, 0.46);
+  }
+
+  .mod-freecell-mode-daily:active {
+    transform: scale(0.97);
+  }
+
+  .mod-freecell-mode-daily:focus-visible {
+    outline: 2px solid var(--mod-freecell-gold);
+    outline-offset: 2px;
+  }
+
   .mod-freecell-charge {
     gap: 5px;
     font-size: 9px;
@@ -1449,21 +1486,6 @@
     font-size: 12px;
   }
 
-  .mod-freecell-panel-links {
-    margin-top: 2px;
-    padding-top: 2px;
-    border-top: 1px solid rgba(154, 199, 255, 0.07);
-  }
-
-  .mod-freecell-panel-links button {
-    min-height: 26px;
-    padding: 0 4px;
-    font-size: 9px;
-  }
-
-  .mod-freecell-only-mobile {
-    display: inline-flex;
-  }
 }
 
 @media (max-width: 350px) {
@@ -1521,6 +1543,18 @@
     min-height: 42px;
     padding: 0 10px;
     font-size: 11px;
+  }
+
+  .mod-freecell-mode-daily {
+    min-height: 42px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 9.5px;
+  }
+
+  .mod-freecell-mode-daily svg {
+    width: 10px;
+    height: 10px;
   }
 
   .mod-freecell-charge {
@@ -1639,16 +1673,6 @@
     font-size: 8px;
   }
 
-  .mod-freecell-panel-links {
-    margin-top: 1px;
-    padding-top: 1px;
-  }
-
-  .mod-freecell-panel-links button {
-    min-height: 22px;
-    padding: 0 3px;
-    font-size: 8.5px;
-  }
 }
 
 /* Short portrait phones (e.g. 380x682 Xiaomi 17 browser viewport, 390x722):
@@ -1675,16 +1699,6 @@
     font-size: 11px;
   }
 
-  .mod-freecell-panel-links {
-    margin-top: 1px;
-    padding-top: 1px;
-  }
-
-  .mod-freecell-panel-links button {
-    min-height: 22px;
-    padding: 0 4px;
-    font-size: 9px;
-  }
 }
 
 /* Very short portrait phones (e.g. 375x667, 360x640): trim only the
@@ -1787,10 +1801,52 @@
     padding: 2px 4px;
   }
 
+  .mod-freecell-mode-left {
+    gap: 5px;
+  }
+
   .mod-freecell-mode-button {
     min-height: 22px;
     padding: 0 9px;
     font-size: 0.58rem;
+  }
+
+  .mod-freecell-mode-daily {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    gap: 4px;
+    min-height: 22px;
+    padding: 0 8px;
+    border: 1px solid rgba(154, 199, 255, 0.2);
+    border-radius: 7px;
+    appearance: none;
+    color: #b9c7db;
+    background: rgba(3, 8, 16, 0.84);
+    font-family: var(--mod-freecell-mono);
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+  }
+
+  .mod-freecell-mode-daily svg {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+  }
+
+  .mod-freecell-mode-daily:not(.is-active):hover {
+    color: var(--mod-freecell-gold);
+    border-color: rgba(255, 212, 121, 0.46);
+  }
+
+  .mod-freecell-mode-daily:focus-visible {
+    outline: 2px solid var(--mod-freecell-gold);
+    outline-offset: 2px;
   }
 
   .mod-freecell-hint {
@@ -1912,21 +1968,6 @@
     font-size: 10px;
   }
 
-  .mod-freecell-panel-links {
-    margin-top: 4px;
-    padding-top: 2px;
-    border-top: 1px solid rgba(154, 199, 255, 0.07);
-  }
-
-  .mod-freecell-panel-links button {
-    min-height: 24px;
-    font-size: 8.5px;
-  }
-
-  .mod-freecell-only-mobile {
-    display: inline-flex;
-  }
-
   .mod-freecell-win-title {
     font-size: 17px;
   }
@@ -1995,6 +2036,7 @@ html[data-contrast="high"] .mod-freecell-brand-icon,
 html[data-contrast="high"] .mod-freecell-scores,
 html[data-contrast="high"] .mod-freecell-modebar,
 html[data-contrast="high"] .mod-freecell-mode-switch,
+html[data-contrast="high"] .mod-freecell-mode-daily,
 html[data-contrast="high"] .mod-freecell-button,
 html[data-contrast="high"] .mod-freecell-status,
 html[data-contrast="high"] .mod-freecell-deal-chip,
@@ -2048,6 +2090,20 @@ html[data-contrast="high"] .mod-freecell-mode-indicator::before {
 
 html[data-contrast="high"] .mod-freecell-mode-button[aria-pressed="true"] {
   color: #05080f;
+}
+
+html[data-contrast="high"] .mod-freecell-mode-daily {
+  border-color: #ffffff;
+  color: #ffffff;
+  background: #05080f;
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .mod-freecell-mode-daily.is-active {
+  border-color: #ffffff;
+  color: #05080f;
+  background: #ffffff;
+  box-shadow: none;
 }
 
 html[data-contrast="high"] .mod-freecell-button--primary,

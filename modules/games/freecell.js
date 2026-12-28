@@ -7,7 +7,7 @@
    same code can be regression-tested without a browser.
 
    Interaction: tap/click a card or a legal sequence, legal destinations glow,
-   then tap a destination. Undo/redo use full state snapshots. Safe auto-
+   then tap a destination. Undo uses full state snapshots. Safe auto-
    collect only sends cards that can no longer be needed in the tableau.
    ========================================================================== */
 
@@ -201,10 +201,16 @@ function buildTemplate() {
         </div>
 
         <div class="mod-freecell-modebar" data-modebar>
-          <div class="mod-freecell-mode-switch" data-mode-switch>
-            <span class="mod-freecell-mode-indicator" data-mode-indicator aria-hidden="true"></span>
-            <button class="mod-freecell-mode-button" type="button" data-mode-button="classic" aria-pressed="true">经典</button>
-            <button class="mod-freecell-mode-button" type="button" data-mode-button="mutant" aria-pressed="false">异变</button>
+          <div class="mod-freecell-mode-left">
+            <div class="mod-freecell-mode-switch" data-mode-switch>
+              <span class="mod-freecell-mode-indicator" data-mode-indicator aria-hidden="true"></span>
+              <button class="mod-freecell-mode-button" type="button" data-mode-button="classic" aria-pressed="true">经典</button>
+              <button class="mod-freecell-mode-button" type="button" data-mode-button="mutant" aria-pressed="false">异变</button>
+            </div>
+            <button class="mod-freecell-mode-daily" type="button" data-action="daily" data-daily-pill aria-label="今日牌局" aria-current="false">
+              <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="4.8" width="13.2" height="11.6" rx="2.2"></rect><path d="M3.4 8.4h13.2M7 3.4v2.8M13 3.4v2.8"></path></svg>
+              <span>今日牌局</span>
+            </button>
           </div>
           <div class="mod-freecell-charge" data-charge-meter aria-label="超频能量">
             <span class="mod-freecell-charge-pips" data-charge-pips>${chargePips}</span>
@@ -232,7 +238,7 @@ function buildTemplate() {
             <p class="mod-freecell-win-copy">全部 52 张牌已归位，共用 <strong data-win-moves>0</strong> 步。</p>
             <div class="mod-freecell-win-actions">
               <button class="mod-freecell-button mod-freecell-button--primary" type="button" data-action="new">再来一局</button>
-              <button class="mod-freecell-button" type="button" data-action="restart">重开同牌</button>
+              <button class="mod-freecell-button" type="button" data-action="restart">重开本牌</button>
             </div>
           </div>
         </div>
@@ -245,6 +251,10 @@ function buildTemplate() {
             <span>操作台</span>
           </header>
           <div class="mod-freecell-actions">
+            <button class="mod-freecell-button mod-freecell-button--restart" type="button" data-action="restart">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.6a5.9 5.9 0 1 1 1.7 4.3M4.2 5.6v4h4"></path></svg>
+              <span>重开本牌</span>
+            </button>
             <button class="mod-freecell-button" type="button" data-action="new">
               <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"></path></svg>
               <span>新牌局</span>
@@ -252,10 +262,6 @@ function buildTemplate() {
             <button class="mod-freecell-button" type="button" data-action="undo">
               <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5.5 3.5 9.5l4 4M4 9.5h7.2a4.3 4.3 0 0 1 0 8.6H8"></path></svg>
               <span>撤销一步</span>
-            </button>
-            <button class="mod-freecell-button" type="button" data-action="redo">
-              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.5 5.5 4 4-4 4M16 9.5H8.8a4.3 4.3 0 0 0 0 8.6H12"></path></svg>
-              <span>重做</span>
             </button>
             <button class="mod-freecell-button" type="button" data-action="auto">
               <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h7.2M4 10h4.6M4 13.5h6.2M12.8 6.8 16 10l-3.2 3.2M16 10h-4.5"></path></svg>
@@ -266,11 +272,7 @@ function buildTemplate() {
               <span class="mod-freecell-overclock-copy"><strong>超频搬运</strong><small data-overclock-note>能量 0/3</small></span>
             </button>
           </div>
-          <p class="mod-freecell-copy" data-copy>点选一张牌，再点高亮目标；卡住时可撤销、重做或重开同牌。</p>
-          <div class="mod-freecell-panel-links">
-            <button type="button" data-action="restart">重开同牌</button>
-            <button type="button" data-action="daily" class="mod-freecell-only-mobile">今日牌局</button>
-          </div>
+          <p class="mod-freecell-copy" data-copy>点选一张牌，再点高亮目标；卡住时可撤销或重开本牌。</p>
         </section>
 
         <section class="mod-freecell-panel mod-freecell-panel--daily">
@@ -301,14 +303,14 @@ function buildTemplate() {
       </aside>
     </div>
 
-    <dialog class="mod-freecell-dialog" data-mode-dialog aria-labelledby="mod-freecell-dialog-title">
+    <dialog class="mod-freecell-dialog" data-confirm-dialog aria-labelledby="mod-freecell-dialog-title">
       <form method="dialog" class="mod-freecell-dialog-card">
-        <p class="mod-freecell-dialog-kicker">MODE_SWITCH // CONFIRM</p>
-        <h4 class="mod-freecell-dialog-title" id="mod-freecell-dialog-title">切换模式会重开本副牌</h4>
-        <p class="mod-freecell-dialog-copy">当前进度与撤销记录会清空，本副牌会按新模式重新发牌。</p>
+        <p class="mod-freecell-dialog-kicker" data-dialog-kicker>MODE_SWITCH // CONFIRM</p>
+        <h4 class="mod-freecell-dialog-title" id="mod-freecell-dialog-title" data-dialog-title>切换模式会重开本副牌</h4>
+        <p class="mod-freecell-dialog-copy" data-dialog-copy>当前进度与撤销记录会清空，本副牌会按新模式重新发牌。</p>
         <div class="mod-freecell-dialog-actions">
-          <button class="mod-freecell-button" type="submit" value="cancel">继续本局</button>
-          <button class="mod-freecell-button mod-freecell-button--primary" type="submit" value="switch">重开并切换</button>
+          <button class="mod-freecell-button" type="submit" value="cancel" data-dialog-cancel>继续本局</button>
+          <button class="mod-freecell-button mod-freecell-button--primary" type="submit" value="confirm" data-dialog-confirm>重开并切换</button>
         </div>
       </form>
     </dialog>`;
@@ -354,13 +356,18 @@ export function mount(container) {
     overclock: query('[data-action="overclock"]'),
     overclockNote: query('[data-overclock-note]'),
     undo: query('[data-action="undo"]'),
-    redo: query('[data-action="redo"]'),
     auto: query('[data-action="auto"]'),
+    dailyPill: query('[data-daily-pill]'),
     win: query('[data-win]'),
     winMoves: query('[data-win-moves]'),
     dailyDate: query('[data-daily-date]'),
     dailyBest: query('[data-daily-best]'),
-    dialog: query('[data-mode-dialog]')
+    dialog: query('[data-confirm-dialog]'),
+    dialogKicker: query('[data-dialog-kicker]'),
+    dialogTitle: query('[data-dialog-title]'),
+    dialogCopy: query('[data-dialog-copy]'),
+    dialogCancel: query('[data-dialog-cancel]'),
+    dialogConfirm: query('[data-dialog-confirm]')
   };
 
   const storedMode = readJSON(STORAGE_KEYS.mode, 'classic') === 'mutant' ? 'mutant' : 'classic';
@@ -378,11 +385,10 @@ export function mount(container) {
     chargeProgress: 0,
     status: 'active',
     deal: { seed: 1, type: 'random', label: '#000000' },
-    history: [],
-    future: []
+    history: []
   };
 
-  let pendingMode = null;
+  let pendingConfirm = null;
   let disposed = false;
 
   const reducedMotion = () => prefersReducedMotion();
@@ -631,6 +637,7 @@ export function mount(container) {
     elements.dealChip.textContent = state.deal.label;
     elements.dailyDate.textContent = todayKey;
     elements.dailyBest.textContent = dailyBest ? `今日最佳 ${dailyBest} 步` : '今日最佳 —';
+    syncDailyState();
 
     if (state.status === 'won') {
       elements.statusText.textContent = '已完成';
@@ -664,12 +671,20 @@ export function mount(container) {
     }
 
     elements.undo.disabled = state.history.length === 0;
-    elements.redo.disabled = state.future.length === 0;
     elements.auto.disabled = state.status === 'won';
 
     elements.copy.textContent = state.mode === 'mutant'
       ? '每 8 次有效移牌充 1 格超频能量，最多 3 格；点「超频搬运」后，本次可无视容量搬运整段合法序列。'
-      : '点选一张牌，再点高亮目标；卡住时可撤销、重做或重开同牌。';
+      : '点选一张牌，再点高亮目标；卡住时可撤销或重开本牌。';
+  }
+
+  function syncDailyState() {
+    if (!elements.dailyPill) return;
+    const isDaily = state.deal.type === 'daily';
+    elements.dailyPill.classList.toggle('is-active', isDaily);
+    if (isDaily) elements.dailyPill.setAttribute('aria-current', 'true');
+    else elements.dailyPill.removeAttribute('aria-current');
+    elements.dailyPill.setAttribute('aria-label', isDaily ? '今日牌局（当前牌局）' : '今日牌局');
   }
 
   function renderStage() {
@@ -846,7 +861,6 @@ export function mount(container) {
     state.status = 'active';
     state.deal = { ...deal };
     state.history = [];
-    state.future = [];
     render({ animateDeal });
     setHint(defaultHint());
   }
@@ -878,16 +892,88 @@ export function mount(container) {
     }
   }
 
+  function isDealInProgress() {
+    return state.status === 'active' && state.moves > 0;
+  }
+
+  function runDealAction(action) {
+    if (action === 'new') startDeal(newRandomDeal(), { animateDeal: true });
+    else if (action === 'restart') startDeal(state.deal, { animateDeal: true });
+    else if (action === 'daily') startDeal(todayDeal(), { animateDeal: true });
+  }
+
+  function openConfirm(config, callback) {
+    pendingConfirm = { callback };
+    if (elements.dialogKicker) elements.dialogKicker.textContent = config.kicker;
+    if (elements.dialogTitle) elements.dialogTitle.textContent = config.title;
+    if (elements.dialogCopy) elements.dialogCopy.textContent = config.copy;
+    if (elements.dialogConfirm) elements.dialogConfirm.textContent = config.confirm;
+    if (elements.dialogCancel) elements.dialogCancel.textContent = config.cancel || '继续本局';
+    if (elements.dialog && typeof elements.dialog.showModal === 'function') {
+      elements.dialog.returnValue = 'cancel';
+      elements.dialog.showModal();
+    } else if (window.confirm(`${config.title}\n${config.copy}`)) {
+      pendingConfirm = null;
+      callback();
+    } else {
+      pendingConfirm = null;
+    }
+  }
+
+  function requestDealAction(action) {
+    if (!['new', 'restart', 'daily'].includes(action)) return;
+    if (!isDealInProgress()) {
+      runDealAction(action);
+      return;
+    }
+    const moves = state.moves;
+    let config;
+    if (action === 'new') {
+      config = {
+        kicker: 'NEW_DEAL // CONFIRM',
+        title: '放弃当前牌局并开新牌局？',
+        copy: `当前已走 ${moves} 步，开新牌局会清空本局进度与撤销记录。`,
+        cancel: '继续本局',
+        confirm: '放弃并开新牌局'
+      };
+    } else if (action === 'restart') {
+      config = {
+        kicker: 'RESTART_DEAL // CONFIRM',
+        title: '重开本牌会清空当前进度',
+        copy: `当前已走 ${moves} 步，将按同一副牌重新发牌。`,
+        cancel: '继续本局',
+        confirm: '清空并重开'
+      };
+    } else if (state.deal.type === 'daily') {
+      config = {
+        kicker: 'DAILY_DEAL // CONFIRM',
+        title: '重开今日牌局会清空当前进度',
+        copy: `当前已走 ${moves} 步，将按今日牌局重新发牌。`,
+        cancel: '继续本局',
+        confirm: '清空并重开'
+      };
+    } else {
+      config = {
+        kicker: 'DAILY_DEAL // CONFIRM',
+        title: '放弃当前牌局并载入今日牌局？',
+        copy: `当前已走 ${moves} 步，载入今日牌局会清空本局进度与撤销记录。`,
+        cancel: '继续本局',
+        confirm: '放弃并载入今日牌局'
+      };
+    }
+    openConfirm(config, () => runDealAction(action));
+  }
+
   function requestMode(nextMode) {
     if (nextMode === state.mode || !['classic', 'mutant'].includes(nextMode)) return;
-    if (state.status === 'active' && state.moves > 0) {
-      pendingMode = nextMode;
-      if (elements.dialog && typeof elements.dialog.showModal === 'function') {
-        elements.dialog.returnValue = 'cancel';
-        elements.dialog.showModal();
-      } else if (window.confirm('切换模式会重开本副牌并清空当前进度，确定切换吗？')) {
-        applyMode(nextMode, { restart: true });
-      }
+    if (isDealInProgress()) {
+      openConfirm({
+        kicker: 'MODE_SWITCH // CONFIRM',
+        title: '切换模式会重开本副牌',
+        copy: '当前进度与撤销记录会清空，本副牌会按新模式重新发牌。',
+        cancel: '继续本局',
+        confirm: '重开并切换'
+      }, () => applyMode(nextMode, { restart: true }));
       return;
     }
     applyMode(nextMode, { restart: true });
@@ -927,7 +1013,6 @@ export function mount(container) {
     moveCards(selected, dest, cards);
     state.history.push(previous);
     if (state.history.length > 600) state.history.shift();
-    state.future = [];
     state.moves += 1;
     if (result.overclock) {
       state.charge = Math.max(0, state.charge - 1);
@@ -950,19 +1035,9 @@ export function mount(container) {
   function undo() {
     if (!state.history.length) return;
     const oldRects = captureRects();
-    state.future.push(snapshot());
     restore(state.history.pop());
     render({ oldRects });
     setHint('已撤销一步');
-  }
-
-  function redo() {
-    if (!state.future.length) return;
-    const oldRects = captureRects();
-    state.history.push(snapshot());
-    restore(state.future.pop());
-    render({ oldRects });
-    setHint('已重做一步');
   }
 
   function autoCollect() {
@@ -1013,7 +1088,6 @@ export function mount(container) {
 
     state.history.push(previous);
     if (state.history.length > 600) state.history.shift();
-    state.future = [];
     state.selected = null;
     state.overclockArmed = false;
     checkWin();
@@ -1187,11 +1261,8 @@ export function mount(container) {
       event.preventDefault();
       if (actionEl.disabled) return;
       const action = actionEl.dataset.action;
-      if (action === 'new') startDeal(newRandomDeal(), { animateDeal: true });
-      else if (action === 'restart') startDeal(state.deal, { animateDeal: true });
-      else if (action === 'daily') startDeal(todayDeal(), { animateDeal: true });
+      if (action === 'new' || action === 'restart' || action === 'daily') requestDealAction(action);
       else if (action === 'undo') undo();
-      else if (action === 'redo') redo();
       else if (action === 'auto') autoCollect();
       else if (action === 'overclock') toggleOverclock();
       return;
@@ -1204,7 +1275,7 @@ export function mount(container) {
       return;
     }
 
-    if (event.target.closest('[data-mode-dialog]')) return;
+    if (event.target.closest('[data-confirm-dialog]')) return;
 
     const stageTarget = event.target.closest('[data-stage]');
     if (!stageTarget) return;
@@ -1247,11 +1318,9 @@ export function mount(container) {
   }, { signal });
 
   elements.dialog?.addEventListener('close', () => {
-    const nextMode = pendingMode;
-    pendingMode = null;
-    if (elements.dialog.returnValue === 'switch' && nextMode) {
-      applyMode(nextMode, { restart: true });
-    }
+    const pending = pendingConfirm;
+    pendingConfirm = null;
+    if (elements.dialog.returnValue === 'confirm' && pending) pending.callback();
   }, { signal });
 
   /* Shared sliding mode indicator. */
