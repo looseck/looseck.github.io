@@ -4,9 +4,11 @@
 
 ## 入口与路由
 
-- 元数据在 `data.js` 的 `TOOLS`：`id: "mini-bay"`、`title: "小工具舱"`、`order: 3`、`accent: "#74ffd0"`、封面 `assets/covers/mini-bay.svg`；`summary` 与 `tags` 包含「天气观测站 / 联网天气 / 文本净化 / 鲸语鲸言 / 本地处理」等关键词，命令面板和基地终端会自动收录并能搜到。
-- `app.js` 的 `TOOL_MODULES` 登记 `'mini-bay': () => import('./modules/tools/mini-bay.js')`，`MODULE_STYLES` 登记 `modules/tools/mini-bay.css`，沿用既有 `#tool/{id}` 路由、详情壳与页面 3D 标题，不新增顶级视图或 `index.html` 样式链接。
-- 页面本身不内嵌任何子工具；点击摘要卡后才打开浮窗或底部抽屉，不跳转三级路由。
+- 一级入口元数据在 `data.js` 的 `TOOLS`：`id: "mini-bay"`、`title: "小工具舱"`、`order: 3`、`accent: "#74ffd0"`、封面 `assets/covers/mini-bay.svg`；`summary` 与 `tags` 包含「天气观测站 / 联网天气 / 文本净化 / 鲸语鲸言 / 本地处理」等关键词，命令面板和基地终端会自动收录并能搜到。
+- 子工具元数据在 `data.js` 的 `MINI_BAY_TOOLS`（单一数据源，含标题、代号、描述、摘要、命令面板副标题、来源、标签与别名）；小工具舱卡片、全局命令面板索引、子工具深链与页面标题全部从这里生成。
+- `app.js` 的 `TOOL_MODULES` 登记 `'mini-bay': () => import('./modules/tools/mini-bay.js')`，`MODULE_STYLES` 登记 `modules/tools/mini-bay.css`；路由在既有 `#tool/mini-bay` 之外支持 `#tool/mini-bay/<toolId>`，把 `subId` 传给 `mount(container, ctx)`，不新增顶级视图或 `index.html` 样式链接。
+- 页面本身不内嵌任何子工具：摘要卡以浮窗 / 手机底部抽屉打开，不跳转独立三级页面；但打开、切换、关闭工具时地址栏同步为 `#tool/mini-bay/<id>`（或回到 `#tool/mini-bay`），并同步 `document.title`。直接访问 / 刷新 / 分享 `#tool/mini-bay/<id>` 会自动打开对应浮窗或抽屉；未知子路径回退总览并清除地址栏子路径。
+- 全局命令面板索引 `MINI_BAY_TOOLS`：直接搜索子工具标题 / 代号 / 标签 / 别名（如「加密」→ 鲸语鲸言、「净化」「文字」→ 文本净化器、「天气」→ 天气观测站）即可命中并直达深链，命中子工具时抑制父级「小工具舱」结果；搜索「小工具舱 / 工具箱 / 小工具」或空查询时仍保留父级入口。
 
 ## 模块结构
 
@@ -14,7 +16,8 @@
 | --- | --- |
 | `shared/weather.js` | 共享天气层：Open-Meteo 杭州当前 / 24 小时 / 7 天数据、15 分钟缓存、并发合并、超时与确定性模拟兜底；冷却核心与天气观测站共用 |
 | `modules/tools/cooling.js` | 基地冷却核心；接入 `shared/weather.js`，不再自带请求与缓存逻辑 |
-| `modules/tools/mini-bay.js` | 工作台外壳、清单 `MINI_TOOLS`、筛选、摘要卡、浮窗 / 工具坞 / 手机抽屉、会话与按需加载 |
+| `data.js`（`MINI_BAY_TOOLS`） | 小工具单一元数据源：标题 / 代号 / 描述 / 摘要 / 标签 / 别名 / 来源 / 面板副标题；驱动卡片、命令面板与深链标题 |
+| `modules/tools/mini-bay.js` | 工作台外壳、`MINI_TOOL_ASSETS` 资源表与合并后的 `MINI_TOOLS`、筛选、摘要卡、浮窗 / 工具坞 / 手机抽屉、会话、路由同步与按需加载 |
 | `modules/tools/mini-bay.css` | 工作台、摘要卡、浮窗、工具坞、抽屉样式；使用 `.mod-mini-bay-*` / `.mod-mb-*` 前缀与 `--mb-*` 局部变量 |
 | `modules/tools/mini-bay/weather.js` | 「天气观测站（`WEATHER_STATION.EXE`）」：当前天气英雄区、6 项指标、24 小时横向滚动、7 天列表、来源徽标与刷新 |
 | `modules/tools/mini-bay/weather.css` | 天气观测站控件样式，只使用 `.mod-wx-*` 前缀 |
@@ -26,11 +29,12 @@
 | `tests/mini-bay.test.mjs` | 33 项工作台、浮窗 / 抽屉、切换动效、天气观测站、共享缓存与本地工具回归 |
 | `tests/mini-bay-motion.test.mjs` | 12 项第二批动效回归：摘要卡 → 浮窗 FLIP、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行轻闪与减弱动效 |
 | `tests/whale-talk.test.mjs` | 33 项鲸语鲸言算法、自定义词表、兼容性与浮窗 / 抽屉布局回归 |
+| `tests/command-palette.test.mjs` | 27 项命令面板子工具搜索 / 别名排序 / 父子抑制、深链自动打开与地址栏 / 标题同步、非法子路径回退，并逐项遍历 `MINI_BAY_TOOLS` 防新增工具漏登记 |
 | `tests/helpers/weather-stub.mjs` | 测试用 Open-Meteo 确定性响应桩，供小工具舱与移动端回归复用 |
 
 ### 工作台、浮窗与抽屉
 
-- `MINI_TOOLS` 每项包含 `id`、`title`、`code`、`desc`、`summary`、`icon`、`tags`、`source`（`live` / `local`）、`sourceBadge`、`sourceLabel`、`featured`、`style`、`load`。当前顺序：`weather`（featured，跨两列）、`text-cleaner`、`whale-talk`。
+- `MINI_TOOLS` 由 `MINI_BAY_TOOLS` 元数据与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` 按 `id` 合并生成：元数据包含 `id`、`title`、`code`、`desc`、`summary`、`paletteSubtitle`、`tags`、`aliases`、`source`（`live` / `local`）、`sourceBadge`、`sourceLabel`、`featured`；资源表包含 `icon`、`style`、`load`。两边的 id 必须一一对应（任一方向缺失都会在模块初始化时抛错）。当前顺序：`weather`（featured，跨两列）、`text-cleaner`、`whale-talk`。
 - 桌面（> 900px 且非矮横屏）：左侧 204px 搜索 / 筛选栏（状态：全部 / 已打开；来源：全部 / 本地处理 / 联网天气；结果计数），右侧摘要卡网格。搜索匹配标题、代号、描述、摘要、标签与天气摘要实时文本。
 - 所有子工具**首次点击打开时才按需加载**：先注入对应 `<link data-mini-tool-style>`（同路径只注入一次），再 `import()` 并 `mount(host, ctx)`。进入页面不加载任何子工具 CSS / JS；加载失败只在对应浮窗 / 抽屉显示错误。
 - 桌面浮层根 `.mod-mb-float-root` 挂到 `document.body`，避免被路由动画的 containing block 裁切。每个工具是单实例会话：窗口 `.mod-mb-win[data-mb-win="<id>"]` 宽 480px，标题栏可 Pointer Events 拖动并限制在视口内；点击置顶（`--mb-win-z`），支持最小化、最大化 / 还原、关闭；关闭只隐藏并移出工具坞，重开保留本次访问的 DOM 与输入；离开小工具舱统一 cleanup。底部工具坞 `.mod-mb-dock` 列出未关闭会话，桌面附「整理窗口」「全部最小化」。
@@ -46,13 +50,19 @@
 - 天气按位置缓存：杭州沿用 `mod-weather-hangzhou-v2`，其他城市使用 `mod-weather-<纬度两位>-<经度两位>-v2`（如北京 `mod-weather-39.91-116.40-v2`），TTL 15 分钟；并发请求合并；超时 8 秒；`fetchWeather({ force })` 支持刷新绕过天气缓存但复用 30 分钟定位缓存。失败时优先沿用该位置缓存，否则生成带 48 小时逐小时 + 7 天逐日的确定性模拟数据（`source: 'fallback'`）并带上当前定位。`lastLiveFetchedAt` / `lastLiveCacheKey` 记录本页面会话内刚实时拉取的缓存，使其仍显示 `LIVE`；`cancelWeatherFetch()` 供模块清理定位与天气请求。旧 `mod-cooling-weather-v1` 不再写入。
 - `modules/tools/cooling.js` 与天气观测站共享定位和对应城市缓存，冷却核心的 UI、控制台、SIM / CACHE / LIVE 徽标行为不变，天气卡城市名随定位动态显示；先打开任一个，另一个无需重复请求。
 
-### 新增一张小工具
+### 新增一张小工具（统一元数据流程，自动继承搜索与深链）
 
-1. 在 `modules/tools/mini-bay/` 新建 `<id>.js`（导出 `mount(container, ctx)`，可返回 cleanup，`ctx.onWeather` 可回写摘要卡）与 `<id>.css`（使用 `.mod-{id}-*` 前缀，补容器查询、高对比与减弱动效兜底）。
-2. 在 `mini-bay.js` 的 `MINI_TOOLS` 追加一项，填好标题、代号、描述、摘要、标签、来源徽标、图标、样式路径与动态 `import()`。
-3. 不需要修改 `data.js`、`app.js` 或 `index.html`；若需要出现在站点模块卡片 / 助手问答，再同步 `data.js` 与 `modules/assistant/assistant.js`。新工具默认即获得搜索筛选、按需加载、浮窗 / 抽屉 / 工具坞能力。
-4. 若需要持久化偏好，统一走 `shared/storage.js`，key 用 `mod-{id}-...-v1`；**不要保存用户正文或敏感输入**。
-5. 在 `tests/mini-bay.test.mjs` 或新测试中补上按需加载、交互、清理与 320 / 390 / 1280 / 矮横屏断言。
+> 从 2026-12-28 起，新增小工具**必须**按以下流程登记元数据；命令面板搜索、别名排序、`#tool/mini-bay/<id>` 深链自动打开、地址栏与标题同步都会自动继承，**不需要也不应该事后修改 `shared/command-palette.js` 或 `app.js` 路由**。
+
+1. **登记单一元数据**：在 `data.js` 的 `MINI_BAY_TOOLS` 追加一项：
+   - 必填：`id`（kebab-case，与模块文件名一致）、`title`、`code`（`XXX.EXE`）、`desc`、`summary`、`paletteSubtitle`、`source`（`live` / `local`）、`sourceBadge`、`sourceLabel`、`tags`、`aliases`；
+   - `aliases` 至少覆盖用户可能输入的常用说法（功能词、同义词、中英文），它们会进入命令面板关键词并以标题级权重排序；`tags` 同时用于小工具舱筛选；
+   - 可选：`featured`（置顶跨列）。
+2. **登记资源表**：在 `modules/tools/mini-bay.js` 的 `MINI_TOOL_ASSETS` 用同一个 `id` 登记 `icon`、`style`（`./mini-bay/<id>.css`）与 `load`（`() => import('./mini-bay/<id>.js')`）。`MINI_TOOLS` 会自动合并生成，无需再手写一份 `MINI_TOOLS` 清单。
+3. **新建模块与样式**：在 `modules/tools/mini-bay/` 添加 `<id>.js`（导出 `mount(container, ctx)`，可返回 cleanup，`ctx.onWeather` 可回写摘要卡）与 `<id>.css`（使用 `.mod-{id}-*` 前缀，补容器查询、高对比与减弱动效兜底）。
+4. **自动获得的能力**：摘要卡 / 筛选 / 置顶跨列、命令面板标题与别名搜索、`#tool/mini-bay/<id>` 桌面浮窗 / 手机抽屉直达、打开 / 关闭时地址栏与 `document.title` 同步、按需加载与清理。不需要修改 `app.js`、`index.html`、命令面板或顶级 `TOOLS`；若还需要出现在助手问答，再同步 `modules/assistant/assistant.js`（助手不读取小工具元数据）。
+5. **测试防回归**：`tests/command-palette.test.mjs` 会自动遍历 `MINI_BAY_TOOLS` 逐项验证「标题可搜索 + 对应深链可自动打开」，新增工具无需改测试也会被覆盖；另在 `tests/mini-bay.test.mjs` 或对应模块测试中补按需加载、交互、清理与 320 / 390 / 1280 / 矮横屏断言。
+6. 若需要持久化偏好，统一走 `shared/storage.js`，key 用 `mod-{id}-...-v1`；**不要保存用户正文或敏感输入**。
 
 ## 天气观测站（`WEATHER_STATION.EXE`）
 

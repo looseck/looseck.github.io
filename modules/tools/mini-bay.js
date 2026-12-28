@@ -13,6 +13,7 @@ import {
   readWeatherCache,
   cancelWeatherFetch,
 } from '../../shared/weather.js';
+import { MINI_BAY_TOOLS } from '../../data.js';
 import { MOTION } from '../../shared/motion.js';
 
 export const id = 'mini-bay';
@@ -31,51 +32,38 @@ const ICONS = Object.freeze({
   close: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 });
 
-export const MINI_TOOLS = Object.freeze([
-  {
-    id: 'weather',
-    title: '天气观测站',
-    code: 'WEATHER_STATION.EXE',
-    desc: '按访客网络 IP 自动定位当地天气：当前温度、当前指标、未来 24 小时与 7 天预报；和基地冷却核心共用同一份 Open-Meteo 天气数据。',
-    summary: '正在定位并同步当地天气…',
+const MINI_TOOL_ASSETS = Object.freeze({
+  weather: {
     icon: ICONS.weather,
-    source: 'live',
-    sourceBadge: 'OPEN-METEO',
-    sourceLabel: '联网天气',
-    featured: true,
-    tags: ['天气', '定位', '当地', '杭州', '气温', '温度', '预报', '逐小时', '7天', '降水', '紫外线', '风力', 'open-meteo', 'live'],
     style: './mini-bay/weather.css',
     load: () => import('./mini-bay/weather.js')
   },
-  {
-    id: 'text-cleaner',
-    title: '文本净化器',
-    code: 'TEXT_PURIFIER.EXE',
-    desc: '把链接、长段落、聊天记录和日志洗干净：清掉隐藏字符与追踪参数，合并乱换行，按需补中英空格、遮挡隐私信息。',
-    summary: '粘贴文本，5 条规则可随时开关；文本只在当前浏览器本地处理。',
+  'text-cleaner': {
     icon: ICONS.filter,
-    source: 'local',
-    sourceBadge: 'LOCAL',
-    sourceLabel: '本地处理',
-    tags: ['文本', '净化', '清洗', '链接', '空格', '换行', '隐私', '打码', '本地'],
     style: './mini-bay/text-cleaner.css',
     load: () => import('./mini-bay/text-cleaner.js')
   },
-  {
-    id: 'whale-talk',
-    title: '鲸语鲸言',
-    code: 'WHALE_TALK.EXE',
-    desc: '把普通文字翻译成由「大、肥、鱼、～」组成的鲸语密文，也能从任意鲸语密文自动识别词表还原原文；支持自定义 4 个单字符密语词。',
-    summary: '输入明文一键加密，或粘贴鲸语密文自动识别词表解密；支持自定义四词。',
+  'whale-talk': {
     icon: ICONS.whale,
-    source: 'local',
-    sourceBadge: 'LOCAL',
-    sourceLabel: '本地处理',
-    tags: ['鲸语', '加密', '解密', '密文', '词表', '编码', '本地'],
     style: './mini-bay/whale-talk.css',
     load: () => import('./mini-bay/whale-talk.js')
   }
-]);
+});
+
+const miniBayMetaIds = new Set(MINI_BAY_TOOLS.map((meta) => meta.id));
+for (const id of Object.keys(MINI_TOOL_ASSETS)) {
+  if (!miniBayMetaIds.has(id)) {
+    throw new Error(`[LOOSECK] Mini tool assets "${id}" has no MINI_BAY_TOOLS metadata.`);
+  }
+}
+
+export const MINI_TOOLS = Object.freeze(MINI_BAY_TOOLS.map((meta) => {
+  const asset = MINI_TOOL_ASSETS[meta.id];
+  if (!asset || !asset.icon || !asset.style || typeof asset.load !== 'function') {
+    throw new Error(`[LOOSECK] Mini tool "${meta.id}" is missing MINI_TOOL_ASSETS (icon/style/load).`);
+  }
+  return Object.freeze({ ...meta, ...asset });
+}));
 
 const TEMPLATE = `
   <section class="mod-mini-bay-root" aria-label="小工具舱">
@@ -223,7 +211,8 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function mount(container) {
+export function mount(container, context = {}) {
+  const requestedToolId = typeof context.subId === 'string' ? context.subId : null;
   container.innerHTML = TEMPLATE;
 
   const root = container.querySelector('.mod-mini-bay-root');
@@ -807,6 +796,7 @@ export function mount(container) {
     state.zTop += 1;
     session.el.style.setProperty('--mb-win-z', String(state.zTop));
     state.activeId = session.id;
+    syncRouteTool(session.id);
     updateWindowFocus();
     updateDockActive();
     updateCardHints();
@@ -958,6 +948,31 @@ export function mount(container) {
     applyFilters();
   }
 
+  const TOOL_ROUTE_PREFIX = '#tool/mini-bay';
+
+  function getHashToolId() {
+    const hash = window.location.hash;
+    const prefix = `${TOOL_ROUTE_PREFIX}/`;
+    if (!hash.startsWith(prefix)) return null;
+    return hash.slice(prefix.length) || null;
+  }
+
+  function isMiniBayHash(hash = window.location.hash) {
+    return hash === TOOL_ROUTE_PREFIX || hash.startsWith(`${TOOL_ROUTE_PREFIX}/`);
+  }
+
+  function syncRouteTool(toolId, { updateHistory = true } = {}) {
+    const def = toolId ? MINI_TOOLS.find((item) => item.id === toolId) : null;
+    const nextToolId = def ? def.id : null;
+    const target = nextToolId ? `${TOOL_ROUTE_PREFIX}/${nextToolId}` : TOOL_ROUTE_PREFIX;
+    if (updateHistory && isMiniBayHash() && window.location.hash !== target) {
+      try {
+        window.history.replaceState(null, '', target);
+      } catch {}
+    }
+    document.title = def ? `${def.title} · 小工具舱 · looseck` : '小工具舱 · looseck';
+  }
+
   function openTool(toolId, { focus = true, origin = 'card' } = {}) {
     const def = MINI_TOOLS.find((item) => item.id === toolId);
     if (!def) return;
@@ -990,6 +1005,7 @@ export function mount(container) {
       placeHost(session, sheetBody);
       ensureToolLoaded(session);
       syncUI();
+      syncRouteTool(toolId);
       if (tabShift) playSheetSwap(tabShift);
       if (focus) sheet.focus({ preventScroll: true });
       return;
@@ -1015,6 +1031,7 @@ export function mount(container) {
     }
     ensureToolLoaded(session);
     syncUI();
+    syncRouteTool(toolId);
     if (originRect && originRect.width && originRect.height) {
       playWindowExpand(session, originRect);
     }
@@ -1058,6 +1075,10 @@ export function mount(container) {
     session.minimized = false;
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
+    if (getHashToolId() === session.id) {
+      const topVisible = findTopVisibleWindow();
+      syncRouteTool(topVisible?.id || null);
+    }
     if (oldRect) playGhostClose(session, oldRect);
     if (sheetRect) playSheetCloseGhost(sheetRect, sheetSnapshot);
     const trigger = document.querySelector(`[data-mb-open="${session.id}"]`);
@@ -1383,6 +1404,16 @@ export function mount(container) {
 
   renderCards();
   syncUI();
+
+  if (requestedToolId) {
+    if (MINI_TOOLS.some((item) => item.id === requestedToolId)) {
+      openTool(requestedToolId, { origin: 'route' });
+    } else {
+      syncRouteTool(null);
+    }
+  } else {
+    document.title = '小工具舱 · looseck';
+  }
 
   const cached = readWeatherCache();
   if (cached) renderWeatherSummary({ data: cached.data, source: 'cache', fetchedAt: cached.fetchedAt });

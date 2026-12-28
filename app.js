@@ -1,4 +1,4 @@
-import { GAMES, TOOLS } from './data.js';
+import { GAMES, TOOLS, MINI_BAY_TOOLS } from './data.js';
 import { MOTION } from './shared/motion.js';
 import { escapeHTML } from './shared/dom.js';
 import { initClickFx } from './shared/click-fx.js';
@@ -285,7 +285,7 @@ function sanitizeAccent(value) {
    Detail views & dynamic module mounting
    -------------------------------------------------------------------------- */
 
-export function renderModule(kind, id) {
+export function renderModule(kind, id, subId = null) {
   const isGame = kind === 'game';
   const collection = isGame ? GAMES : TOOLS;
   const registry = isGame ? GAME_MODULES : TOOL_MODULES;
@@ -357,7 +357,7 @@ export function renderModule(kind, id) {
       const mountElement = root.querySelector('[data-module-mount]');
       if (!mountElement) return;
 
-      const cleanup = module.mount(mountElement);
+      const cleanup = module.mount(mountElement, { subId: subId || null });
       if (typeof cleanup !== 'function') {
         throw new Error('mount(container) must return a cleanup function.');
       }
@@ -917,15 +917,18 @@ export function parseHash(hashValue = window.location.hash) {
     return { view: 'game', id: gameMatch[1], invalid: false };
   }
 
-  const toolMatch = rawHash.match(/^tool\/([a-z][a-z-]*)$/);
+  const toolMatch = rawHash.match(/^tool\/([a-z][a-z-]*)(?:\/([a-z][a-z-]*))?$/);
   if (toolMatch) {
-    return { view: 'tool', id: toolMatch[1], invalid: false };
+    if (toolMatch[2] && toolMatch[1] !== 'mini-bay') {
+      return { view: 'portals', id: null, invalid: true };
+    }
+    return { view: 'tool', id: toolMatch[1], subId: toolMatch[2] || null, invalid: false };
   }
 
   return { view: 'portals', id: null, invalid: true };
 }
 
-export function setDocumentTitle(view, slug) {
+export function setDocumentTitle(view, slug, subId = null) {
   let title = BASE_TITLE;
 
   if (view === 'arcade') title = '游戏大厅 · looseck';
@@ -940,7 +943,14 @@ export function setDocumentTitle(view, slug) {
 
   if (view === 'tool') {
     const item = TOOLS.find((entry) => entry.id === slug);
-    title = item ? `${item.title} · looseck` : '模块不存在 · looseck';
+    if (item) {
+      const miniTool = item.id === 'mini-bay' && subId
+        ? MINI_BAY_TOOLS.find((entry) => entry.id === subId)
+        : null;
+      title = miniTool ? `${miniTool.title} · ${item.title} · looseck` : `${item.title} · looseck`;
+    } else {
+      title = '模块不存在 · looseck';
+    }
   }
 
   document.title = title;
@@ -1078,7 +1088,7 @@ export function route() {
     renderCardList(toolList, TOOLS, 'tool');
   }
   if (activeView === 'game' || activeView === 'tool') {
-    renderModule(activeView, parsed.id);
+    renderModule(activeView, parsed.id, parsed.subId || null);
   }
   if (activeView === 'gallery') {
     renderGallery(parsed.id, { restoreListScroll: restoreGalleryListScroll });
@@ -1097,7 +1107,7 @@ export function route() {
   }
   syncHeaderScroll();
 
-  setDocumentTitle(activeView, parsed.id);
+  setDocumentTitle(activeView, parsed.id, parsed.subId || null);
 
   const heading = activeSection?.querySelector('h2[tabindex="-1"]');
   if (heading) {
@@ -1107,7 +1117,7 @@ export function route() {
   document.body.dataset.view = activeView;
   baseTerminal?.setActive(activeView);
   window.dispatchEvent(new CustomEvent('viewentered', {
-    detail: { view: activeView, id: parsed.id || null, initial: !previousView }
+    detail: { view: activeView, id: parsed.id || null, subId: parsed.subId || null, initial: !previousView }
   }));
 }
 

@@ -6,7 +6,7 @@
    landing page pays no extra network or parse cost.
    ========================================================================== */
 
-import { GAMES, TOOLS } from '../data.js';
+import { GAMES, TOOLS, MINI_BAY_TOOLS } from '../data.js';
 import { escapeHTML, prefersReducedMotion } from './dom.js';
 
 const SYSTEM_ITEMS = Object.freeze([
@@ -69,7 +69,7 @@ const NAV_ITEMS = Object.freeze([
   }
 ]);
 
-const TYPE_ORDER = Object.freeze({ action: 0, nav: 1, game: 2, tool: 3, hero: 4 });
+const TYPE_ORDER = Object.freeze({ action: 0, nav: 1, game: 2, tool: 3, 'mini-tool': 4, hero: 5 });
 const EMPTY_QUERY_LIMIT = 9;
 const QUERY_RESULT_LIMIT = 14;
 
@@ -87,6 +87,7 @@ function buildStaticItems() {
   const tools = TOOLS.filter((item) => item && item.status !== 'hidden').map((item) => ({
     type: 'tool',
     badge: 'TOOL',
+    id: item.id,
     title: item.title,
     subtitle: item.summary,
     hash: `#tool/${item.id}`,
@@ -94,7 +95,29 @@ function buildStaticItems() {
     accent: item.accent || '#ffd166'
   }));
 
-  return [...SYSTEM_ITEMS, ...NAV_ITEMS, ...games, ...tools];
+  const miniTools = MINI_BAY_TOOLS.map((item) => ({
+    type: 'mini-tool',
+    badge: 'TOOL',
+    id: item.id,
+    parentId: 'mini-bay',
+    title: item.title,
+    subtitle: item.paletteSubtitle || `小工具舱 · ${item.sourceLabel || '小工具'} · ${item.summary || item.desc || ''}`,
+    hash: `#tool/mini-bay/${item.id}`,
+    keywords: [
+      item.id,
+      item.title,
+      item.code,
+      item.desc,
+      item.summary,
+      ...(item.tags || []),
+      ...(item.aliases || []),
+      '小工具舱 小工具 mini-bay 工具'
+    ].filter(Boolean).join(' '),
+    aliases: item.aliases || [],
+    accent: '#74ffd0'
+  }));
+
+  return [...SYSTEM_ITEMS, ...NAV_ITEMS, ...games, ...tools, ...miniTools];
 }
 
 function normalize(value) {
@@ -108,18 +131,23 @@ function scoreItem(item, query) {
   if (!query) return 1;
   const title = normalize(item.title);
   const keywords = normalize(item.keywords);
+  const aliases = Array.isArray(item.aliases) ? item.aliases.map(normalize).filter(Boolean) : [];
   const tokens = query.split(' ').filter(Boolean);
-  if (!tokens.every((token) => title.includes(token) || keywords.includes(token))) {
+  if (!tokens.every((token) => title.includes(token) || keywords.includes(token) || aliases.some((alias) => alias.includes(token)))) {
     return 0;
   }
 
   if (title === query) return 120;
   if (title.startsWith(query)) return 96;
+  if (aliases.includes(query)) return 92;
+  if (aliases.some((alias) => alias.startsWith(query))) return 84;
   if (title.includes(query)) return 80;
+  if (aliases.some((alias) => alias.includes(query))) return 74;
 
   const tokenScore = tokens.reduce((sum, token) => {
     if (title.startsWith(token)) return sum + 24;
     if (title.includes(token)) return sum + 18;
+    if (aliases.includes(token)) return sum + 16;
     return sum + 8;
   }, 0);
   return 40 + tokenScore;
@@ -205,9 +233,15 @@ export function initCommandPalette() {
         .slice(0, EMPTY_QUERY_LIMIT);
     }
 
-    return allItems()
+    const matched = allItems()
       .map((item) => ({ item, score: scoreItem(item, query) }))
-      .filter((entry) => entry.score > 0)
+      .filter((entry) => entry.score > 0);
+    const hasMiniMatch = matched.some((entry) => entry.item.type === 'mini-tool');
+    const wantsContainer = /小工具舱|工具舱|mini[-\s]?bay|工作台|合集|工具箱|小工具/.test(query) || query === '工具';
+    const visible = hasMiniMatch && !wantsContainer
+      ? matched.filter((entry) => !(entry.item.type === 'tool' && entry.item.id === 'mini-bay'))
+      : matched;
+    return visible
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
         return TYPE_ORDER[a.item.type] - TYPE_ORDER[b.item.type];
