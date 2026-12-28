@@ -1739,58 +1739,6 @@
   }
 }
 
-/* High-contrast reading mode --------------------------------------------- */
-
-html[data-contrast="high"] :is(
-  .mod-cooling-card,
-  .mod-cooling-stage,
-  .mod-cooling-unit,
-  .mod-cooling-readout,
-  .mod-cooling-energy__metric,
-  .mod-cooling-console__log,
-  .mod-cooling-console__form,
-  .mod-cooling-dial__face,
-  .mod-cooling-weather__glyph
-) {
-  background: #0b111b !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.44) !important;
-  box-shadow: none !important;
-}
-
-html[data-contrast="high"] :is(
-  .mod-cooling-unit__screen,
-  .mod-cooling-unit__boot,
-  .mod-cooling-vent__inner
-) {
-  background: #05080d !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
-
-html[data-contrast="high"] :is(
-  .mod-cooling-airflow,
-  .mod-cooling-stage__aura,
-  .mod-cooling-unit__ice,
-  .mod-cooling-dial__ticks,
-  .mod-cooling-dial__ring
-),
-html[data-contrast="high"] .mod-cooling-stage::before,
-html[data-contrast="high"] .mod-cooling-unit__boot::after {
-  display: none !important;
-}
-
-html[data-contrast="high"] :is(
-  .mod-cooling-mode-btn[aria-pressed="true"],
-  .mod-cooling-fan-btn[aria-pressed="true"],
-  .mod-cooling-toggle[aria-pressed="true"],
-  .mod-cooling-preset:hover,
-  .mod-cooling-console__send:hover
-) {
-  color: #041018 !important;
-  background: var(--mc-accent) !important;
-  border-color: var(--mc-accent) !important;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mod-cooling-root *,

@@ -3,7 +3,7 @@
  * 1. 水波纹点击右侧列按钮时不再撑出横向滚动条（外层 overflow: clip + 内层滚动）；
  * 2. 主题强调色 / 阅读字号共享滑块在 420ms 内滑动并在 520ms 后对齐；
  * 3. 弹窗入场缩放期间首帧定位准确、重复打开不误播滑动；
- * 4. 高对比、减弱动效、手机 390/320、矮视口与游戏确认弹窗同类加固。
+ * 4. 静态渐变阅读、减弱动效、手机 390/320、矮视口与游戏确认弹窗同类加固。
  * 运行：node tests/appearance-panel.test.mjs --chrome <path>
  */
 import { launchTestSite } from './helpers/browser.mjs';
@@ -72,7 +72,7 @@ try {
   }
 
   /* ======================================================================
-     1. 桌面 1280：首开定位、点击右侧列、两套滑块、高对比、再开不误播
+     1. 桌面 1280：首开定位、点击右侧列、两套滑块、静态渐变阅读、再开不误播
      ====================================================================== */
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('portals', 900);
@@ -223,10 +223,8 @@ try {
     && aligned(resetAccent, resetCyanBtn),
     JSON.stringify({ resetProbe, resetState, resetAccent, resetCyanBtn }));
 
-  // 高对比
-  await js(`document.documentElement.dataset.contrast = 'high'; true`);
-  await sleep(260);
-  const hc = await js(`(() => {
+  // 静态渐变背景：外观弹窗自身配色保持不变
+  const readDialogControls = `(() => {
     const ind = getComputedStyle(document.querySelector('.appearance-accent-indicator'));
     const read = getComputedStyle(document.querySelector('.appearance-reading-indicator'));
     const sw = getComputedStyle(document.querySelector('[data-accent-option="cyan"]'));
@@ -238,19 +236,17 @@ try {
       swBg: sw.backgroundColor, swBorder: sw.borderTopColor,
       rbBg: rb.backgroundColor, accentRgb
     };
-  })()`);
+  })()`;
+  await sleep(120);
+  const normalHc = await js(readDialogControls);
+  await js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await sleep(260);
+  const hc = await js(readDialogControls);
   await js(`delete document.documentElement.dataset.contrast; true`);
   await sleep(120);
-  check('高对比：主题色与阅读字号滑块为纯色强调，不再叠渐变',
-    hc.indBg === 'rgb(18, 32, 51)'
-    && hc.indImage === 'none'
-    && hc.indBorder === `rgb(${hc.accentRgb})`
-    && hc.readBg === `rgb(${hc.accentRgb})`
-    && hc.readImage === 'none'
-    && hc.swBg === 'rgba(0, 0, 0, 0)'
-    && hc.swBorder === 'rgba(0, 0, 0, 0)'
-    && hc.rbBg === 'rgba(0, 0, 0, 0)',
-    JSON.stringify(hc));
+  check('静态渐变背景：外观弹窗滑块与按钮配色保持普通模式原样',
+    JSON.stringify(hc) === JSON.stringify(normalHc),
+    JSON.stringify({ normalHc, hc }));
 
   // 再次打开：已保存赛博青也应瞬时对齐，不出现从旧位置滑入
   await js(`document.querySelector('[data-appearance-close]').click(); true`);
@@ -377,21 +373,27 @@ try {
     const sc = d.querySelector('.appearance-scroll');
     const grid = d.querySelector('.appearance-accent-grid');
     const seg = d.querySelector('.appearance-segment');
+    const preview = d.querySelector('.appearance-wallpaper-preview');
+    const swatch = d.querySelector('.appearance-wallpaper-preview__swatch');
     const r = d.getBoundingClientRect();
     return {
       overflow: getComputedStyle(d).overflow,
       box: [sc.scrollWidth, sc.clientWidth],
       grid: [grid.scrollWidth, grid.clientWidth],
       seg: [seg.scrollWidth, seg.clientWidth],
+      preview: preview && swatch ? [preview.scrollWidth, preview.clientWidth, swatch.getBoundingClientRect().width] : null,
       dialog: [r.left, r.right, innerWidth],
       page: [document.documentElement.scrollWidth, innerWidth]
     };
   })()`);
-  check('320 手机：外观弹窗五色网格与字号分段不横向溢出，页面也无横向滚动',
+  check('320 手机：外观弹窗五色网格、字号分段与壁纸预览条均不横向溢出，页面也无横向滚动',
     small.overflow === 'clip'
     && small.box[0] === small.box[1]
     && small.grid[0] === small.grid[1]
     && small.seg[0] === small.seg[1]
+    && Boolean(small.preview)
+    && small.preview[0] === small.preview[1]
+    && small.preview[2] > 200
     && small.dialog[0] >= -0.5 && small.dialog[1] <= small.dialog[2] + 0.5
     && small.page[0] <= small.page[1] + 1,
     JSON.stringify(small));

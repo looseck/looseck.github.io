@@ -16,14 +16,14 @@
 - 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
+  - 静态渐变背景重构（12-28）：外观开关改为只换背景——开启只隐藏流动背景并切为当前主题低饱和五色柔雾静态渐变壁纸，文案改「静态渐变背景」，保留预览条与减弱动效默认开启；清掉 10 个模块旧静态覆盖，小工具舱卡片补悬停上移；详见 `docs/site-experience.md`。
   - 空当接龙牌角与浮窗修复（12-28）：空当接龙牌角横排点数 + 花色，桌面叠牌不再遮住花色；小工具舱工具坞点击已显示窗口只置顶不重播入场，最大化按钮不再于 pointerdown 替换图标节点，从工具坞恢复不再二次重播默认入场；详见 `docs/games.md`、`docs/mini-bay.md`。
   - 小工具舱搜索与深链（12-28）：子工具纳入 `MINI_BAY_TOOLS` 单一元数据，命令面板直达 `#tool/mini-bay/<id>` 并自动开浮窗 / 抽屉，地址栏与标题同步；新增工具按元数据登记自动继承；详见 `docs/mini-bay.md`。
   - 霓虹空当接龙（12-28）：第三款小游戏上线并改版（跳过扫雷），8 列 + 4 空槽 + 4 回收位、重开本牌 / 新牌局 / 撤销一步 / 自动收牌、手机模式栏今日牌局胶囊与激活态、换牌确认、异变「超频搬运」；详见 `docs/games.md`。
   - 小工具舱第二批动效（12-28）：摘要卡 → 浮窗 FLIP 展开、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行 160ms 轻闪与减弱动效；详见 `docs/mini-bay.md`。
-  - 天气按 IP 自动定位（12-28）：共享天气层新增双源 IP 定位与 30 分钟位置缓存，按定位坐标取 Open-Meteo 并按位置缓存；两源失败回退杭州，冷却核心与天气窗城市名同步；详见 `docs/mini-bay.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 空当接龙后续增强（每日牌局可解性校验 / 更多异变玩法，视用户需要）；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓，扫雷此前被跳过。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（22 套 549 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
-- 已知注意点（细节见 docs）：小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS`（标题 / 别名 / 标签 / 简介等唯一元数据）与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动获得筛选 / 命令面板搜索 / `#tool/mini-bay/<id>` 深链 / 浮窗 / 抽屉 / 按需加载，不改命令面板与路由），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；空当接龙手机一屏要点（挂载自动对齐吸顶导航 +4、短竖屏四按钮一行、320 收窄牌高、矮横屏左右并排、模式栏今日牌局胶囊与激活态）与每日同牌未接求解器见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（24 套 567 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；当前无头环境基线有 8 项环境相关失败（`gallery-stage-nav` 2 项触摸短按、`title-entry` 6 项采样，均已在干净 HEAD 复现），其余全过。
+- 已知注意点（细节见 docs）：小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS`（标题 / 别名 / 标签 / 简介等唯一元数据）与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动获得筛选 / 命令面板搜索 / `#tool/mini-bay/<id>` 深链 / 浮窗 / 抽屉 / 按需加载，不改命令面板与路由），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；空当接龙手机一屏要点（挂载自动对齐吸顶导航 +4、短竖屏四按钮一行、320 收窄牌高、矮横屏左右并排、模式栏今日牌局胶囊与激活态）与每日同牌未接求解器见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；静态渐变背景（只换背景，文字 / 卡片 / 毛玻璃 / 动画原样）、减弱动效默认与手动优先见 `site-experience.md`，`gallery-stage-nav` 触摸短按与 `title-entry` 采样在当前无头环境有基线已复现失败；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
 
 ## 1. 项目底线
 
@@ -54,7 +54,7 @@
 1. `data.js` 的 `GAMES` / `TOOLS` 增加对象（字段见 `docs/development.md`，`id` 为 kebab-case）。
 2. `app.js` 的 `GAME_MODULES` / `TOOL_MODULES` 加动态 `import()`，`MODULE_STYLES` 登记 CSS；模块 JS/CSS 只在进详情时加载，不写进 `index.html`。
 3. 新建 `modules/{games|tools}/{id}.js`：导出 `id` / `title` / `status` / `mount(container)`；`mount` 必须返回 cleanup，释放监听、Observer、定时器、动画帧与请求（`AbortController`），切页后不再改 DOM 或跑循环。
-4. CSS 用 `.mod-{module}-*` 前缀，不写裸全局选择器、不覆盖全局变量，补高对比与减弱动效；持久化用 `shared/storage.js`，key 为 `mod-{id}-...` 带版本号；封面放 `assets/covers/{id}.webp|svg`（16:9，懒加载 + 明确尺寸）。
+4. CSS 用 `.mod-{module}-*` 前缀，不写裸全局选择器、不覆盖全局变量，补减弱动效；静态渐变背景只作用于全局背景层与预览，模块不要响应 `data-contrast="high"` 改表面；持久化用 `shared/storage.js`，key 为 `mod-{id}-...` 带版本号；封面放 `assets/covers/{id}.webp|svg`（16:9，懒加载 + 明确尺寸）。
 5. 同步助手 `ALIASES` / `DETAILS` /「最近更新」、README、建造日志、对应 docs 与测试。
 6. 例外：小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS` 与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动继承命令面板搜索与 `#tool/mini-bay/<id>` 深链）；不要绕开元数据直接加卡片或改命令面板 / 路由（`docs/mini-bay.md`），共享天气由 `shared/weather.js` 统一提供；立绘馆由 `GALLERY_MODULE` 单独注册。
 
@@ -62,9 +62,9 @@
 
 - CSS 顺序：**基础布局 → 组件状态 → 响应式 → 触控 / 交互 → 无障碍**；响应式区写断点地图与级联说明，同断点合并但不随意重排级联，媒体查询与 JS `matchMedia` 成对同步。断点见 `style.css` 文件头与 `docs/development.md`（常用 960 / 760 / 720 / 680 / 640 / 600 与横屏高度 520），不重复造值。
 - 手机输入框保持 `16px`；底部弹层 / 抽屉用 `env(safe-area-inset-*)`；常用触控目标 ≥44px（既有紧凑约定按模块现状）；不新增大块固定浮层遮挡棋盘或立绘舞台。
-- 新组件必须补 `@media (prefers-reduced-motion: reduce)` 与 `html[data-contrast="high"]`（纯色深底、无背景图 / 阴影 / 模糊）；无障碍覆盖放文件末尾。
+- 新组件必须补 `@media (prefers-reduced-motion: reduce)`；不要写 `html[data-contrast="high"]` 模块样式（该钩子只负责全局背景层：隐藏流动背景、换静态渐变壁纸，文字 / 卡片 / 毛玻璃 / 动画 / 字号行高一律不改）；无障碍覆盖放文件末尾。
 - 交互过渡统一引用 `style.css` 的 `--motion-press / fast / standard / emphasis / indicator` 与 `--ease-fast / standard / emphasis` 令牌，JS 补间用 `shared/motion.js` 的 `MOTION` 常量；不要随手写散值，例外与新档位先更新 [`docs/motion.md`](docs/motion.md)。
-- 禁止新增 `backdrop-filter`、常驻 rAF、大面积模糊、持续呼吸 `box-shadow`、无必要 `!important`（既有高对比覆盖除外）；动画只用 `transform` / `opacity`，页面不可见 / 切路由 / 离屏时暂停或停止。
+- 禁止新增 `backdrop-filter`、常驻 rAF、大面积模糊、持续呼吸 `box-shadow`、无必要 `!important`（仅全局背景层隐藏流动背景的覆盖除外）；动画只用 `transform` / `opacity`，页面不可见 / 切路由 / 离屏时暂停或停止。
 - 模块样式前缀隔离，不为单个模块改全局类或变量；纯整理必须做前后计算样式对比。
 
 ## 6. JavaScript 规范
@@ -85,7 +85,7 @@
 
 ## 8. 验证与验收（每次改动都要做）
 
-- 起静态服务器检查 1280 / 390 / 320 / 844×390：无横向溢出、控制台异常与失败资源（外链 CDN 失败先确认环境）；触摸 / 键盘、返回前进、快速路由切换正常；改外观测 5 套主题 + 三档字号 + 高对比，改动画测 `prefers-reduced-motion` 与 `node tests/motion.test.mjs`（动效令牌 / 关键声明引用）。
+- 起静态服务器检查 1280 / 390 / 320 / 844×390：无横向溢出、控制台异常与失败资源（外链 CDN 失败先确认环境）；触摸 / 键盘、返回前进、快速路由切换正常；改外观测 5 套主题 + 三档字号 + 静态渐变背景（只换背景、壁纸预览条随主题一致、减弱动效默认），改动画测 `prefers-reduced-motion` 与 `node tests/motion.test.mjs`（动效令牌 / 关键声明引用）。
 - **手势与弹层**：立绘馆双指 / 拖动不翻页，手机左右箭头仅单指短按（≤10px、≤600ms），首尾禁用；双击 100%↔200%，放大后单指平移无边界、超出舞台裁切；弹层锁背景滚动、关闭归还焦点；输入框不被键盘遮挡。详见 `docs/development.md`。
 - **纯整理 / 移文件**：保留整理前副本，对目标元素计算样式 + 位置前后 diff 要求 0 差异（或证明只来自新需求）并跑回归；脚本过时 / 基线失败先确认是旧断言，在汇报里说明。
 - **功能改动**：覆盖正常 / 边界 / 手势 / 键盘 / 焦点 / 滚动锁 / 存储降级；新模块进入离开后无残留监听与定时器；运行 `node tests/run-all.mjs` 或单个脚本（`tests/README.md`）；提交前 `git diff --check`，不混入无关格式化或文档重写。

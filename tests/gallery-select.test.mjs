@@ -648,10 +648,7 @@ try {
      ====================================================================== */
   await gotoRoute('gallery');
   await ensureFilterOpen();
-  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
-  await t.js(`document.getElementById('mod-gallery-stars-trigger').click(); true`);
-  await sleep(280);
-  const hc = await js(`(() => {
+  const readSelectLook = `(() => {
     const trigger = document.getElementById('mod-gallery-stars-trigger');
     const panel = document.getElementById('mod-gallery-stars-panel');
     const selected = panel.querySelector('.ui-select__option[aria-selected="true"]');
@@ -663,20 +660,20 @@ try {
       panelBg: csP.backgroundColor, panelImage: csP.backgroundImage, panelShadow: csP.boxShadow,
       selectedBg: csS.backgroundColor, selectedImage: csS.backgroundImage, selectedColor: csS.color
     };
-  })()`);
+  })()`;
+  await t.js(`document.getElementById('mod-gallery-stars-trigger').click(); true`);
+  await sleep(280);
+  const normalSelect = await js(readSelectLook);
+  await press('Escape');
+  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await t.js(`document.getElementById('mod-gallery-stars-trigger').click(); true`);
+  await sleep(280);
+  const hc = await js(readSelectLook);
   await press('Escape');
   await t.js(`delete document.documentElement.dataset.contrast; true`);
-  check('高对比：触发器 / 面板 / 选中项为纯色深底白字无阴影',
-    hc.triggerBg === 'rgb(11, 17, 27)'
-    && hc.triggerColor === 'rgb(255, 255, 255)'
-    && hc.triggerShadow === 'none'
-    && hc.panelBg === 'rgb(11, 17, 27)'
-    && hc.panelImage === 'none'
-    && hc.panelShadow === 'none'
-    && hc.selectedBg === 'rgb(255, 255, 255)'
-    && hc.selectedImage === 'none'
-    && hc.selectedColor === 'rgb(11, 17, 27)',
-    JSON.stringify(hc));
+  check('静态渐变背景：共享下拉触发器 / 面板 / 选中项配色保持普通模式原样',
+    JSON.stringify(hc) === JSON.stringify(normalSelect),
+    JSON.stringify({ normalSelect, hc }));
 
   await t.setReducedMotion(true);
   await sleep(120);

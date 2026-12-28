@@ -299,9 +299,9 @@
     linear-gradient(180deg, rgba(12, 20, 34, 0.86), rgba(5, 9, 17, 0.9));
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
-  animation: mini-bay-card-in var(--motion-standard) var(--ease-standard) both;
+  animation: mini-bay-card-in var(--motion-standard) var(--ease-standard) backwards;
   animation-delay: calc(var(--mini-card-index, 0) * 60ms);
-  transition: border-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
+  transition: border-color var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard), background var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard);
 }
 
 .mod-mb-card--featured {
@@ -319,9 +319,12 @@
   pointer-events: none;
 }
 
-.mod-mb-card:hover {
-  border-color: rgba(116, 255, 208, 0.32);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .mod-mb-card:hover {
+    border-color: rgba(116, 255, 208, 0.42);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.3), 0 0 22px rgba(116, 255, 208, 0.08);
+    transform: translateY(-3px);
+  }
 }
 
 .mod-mb-card:active {
@@ -493,9 +496,11 @@
   height: 18px;
 }
 
-.mod-mb-card:hover .mod-mb-card__arrow {
-  color: var(--mb-accent);
-  transform: translate(1px, -1px);
+@media (hover: hover) and (pointer: fine) {
+  .mod-mb-card:hover .mod-mb-card__arrow {
+    color: var(--mb-accent);
+    transform: translate(1px, -1px);
+  }
 }
 
 .mod-mb-empty {
@@ -1297,48 +1302,6 @@ html.is-mini-sheet-open body {
 
 /* Accessibility modes ---------------------------------------------------- */
 
-html[data-contrast="high"] .mod-mb-card,
-html[data-contrast="high"] .mod-mb-rail,
-html[data-contrast="high"] .mod-mb-empty,
-html[data-contrast="high"] .mod-mb-win,
-html[data-contrast="high"] .mod-mb-sheet,
-html[data-contrast="high"] .mod-mb-dock {
-  background: #000000;
-  border-color: #ffffff;
-  box-shadow: none;
-}
-
-html[data-contrast="high"] .mod-mb-card[data-open="true"],
-html[data-contrast="high"] .mod-mb-win.is-active,
-html[data-contrast="high"] .mod-mb-dock__item.is-active,
-html[data-contrast="high"] .mod-mb-sheet__tab.is-active {
-  border-color: #ffffff;
-  background: #000000;
-  color: #ffffff;
-}
-
-html[data-contrast="high"] .mod-mb-badge,
-html[data-contrast="high"] .mod-mb-card__summary,
-html[data-contrast="high"] .mod-mb-filter,
-html[data-contrast="high"] .mod-mb-search input {
-  background: #000000;
-  border-color: #ffffff;
-}
-
-html[data-contrast="high"] .mod-mb-scrim {
-  background: rgba(0, 0, 0, 0.82);
-}
-
-html[data-contrast="high"] .mod-mb-ghost,
-html[data-contrast="high"] .mod-mb-ghost-sheet {
-  background: #000000;
-  border-color: #ffffff;
-  box-shadow: none;
-}
-
-html[data-contrast="high"] .mod-mb-ghost-scrim {
-  background: rgba(0, 0, 0, 0.82);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mod-mb-card,

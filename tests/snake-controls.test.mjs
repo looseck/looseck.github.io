@@ -578,9 +578,7 @@ try {
   })()`);
   await sleep(220);
 
-  await js(`document.documentElement.dataset.contrast = 'high'; true`);
-  await sleep(420);
-  const highContrast = await js(`(() => {
+  const readSnakeControls = `(() => {
     const pause = getComputedStyle(document.querySelector('#mod-snake-pause-button'));
     const reset = getComputedStyle(document.querySelector('#mod-snake-reset'));
     const dpad = getComputedStyle(document.querySelector('.mod-snake-dpad-down'));
@@ -598,21 +596,15 @@ try {
       hintColor: hint.color,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1
     };
-  })()`);
+  })()`;
+  const normalControls = await js(readSnakeControls);
+  await js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await sleep(420);
+  const highContrast = await js(readSnakeControls);
   check(
-    '390 贪吃蛇：高对比阅读模式下暂停重开与方向键改纯色块、模式栏提示清晰、无横向溢出',
-    highContrast.pauseBg === 'rgb(16, 27, 42)'
-      && highContrast.resetBg === 'rgb(16, 27, 42)'
-      && highContrast.dpadBg === 'rgb(16, 27, 42)'
-      && highContrast.pauseImage === 'none'
-      && highContrast.resetImage === 'none'
-      && highContrast.dpadImage === 'none'
-      && highContrast.pauseColor === 'rgb(100, 231, 255)'
-      && highContrast.pauseShadow === 'none'
-      && highContrast.dpadShadow === 'none'
-      && highContrast.hintColor === 'rgb(215, 226, 238)'
-      && !highContrast.overflow,
-    JSON.stringify(highContrast)
+    '390 贪吃蛇：静态渐变背景下暂停重开与方向键样式保持普通模式原样、无横向溢出',
+    JSON.stringify(highContrast) === JSON.stringify(normalControls) && !highContrast.overflow,
+    JSON.stringify({ normalControls, highContrast })
   );
   await js(`document.documentElement.dataset.contrast = 'normal'; true`);
   await sleep(260);

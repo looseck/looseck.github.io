@@ -1,9 +1,16 @@
 /* ==========================================================================
-   Appearance settings — accent preset, reading size and high-contrast mode
+   Appearance settings — accent preset, reading size and static background mode
    --------------------------------------------------------------------------
    Preferences live in localStorage under a single key and are applied to
    <html> as data attributes. A tiny inline script in index.html applies the
    same attributes before first paint so there is no default-theme flash.
+
+   Static background mode keeps the legacy data-contrast="high" hook for saved
+   preferences and only replaces the flowing background with a static gradient;
+   text, surfaces, blur and decorative motion keep their normal styling. When
+   the system asks for reduced motion and the user has not explicitly chosen a
+   background mode, the static background is used by default; an explicit user
+   choice always wins.
    ========================================================================== */
 
 import { readJSON, writeJSON } from './storage.js';
@@ -27,26 +34,37 @@ const READING_LABELS = Object.freeze({
 });
 const DEFAULT_HINT = '更改会立即生效，并保存在本机浏览器。';
 
-function normalizeAppearance(raw) {
+const reducedMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null;
+
+function normalizeAppearance(raw, reducedMotion = false) {
   const source = raw && typeof raw === 'object' ? raw : {};
   // The former "white" preset was retired in favor of the pink accent.
   const accent = source.accent === 'white' ? 'pink' : source.accent;
+  const requestedContrast = source.contrast === 'high' ? 'high' : 'normal';
+  const hasOverrideFlag = Object.prototype.hasOwnProperty.call(source, 'contrastOverride');
+  // Legacy saves with contrast:"high" came from an explicit toggle.
+  const contrastOverride = hasOverrideFlag
+    ? source.contrastOverride === true
+    : requestedContrast === 'high';
   return {
     accent: ACCENT_OPTIONS.includes(accent) ? accent : DEFAULTS.accent,
     reading: READING_OPTIONS.includes(source.reading) ? source.reading : DEFAULTS.reading,
-    contrast: source.contrast === 'high' ? 'high' : 'normal'
+    contrast: contrastOverride ? requestedContrast : (reducedMotion ? 'high' : 'normal'),
+    contrastOverride
   };
 }
 
 function loadAppearance() {
-  return normalizeAppearance(readJSON(STORAGE_KEY, DEFAULTS));
+  return normalizeAppearance(readJSON(STORAGE_KEY, DEFAULTS), Boolean(reducedMedia?.matches));
 }
 
 function isDefaultAppearance(state) {
   return (
     state.accent === DEFAULTS.accent &&
     state.reading === DEFAULTS.reading &&
-    state.contrast === DEFAULTS.contrast
+    !state.contrastOverride
   );
 }
 
@@ -78,6 +96,7 @@ export function initAppearance() {
   const resetButton = dialog?.querySelector('[data-appearance-reset]');
   const closeButton = dialog?.querySelector('[data-appearance-close]');
   const statusEl = dialog?.querySelector('[data-appearance-status]');
+  const previewNameEl = dialog?.querySelector('[data-wallpaper-preview-name]');
   const openTriggers = Array.from(document.querySelectorAll('[data-appearance-open]'));
 
   let state = loadAppearance();
@@ -114,6 +133,9 @@ export function initAppearance() {
       button.tabIndex = checked ? 0 : -1;
     });
     contrastToggle?.setAttribute('aria-checked', String(state.contrast === 'high'));
+    if (previewNameEl) {
+      previewNameEl.textContent = `${ACCENT_LABELS[state.accent]} · 静态渐变`;
+    }
     if (resetButton) resetButton.disabled = isDefaultAppearance(state);
     accentIndicatorControl.move(animate);
     readingIndicatorControl.move(animate);
@@ -125,7 +147,10 @@ export function initAppearance() {
   }
 
   function commit(patch, message) {
-    state = normalizeAppearance({ ...state, ...patch });
+    state = normalizeAppearance(
+      { ...state, ...patch },
+      Boolean(reducedMedia?.matches)
+    );
     applyAppearance(state, true);
     syncControls(true);
     persistState(message);
@@ -152,8 +177,8 @@ export function initAppearance() {
   function toggleContrast() {
     const next = state.contrast === 'high' ? 'normal' : 'high';
     commit(
-      { contrast: next },
-      next === 'high' ? '已开启高对比纯色阅读。' : '已关闭高对比纯色阅读。'
+      { contrast: next, contrastOverride: true },
+      next === 'high' ? '已开启静态渐变背景。' : '已关闭静态渐变背景。'
     );
   }
 
@@ -162,7 +187,47 @@ export function initAppearance() {
       setStatus('当前已经是默认外观。');
       return;
     }
-    commit(DEFAULTS, '已恢复默认外观。');
+    commit(
+      { ...DEFAULTS, contrastOverride: false },
+      '已恢复默认外观。'
+    );
+  }
+
+  function onReducedMotionChange(event) {
+    if (state.contrastOverride) return;
+    const nextState = normalizeAppearance(
+      {
+        ...state,
+        accent: root.dataset.accent || state.accent,
+        reading: root.dataset.reading || state.reading
+      },
+      Boolean(event.matches)
+    );
+    const changed = nextState.contrast !== state.contrast
+      || nextState.accent !== state.accent
+      || nextState.reading !== state.reading;
+    if (!changed) return;
+    state = nextState;
+    root.dataset.contrast = state.contrast;
+    syncControls(false);
+    window.dispatchEvent(
+      new CustomEvent('appearancechange', {
+        detail: { ...state }
+      })
+    );
+    if (dialog instanceof HTMLDialogElement && dialog.open) {
+      setStatus(event.matches
+        ? '已跟随系统减弱动效，默认开启静态渐变背景。'
+        : '已跟随系统动效设置。');
+    }
+  }
+
+  if (reducedMedia) {
+    if (typeof reducedMedia.addEventListener === 'function') {
+      reducedMedia.addEventListener('change', onReducedMotionChange);
+    } else if (typeof reducedMedia.addListener === 'function') {
+      reducedMedia.addListener(onReducedMotionChange);
+    }
   }
 
   function bindRadioGroup(group, selector, onSelect) {
@@ -251,12 +316,15 @@ export function initAppearance() {
 
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY && event.key !== null) return;
-    let next = { ...DEFAULTS };
+    let next = normalizeAppearance({}, Boolean(reducedMedia?.matches));
     if (event.key === STORAGE_KEY && event.newValue) {
       try {
-        next = normalizeAppearance(JSON.parse(event.newValue));
+        next = normalizeAppearance(
+          JSON.parse(event.newValue),
+          Boolean(reducedMedia?.matches)
+        );
       } catch (error) {
-        next = { ...DEFAULTS };
+        next = normalizeAppearance({}, Boolean(reducedMedia?.matches));
       }
     }
     state = next;

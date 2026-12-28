@@ -652,11 +652,8 @@ try {
     JSON.stringify(themePink));
 
   await js(`document.querySelector('[data-wt-edit]').click(); true`);
-  await sleep(80);
-  await js(`document.documentElement.dataset.contrast = 'high'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await waitFor(`getComputedStyle(document.querySelector('[data-wt-encode]')).backgroundColor === 'rgb(116, 255, 208)'`, 2500);
-  await sleep(120);
-  const highContrast = await js(`(() => {
+  await sleep(260);
+  const readWhaleLook = `(() => {
     const root = document.querySelector('.mod-wt-root');
     const pane = root.querySelector('.mod-wt-pane');
     const plain = root.querySelector('[data-wt-plain]');
@@ -671,6 +668,7 @@ try {
       plainBg: getComputedStyle(plain).backgroundColor,
       plainColor: getComputedStyle(plain).color,
       encodeBg: getComputedStyle(encode).backgroundColor,
+      encodeImage: getComputedStyle(encode).backgroundImage,
       encodeColor: getComputedStyle(encode).color,
       decodeBg: getComputedStyle(decode).backgroundColor,
       decodeBorder: getComputedStyle(decode).borderTopColor,
@@ -681,27 +679,18 @@ try {
       doneBg: getComputedStyle(done).backgroundColor,
       overflow: document.documentElement.scrollWidth - innerWidth
     };
-  })()`);
+  })()`;
+  const normalWhale = await js(readWhaleLook);
+  await js(`document.documentElement.dataset.contrast = 'high'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
+  await sleep(300);
+  const highContrast = await js(readWhaleLook);
   await js(`delete document.documentElement.dataset.contrast; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
   await sleep(140);
   await js(`document.querySelector('[data-wt-done]').click(); true`);
   await sleep(70);
-  check('高对比模式：卡片 / 输入框 / 自定义格为纯色深底白框，编码与完成按钮实心薄荷，无溢出',
-    highContrast.paneBg === 'rgb(11, 17, 27)'
-    && highContrast.paneBorder === 'rgb(255, 255, 255)'
-    && highContrast.plainBg === 'rgb(11, 17, 27)'
-    && highContrast.plainColor === 'rgb(255, 255, 255)'
-    && highContrast.encodeBg === 'rgb(116, 255, 208)'
-    && highContrast.encodeColor === 'rgb(4, 19, 26)'
-    && highContrast.decodeBg === 'rgb(11, 17, 27)'
-    && highContrast.decodeBorder === 'rgb(255, 255, 255)'
-    && highContrast.chipBg === 'rgb(11, 17, 27)'
-    && highContrast.chipColor === 'rgb(116, 255, 208)'
-    && highContrast.fieldBg === 'rgb(11, 17, 27)'
-    && highContrast.fieldBorder === 'rgb(255, 255, 255)'
-    && highContrast.doneBg === 'rgb(116, 255, 208)'
-    && highContrast.overflow <= 1,
-    JSON.stringify(highContrast));
+  check('静态渐变背景：鲸语鲸言卡片 / 输入框 / 自定义格与按钮配色保持普通模式原样，无溢出',
+    JSON.stringify(highContrast) === JSON.stringify(normalWhale) && highContrast.overflow <= 1,
+    JSON.stringify({ normalWhale, highContrast }));
 
   await t.setReducedMotion(true);
   await js(`document.querySelector('[data-wt-edit]').click(); true`);

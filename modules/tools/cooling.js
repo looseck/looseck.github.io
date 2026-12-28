@@ -1,4 +1,4 @@
-import { readJSON } from '../../shared/storage.js';
+import { readJSON, writeJSON } from '../../shared/storage.js';
 import {
   WEATHER_LOCATION as LOCATION,
   formatLocationLabel as formatWeatherLocationLabel,

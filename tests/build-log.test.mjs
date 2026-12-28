@@ -2,7 +2,7 @@
  * 建造日志回归：
  * - 每条正文压缩为 1–2 句短摘要（≤70 字）；
  * - 默认只展示最近 8 条，其余折叠，按钮可展开 / 收起；
- * - 手机 390、高对比与减弱动效下按钮可用且无横向溢出。
+ * - 手机 390、静态渐变背景与减弱动效下按钮可用且无横向溢出。
  * 运行：node tests/build-log.test.mjs
  */
 import { launchTestSite } from './helpers/browser.mjs';
@@ -49,16 +49,16 @@ try {
   await openAbout();
   const initial = await readState();
   check(
-    '建造日志共 35 条，正文全部为不超过 70 字的短摘要',
-    initial.total === 35 && initial.emptyCount === 0 && initial.maxChars <= 70,
+    '建造日志共 38 条，正文全部为不超过 70 字的短摘要',
+    initial.total === 38 && initial.emptyCount === 0 && initial.maxChars <= 70,
     JSON.stringify(initial)
   );
   check(
-    '默认只展示最近 8 条，折叠 27 条且按钮文案与 ARIA 正确',
+    '默认只展示最近 8 条，折叠 30 条且按钮文案与 ARIA 正确',
     initial.visible === 8
-      && initial.hidden === 27
+      && initial.hidden === 30
       && initial.buttonVisible !== false
-      && initial.buttonText === '展开更早的 27 条'
+      && initial.buttonText === '展开更早的 30 条'
       && initial.expanded === 'false'
       && initial.controls === 'build-log-list'
       && initial.buttonHidden === false,
@@ -69,8 +69,8 @@ try {
   await sleep(160);
   const expanded = await readState();
   check(
-    '点击「展开更早的 27 条」后显示全部 35 条，按钮切换为「收起早期日志」',
-    expanded.visible === 35
+    '点击「展开更早的 30 条」后显示全部 38 条，按钮切换为「收起早期日志」',
+    expanded.visible === 38
       && expanded.hidden === 0
       && expanded.buttonText === '收起早期日志'
       && expanded.expanded === 'true',
@@ -83,8 +83,8 @@ try {
   check(
     '再次点击「收起早期日志」后恢复只展示 8 条',
     collapsed.visible === 8
-      && collapsed.hidden === 27
-      && collapsed.buttonText === '展开更早的 27 条'
+      && collapsed.hidden === 30
+      && collapsed.buttonText === '展开更早的 30 条'
       && collapsed.expanded === 'false',
     JSON.stringify(collapsed)
   );
@@ -93,9 +93,9 @@ try {
   await sleep(320);
   const hc = await readState();
   check(
-    '高对比模式下按钮改为纯色深底且无阴影',
-    hc.buttonBg === 'rgb(11, 17, 27)' && hc.buttonShadow === 'none',
-    JSON.stringify({ bg: hc.buttonBg, shadow: hc.buttonShadow })
+    '静态渐变背景下建造日志按钮配色保持普通模式原样',
+    hc.buttonBg === collapsed.buttonBg && hc.buttonShadow === collapsed.buttonShadow && hc.buttonColor === collapsed.buttonColor,
+    JSON.stringify({ normal: { bg: collapsed.buttonBg, shadow: collapsed.buttonShadow, color: collapsed.buttonColor }, hc: { bg: hc.buttonBg, shadow: hc.buttonShadow, color: hc.buttonColor } })
   );
   await js(`delete document.documentElement.dataset.contrast; true`);
 
@@ -106,7 +106,7 @@ try {
   check(
     '390 手机端默认折叠、按钮触控高度 44px 且无横向溢出',
     mobile.visible === 8
-      && mobile.hidden === 27
+      && mobile.hidden === 30
       && mobile.buttonHeight >= 44
       && mobile.overflow <= 0,
     JSON.stringify(mobile)
@@ -117,7 +117,7 @@ try {
   const mobileExpanded = await readState();
   check(
     '390 手机端展开全部日志后无横向溢出',
-    mobileExpanded.visible === 35 && mobileExpanded.overflow <= 0,
+    mobileExpanded.visible === 38 && mobileExpanded.overflow <= 0,
     JSON.stringify({ visible: mobileExpanded.visible, overflow: mobileExpanded.overflow })
   );
 

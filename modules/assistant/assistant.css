@@ -869,52 +869,6 @@ html.is-assistant-open {
   }
 }
 
-html[data-contrast="high"] :is(
-  .assistant-launcher__tag,
-  .assistant-edge,
-  .assistant-peek,
-  .assistant-panel__shell,
-  .assistant-panel__head,
-  .assistant-panel__badge,
-  .assistant-welcome,
-  .assistant-chips button,
-  .assistant-message__bubble,
-  .assistant-composer,
-  .assistant-composer__input,
-  .assistant-panel__close,
-  .assistant-link
-) {
-  background: #0b111b !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  border-color: rgba(255, 255, 255, 0.44) !important;
-}
-
-html[data-contrast="high"] .assistant-message--user .assistant-message__bubble {
-  background: #122033 !important;
-  border-color: var(--cyan, #64e7ff) !important;
-}
-
-html[data-contrast="high"] :is(
-  .assistant-panel__title,
-  .assistant-welcome__text,
-  .assistant-message__bubble,
-  .assistant-composer__input
-) {
-  color: #ffffff !important;
-}
-
-html[data-contrast="high"] :is(.assistant-launcher__tag, .assistant-chips button, .assistant-link) {
-  color: var(--cyan, #64e7ff) !important;
-}
-
-html[data-contrast="high"] .assistant-composer__send {
-  color: #031018 !important;
-  background: var(--cyan, #64e7ff) !important;
-  border-color: var(--cyan, #64e7ff) !important;
-  box-shadow: none !important;
-}
-
 @media print {
   .assistant-launcher,
   .assistant-edge,

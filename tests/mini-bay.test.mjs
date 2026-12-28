@@ -185,6 +185,31 @@ try {
     && shell.dockHidden === true,
     JSON.stringify(shell));
 
+  // 桌面悬停：工具卡片按卡片动效规范上移 3px、边框变亮并出现柔和投影，移开恢复
+  const cardCenter = await js(`(() => {
+    const el = document.querySelector('[data-mb-open="weather"]');
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, border: cs.borderTopColor, shadow: cs.boxShadow };
+  })()`);
+  const readCardHover = `(() => {
+    const el = document.querySelector('[data-mb-open="weather"]');
+    const cs = getComputedStyle(el);
+    return { moveY: new DOMMatrixReadOnly(cs.transform === 'none' ? '' : cs.transform).m42, border: cs.borderTopColor, shadow: cs.boxShadow };
+  })()`;
+  await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cardCenter.x, y: cardCenter.y });
+  await sleep(300);
+  const hoveredCard = await js(readCardHover);
+  await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 4 });
+  await sleep(300);
+  const idleCard = await js(readCardHover);
+  check('工具卡片悬停：桌面鼠标悬停上移 3px、边框与投影增强，移开后回位',
+    hoveredCard.moveY <= -2.5 && hoveredCard.moveY >= -3.5
+    && hoveredCard.border !== cardCenter.border
+    && hoveredCard.shadow !== 'none'
+    && Math.abs(idleCard.moveY) < 0.01,
+    JSON.stringify({ idle: cardCenter, hoveredCard, idleCard }));
+
   // ---------- 3. 天气观测站窗口 ----------
   await openTool('weather');
   const weather = await js(`(() => {
@@ -633,26 +658,28 @@ try {
     const accent = getComputedStyle(card).getPropertyValue('--mb-accent').trim();
     document.documentElement.dataset.accent = 'cyan';
     window.dispatchEvent(new CustomEvent('appearancechange'));
-    document.documentElement.dataset.contrast = 'high';
-    window.dispatchEvent(new CustomEvent('appearancechange'));
-    await new Promise((r) => setTimeout(r, 420));
-    const high = {
+    await new Promise((r) => setTimeout(r, 140));
+    const readLook = () => ({
       cardBg: getComputedStyle(card).backgroundColor,
+      cardImage: getComputedStyle(card).backgroundImage,
       cardShadow: getComputedStyle(card).boxShadow,
       winBg: getComputedStyle(win).backgroundColor,
       winShadow: getComputedStyle(win).boxShadow,
       winBorder: getComputedStyle(win).borderTopColor
-    };
+    });
+    const normal = readLook();
+    document.documentElement.dataset.contrast = 'high';
+    window.dispatchEvent(new CustomEvent('appearancechange'));
+    await new Promise((r) => setTimeout(r, 420));
+    const high = readLook();
     delete document.documentElement.dataset.contrast;
     window.dispatchEvent(new CustomEvent('appearancechange'));
     await new Promise((r) => setTimeout(r, 100));
-    return { accent, high };
+    return { accent, normal, high };
   })()`);
-  check('赛博粉主题下小工具舱保留薄荷识别色；高对比为纯黑底白框且无阴影',
+  check('赛博粉主题下小工具舱保留薄荷识别色；静态渐变背景不改卡片与浮窗配色',
     appearance.accent === '#74ffd0'
-    && appearance.high.cardBg === 'rgb(0, 0, 0)' && appearance.high.cardShadow === 'none'
-    && appearance.high.winBg === 'rgb(0, 0, 0)' && appearance.high.winShadow === 'none'
-    && appearance.high.winBorder === 'rgb(255, 255, 255)',
+    && JSON.stringify(appearance.high) === JSON.stringify(appearance.normal),
     JSON.stringify(appearance));
   await t.setReducedMotion(true);
   const reduced = await js(`(async () => {

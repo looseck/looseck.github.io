@@ -4,7 +4,7 @@
  * - 桌面交互：今日牌局确定性、移牌 / 撤销、空槽、自动收牌、回收位、异变超频充能、换牌确认；
  * - 存储：模式持久化、重开本牌保留牌局、每日牌局换日/刷新后仍一致；
  * - 响应式一屏：390×844、390×722、380×682、375×667、360×640、320×568、844×390 无横向溢出并尽量一屏；
- * - 减弱动效 / 高对比、游戏切换进行中确认、离开路由清理。
+ * - 减弱动效 / 静态渐变阅读、游戏切换进行中确认、离开路由清理。
  * 运行：node tests/freecell.test.mjs
  */
 import { launchTestSite } from './helpers/browser.mjs';
@@ -679,23 +679,31 @@ try {
     JSON.stringify({ mode: persisted.mode, pressed: persistedPressed, charge: persisted.charge })
   );
 
-  /* 高对比 */
-  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
-  await t.sleep(460);
-  const highContrast = await t.js(`(() => {
+  /* 静态渐变背景：牌桌 / 纸牌 / 按钮 / 模式指示块保持普通模式原样 */
+  await t.sleep(140);
+  const readFreecellLook = `(() => {
     const root = document.querySelector('.mod-freecell-root');
     const btn = root.querySelector('[data-action="overclock"]');
     const ind = root.querySelector('[data-mode-indicator]');
+    const board = root.querySelector('.mod-freecell-board');
+    const card = root.querySelector('.mod-freecell-card');
     const bcs = getComputedStyle(btn); const ics = getComputedStyle(ind);
-    return { btnBg: bcs.backgroundImage, btnColor: bcs.color, btnBorder: bcs.borderColor, indBg: ics.backgroundColor, indShadow: ics.boxShadow };
-  })()`);
+    const bs = getComputedStyle(board); const cs = getComputedStyle(card);
+    return {
+      btnBg: bcs.backgroundImage, btnColor: bcs.color, btnBorder: bcs.borderColor, indBg: ics.backgroundColor, indImage: ics.backgroundImage, indShadow: ics.boxShadow,
+      boardBg: bs.backgroundColor, boardBorder: bs.borderTopColor, cardBg: cs.backgroundColor, cardBorder: cs.borderTopColor
+    };
+  })()`;
+  const normalFreecell = await t.js(readFreecellLook);
+  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await t.sleep(460);
+  const highContrast = await t.js(readFreecellLook);
   t.check(
-    '高对比：按钮纯白底深字无渐变，模式指示块无阴影',
-    highContrast.btnBg === 'none' && highContrast.btnColor === 'rgb(5, 8, 15)'
-      && highContrast.btnBorder === 'rgb(255, 255, 255)'
-      && highContrast.indBg === 'rgb(255, 255, 255)' && highContrast.indShadow === 'none',
-    JSON.stringify(highContrast)
+    '静态渐变背景：空当接龙牌桌、纸牌、超频按钮与模式指示块配色保持普通模式原样',
+    JSON.stringify(highContrast) === JSON.stringify(normalFreecell),
+    JSON.stringify({ normalFreecell, highContrast })
   );
+  await t.js(`delete document.documentElement.dataset.contrast; true`);
   await t.js(`delete document.documentElement.dataset.contrast; true`);
 
   /* 游戏切换进行中确认 + 清理 */

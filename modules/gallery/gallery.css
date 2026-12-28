@@ -3273,62 +3273,6 @@
   }
 }
 
-/* 无障碍：高对比纯色阅读模式 */
-
-html[data-contrast="high"] .mod-gallery-pagebar {
-  background: #0b111b;
-  border-color: rgba(255, 255, 255, 0.45);
-}
-
-html[data-contrast="high"] .mod-gallery-pagebar__btn,
-html[data-contrast="high"] .mod-gallery-pagebar__num {
-  color: #ffffff;
-  background: #0b111b;
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: none;
-  transition: none;
-}
-
-html[data-contrast="high"] .mod-gallery-pagebar__num.is-current {
-  color: #0b111b;
-  background: #ffffff;
-  border-color: #ffffff;
-  box-shadow: none;
-}
-
-html[data-contrast="high"] .mod-gallery-pagebar__status {
-  color: #ffffff;
-}
-
-html[data-contrast="high"] .mod-gallery-stage-nav {
-  color: #ffffff;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  opacity: 0.9;
-}
-
-html[data-contrast="high"] .mod-gallery-select select,
-html[data-contrast="high"] .mod-gallery-fav-tool,
-html[data-contrast="high"] .mod-gallery-fav-modes .mod-gallery-fav-filter,
-html[data-contrast="high"] .mod-gallery-random-btn {
-  color: #ffffff;
-  background: #0b111b;
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: none;
-  transition: none;
-}
-
-html[data-contrast="high"] .mod-gallery-fav-modes .mod-gallery-fav-filter[aria-pressed="true"] {
-  color: #0b111b;
-  background: #ffffff;
-  border-color: #ffffff;
-}
-
-html[data-contrast="high"] .mod-gallery-fav-tool:disabled {
-  opacity: 0.55;
-}
-
 /* 无障碍：减少动态效果 */
 
 @media (prefers-reduced-motion: reduce) {

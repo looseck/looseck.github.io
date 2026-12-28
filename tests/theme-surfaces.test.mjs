@@ -420,7 +420,7 @@ try {
   await t.goto('portals', 1200);
   await waitFor(`Boolean(document.querySelector('.hero-title__scene'))`, 7000);
   await applyTheme('pink');
-  await js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await js(`document.documentElement.dataset.contrast = 'high'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
   await finishCssTransitions();
   await sleep(160);
   const hc = await js(`(() => {
@@ -430,29 +430,38 @@ try {
     const primary = getComputedStyle(document.querySelector('.btn--primary'));
     const flow = getComputedStyle(document.querySelector('.site-flow'));
     const grid = getComputedStyle(document.querySelector('.site-grid'));
+    const canvas = document.querySelector('.site-flow');
     return {
       htmlBg: rootStyle.backgroundColor,
       bodyBg: bodyStyle.backgroundColor,
-      backdropBg: backdrop.backgroundColor,
       backdropImage: backdrop.backgroundImage,
       flowDisplay: flow.display,
       gridDisplay: grid.display,
+      flowState: canvas ? canvas.dataset.flowState : '',
       primaryBg: primary.backgroundColor,
       primaryImage: primary.backgroundImage,
-      cyan: rootStyle.getPropertyValue('--cyan').trim()
+      cyan: rootStyle.getPropertyValue('--cyan').trim(),
+      text: rootStyle.getPropertyValue('--text').trim(),
+      line: rootStyle.getPropertyValue('--line').trim()
     };
   })()`);
-  await js(`delete document.documentElement.dataset.contrast; true`);
-  check('高对比：主题色仍生效，但页面 / 背景恢复纯色 #04070d，主按钮纯色主题强调且无渐变',
-    hc.htmlBg === 'rgb(4, 7, 13)'
-    && hc.bodyBg === 'rgb(4, 7, 13)'
-    && hc.backdropBg === 'rgb(4, 7, 13)'
-    && hc.backdropImage === 'none'
+  await js(`delete document.documentElement.dataset.contrast; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
+  check('静态渐变背景：保留主题强调色与文字 / 卡片配色，只把流动背景换成低饱和主题渐变壁纸',
+    hc.htmlBg === 'rgb(18, 7, 18)'
+    && hc.bodyBg === 'rgb(18, 7, 18)'
+    && hc.backdropImage.includes('radial-gradient')
+    && hc.backdropImage.includes('rgba(134, 92, 120, 0.82)')
+    && hc.backdropImage.includes('rgba(108, 92, 134, 0.72)')
+    && hc.backdropImage.includes('linear-gradient')
+    && hc.backdropImage.includes('rgb(34, 11, 32)')
     && hc.flowDisplay === 'none'
     && hc.gridDisplay === 'none'
+    && hc.flowState === 'paused'
     && hc.cyan === '#ff7ad9'
-    && hc.primaryBg === 'rgb(255, 122, 217)'
-    && hc.primaryImage === 'none',
+    && hc.text === '#eef6ff'
+    && hc.line === 'rgba(154, 199, 255, 0.12)'
+    && hc.primaryBg === 'rgba(0, 0, 0, 0)'
+    && hc.primaryImage.includes('linear-gradient(118deg, rgb(255, 230, 250)'),
     JSON.stringify(hc));
 
   await t.setReducedMotion(true);
@@ -461,24 +470,31 @@ try {
   const rm = await js(`(() => {
     const rootStyle = getComputedStyle(document.documentElement);
     const canvas = document.querySelector('.site-flow');
+    const backdrop = getComputedStyle(document.querySelector('.site-backdrop'));
     return {
+      contrast: document.documentElement.dataset.contrast,
       cyan: rootStyle.getPropertyValue('--cyan').trim(),
       atomBg: rootStyle.getPropertyValue('--theme-ambient-1-rgb').trim(),
       flowState: canvas ? canvas.dataset.flowState : '',
-      bodyBg: getComputedStyle(document.body).backgroundColor
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      backdropImage: backdrop.backgroundImage
     };
   })()`);
   await t.setReducedMotion(false);
   await sleep(700);
   const resumed = await js(`({
+    contrast: document.documentElement.dataset.contrast,
     state: document.querySelector('.site-flow')?.dataset.flowState || '',
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
   })`);
-  check('减弱动效：主题色切换仍更新，流动背景暂停且恢复后重新运行',
-    rm.cyan === '#ffbe73'
+  check('减弱动效：默认进入静态渐变背景并暂停流动背景，关闭后恢复流动背景',
+    rm.contrast === 'high'
+    && rm.cyan === '#ffbe73'
     && rm.atomBg === '255, 150, 80'
     && rm.bodyBg === 'rgb(16, 11, 6)'
+    && rm.backdropImage.includes('radial-gradient')
     && rm.flowState === 'paused'
+    && resumed.contrast === 'normal'
     && resumed.state === 'running'
     && resumed.reduced === false,
     JSON.stringify({ rm, resumed }));

@@ -536,17 +536,3 @@
     animation: none !important;
   }
 }
-
-html[data-contrast="high"] .mod-mw-hero,
-html[data-contrast="high"] .mod-mw-metric,
-html[data-contrast="high"] .mod-mw-hour {
-  background: #000000;
-  border-color: #ffffff;
-  box-shadow: none;
-}
-
-html[data-contrast="high"] .mod-mw-badge,
-html[data-contrast="high"] .mod-mw-refresh {
-  background: #000000;
-  border-color: #ffffff;
-}

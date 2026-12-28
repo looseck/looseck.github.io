@@ -177,18 +177,19 @@ try {
   await t.setReducedMotion(false);
 
   await gotoGame('snake');
-  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
-  await sleep(450);
-  const hc = await t.js(`(() => {
+  const readSwitchLook = `(() => {
     const ind = document.querySelector('.detail-game-switch__indicator');
     const cur = document.querySelector('.detail-game-switch__item.is-current');
     const cs = getComputedStyle(ind); const cc = getComputedStyle(cur);
     return { indBg: cs.backgroundColor, indBorder: cs.borderColor, indShadow: cs.boxShadow, curBg: cc.backgroundColor, curColor: cc.color };
-  })()`);
-  t.check('高对比：指示块透明底白色描边无阴影，当前项纯色深底白字',
-    hc.indBg === 'rgba(0, 0, 0, 0)' && hc.indBorder === 'rgb(255, 255, 255)' && hc.indShadow === 'none'
-    && hc.curBg === 'rgb(23, 53, 74)' && hc.curColor === 'rgb(255, 255, 255)',
-    JSON.stringify(hc));
+  })()`;
+  const normalSwitch = await t.js(readSwitchLook);
+  await t.js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await sleep(450);
+  const hc = await t.js(readSwitchLook);
+  t.check('静态渐变背景：游戏切换条指示块与当前项配色保持普通模式原样',
+    JSON.stringify(hc) === JSON.stringify(normalSwitch),
+    JSON.stringify({ normalSwitch, hc }));
   await t.js(`delete document.documentElement.dataset.contrast; true`);
 
   /* ---------------------------------------------------------------------

@@ -739,9 +739,7 @@ try {
       JSON.stringify(themeChecks)
     );
 
-    await js(`document.documentElement.dataset.contrast = 'high'; true`);
-    await sleep(280);
-    const highContrast = await js(`(() => {
+    const readModeLook = `(() => {
       const btn = document.querySelector(${JSON.stringify(game.mutantButton)});
       const indicator = document.querySelector(${JSON.stringify(game.indicator)});
       const style = getComputedStyle(btn);
@@ -758,17 +756,15 @@ try {
         indicatorImage: indicatorStyle ? indicatorStyle.backgroundImage : '',
         modes
       };
-    })()`);
+    })()`;
+    const normalModes = await js(readModeLook);
+    await js(`document.documentElement.dataset.contrast = 'high'; true`);
+    await sleep(280);
+    const highContrast = await js(readModeLook);
     check(
-      `${game.name}：高对比阅读模式下模式滑块改为纯色块、高亮与未选中状态区分清楚`,
-      highContrast.indicatorBg === 'rgb(255, 114, 205)'
-        && highContrast.indicatorImage === 'none'
-        && highContrast.activeBg === 'rgba(0, 0, 0, 0)'
-        && highContrast.activeImage === 'none'
-        && highContrast.modes.length === 2
-        && highContrast.modes.some((item) => item.pressed === 'true' && item.background === 'rgba(0, 0, 0, 0)')
-        && highContrast.modes.some((item) => item.pressed === 'false' && item.background === 'rgb(11, 17, 27)'),
-      JSON.stringify(highContrast)
+      `${game.name}：静态渐变背景下模式滑块与高亮 / 未选中按钮配色保持普通模式原样`,
+      JSON.stringify(highContrast) === JSON.stringify(normalModes),
+      JSON.stringify({ normalModes, highContrast })
     );
     await js(`document.documentElement.dataset.contrast = 'normal'; true`);
     await sleep(240);

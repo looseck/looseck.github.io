@@ -299,8 +299,12 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   const pointerTarget = { x: 0.5, y: 0.6 };
   let pointerAttached = false;
 
+  function isStaticReading() {
+    return document.documentElement.dataset.contrast === 'high';
+  }
+
   function shouldRun() {
-    if (destroyed || reduced || contextLost || !gl) return false;
+    if (destroyed || reduced || isStaticReading() || contextLost || !gl) return false;
     return !document.hidden;
   }
 
@@ -382,7 +386,7 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
     } else {
       stop();
       canvas.dataset.flowState = 'paused';
-      if (reduced && gl) {
+      if ((reduced || isStaticReading()) && gl) {
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
     }
@@ -452,11 +456,15 @@ export function initSiteFlow(canvas = document.querySelector('[data-site-flow]')
   syncFlowColors();
   function onAppearanceChange() {
     syncFlowColors();
-    if (shouldRun()) draw(performance.now());
+    syncRun();
+    if (shouldRun()) {
+      attachPointer();
+      draw(performance.now());
+    }
   }
   window.addEventListener('appearancechange', onAppearanceChange);
   resize();
-  if (reduced) {
+  if (!shouldRun()) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     canvas.dataset.flowState = 'paused';
   } else {

@@ -281,18 +281,22 @@ try {
   ));
   await t.setReducedMotion(false);
 
-  // ========== 高对比 ==========
+  // ========== 静态渐变背景 ==========
   await t.setViewport(390, 844, { mobile: true });
   await gotoRoute('gallery');
   await waitListReady();
-  await js(`document.documentElement.dataset.contrast = 'high'`);
-  await sleep(260);
-  const hc = await js(`(() => {
+  const readPagerLook = `(() => {
     const p = document.querySelector('#mod-gallery-pager');
     const b = document.querySelector('.mod-gallery-pagebar__btn');
     return { bg: getComputedStyle(p).backgroundColor, color: getComputedStyle(b).color };
-  })()`);
-  check('高对比分页栏使用纯色', hc.bg === 'rgb(11, 17, 27)' && hc.color === 'rgb(255, 255, 255)', JSON.stringify(hc));
+  })()`;
+  const normalPager = await js(readPagerLook);
+  await js(`document.documentElement.dataset.contrast = 'high'`);
+  await sleep(260);
+  const hc = await js(readPagerLook);
+  check('静态渐变背景：分页栏配色保持普通模式原样',
+    JSON.stringify(hc) === JSON.stringify(normalPager),
+    JSON.stringify({ normalPager, hc }));
 
   code = t.finish();
 } catch (error) {

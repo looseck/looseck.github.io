@@ -15,7 +15,13 @@
         var accent = saved.accent === 'white' ? 'pink' : saved.accent;
         root.dataset.accent = accents.indexOf(accent) > -1 ? accent : 'cyan';
         root.dataset.reading = readings.indexOf(saved.reading) > -1 ? saved.reading : 'std';
-        root.dataset.contrast = saved.contrast === 'high' ? 'high' : 'normal';
+        var requestedContrast = saved.contrast === 'high' ? 'high' : 'normal';
+        var hasOverride = Object.prototype.hasOwnProperty.call(saved, 'contrastOverride');
+        var contrastOverride = hasOverride ? saved.contrastOverride === true : requestedContrast === 'high';
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        root.dataset.contrast = contrastOverride
+          ? requestedContrast
+          : (reduced ? 'high' : 'normal');
       } catch (error) {}
     })();
   </script>
@@ -866,6 +872,36 @@
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">静态背景开关重构与卡片悬停</h4>
+                <p>静态渐变改为只切换背景：关流动背景换低饱和主题渐变壁纸，其余样式不变；小工具舱卡片补上悬停抬升动画。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">FIX</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">静态阅读模块与冷却核心修复</h4>
+                <p>修复静态渐变阅读下小工具舱、空当接龙等模块退回旧高对比的问题；补齐冷却核心保存依赖，开关机、调温与模式切换恢复可用。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">静态渐变阅读模式上线</h4>
+                <p>「高对比纯色阅读」重构为「静态渐变阅读」：关闭流动背景后改用主题柔和渐变壁纸并降低对比度，支持弹窗预览与减弱动效默认开启。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
                 <span class="build-log__tag">ARCADE</span>
               </div>
               <div class="build-log__body">
@@ -1216,7 +1252,7 @@
             </li>
           </ol>
           <div class="build-log__more-wrap">
-            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 27 条</button>
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 29 条</button>
           </div>
         </section>
       </div>
@@ -1361,8 +1397,8 @@
       <section class="appearance-section">
         <div class="appearance-toggle-row">
           <div>
-            <h3>高对比纯色阅读</h3>
-            <p>关闭流动背景、扫描线与毛玻璃，改用纯色深底、更亮的文字和清晰边框。</p>
+            <h3>静态渐变背景</h3>
+            <p>关闭流动背景，改用当前主题的柔和静态渐变壁纸。</p>
           </div>
           <button
             class="appearance-switch"
@@ -1370,8 +1406,15 @@
             role="switch"
             aria-checked="false"
             data-contrast-toggle
-            aria-label="高对比纯色阅读模式"
+            aria-label="静态渐变背景"
           ></button>
+        </div>
+        <div class="appearance-wallpaper-preview" aria-hidden="true">
+          <div class="appearance-wallpaper-preview__head">
+            <span>WALLPAPER // STATIC PREVIEW</span>
+            <span class="appearance-wallpaper-preview__name" data-wallpaper-preview-name>赛博青 · 静态渐变</span>
+          </div>
+          <div class="appearance-wallpaper-preview__swatch"></div>
         </div>
       </section>
 

@@ -1448,39 +1448,6 @@
   }
 }
 
-html[data-contrast="high"] .mod-number-merge-mode-button {
-  color: #c9d7e8 !important;
-  background: #0b111b !important;
-  border-color: rgba(255, 255, 255, 0.45) !important;
-  box-shadow: none !important;
-}
-
-html[data-contrast="high"] .mod-number-merge-mode-button[aria-pressed="true"] {
-  color: #031018 !important;
-  background: transparent !important;
-  border-color: transparent !important;
-}
-
-html[data-contrast="high"] .mod-number-merge-mode-indicator {
-  background: #64e7ff !important;
-  border-color: #64e7ff !important;
-  box-shadow: none !important;
-}
-
-html[data-contrast="high"] .mod-number-merge-mode-indicator::before {
-  display: none !important;
-}
-
-html[data-contrast="high"] .mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #1d0a1a !important;
-  background: transparent !important;
-  border-color: transparent !important;
-}
-
-html[data-contrast="high"] .mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-indicator {
-  background: #ff72cd !important;
-  border-color: #ff72cd !important;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mod-number-merge-tile,

@@ -14,9 +14,9 @@ const SYSTEM_ITEMS = Object.freeze([
     type: 'action',
     badge: 'SYS',
     title: '外观设置',
-    subtitle: '主题强调色 · 阅读字号 · 高对比纯色阅读',
+    subtitle: '主题强调色 · 阅读字号 · 静态渐变背景',
     action: 'appearance',
-    keywords: 'appearance settings theme accent color font size contrast 外观 设置 主题 颜色 字号 阅读 大 特大 高对比 纯色 赛博青 霓虹紫 薄荷绿 琥珀橙 赛博粉 粉色 玫瑰粉',
+    keywords: 'appearance settings theme accent color font size static background gradient 外观 设置 主题 颜色 字号 阅读 大 特大 静态 渐变 静态渐变背景 静态壁纸 高对比 纯色 赛博青 霓虹紫 薄荷绿 琥珀橙 赛博粉 粉色 玫瑰粉',
     accent: '#b08cff'
   }
 ]);

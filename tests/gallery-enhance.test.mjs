@@ -498,10 +498,8 @@ try {
     desktop.favCount === '3' && desktop.exportDisabled === false,
     JSON.stringify({ favCount: desktop.favCount, exportDisabled: desktop.exportDisabled }));
 
-  // ========== 高对比与减弱动效 ==========
-  await js(`document.documentElement.dataset.contrast = 'high'`);
-  await sleep(180);
-  const hc = await js(`(() => {
+  // ========== 静态渐变背景与减弱动效 ==========
+  const readGalleryButtons = `(() => {
     const a = document.querySelector('.mod-gallery-fav-tool');
     const b = document.querySelector('.mod-gallery-random-btn');
     const ca = getComputedStyle(a);
@@ -510,12 +508,14 @@ try {
       toolBg: ca.backgroundColor, toolColor: ca.color, toolShadow: ca.boxShadow,
       btnBg: cb.backgroundColor, btnColor: cb.color
     };
-  })()`);
-  check('高对比：收藏工具与随机按钮为纯色深底白字且无阴影',
-    hc.toolBg === 'rgb(11, 17, 27)' && hc.toolColor === 'rgb(255, 255, 255)'
-    && hc.btnBg === 'rgb(11, 17, 27)' && hc.btnColor === 'rgb(255, 255, 255)'
-    && hc.toolShadow === 'none',
-    JSON.stringify(hc));
+  })()`;
+  const normalGallery = await js(readGalleryButtons);
+  await js(`document.documentElement.dataset.contrast = 'high'`);
+  await sleep(180);
+  const hc = await js(readGalleryButtons);
+  check('静态渐变背景：收藏工具与随机按钮配色保持普通模式原样',
+    JSON.stringify(hc) === JSON.stringify(normalGallery),
+    JSON.stringify({ normalGallery, hc }));
   await js(`delete document.documentElement.dataset.contrast`);
   await t.setReducedMotion(true);
   await sleep(120);
