@@ -43,7 +43,7 @@
   background: rgba(5, 12, 22, 0.72);
   border: 1px solid var(--mb-line);
   border-radius: 10px;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-pane--cipher {
@@ -128,7 +128,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   cursor: pointer;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-copy svg {
@@ -216,7 +216,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 150ms ease, border-color 160ms ease, background-color 160ms ease, filter 160ms ease;
+  transition: transform var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), filter var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-btn svg {
@@ -321,7 +321,7 @@
   font-family: inherit;
   font-size: 0.72rem;
   cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-clear svg {
@@ -403,7 +403,7 @@
   font-family: inherit;
   font-size: 0.7rem;
   cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-edit svg {
@@ -436,7 +436,7 @@
     rgba(5, 11, 20, 0.72);
   border: 1px solid var(--mb-accent-line);
   border-radius: 10px;
-  animation: mod-wt-reveal 180ms ease-out both;
+  animation: mod-wt-reveal var(--motion-standard) var(--ease-standard) both;
 }
 
 @keyframes mod-wt-reveal {
@@ -504,7 +504,7 @@
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--mb-line);
   border-radius: 8px;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-field:focus-within {
@@ -624,7 +624,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, filter 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), filter var(--motion-fast) var(--ease-fast);
 }
 
 .mod-wt-ghost {

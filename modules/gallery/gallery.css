@@ -89,7 +89,7 @@
   box-shadow:
     0 20px 46px rgba(0, 0, 0, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: border-color 0.24s ease, box-shadow 0.24s ease;
+  transition: border-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-filters.is-open {
@@ -148,7 +148,7 @@
   border-right: 1.5px solid var(--mod-gallery-muted);
   border-bottom: 1.5px solid var(--mod-gallery-muted);
   transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.24s var(--ease-out, ease), border-color 0.2s ease;
+  transition: transform var(--motion-standard) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-filters:not(.is-open) .mod-gallery-filter-caret {
@@ -159,7 +159,7 @@
   height: auto;
   overflow: hidden;
   opacity: 1;
-  transition: height 0.26s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.22s ease;
+  transition: height var(--motion-emphasis) var(--ease-emphasis), opacity var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-filters.is-open:not(.is-expanding) .mod-gallery-filter-body {
@@ -220,7 +220,7 @@
   border-radius: 10px;
   font-size: 0.84rem;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-search input::placeholder {
@@ -327,7 +327,7 @@
   font-size: 0.76rem;
   line-height: 1;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-el-btn:hover {
@@ -395,7 +395,7 @@
   font-size: 0.7rem;
   line-height: 1;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-fav-filter > span[aria-hidden="true"] {
@@ -481,7 +481,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-fav-tool > span[aria-hidden="true"] {
@@ -517,7 +517,7 @@
   border-radius: 8px;
   font-size: 0.74rem;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-reset:hover {
@@ -584,7 +584,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-random-btn svg {
@@ -628,7 +628,7 @@
   padding: 0;
   margin: 0;
   list-style: none;
-  transition: opacity 0.11s ease, transform 0.11s ease;
+  transition: opacity var(--motion-press) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
 }
 
 .mod-gallery-grid.is-page-leaving {
@@ -654,11 +654,11 @@
   border: 1px solid var(--mod-gallery-line);
   border-radius: 17px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: transform 0.2s var(--ease-out, ease), border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--motion-standard) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-card.is-enter {
-  animation: mod-gallery-item-in 0.22s var(--ease-out, ease) both;
+  animation: mod-gallery-item-in var(--motion-standard) var(--ease-standard) both;
   animation-delay: calc(var(--enter-index, 0) * 18ms);
 }
 
@@ -738,7 +738,7 @@
   filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
   pointer-events: none;
   transform: translateX(-50%);
-  transition: opacity 0.26s ease, transform 0.25s var(--ease-out, ease);
+  transition: opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-card__cover.is-loaded {
@@ -770,7 +770,7 @@
   cursor: pointer;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-fav:hover {
@@ -910,7 +910,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-pagebar__btn {
@@ -1097,7 +1097,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-head-btn:hover {
@@ -1193,7 +1193,7 @@
 .mod-gallery-detail-content {
   min-width: 0;
   scroll-margin-top: calc(var(--header-offset, 112px) + 10px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-detail-content.is-switching-out {
@@ -1204,7 +1204,7 @@
 }
 
 .mod-gallery-head.is-hero-enter {
-  animation: mod-gallery-head-in 0.22s ease both;
+  animation: mod-gallery-head-in var(--motion-standard) var(--ease-standard) both;
 }
 
 /* 筛选结果：详情页实时切换角色用的紧凑列表 */
@@ -1251,11 +1251,11 @@
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid transparent;
   border-radius: 11px;
-  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background-color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-hero-row.is-enter {
-  animation: mod-gallery-item-in 0.22s var(--ease-out, ease) both;
+  animation: mod-gallery-item-in var(--motion-standard) var(--ease-standard) both;
   animation-delay: calc(var(--enter-index, 0) * 18ms);
 }
 
@@ -1453,7 +1453,7 @@
   object-position: 50% 100%;
   pointer-events: none;
   transform-origin: center center;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-fast);
   user-select: none;
   -webkit-user-drag: none;
   will-change: transform;
@@ -1471,7 +1471,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-stage.is-form-switching .mod-gallery-canvas,
@@ -1503,13 +1503,13 @@
 }
 
 .mod-gallery-status.is-loading {
-  animation: mod-gallery-status-in 0.18s ease both;
+  animation: mod-gallery-status-in var(--motion-fast) var(--ease-fast) both;
 }
 
 .mod-gallery-status.is-leaving {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease;
+  transition: opacity var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-status.is-error {
@@ -1610,7 +1610,7 @@
   font-size: 0.8rem;
   line-height: 1.35;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-form:active {
@@ -1647,7 +1647,7 @@
   font-size: 0.76rem;
   line-height: 1.3;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-chip:active {
@@ -1849,7 +1849,7 @@
   text-decoration: underline;
   text-decoration-color: rgba(var(--mod-gallery-accent-rgb), 0.4);
   text-underline-offset: 2px;
-  transition: text-decoration-color 0.16s ease;
+  transition: text-decoration-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-credit a:hover {
@@ -1888,7 +1888,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard);
 }
 
 .mod-gallery-toast.is-show {
@@ -1919,7 +1919,7 @@
 }
 
 .mod-gallery-export[open] {
-  animation: mod-gallery-export-in 0.24s var(--ease-out, ease) both;
+  animation: mod-gallery-export-in var(--motion-standard) var(--ease-standard) both;
 }
 
 .mod-gallery-export__panel {
@@ -1976,7 +1976,7 @@
   line-height: 1;
   place-items: center;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-export__close:hover {
@@ -2145,7 +2145,7 @@
   border-radius: 12px;
   text-align: left;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-export-option b {
@@ -2264,7 +2264,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: transform 0.14s ease, filter 0.16s ease, opacity 0.16s ease;
+  transition: transform var(--motion-fast) var(--ease-fast), filter var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
 }
 
 .mod-gallery-export__submit:hover {
@@ -2391,14 +2391,14 @@
   }
 
   .mod-gallery-detail-sidebar:has(.mod-gallery-filters.is-expanding) .mod-gallery-hero-panel {
-    animation: mod-gallery-panel-in 0.24s var(--ease-out, ease) both;
+    animation: mod-gallery-panel-in var(--motion-standard) var(--ease-standard) both;
   }
 
   .mod-gallery-detail-sidebar:has(.mod-gallery-filters.is-collapsing) .mod-gallery-hero-panel {
     opacity: 0;
     pointer-events: none;
     transform: translateY(-4px);
-    transition: opacity 0.16s ease, transform 0.16s ease;
+    transition: opacity var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
   }
 }
 
@@ -3068,7 +3068,7 @@
     text-decoration: none;
     transform: translateY(-50%);
     touch-action: none;
-    transition: opacity 0.16s ease, transform 0.14s ease;
+    transition: opacity var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
     -webkit-tap-highlight-color: transparent;
   }
 

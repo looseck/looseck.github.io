@@ -78,7 +78,7 @@
   margin-top: 0.4rem;
   border-radius: 50%;
   background: var(--tc-muted);
-  transition: background 160ms ease, box-shadow 160ms ease;
+  transition: background var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-tc-status[data-tone="ok"] {
@@ -118,10 +118,7 @@
   border: 1px solid var(--tc-line);
   border-radius: 10px;
   cursor: pointer;
-  transition:
-    color 160ms ease,
-    background 160ms ease,
-    border-color 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -164,7 +161,7 @@
   line-height: 1.7;
   caret-color: var(--tc-accent);
   resize: vertical;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-tc-input::placeholder {
@@ -252,10 +249,7 @@
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 160ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -275,12 +269,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   opacity: 0.55;
-  transition:
-    color 160ms ease,
-    background 160ms ease,
-    border-color 160ms ease,
-    opacity 160ms ease,
-    box-shadow 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-tc-root .mod-tc-chip__icon svg {

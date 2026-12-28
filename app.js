@@ -1,4 +1,5 @@
 import { GAMES, TOOLS } from './data.js';
+import { MOTION } from './shared/motion.js';
 import { escapeHTML } from './shared/dom.js';
 import { initClickFx } from './shared/click-fx.js';
 import { initHeroTitle3D } from './shared/hero-title-3d.js';
@@ -1048,7 +1049,7 @@ export function route() {
         if (currentVersion === routeVersion) {
           activeSection.classList.remove('is-entering');
         }
-      }, 300);
+      }, MOTION.routeIn + 40);
     } else {
       activeSection.classList.remove('is-entering');
     }
@@ -1065,7 +1066,7 @@ export function route() {
       if (leavingDynamicView?.root === gameViewRoot) teardownGameSwitcher();
       if (leavingDynamicView?.root?.isConnected) leavingDynamicView.root.replaceChildren();
       resetModuleViewClasses(previousSection);
-    }, 200);
+    }, MOTION.routeOut + 30);
   }
 
   if (activeView === 'arcade') {

@@ -28,6 +28,7 @@ node tests/gallery-pagination.test.mjs --site /path/to/site --chrome /path/to/ch
 
 | 脚本 | 覆盖内容 |
 | --- | --- |
+| `motion.test.mjs` | 全站动效规范静态校验（4 项）：`style.css` 的 `--motion-*` / `--ease-*` 令牌完整、`shared/motion.js` 常量一致、路由 / 导航 / 卡片 / 按钮 / 手机抽屉关键声明引用统一令牌、`docs/motion.md` 元素矩阵与新增功能清单及索引存在 |
 | `gallery-stage-nav.test.mjs` | 立绘馆详情手机舞台左右箭头：44×60 触控区、不压右侧工具轨、真实触摸拖动不误切、单指短按切换、首尾禁用、头部随机按钮旋转反馈、桌面基线不出现手机箭头 |
 | `gallery-pagination.test.mjs` | 立绘馆分页：390/320 每页 18 张、翻页过渡与焦点/滚动定位、筛选重置、进入详情后返回保留页码与卡片偏移、`history.back`、桌面数字页码与末页、减弱动效、高对比 |
 | `gallery-enhance.test.mjs` | 立绘馆轻量增强：收藏 JSON 导出、非法/超大/错误版本导入拒绝、增量合并与过滤未知重复 id、只看收藏/只看未收藏互斥、套数排序与详情侧栏顺序、重置、随机壁纸跳转与自动弹窗（离线接受明确降级提示）、320/390/1280 布局、高对比与减弱动效 |

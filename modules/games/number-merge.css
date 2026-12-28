@@ -288,13 +288,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
-  transition:
-    transform 420ms cubic-bezier(0.22, 0.8, 0.2, 1),
-    width 420ms cubic-bezier(0.22, 0.8, 0.2, 1),
-    height 420ms cubic-bezier(0.22, 0.8, 0.2, 1),
-    border-color 240ms ease,
-    box-shadow 240ms ease,
-    opacity 200ms ease;
+  transition: transform var(--motion-indicator) var(--ease-standard), width var(--motion-indicator) var(--ease-standard), height var(--motion-indicator) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard), opacity var(--motion-standard) var(--ease-standard);
   will-change: transform;
 }
 
@@ -305,7 +299,7 @@
   background: linear-gradient(135deg, #ffd6f7, #ff72cd 56%, #ffd166);
   content: "";
   opacity: 0;
-  transition: opacity 240ms ease;
+  transition: opacity var(--motion-standard) var(--ease-standard);
 }
 
 .mod-number-merge-mode-indicator.is-ready {
@@ -341,11 +335,7 @@
   letter-spacing: 0.06em;
   line-height: 1;
   cursor: pointer;
-  transition:
-    color 160ms ease,
-    background 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
 }
 
 .mod-number-merge-mode-button[aria-pressed="true"] {
@@ -459,7 +449,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  transition: transform 120ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  transition: transform var(--motion-press) var(--ease-fast);
   will-change: transform;
 }
 
@@ -775,12 +765,7 @@
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    background 180ms ease,
-    border-color 180ms ease,
-    opacity 180ms ease;
+  transition: transform var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
 }
 
 .mod-number-merge-button--primary {

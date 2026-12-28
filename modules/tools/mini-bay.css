@@ -171,7 +171,7 @@
   font-size: 0.76rem;
   line-height: 1.4;
   outline: none;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-search input::placeholder {
@@ -232,7 +232,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease, transform 120ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
 }
 
 .mod-mb-filter:active {
@@ -299,9 +299,9 @@
     linear-gradient(180deg, rgba(12, 20, 34, 0.86), rgba(5, 9, 17, 0.9));
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
-  animation: mini-bay-card-in 260ms ease both;
+  animation: mini-bay-card-in var(--motion-standard) var(--ease-standard) both;
   animation-delay: calc(var(--mini-card-index, 0) * 60ms);
-  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+  transition: border-color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-card--featured {
@@ -342,7 +342,7 @@
   border-radius: 50%;
   background: var(--mb-accent);
   box-shadow: 0 0 8px rgba(116, 255, 208, 0.75);
-  animation: mod-mb-dot-in 180ms ease both;
+  animation: mod-mb-dot-in var(--motion-standard) var(--ease-standard) both;
 }
 
 @keyframes mod-mb-dot-in {
@@ -485,7 +485,7 @@
   width: 18px;
   height: 18px;
   color: var(--mb-soft);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: transform var(--motion-fast) var(--ease-fast), color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-card__arrow svg {
@@ -566,7 +566,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
-  animation: mod-mb-win-in 180ms ease both;
+  animation: mod-mb-win-in var(--motion-standard) var(--ease-standard) both;
 }
 
 .mod-mb-win[hidden] {
@@ -693,7 +693,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, transform 120ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
 }
 
 .mod-mb-iconbtn:active {
@@ -765,7 +765,7 @@
   z-index: 2090;
   background: rgba(2, 5, 10, 0.64);
   pointer-events: auto;
-  animation: mod-mb-scrim-in 220ms ease-out both;
+  animation: mod-mb-scrim-in var(--motion-standard) var(--ease-standard) both;
 }
 
 @keyframes mod-mb-scrim-in {
@@ -878,7 +878,7 @@
   border-top: 1px solid var(--mb-accent-line);
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.5);
-  animation: mod-mb-sheet-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: mod-mb-sheet-in var(--motion-emphasis) var(--ease-emphasis) both;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -977,7 +977,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-sheet__tab.is-active {
@@ -1052,7 +1052,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-dock__item:hover {
@@ -1097,7 +1097,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-mb-dock__action:hover:not(:disabled) {

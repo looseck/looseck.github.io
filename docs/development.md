@@ -33,6 +33,7 @@ shared/
   select.js                    共享自绘下拉组件：原生 select 同步层、桌面锚定菜单 / 手机底部面板、键盘与路由清理
   nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
   mode-indicator.js            共享分段控件滑块：420ms 滑动、instant 校准、支持 aria-pressed / aria-checked，测量抵消祖先缩放
+  motion.js                    共享 JS 动效常量：与 style.css 的 --motion-* / --ease-* 对应（见 docs/motion.md）
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、入页回正、回正、可见性暂停与减弱动效
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出、深度配置与 viewentered 入场回正
   page-title-3d.js             页面 / 详情标题 3D 复用（只扫描 .view-title）：静态标题扫描、动态标题监听、viewentered 入场回正与长标题换行
@@ -114,6 +115,7 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 - **移动端判定**：常规布局断点统一使用 `(max-width: 960px), (orientation: landscape) and (max-height: 520px)`，手机左侧抽屉导航使用 `(max-width: 760px), (orientation: landscape) and (max-height: 520px)`；两侧布局需在 320px、390px、844×390 横屏和 1280px 桌面下都不横向溢出。手机输入框保持 `16px` 字号，防止 iOS 自动放大；底部弹窗和抽屉考虑 `env(safe-area-inset-*)`。
 - **悬浮入口与抽屉导航**：桌面端固定入口放右下角；761–960px 平板窄屏保留左侧 16px 细轨（外观 + 命令）；抽屉布局下隐藏左侧细轨，把搜索 / 外观放到顶部图标和抽屉底部快捷入口，右侧大肥鱼 16px 细条保持不变。进入 `#game/{id}`、`#gallery`、`#gallery/{id}` 时桌面端助手入口自动隐藏；不要新增会遮挡棋盘 / 立绘舞台的大块固定浮层。抽屉属于弹窗语义：必须保留遮罩 / ESC / 关闭按钮 / 路由切换关闭、背景滚动锁、焦点循环和关闭后焦点归还，并补高对比纯色与减弱动效样式。
 - **性能红线**：不要新增 `backdrop-filter`（卡片玻璃用渐变 + 边框 + 阴影模拟「仿玻璃」）；不要新增常驻 `requestAnimationFrame`、持续呼吸 `box-shadow` 动画或大面积模糊；动画优先只改 `transform` / `opacity`。页面不可见、路由切走或元素离开视口时，计时器和渲染循环要暂停或停止。
+- **动效规范**：交互过渡统一使用 `style.css` 的 `--motion-press / fast / standard / emphasis / indicator` 与 `--ease-fast / standard / emphasis` 令牌，JS 补间使用 `shared/motion.js` 的 `MOTION` 常量；具体元素矩阵、例外和新增功能必填动效清单见 [motion.md](motion.md)。
 - **减弱动效**：所有新增动画和过渡必须写 `@media (prefers-reduced-motion: reduce)` 关闭或缩短；JS 动画要读取 `matchMedia('(prefers-reduced-motion: reduce)')` 并支持运行时切换。
 - **按需加载**：大资源（Spine 运行时、立绘素材、模块样式、命令面板的立绘索引）只在需要时加载；图片加 `loading="lazy"` 与明确宽高；大体积 WebGL / 模型 / 视频导出代码不进首屏。
 - **资源预算**：首屏不新增同步阻塞 JS/CSS；新路由模块的 JS 与 CSS 继续动态 `import()` / 按需加载，不把模块样式链接塞进 `index.html`。新增数据文件不要写进首屏同步脚本，预计超过约 100 KB 且只在单个模块使用时改按需 `import()` 或 `fetch`；`gallery-data.js`（约 65 KB）已随立绘馆模块按需加载，不需要改成流式 JSON。新增或替换图片先看实际显示尺寸与体积，优先 WebP、`loading="lazy"` 与明确宽高；静态封面和助手图保持百 KB 级以内，不按固定像素边长硬砍（现有 `fatfish.webp` 为 460×994 / 约 82 KB，要兼顾高分屏清晰度）。

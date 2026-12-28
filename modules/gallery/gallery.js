@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { HEROES, SOURCE, PORTRAIT_SHEET, ELEMENTS, ROLES, STARS } from './gallery-data.js';
+import { MOTION } from '../../shared/motion.js';
 import { escapeHTML } from '../../shared/dom.js';
 import { enhanceSelect } from '../../shared/select.js';
 import { readJSON, writeJSON } from '../../shared/storage.js';
@@ -1926,7 +1927,7 @@ class SpineStage {
     this.syncZoomUI();
   }
 
-  animateViewTo(zoom, pan = null, duration = 220) {
+  animateViewTo(zoom, pan = null, duration = MOTION.standard) {
     this.cancelViewTween();
     const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
     if (!isFinite(nextZoom)) return;
@@ -1958,7 +1959,7 @@ class SpineStage {
   }
 
   resetView() {
-    this.animateViewTo(1, { x: 0, y: 0 }, 220);
+    this.animateViewTo(1, { x: 0, y: 0 }, MOTION.standard);
   }
 
   setPaused(value) {

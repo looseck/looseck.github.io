@@ -13,6 +13,7 @@ import {
   readWeatherCache,
   cancelWeatherFetch,
 } from '../../shared/weather.js';
+import { MOTION } from '../../shared/motion.js';
 
 export const id = 'mini-bay';
 export const title = '小工具舱';
@@ -269,7 +270,6 @@ export function mount(container) {
     lastFocusTrigger: null
   };
   const previousDockIds = new Set();
-  const SAFE_EASE = 'cubic-bezier(0.22, 0.8, 0.2, 1)';
 
   /* ---------------- Summary cards & filters ---------------- */
 
@@ -364,9 +364,9 @@ export function mount(container) {
           { opacity: 0, transform: 'translateY(6px)' },
           { opacity: 1, transform: 'translateY(0)' }
         ], {
-          duration: 160,
-          delay: index * 30,
-          easing: 'ease-out',
+          duration: MOTION.fast,
+          delay: index * MOTION.stagger,
+          easing: MOTION.easeFast,
           fill: 'both'
         });
         ref.filterAnim = anim;
@@ -380,13 +380,13 @@ export function mount(container) {
       empty.animate([
         { opacity: 0, transform: 'translateY(5px)' },
         { opacity: 1, transform: 'translateY(0)' }
-      ], { duration: 150, easing: 'ease-out', fill: 'both' });
+      ], { duration: MOTION.fast, easing: MOTION.easeFast, fill: 'both' });
     }
     if (animateCount && resultCount) {
       resultCount.animate([
         { opacity: 0.35, transform: 'translateY(3px)' },
         { opacity: 1, transform: 'translateY(0)' }
-      ], { duration: 160, easing: 'ease-out', fill: 'both' });
+      ], { duration: MOTION.fast, easing: MOTION.easeFast, fill: 'both' });
     }
   }
 
@@ -446,7 +446,7 @@ export function mount(container) {
     }
   }
 
-  function playWindowFlip(session, oldRect, duration = 240) {
+  function playWindowFlip(session, oldRect, duration = MOTION.standard) {
     if (!session || !oldRect || prefersReducedMotion()) return;
     const node = session.el;
     const newRect = node.getBoundingClientRect();
@@ -463,7 +463,7 @@ export function mount(container) {
       { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)' }
     ], {
       duration,
-      easing: SAFE_EASE,
+      easing: MOTION.easeStandard,
       fill: 'both'
     });
     session.flipAnim = anim;
@@ -512,9 +512,9 @@ export function mount(container) {
       { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 },
       { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0 }
     ], {
-      duration: 170,
+      duration: MOTION.standard,
       delay,
-      easing: SAFE_EASE,
+      easing: MOTION.easeStandard,
       fill: 'both'
     });
     finishGhost(ghost, anim);
@@ -527,8 +527,8 @@ export function mount(container) {
       { transformOrigin: 'center center', transform: 'translateY(0px) scale(1)', opacity: 1 },
       { transformOrigin: 'center center', transform: 'translateY(10px) scale(0.965)', opacity: 0 }
     ], {
-      duration: 140,
-      easing: 'ease-out',
+      duration: MOTION.fast,
+      easing: MOTION.easeFast,
       fill: 'both'
     });
     finishGhost(ghost, anim);
@@ -576,7 +576,7 @@ export function mount(container) {
     const scrimAnim = scrimGhost.animate([
       { opacity: 1 },
       { opacity: 0 }
-    ], { duration: 220, easing: 'ease-out', fill: 'both' });
+    ], { duration: MOTION.standard, easing: MOTION.easeStandard, fill: 'both' });
     finishGhost(scrimGhost, scrimAnim);
 
     const sheetGhost = el('div', 'mod-mb-ghost-sheet');
@@ -591,7 +591,7 @@ export function mount(container) {
     const sheetAnim = sheetGhost.animate([
       { transform: 'translateY(0px)', opacity: 1 },
       { transform: 'translateY(100%)', opacity: 0.35 }
-    ], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' });
+    ], { duration: MOTION.emphasis, easing: MOTION.easeEmphasis, fill: 'both' });
     finishGhost(sheetGhost, sheetAnim);
   }
 
@@ -601,13 +601,13 @@ export function mount(container) {
     sheetBody.animate([
       { opacity: 0, transform: `translateX(${shift}px)` },
       { opacity: 1, transform: 'translateX(0px)' }
-    ], { duration: 160, easing: 'ease-out' });
+    ], { duration: MOTION.fast, easing: MOTION.easeFast });
     const head = sheet.querySelector('.mod-mb-sheet__head');
     if (head) {
       head.animate([
         { opacity: 0.55 },
         { opacity: 1 }
-      ], { duration: 140, easing: 'ease-out' });
+      ], { duration: MOTION.fast, easing: MOTION.easeFast });
     }
   }
 
@@ -828,9 +828,9 @@ export function mount(container) {
           { opacity: 0, transform: 'translateY(6px) scale(0.94)' },
           { opacity: 1, transform: 'translateY(0px) scale(1)' }
         ], {
-          duration: 160,
-          delay: index * 30,
-          easing: 'ease-out',
+          duration: MOTION.fast,
+          delay: index * MOTION.stagger,
+          easing: MOTION.easeFast,
           fill: 'both'
         });
         anim.finished.then(() => {
@@ -960,7 +960,7 @@ export function mount(container) {
       session.fromDockTimer = setTimeout(() => {
         session.fromDockTimer = null;
         session.el.classList.remove('is-from-dock');
-      }, 260);
+      }, MOTION.emphasis);
     }
     ensureToolLoaded(session);
     syncUI();
@@ -1032,7 +1032,7 @@ export function mount(container) {
     session.maximized = !session.maximized;
     session.el.classList.toggle('is-maximized', session.maximized);
     updateWindowFocus();
-    if (oldRect) playWindowFlip(session, oldRect, 210);
+    if (oldRect) playWindowFlip(session, oldRect, MOTION.standard);
   }
 
   function organizeWindows() {
@@ -1083,7 +1083,7 @@ export function mount(container) {
     syncUI();
     list.forEach((session) => {
       const oldRect = oldRects.get(session.id);
-      if (oldRect) playWindowFlip(session, oldRect, 240);
+      if (oldRect) playWindowFlip(session, oldRect, MOTION.standard);
     });
     current.el.focus({ preventScroll: true });
   }
