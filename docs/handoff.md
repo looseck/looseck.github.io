@@ -3,6 +3,10 @@
 > 本文件只用于追溯历史细节，**不是开工必读**；当前交接以根目录 [`AGENTS.md`](../AGENTS.md) 第 0 节为准，功能说明看对应 `docs/*.md`，测试覆盖看 [`tests/README.md`](../tests/README.md)。
 > 2026-12-28 自 `AGENTS.md` 归档；后续过期的「最近完成」条目继续追加到这里。
 
+## 最近完成历史（自 AGENTS.md 归档）
+
+- 小工具舱浮窗工作台与切换动效（2026-12-28）：`modules/tools/mini-bay.js|css` 将小工具舱改为左搜索 / 状态筛选 + 右摘要卡；桌面端摘要卡以 FLIP 220ms 从卡片展开为可拖动浮窗，支持同时打开多个、置顶、最小化 / 最大化、整理窗口、全部最小化、工具坞恢复，最小化 / 关闭使用真实快照幽灵层收向工具坞或淡出（160–260ms）；手机 / 矮横屏改为摘要目录 + 底部抽屉，打开与最小化 / 关闭共用 260ms 整块滑动、真实内容快照下滑淡出与顶部工具标签切换；筛选 / 重置卡片 30ms 错峰淡入、计数轻跳，搜索逐字输入不做卡片动画；减弱动效跳过 JS 补间并关闭 CSS 动画。新增 `tests/mini-bay.test.mjs` 33 项、`tests/mini-bay-motion.test.mjs` 12 项，同步 `docs/mini-bay.md` / `docs/motion.md` / `tests/README.md` / 助手更新文案。
+
 ## 最近完成历史（2026-12-28 前）
 
 - 小工具舱第二批动效（2026-12-28）：`modules/tools/mini-bay.js` 在桌面摘要卡打开尚未显示的浮窗时捕获卡片矩形，`playWindowExpand` 用 WAAPI 从卡片位置 / 尺寸 FLIP 展开到浮窗目标矩形（220ms `MOTION.standard`，透明度 0.55→1，比例夹在 0.35–1.15，已有可见窗口不重播）；摘要卡天气文案变化时 160ms 淡入上移。`modules/tools/mini-bay/weather.js|css` 刷新时立即把徽标切到 `SYNC` 并 160ms 轻闪，数据回来切回 `LIVE` / `CACHE` / `SIM` 再闪一次，徽标颜色 / 边框 160ms 过渡；主温度 420ms 缓出数字滚动一次（连续刷新取消旧 rAF，清理时停止），6 项指标值变化 160ms 上浮淡入，7 日温度条 220ms 从旧 `--mw-lo` / 宽度平移缩放到新区间；`text-cleaner.js` / `whale-talk.js` 的 `setStatus` 在文案或色调变化时触发 160ms 状态行轻闪（透明度 0.55→1 + 左移 2px 回正，连续变化取消旧补间，清理取消）；全部 JS 补间经 `prefers-reduced-motion` 跳过并直接落终态，徽标 / 刷新过渡在减弱动效下关闭。`tests/helpers/weather-stub.mjs` 新增 `localStorage['__test_weather_shift']=1` 返回刷新后的温度 18.6 / 湿度 72 / 气温区间数据；新增 `tests/mini-bay-motion.test.mjs` 12 项全过（FLIP、天气数字 / 指标 / 7 日条 / 徽标、状态行轻闪与减弱动效），回归 `mini-bay.test.mjs` 33 项 / `weather-location.test.mjs` 8 项 / `whale-talk.test.mjs` 33 项 / `motion.test.mjs` 4 项全过；同步 `docs/motion.md` / `docs/mini-bay.md` / `tests/README.md` / `AGENTS.md` 快照。

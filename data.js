@@ -29,6 +29,18 @@ export const GAMES = [
     cover: "assets/covers/number-merge.svg",
     coverAlt: "霓虹 2048 数字网格封面",
   },
+  {
+    id: "freecell",
+    title: "霓虹空当接龙",
+    summary: "经典 8 列全明牌空当接龙：4 个空槽与 4 个回收位，点选移牌、不限撤销与重做；异变「超频搬运」可攒能量无视容量搬运整段序列。",
+    tags: ["空当接龙", "点击 / 触屏", "双模式", "本地最高分"],
+    status: "available",
+    featured: true,
+    order: 3,
+    accent: "#ffd479",
+    cover: "assets/covers/freecell.svg",
+    coverAlt: "霓虹空当接龙牌桌封面",
+  },
 ];
 
 export const TOOLS = [

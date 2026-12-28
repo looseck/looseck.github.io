@@ -48,6 +48,7 @@ modules/
   games/
     snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
     number-merge.js / .css     霓虹 2048（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
+    freecell.js / .css         霓虹空当接龙（8 列 + 4 空槽 + 4 回收位、点选移牌、撤销重做、安全自动收牌、每日同牌、异变超频搬运）
   tools/
     electricity.js / .css      自动余额、今日用量、两日对比、可用天数、周月累计、充值与电价换算
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
@@ -60,12 +61,13 @@ shared/weather.js              共享天气层：按访客 IP 自动定位（失
     video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.webp       贪吃蛇封面图
 assets/covers/number-merge.svg 2048 封面图
+assets/covers/freecell.svg     空当接龙封面图
 assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/covers/mini-bay.svg     小工具舱封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、16 套 *.test.mjs、run-all.mjs、README.md
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、21 套 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -95,7 +97,7 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
 4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
 5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
-6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP，2048、电费、冷却核心与小工具舱 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP，2048、空当接龙、电费、冷却核心与小工具舱 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
 7. **小工具舱的二级扩展**：`mini-bay` 是唯一例外——它不设三级详情页，内部小工具直接以卡片嵌在页面里。新增一张小工具卡片只需在 `modules/tools/mini-bay/` 添加 `<id>.js`（导出 `mount(container)`，可返回 cleanup）与 `<id>.css`，并在 `modules/tools/mini-bay.js` 的 `MINI_TOOLS` 清单追加一项；不用改 `data.js`、`app.js`、`index.html`。子工具样式仍按需注入并带作用域前缀，离开路由由小工具舱统一清理；详见 [`mini-bay.md`](mini-bay.md)。
 8. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
 9. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。

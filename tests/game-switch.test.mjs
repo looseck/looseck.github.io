@@ -196,8 +196,8 @@ try {
      --------------------------------------------------------------------- */
   for (const [w, h, expectedMode, mobile] of [
     [844, 390, 'tabs', true],
-    [390, 844, 'tabs', true],
-    [380, 682, 'tabs', true],
+    [390, 844, 'compact', true],
+    [380, 682, 'compact', true],
     [360, 640, 'compact', true],
     [320, 568, 'compact', true]
   ]) {
@@ -217,9 +217,9 @@ try {
   }
 
   /* ---------------------------------------------------------------------
-     5. 手机 390 标签滑动
+     5. 手机横屏 844×390 标签滑动（3 款游戏在 390 竖屏会自动收成下拉）
      --------------------------------------------------------------------- */
-  t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  t.setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
   await gotoGame('snake');
   const mobileSamples = await t.js(`(async () => {
     const out = [];
@@ -239,11 +239,12 @@ try {
   })()`);
   await sleep(100);
   const mobileAfter = await barInfo();
-  const mStart = mobileSamples.find((s) => s.t > 5 && s.left < 60 && !s.instant)?.left ?? null;
+  const movingSamples = mobileSamples.filter((s) => s.t > 5 && !s.instant);
+  const mStart = movingSamples.length ? Math.min(...movingSamples.map((s) => s.left)) : null;
   const mEnd = mobileAfter.indicator?.left ?? null;
-  const mBetween = mobileSamples.filter((s) => s.left > mStart + 6 && s.left < mEnd - 6 && !s.instant).length;
-  checkBar('390 手机：切换后指示块对齐霓虹 2048 且无溢出', mobileAfter, { mode: 'tabs', currentId: 'number-merge' });
-  t.check('390 手机：标签切换同样有中间滑动帧', mStart !== null && mBetween >= 2, JSON.stringify({ mStart, mEnd, mBetween }));
+  const mBetween = mStart === null ? 0 : movingSamples.filter((s) => s.left > mStart + 6 && s.left < mEnd - 6).length;
+  checkBar('844×390 手机横屏：切换后指示块对齐霓虹 2048 且无溢出', mobileAfter, { mode: 'tabs', currentId: 'number-merge' });
+  t.check('844×390 手机横屏：标签切换同样有中间滑动帧', mStart !== null && mBetween >= 2, JSON.stringify({ mStart, mEnd, mBetween }));
 
   /* ---------------------------------------------------------------------
      6. 360 紧凑下拉：底部面板点选切换 + 对局中确认回退
@@ -269,7 +270,7 @@ try {
   })()`);
   t.check('360 紧凑模式：底部面板承载全部游戏、标题 GAME_SWITCH、选项 54px、无溢出',
     !sheet.hidden && sheet.mode === 'sheet' && sheet.eyebrow === 'GAME_SWITCH // 切换游戏' && sheet.title === '切换游戏'
-    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048'])
+    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙'])
     && JSON.stringify(sheet.selected) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇'])
     && sheet.heights.every((x) => x >= 54)
     && sheet.left >= -0.5 && sheet.right <= sheet.vw + 0.5 && sheet.bottom <= sheet.vh + 0.5
