@@ -8,6 +8,7 @@
 > - 不手改 `data.json` / `gallery-data.js`，不移动 `data.json`，不拆散 `data.js`；不往根目录加功能脚本 / 样式；文件移动单独 `refactor:` 提交。
 > - 桌面端是基线，手机改动不得改桌面；验 1280 / 390 / 320 / 844×390 且无横向溢出；立绘馆保持平移无边界、手机左右箭头单指短按、双击 100%↔200%、主要触控 ≥44px（桌面紧凑基线不强制）。
 > - 新功能未验证不报完成；新功能 / 结构变更 / 大范围 CSS 先给方案并等确认（用户明确下令除外）；收工更新第 0 节快照。
+> - 新功能 / 新元素先按 [`docs/motion.md`](docs/motion.md) 的《新功能动效清单》确定哪些元素要有动画、用哪档时长与曲线、怎么降级；交互过渡统一 `--motion-*` / `--ease-*`，JS 补间用 `shared/motion.js`，同类元素保持同一套动画。
 
 ## 0. 当前交接快照（开工前先读，完成后更新）
 
@@ -22,7 +23,7 @@
   - 鲸语鲸言与文本净化器接入浮窗（12-28）：保留原有算法、规则与存储 key，按容器查询适配 480 浮窗单列 / 2×2；详见 `docs/mini-bay.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 霓虹扫雷；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓。
 - 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（18 套 453 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
-- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（新工具自动获得筛选 / 浮窗 / 抽屉 / 按需加载），天气请求统一走 `shared/weather.js`，鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境。
+- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（新工具自动获得筛选 / 浮窗 / 抽屉 / 按需加载），天气请求统一走 `shared/weather.js`，鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
 
 ## 1. 项目底线
 
@@ -34,7 +35,7 @@
 
 1. 读第 0 节 + `README.md` / `docs/` 对应章节 + 相关文件顶部注释。
 2. `git status`、`git log -5`；跨设备先 `git pull --rebase origin main`，不覆盖另一台设备已推送的提交。
-3. 说明现状、方案、影响文件、风险与验证方式；涉及**新功能、结构变更、大范围 CSS** 先经用户确认（明确下令除外）。
+3. 说明现状、方案、影响文件、风险与验证方式；涉及**新功能、结构变更、大范围 CSS** 先经用户确认（明确下令除外）；新功能在方案阶段同时列出[动效清单](docs/motion.md)（页面、卡片、按钮、输入、弹层、列表、状态与降级），确认后再写代码。
 4. 明确本次不改什么（桌面端、其他模块、`data.json`、助手 FAQ 等）。
 5. 完成后按第 8 节验证、更新第 0 节快照，再按第 9 节提交发布。
 
@@ -62,6 +63,7 @@
 - CSS 顺序：**基础布局 → 组件状态 → 响应式 → 触控 / 交互 → 无障碍**；响应式区写断点地图与级联说明，同断点合并但不随意重排级联，媒体查询与 JS `matchMedia` 成对同步。断点见 `style.css` 文件头与 `docs/development.md`（常用 960 / 760 / 720 / 680 / 640 / 600 与横屏高度 520），不重复造值。
 - 手机输入框保持 `16px`；底部弹层 / 抽屉用 `env(safe-area-inset-*)`；常用触控目标 ≥44px（既有紧凑约定按模块现状）；不新增大块固定浮层遮挡棋盘或立绘舞台。
 - 新组件必须补 `@media (prefers-reduced-motion: reduce)` 与 `html[data-contrast="high"]`（纯色深底、无背景图 / 阴影 / 模糊）；无障碍覆盖放文件末尾。
+- 交互过渡统一引用 `style.css` 的 `--motion-press / fast / standard / emphasis / indicator` 与 `--ease-fast / standard / emphasis` 令牌，JS 补间用 `shared/motion.js` 的 `MOTION` 常量；不要随手写散值，例外与新档位先更新 [`docs/motion.md`](docs/motion.md)。
 - 禁止新增 `backdrop-filter`、常驻 rAF、大面积模糊、持续呼吸 `box-shadow`、无必要 `!important`（既有高对比覆盖除外）；动画只用 `transform` / `opacity`，页面不可见 / 切路由 / 离屏时暂停或停止。
 - 模块样式前缀隔离，不为单个模块改全局类或变量；纯整理必须做前后计算样式对比。
 
@@ -83,7 +85,7 @@
 
 ## 8. 验证与验收（每次改动都要做）
 
-- 起静态服务器检查 1280 / 390 / 320 / 844×390：无横向溢出、控制台异常与失败资源（外链 CDN 失败先确认环境）；触摸 / 键盘、返回前进、快速路由切换正常；改外观测 5 套主题 + 三档字号 + 高对比，改动画测 `prefers-reduced-motion`。
+- 起静态服务器检查 1280 / 390 / 320 / 844×390：无横向溢出、控制台异常与失败资源（外链 CDN 失败先确认环境）；触摸 / 键盘、返回前进、快速路由切换正常；改外观测 5 套主题 + 三档字号 + 高对比，改动画测 `prefers-reduced-motion` 与 `node tests/motion.test.mjs`（动效令牌 / 关键声明引用）。
 - **手势与弹层**：立绘馆双指 / 拖动不翻页，手机左右箭头仅单指短按（≤10px、≤600ms），首尾禁用；双击 100%↔200%，放大后单指平移无边界、超出舞台裁切；弹层锁背景滚动、关闭归还焦点；输入框不被键盘遮挡。详见 `docs/development.md`。
 - **纯整理 / 移文件**：保留整理前副本，对目标元素计算样式 + 位置前后 diff 要求 0 差异（或证明只来自新需求）并跑回归；脚本过时 / 基线失败先确认是旧断言，在汇报里说明。
 - **功能改动**：覆盖正常 / 边界 / 手势 / 键盘 / 焦点 / 滚动锁 / 存储降级；新模块进入离开后无残留监听与定时器；运行 `node tests/run-all.mjs` 或单个脚本（`tests/README.md`）；提交前 `git diff --check`，不混入无关格式化或文档重写。
