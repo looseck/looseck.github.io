@@ -710,7 +710,10 @@ try {
       openWindows: [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden).length,
       overflowX: document.documentElement.scrollWidth - innerWidth,
       bodyOverflowX: body.scrollWidth - body.clientWidth,
-      dockHidden: document.querySelector('[data-mb-dock]').hidden
+      dockHidden: document.querySelector('[data-mb-dock]').hidden,
+      sheetAnimDuration: getComputedStyle(sheet).animationDuration,
+      sheetAnimEase: getComputedStyle(sheet).animationTimingFunction,
+      scrimAnimDuration: getComputedStyle(document.querySelector('[data-mb-scrim]')).animationDuration
     };
   })()`);
   check('390 手机点击天气摘要卡：底部抽屉展示完整天气内容、背景锁定、宽度贴合视口且不横向溢出',
@@ -721,7 +724,10 @@ try {
     && mobileSheet.temp === '13' && mobileSheet.inSheet
     && mobileSheet.lock && mobileSheet.scrimShown && mobileSheet.openWindows === 0
     && mobileSheet.overflowX <= 1 && mobileSheet.bodyOverflowX <= 1
-    && mobileSheet.dockHidden === false,
+    && mobileSheet.dockHidden === false
+    && mobileSheet.sheetAnimDuration === '0.26s'
+    && mobileSheet.sheetAnimEase === 'cubic-bezier(0.4, 0, 0.2, 1)'
+    && mobileSheet.scrimAnimDuration === '0.22s',
     JSON.stringify(mobileSheet));
   await t.shot('mobile-weather-sheet.png');
 

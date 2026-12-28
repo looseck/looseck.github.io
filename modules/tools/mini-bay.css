@@ -765,7 +765,7 @@
   z-index: 2090;
   background: rgba(2, 5, 10, 0.64);
   pointer-events: auto;
-  animation: mod-mb-scrim-in 160ms ease both;
+  animation: mod-mb-scrim-in 220ms ease-out both;
 }
 
 @keyframes mod-mb-scrim-in {
@@ -878,7 +878,7 @@
   border-top: 1px solid var(--mb-accent-line);
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.5);
-  animation: mod-mb-sheet-in 220ms ease both;
+  animation: mod-mb-sheet-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -888,8 +888,8 @@
 }
 
 @keyframes mod-mb-sheet-in {
-  from { opacity: 0.6; transform: translateY(22px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0.35; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0px); }
 }
 
 .mod-mb-sheet__grab {
