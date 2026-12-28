@@ -232,7 +232,11 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease, transform 120ms ease;
+}
+
+.mod-mb-filter:active {
+  transform: scale(0.96);
 }
 
 .mod-mb-filter:hover {
@@ -256,6 +260,10 @@
   font-family: var(--mb-mono);
   font-size: 0.6rem;
   line-height: 1.4;
+}
+
+.mod-mb-rail__stats [data-mb-result-count] {
+  display: inline-block;
 }
 
 .mod-mb-content {
@@ -316,6 +324,10 @@
   transform: translateY(-1px);
 }
 
+.mod-mb-card:active {
+  transform: translateY(0) scale(0.992);
+}
+
 .mod-mb-card[data-open="true"] {
   border-color: var(--mb-accent-line);
 }
@@ -330,6 +342,12 @@
   border-radius: 50%;
   background: var(--mb-accent);
   box-shadow: 0 0 8px rgba(116, 255, 208, 0.75);
+  animation: mod-mb-dot-in 180ms ease both;
+}
+
+@keyframes mod-mb-dot-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .mod-mb-card[hidden] {
@@ -560,6 +578,15 @@
   to { opacity: 1; transform: none; }
 }
 
+.mod-mb-win.is-from-dock {
+  animation-name: mod-mb-win-from-dock;
+}
+
+@keyframes mod-mb-win-from-dock {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
 .mod-mb-win.is-active {
   border-color: var(--mb-accent-line);
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.54), 0 0 0 1px rgba(116, 255, 208, 0.08);
@@ -734,6 +761,80 @@
   z-index: 2090;
   background: rgba(2, 5, 10, 0.64);
   pointer-events: auto;
+  animation: mod-mb-scrim-in 160ms ease both;
+}
+
+@keyframes mod-mb-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Closing / minimizing ghosts ------------------------------------------- */
+
+.mod-mb-ghost {
+  position: fixed;
+  z-index: 2050;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(116, 255, 208, 0.06), transparent 42%),
+    linear-gradient(180deg, rgba(9, 17, 30, 0.98), rgba(4, 8, 16, 0.99));
+  border: 1px solid rgba(116, 255, 208, 0.38);
+  border-radius: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46);
+  will-change: transform, opacity;
+}
+
+.mod-mb-ghost__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.45rem 0.75rem;
+  color: var(--mb-text);
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--mb-line);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mod-mb-ghost__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  color: var(--mb-accent);
+  background: var(--mb-accent-soft);
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 9px;
+}
+
+.mod-mb-ghost__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mod-mb-ghost-sheet {
+  position: fixed;
+  z-index: 2099;
+  pointer-events: none;
+  background: linear-gradient(180deg, #0b1423, #050a13);
+  border-top: 1px solid var(--mb-accent-line);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.5);
+  will-change: transform, opacity;
+}
+
+.mod-mb-ghost-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2089;
+  pointer-events: none;
+  background: rgba(2, 5, 10, 0.64);
+  will-change: opacity;
 }
 
 .mod-mb-sheet {
@@ -854,6 +955,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
 }
 
 .mod-mb-sheet__tab.is-active {
@@ -1202,18 +1304,38 @@ html[data-contrast="high"] .mod-mb-scrim {
   background: rgba(0, 0, 0, 0.82);
 }
 
+html[data-contrast="high"] .mod-mb-ghost,
+html[data-contrast="high"] .mod-mb-ghost-sheet {
+  background: #000000;
+  border-color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .mod-mb-ghost-scrim {
+  background: rgba(0, 0, 0, 0.82);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mod-mb-card,
   .mod-mb-win,
   .mod-mb-sheet,
+  .mod-mb-scrim,
+  .mod-mb-sheet__tab,
   .mod-mb-card__arrow,
   .mod-mb-filter,
-  .mod-mb-dock__item {
+  .mod-mb-dock__item,
+  .mod-mb-dock__action {
     animation: none;
     transition: none;
   }
 
-  .mod-mb-card:hover {
+  .mod-mb-card[data-open="true"]::after {
+    animation: none;
+  }
+
+  .mod-mb-card:hover,
+  .mod-mb-card:active,
+  .mod-mb-filter:active {
     transform: none;
   }
 

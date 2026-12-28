@@ -218,6 +218,10 @@ function isMobileViewport() {
     || window.matchMedia('(max-height: 540px) and (orientation: landscape)').matches;
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function mount(container) {
   container.innerHTML = TEMPLATE;
 
@@ -264,6 +268,8 @@ export function mount(container) {
     zTop: 0,
     lastFocusTrigger: null
   };
+  const previousDockIds = new Set();
+  const SAFE_EASE = 'cubic-bezier(0.22, 0.8, 0.2, 1)';
 
   /* ---------------- Summary cards & filters ---------------- */
 
@@ -308,13 +314,14 @@ export function mount(container) {
 
       card.append(top, desc, summary, foot);
       grid.append(card);
-      cardRefs.set(def.id, { card, summaryText, hint, def });
+      cardRefs.set(def.id, { card, summaryText, hint, def, filterAnim: null, filterIndex: index });
     });
   }
 
-  function applyFilters() {
+  function applyFilters({ animateCards = false, animateCount = false } = {}) {
     const query = state.query.trim().toLowerCase();
     let visible = 0;
+    const visibleRefs = [];
     MINI_TOOLS.forEach((def) => {
       const ref = cardRefs.get(def.id);
       if (!ref) return;
@@ -328,10 +335,15 @@ export function mount(container) {
         matches = haystack.includes(query);
       }
       ref.card.hidden = !matches;
-      if (matches) visible += 1;
+      if (matches) {
+        visible += 1;
+        visibleRefs.push(ref);
+      }
     });
     if (resultCount) resultCount.textContent = String(visible);
-    if (empty) empty.hidden = visible !== 0;
+    const showEmpty = visible === 0;
+    const emptyWasHidden = empty ? empty.hidden : true;
+    if (empty) empty.hidden = !showEmpty;
     filterButtons.forEach((button) => {
       const group = button.dataset.mbFilterGroup;
       const value = button.dataset.mbFilter;
@@ -339,6 +351,43 @@ export function mount(container) {
       button.setAttribute('aria-pressed', String(active));
       button.classList.toggle('is-active', active);
     });
+
+    if (!animateCards && !animateCount) return;
+    if (prefersReducedMotion()) return;
+    if (animateCards) {
+      visibleRefs.forEach((ref, index) => {
+        if (ref.filterAnim) {
+          try { ref.filterAnim.cancel(); } catch {}
+          ref.filterAnim = null;
+        }
+        const anim = ref.card.animate([
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ], {
+          duration: 160,
+          delay: index * 30,
+          easing: 'ease-out',
+          fill: 'both'
+        });
+        ref.filterAnim = anim;
+        anim.finished.then(() => {
+          if (ref.filterAnim === anim) ref.filterAnim = null;
+          try { anim.cancel(); } catch {}
+        }).catch(() => {});
+      });
+    }
+    if (showEmpty && emptyWasHidden && empty) {
+      empty.animate([
+        { opacity: 0, transform: 'translateY(5px)' },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], { duration: 150, easing: 'ease-out', fill: 'both' });
+    }
+    if (animateCount && resultCount) {
+      resultCount.animate([
+        { opacity: 0.35, transform: 'translateY(3px)' },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], { duration: 160, easing: 'ease-out', fill: 'both' });
+    }
   }
 
   function resetFilters() {
@@ -346,7 +395,7 @@ export function mount(container) {
     state.filterStatus = 'all';
     state.filterSource = 'all';
     if (searchInput) searchInput.value = '';
-    applyFilters();
+    applyFilters({ animateCards: true, animateCount: true });
   }
 
   /* ---------------- Weather summary ---------------- */
@@ -388,6 +437,142 @@ export function mount(container) {
     sessions.forEach((session) => {
       if (session.host.parentElement === sheetBody) parkHost(session);
     });
+  }
+
+  function cancelSessionAnimation(session) {
+    if (session?.flipAnim) {
+      try { session.flipAnim.cancel(); } catch {}
+      session.flipAnim = null;
+    }
+  }
+
+  function playWindowFlip(session, oldRect, duration = 240) {
+    if (!session || !oldRect || prefersReducedMotion()) return;
+    const node = session.el;
+    const newRect = node.getBoundingClientRect();
+    if (!newRect.width || !newRect.height) return;
+    const dx = oldRect.left - newRect.left;
+    const dy = oldRect.top - newRect.top;
+    const sx = oldRect.width / newRect.width;
+    const sy = oldRect.height / newRect.height;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5
+      && Math.abs(sx - 1) < 0.002 && Math.abs(sy - 1) < 0.002) return;
+    cancelSessionAnimation(session);
+    const anim = node.animate([
+      { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+      { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)' }
+    ], {
+      duration,
+      easing: SAFE_EASE,
+      fill: 'both'
+    });
+    session.flipAnim = anim;
+    anim.finished.then(() => {
+      if (session.flipAnim === anim) session.flipAnim = null;
+      try { anim.cancel(); } catch {}
+    }).catch(() => {});
+  }
+
+  function createWindowGhost(rect, def) {
+    const ghost = el('div', 'mod-mb-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.left = `${rect.left}px`;
+    ghost.style.top = `${rect.top}px`;
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    const bar = el('div', 'mod-mb-ghost__bar');
+    const icon = el('span', 'mod-mb-ghost__icon');
+    icon.innerHTML = def.icon;
+    icon.setAttribute('aria-hidden', 'true');
+    bar.append(icon, el('span', 'mod-mb-ghost__title', def.title));
+    ghost.append(bar);
+    floatRoot.append(ghost);
+    return ghost;
+  }
+
+  function finishGhost(ghost, anim) {
+    const remove = () => ghost.remove();
+    anim.finished.then(remove).catch(remove);
+  }
+
+  function flyGhostToDock(session, rect, delay = 0) {
+    if (!rect || prefersReducedMotion() || !session?.def) return;
+    const ghost = createWindowGhost(rect, session.def);
+    const item = dockItems.querySelector(`[data-mb-dock-item="${session.id}"]`) || dock;
+    const target = item.getBoundingClientRect();
+    if (!target.width || !target.height) {
+      ghost.remove();
+      return;
+    }
+    const dx = target.left - rect.left;
+    const dy = target.top - rect.top;
+    const sx = Math.max(0.04, target.width / rect.width);
+    const sy = Math.max(0.04, target.height / rect.height);
+    const anim = ghost.animate([
+      { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 },
+      { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0 }
+    ], {
+      duration: 170,
+      delay,
+      easing: SAFE_EASE,
+      fill: 'both'
+    });
+    finishGhost(ghost, anim);
+  }
+
+  function playGhostClose(session, rect) {
+    if (!rect || prefersReducedMotion() || !session?.def) return;
+    const ghost = createWindowGhost(rect, session.def);
+    const anim = ghost.animate([
+      { transformOrigin: 'center center', transform: 'translateY(0px) scale(1)', opacity: 1 },
+      { transformOrigin: 'center center', transform: 'translateY(10px) scale(0.965)', opacity: 0 }
+    ], {
+      duration: 140,
+      easing: 'ease-out',
+      fill: 'both'
+    });
+    finishGhost(ghost, anim);
+  }
+
+  function playSheetCloseGhost(sheetRect) {
+    if (!sheetRect || prefersReducedMotion()) return;
+    const scrimGhost = el('div', 'mod-mb-ghost-scrim');
+    scrimGhost.setAttribute('aria-hidden', 'true');
+    floatRoot.append(scrimGhost);
+    const scrimAnim = scrimGhost.animate([
+      { opacity: 1 },
+      { opacity: 0 }
+    ], { duration: 160, easing: 'ease-out', fill: 'both' });
+    finishGhost(scrimGhost, scrimAnim);
+
+    const sheetGhost = el('div', 'mod-mb-ghost-sheet');
+    sheetGhost.setAttribute('aria-hidden', 'true');
+    sheetGhost.style.left = `${sheetRect.left}px`;
+    sheetGhost.style.top = `${sheetRect.top}px`;
+    sheetGhost.style.width = `${sheetRect.width}px`;
+    sheetGhost.style.height = `${sheetRect.height}px`;
+    floatRoot.append(sheetGhost);
+    const sheetAnim = sheetGhost.animate([
+      { transform: 'translateY(0px)', opacity: 1 },
+      { transform: 'translateY(26px)', opacity: 0 }
+    ], { duration: 170, easing: 'ease-out', fill: 'both' });
+    finishGhost(sheetGhost, sheetAnim);
+  }
+
+  function playSheetSwap(direction) {
+    if (!direction || prefersReducedMotion()) return;
+    const shift = direction * 12;
+    sheetBody.animate([
+      { opacity: 0, transform: `translateX(${shift}px)` },
+      { opacity: 1, transform: 'translateX(0px)' }
+    ], { duration: 160, easing: 'ease-out' });
+    const head = sheet.querySelector('.mod-mb-sheet__head');
+    if (head) {
+      head.animate([
+        { opacity: 0.55 },
+        { opacity: 1 }
+      ], { duration: 140, easing: 'ease-out' });
+    }
   }
 
   function computeWindowRect(session) {
@@ -475,7 +660,9 @@ export function mount(container) {
       closed: false,
       rect: null,
       maximized: false,
-      dragCleanup: null
+      dragCleanup: null,
+      flipAnim: null,
+      fromDockTimer: null
     };
     win.style.setProperty('--mb-win-z', '1');
     windowsLayer.append(win);
@@ -581,6 +768,7 @@ export function mount(container) {
     const current = state.layout === 'mobile'
       ? (state.sheetOpen ? state.mobileActiveId : null)
       : state.activeId;
+    const freshButtons = [];
     list.forEach((session) => {
       const button = el('button', 'mod-mb-dock__item');
       button.type = 'button';
@@ -594,7 +782,26 @@ export function mount(container) {
       button.append(icon, name);
       if (session.minimized && state.layout === 'desktop') button.dataset.minimized = 'true';
       dockItems.append(button);
+      if (!previousDockIds.has(session.id)) freshButtons.push(button);
     });
+    previousDockIds.clear();
+    list.forEach((session) => previousDockIds.add(session.id));
+    if (!prefersReducedMotion()) {
+      freshButtons.forEach((button, index) => {
+        const anim = button.animate([
+          { opacity: 0, transform: 'translateY(6px) scale(0.94)' },
+          { opacity: 1, transform: 'translateY(0px) scale(1)' }
+        ], {
+          duration: 160,
+          delay: index * 30,
+          easing: 'ease-out',
+          fill: 'both'
+        });
+        anim.finished.then(() => {
+          try { anim.cancel(); } catch {}
+        }).catch(() => {});
+      });
+    }
 
     dockActions.replaceChildren();
     const organize = el('button', 'mod-mb-dock__action', '整理窗口');
@@ -669,25 +876,34 @@ export function mount(container) {
     applyFilters();
   }
 
-  function openTool(toolId, { focus = true } = {}) {
+  function openTool(toolId, { focus = true, origin = 'card' } = {}) {
     const def = MINI_TOOLS.find((item) => item.id === toolId);
     if (!def) return;
     state.lastFocusTrigger = document.querySelector(`[data-mb-open="${toolId}"]`);
     let session = sessions.get(toolId);
     if (!session) session = createSession(def);
+    if (session.minimized || session.closed) cancelSessionAnimation(session);
     session.closed = false;
     session.minimized = false;
 
     if (state.layout === 'mobile') {
+      let tabShift = 0;
       if (state.sheetOpen && state.mobileActiveId && state.mobileActiveId !== toolId) {
         const previous = sessions.get(state.mobileActiveId);
         if (previous) parkHost(previous);
+        const order = Array.from(sessions.values()).filter((item) => !item.closed).map((item) => item.id);
+        const fromIndex = order.indexOf(state.mobileActiveId);
+        const toIndex = order.indexOf(toolId);
+        if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
+          tabShift = toIndex > fromIndex ? 1 : -1;
+        }
       }
       state.mobileActiveId = toolId;
       state.sheetOpen = true;
       placeHost(session, sheetBody);
       ensureToolLoaded(session);
       syncUI();
+      if (tabShift) playSheetSwap(tabShift);
       if (focus) sheet.focus({ preventScroll: true });
       return;
     }
@@ -698,6 +914,18 @@ export function mount(container) {
     state.zTop += 1;
     state.activeId = toolId;
     session.el.style.setProperty('--mb-win-z', String(state.zTop));
+    if (session.fromDockTimer) {
+      clearTimeout(session.fromDockTimer);
+      session.fromDockTimer = null;
+    }
+    const enteringFromDock = origin === 'dock';
+    session.el.classList.toggle('is-from-dock', enteringFromDock);
+    if (enteringFromDock) {
+      session.fromDockTimer = setTimeout(() => {
+        session.fromDockTimer = null;
+        session.el.classList.remove('is-from-dock');
+      }, 260);
+    }
     ensureToolLoaded(session);
     syncUI();
     if (focus) session.el.focus({ preventScroll: true });
@@ -705,6 +933,11 @@ export function mount(container) {
 
   function minimizeSession(session) {
     if (!session || session.closed) return;
+    const wasDesktopVisible = state.layout === 'desktop' && !session.minimized && !session.el.hidden;
+    const oldRect = wasDesktopVisible ? session.el.getBoundingClientRect() : null;
+    const wasSheetActive = state.layout === 'mobile' && state.mobileActiveId === session.id && !sheet.hidden;
+    const sheetRect = wasSheetActive ? sheet.getBoundingClientRect() : null;
+    if (wasDesktopVisible) cancelSessionAnimation(session);
     if (state.layout === 'mobile' && state.mobileActiveId === session.id) {
       parkHost(session);
       state.mobileActiveId = null;
@@ -713,11 +946,17 @@ export function mount(container) {
     session.minimized = true;
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
+    if (oldRect) flyGhostToDock(session, oldRect);
+    if (sheetRect) playSheetCloseGhost(sheetRect);
   }
 
   function closeSession(session) {
     if (!session) return;
+    const wasDesktopVisible = state.layout === 'desktop' && !session.closed && !session.minimized && !session.el.hidden;
+    const oldRect = wasDesktopVisible ? session.el.getBoundingClientRect() : null;
     const wasMobileActive = state.layout === 'mobile' && state.mobileActiveId === session.id;
+    const sheetRect = wasMobileActive && !sheet.hidden ? sheet.getBoundingClientRect() : null;
+    if (wasDesktopVisible) cancelSessionAnimation(session);
     if (wasMobileActive) {
       parkHost(session);
       state.mobileActiveId = null;
@@ -727,6 +966,8 @@ export function mount(container) {
     session.minimized = false;
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
+    if (oldRect) playGhostClose(session, oldRect);
+    if (sheetRect) playSheetCloseGhost(sheetRect);
     const trigger = document.querySelector(`[data-mb-open="${session.id}"]`);
     if (wasMobileActive && trigger) trigger.focus({ preventScroll: true });
   }
@@ -743,9 +984,17 @@ export function mount(container) {
 
   function toggleMaximize(session) {
     if (!session || state.layout !== 'desktop' || session.closed) return;
+    const oldRect = session.el.hidden ? null : session.el.getBoundingClientRect();
+    cancelSessionAnimation(session);
+    if (session.fromDockTimer) {
+      clearTimeout(session.fromDockTimer);
+      session.fromDockTimer = null;
+    }
+    session.el.classList.remove('is-from-dock');
     session.maximized = !session.maximized;
     session.el.classList.toggle('is-maximized', session.maximized);
     updateWindowFocus();
+    if (oldRect) playWindowFlip(session, oldRect, 210);
   }
 
   function organizeWindows() {
@@ -757,7 +1006,17 @@ export function mount(container) {
     const w = Math.min(480, Math.max(240, vw - 32));
     const gap = 16;
     const top = clamp(Math.min(96, vh * 0.11), 12, Math.max(12, vh - 140));
+    const oldRects = new Map();
     list.forEach((session) => {
+      if (!session.minimized && !session.el.hidden) {
+        oldRects.set(session.id, session.el.getBoundingClientRect());
+      }
+      cancelSessionAnimation(session);
+      if (session.fromDockTimer) {
+        clearTimeout(session.fromDockTimer);
+        session.fromDockTimer = null;
+      }
+      session.el.classList.remove('is-from-dock');
       session.minimized = false;
       session.maximized = false;
       session.el.classList.remove('is-maximized');
@@ -784,16 +1043,30 @@ export function mount(container) {
     const current = sessions.get(state.activeId) || list[list.length - 1];
     current.el.style.setProperty('--mb-win-z', String(state.zTop));
     syncUI();
+    list.forEach((session) => {
+      const oldRect = oldRects.get(session.id);
+      if (oldRect) playWindowFlip(session, oldRect, 240);
+    });
     current.el.focus({ preventScroll: true });
   }
 
   function minimizeAll() {
     if (state.layout !== 'desktop') return;
-    sessions.forEach((session) => {
-      if (!session.closed) session.minimized = true;
+    const list = Array.from(sessions.values()).filter((session) => !session.closed);
+    const oldRects = new Map();
+    list.forEach((session) => {
+      if (!session.minimized && !session.el.hidden) {
+        oldRects.set(session.id, session.el.getBoundingClientRect());
+      }
+      cancelSessionAnimation(session);
+      session.minimized = true;
     });
     state.activeId = null;
     syncUI();
+    list.forEach((session, index) => {
+      const oldRect = oldRects.get(session.id);
+      if (oldRect) flyGhostToDock(session, oldRect, index * 40);
+    });
   }
 
   /* ---------------- Dragging ---------------- */
@@ -809,6 +1082,7 @@ export function mount(container) {
     if (state.layout !== 'desktop' || session.maximized || session.closed) return;
     if (event.button !== 0 || event.target.closest('button')) return;
     stopDrag(session);
+    cancelSessionAnimation(session);
     const startX = event.clientX;
     const startY = event.clientY;
     const startLeft = session.rect?.left ?? 12;
@@ -858,6 +1132,7 @@ export function mount(container) {
       return;
     }
     const previous = state.layout;
+    sessions.forEach((session) => cancelSessionAnimation(session));
     if (previous === 'desktop' && next === 'mobile') {
       const current = activeDesktopSession();
       state.layout = 'mobile';
@@ -894,7 +1169,7 @@ export function mount(container) {
       const value = filter.dataset.mbFilter;
       if (group === 'status') state.filterStatus = value;
       if (group === 'source') state.filterSource = value;
-      applyFilters();
+      applyFilters({ animateCards: true, animateCount: true });
       return;
     }
     const open = event.target.closest('[data-mb-open]');
@@ -907,7 +1182,7 @@ export function mount(container) {
 
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value;
-    applyFilters();
+    applyFilters({ animateCount: true });
   }, { signal });
 
   floatRoot.addEventListener('click', (event) => {
@@ -925,7 +1200,7 @@ export function mount(container) {
     }
     const sheetTab = event.target.closest('[data-mb-sheet-tab]');
     if (sheetTab) {
-      openTool(sheetTab.dataset.mbSheetTab);
+      openTool(sheetTab.dataset.mbSheetTab, { origin: 'tab' });
       return;
     }
     if (event.target === scrim) {
@@ -945,7 +1220,7 @@ export function mount(container) {
     }
     const dockItem = event.target.closest('[data-mb-dock-item]');
     if (dockItem) {
-      openTool(dockItem.dataset.mbDockItem);
+      openTool(dockItem.dataset.mbDockItem, { origin: 'dock' });
       return;
     }
     const win = event.target.closest('[data-mb-win]');
@@ -1030,6 +1305,8 @@ export function mount(container) {
     abort.abort();
     cancelWeatherFetch();
     sessions.forEach((session) => {
+      cancelSessionAnimation(session);
+      if (session.fromDockTimer) clearTimeout(session.fromDockTimer);
       if (session.dragCleanup) {
         try { session.dragCleanup(); } catch {}
       }

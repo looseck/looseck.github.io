@@ -273,7 +273,9 @@ try {
     await new Promise((r) => setTimeout(r, 240));
     const restored = !win.hidden;
     win.querySelector('[data-mb-win-max]').click();
-    await new Promise((r) => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 50));
+    win.getAnimations().forEach((anim) => { try { anim.finish(); } catch {} });
+    await new Promise((r) => setTimeout(r, 80));
     const maxRect = win.getBoundingClientRect();
     const maxState = { maxed: win.classList.contains('is-maximized'), left: maxRect.left, top: maxRect.top, right: maxRect.right, bottom: maxRect.bottom, layoutRight: document.documentElement.clientWidth };
     win.querySelector('[data-mb-win-max]').click();
@@ -510,6 +512,8 @@ try {
     const wins = [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden);
     const before = wins.map((win) => { const r = win.getBoundingClientRect(); return { id: win.dataset.mbWin, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
     document.querySelector('[data-mb-organize]').click();
+    await new Promise((r) => setTimeout(r, 50));
+    wins.forEach((win) => win.getAnimations().forEach((anim) => { try { anim.finish(); } catch {} }));
     await new Promise((r) => setTimeout(r, 80));
     const after = wins.map((win) => { const r = win.getBoundingClientRect(); return { id: win.dataset.mbWin, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
     const rail = document.querySelector('.mod-mb-rail').getBoundingClientRect();
@@ -533,6 +537,52 @@ try {
     && twoWindows.restored.find((item) => item.id === 'text-cleaner').hidden === false
     && twoWindows.restored.find((item) => item.id === 'weather').hidden === true,
     JSON.stringify(twoWindows));
+
+  const switching = await js(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelectorAll('.mod-mb-ghost, .mod-mb-ghost-sheet, .mod-mb-ghost-scrim').forEach((node) => {
+      node.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+      node.remove();
+    });
+    const weatherWin = document.querySelector('[data-mb-win="weather"]');
+    const dockWeather = document.querySelector('[data-mb-dock-item="weather"]');
+    dockWeather.click();
+    const fromDock = weatherWin.classList.contains('is-from-dock') && weatherWin.getAnimations().length > 0;
+    weatherWin.querySelector('[data-mb-win-min]').click();
+    const ghosts = document.querySelectorAll('.mod-mb-ghost').length;
+    const ghostHasAnim = ghosts > 0 && [...document.querySelectorAll('.mod-mb-ghost')].every((g) => g.getAnimations().length > 0);
+    document.querySelectorAll('.mod-mb-ghost').forEach((g) => g.getAnimations().forEach((a) => { try { a.finish(); } catch {} }));
+    await wait(50);
+    const ghostsGone = document.querySelectorAll('.mod-mb-ghost').length === 0;
+
+    const localFilter = document.querySelector('[data-mb-filter-group="source"][data-mb-filter="local"]');
+    localFilter.click();
+    const visibleCards = () => [...document.querySelectorAll('.mod-mb-card')].filter((c) => !c.hidden);
+    const cardAnimating = visibleCards().some((c) => c.getAnimations().some((a) => a.playState === 'running'));
+    const countEl = document.querySelector('[data-mb-result-count]');
+    const countAnimating = (countEl?.getAnimations().length || 0) > 0;
+    visibleCards().forEach((c) => c.getAnimations().forEach((a) => { try { a.finish(); } catch {} }));
+    countEl?.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+    document.querySelector('[data-mb-filter-group="source"][data-mb-filter="all"]').click();
+    await wait(50);
+    countEl?.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+    const resetVisible = visibleCards().length;
+
+    const tcWin = document.querySelector('[data-mb-win="text-cleaner"]');
+    tcWin.querySelector('[data-mb-win-max]').click();
+    const flipRunning = tcWin.getAnimations().some((a) => a.playState === 'running');
+    const flipTransform = getComputedStyle(tcWin).transform !== 'none';
+    tcWin.querySelector('[data-mb-win-max]').click();
+    const restoreFlip = tcWin.getAnimations().length > 0;
+    tcWin.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+    await wait(50);
+    return { fromDock, ghosts, ghostHasAnim, ghostsGone, cardAnimating, countAnimating, resetVisible, flipRunning, flipTransform, restoreFlip };
+  })()`);
+  check('切换动效：工具坞恢复 / 最小化幽灵、筛选卡片与计数反馈、最大化 / 还原补间均生效且幽灵自动清理',
+    switching.fromDock && switching.ghosts === 1 && switching.ghostHasAnim && switching.ghostsGone
+    && switching.cardAnimating && switching.countAnimating && switching.resetVisible === 3
+    && switching.flipRunning && switching.flipTransform && switching.restoreFlip,
+    JSON.stringify(switching));
 
   const appearance = await js(`(async () => {
     const card = document.querySelector('[data-mb-open="weather"]');
@@ -565,13 +615,34 @@ try {
     && appearance.high.winBorder === 'rgb(255, 255, 255)',
     JSON.stringify(appearance));
   await t.setReducedMotion(true);
-  const reduced = await js(`(() => {
+  const reduced = await js(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const card = document.querySelector('[data-mb-open="weather"]');
     const win = document.querySelector('[data-mb-win="weather"]');
-    return { cardAnim: getComputedStyle(card).animationName, winAnim: getComputedStyle(win).animationName };
+    document.querySelector('[data-mb-result-count]')?.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+    document.querySelector('[data-mb-filter-group="source"][data-mb-filter="local"]').click();
+    const running = (el) => el.getAnimations().filter((a) => a.playState === 'running' || a.playState === 'pending').length;
+    const cardAnims = [...document.querySelectorAll('.mod-mb-card')].reduce((n, c) => n + running(c), 0);
+    const countAnims = document.querySelector('[data-mb-result-count]') ? running(document.querySelector('[data-mb-result-count]')) : 0;
+    document.querySelector('[data-mb-filter-group="source"][data-mb-filter="all"]').click();
+    const tcWin = document.querySelector('[data-mb-win="text-cleaner"]');
+    tcWin.querySelector('[data-mb-win-min]').click();
+    const ghostCount = document.querySelectorAll('.mod-mb-ghost').length;
+    document.querySelector('[data-mb-dock-item="text-cleaner"]').click();
+    await wait(30);
+    return {
+      cardAnim: getComputedStyle(card).animationName,
+      winAnim: getComputedStyle(win).animationName,
+      cardAnims, countAnims, ghostCount,
+      restored: !tcWin.hidden
+    };
   })()`);
   await t.setReducedMotion(false);
-  check('prefers-reduced-motion 下摘要卡与浮窗入画动画关闭', reduced.cardAnim === 'none' && reduced.winAnim === 'none', JSON.stringify(reduced));
+  check('prefers-reduced-motion 下摘要卡与浮窗入画、筛选反馈与最小化幽灵全部关闭',
+    reduced.cardAnim === 'none' && reduced.winAnim === 'none'
+    && reduced.cardAnims === 0 && reduced.countAnims === 0 && reduced.ghostCount === 0
+    && reduced.restored === true,
+    JSON.stringify(reduced));
   await t.shot('desktop-mini-bay.png');
 
   // ---------- 8. 与基地冷却核心共享天气缓存 ----------
@@ -662,9 +733,10 @@ try {
     const tabs = [...sheet.querySelectorAll('[data-mb-sheet-tab]')].map((tab) => ({ id: tab.dataset.mbSheetTab, selected: tab.getAttribute('aria-selected'), text: tab.textContent }));
     const tcInSheet = Boolean(sheet.querySelector('.mod-tc-root'));
     sheet.querySelector('[data-mb-sheet-tab="weather"]').click();
+    const tabSwapAnim = (document.querySelector('[data-mb-sheet-body]')?.getAnimations().length || 0) > 0;
     await new Promise((r) => setTimeout(r, 120));
     return {
-      tabs, tcInSheet,
+      tabs, tcInSheet, tabSwapAnim,
       weatherActive: sheet.querySelector('[data-mb-sheet-title]').textContent === '天气观测站',
       weatherInSheet: Boolean(sheet.querySelector('.mod-mw-root')),
       tcParked: !sheet.contains(document.querySelector('.mod-tc-root'))
@@ -676,12 +748,18 @@ try {
   check('手机抽屉多工具：最小化天气后打开文本净化器，抽屉出现两个标签且仅当前工具在抽屉中，可切回天气并保留状态',
     mobileTabs.tabs.length === 2 && mobileTabs.tabs.find((tab) => tab.id === 'weather').selected === 'false'
     && mobileTabs.tabs.find((tab) => tab.id === 'text-cleaner').selected === 'true'
-    && mobileTabs.tcInSheet === true
+    && mobileTabs.tcInSheet === true && mobileTabs.tabSwapAnim === true
     && mobileTabs.weatherActive && mobileTabs.weatherInSheet && mobileTabs.tcParked
     && mobileTabs.weatherTemp === '13' && mobileTabs.sheetHidden === false,
     JSON.stringify(mobileTabs));
 
   await js(`document.querySelector('[data-mb-sheet-close]').click(); true`);
+  const closeGhost = await js(`(() => {
+    const nodes = [...document.querySelectorAll('.mod-mb-ghost-sheet, .mod-mb-ghost-scrim')];
+    const count = nodes.length;
+    nodes.forEach((node) => node.getAnimations().forEach((a) => { try { a.finish(); } catch {} }));
+    return count;
+  })()`);
   await sleep(140);
   const mobileAfterClose = await js(`({
     sheetHidden: document.querySelector('[data-mb-sheet]').hidden,
@@ -689,8 +767,8 @@ try {
     dock: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem),
     hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent
   })`);
-  check('手机关闭抽屉：弹出层收起、滚动锁解除，工具坞保留其余会话',
-    mobileAfterClose.sheetHidden === true && mobileAfterClose.lock === false
+  check('手机关闭抽屉：弹出层收起并播放下滑幽灵、滚动锁解除，工具坞保留其余会话',
+    mobileAfterClose.sheetHidden === true && mobileAfterClose.lock === false && closeGhost === 2
     && mobileAfterClose.dock.join(',') === 'text-cleaner'
     && !mobileAfterClose.hint.includes('已打开'),
     JSON.stringify(mobileAfterClose));
