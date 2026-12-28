@@ -101,14 +101,15 @@ try {
   // ---------- 浏览器辅助 ----------
   async function openBay() {
     await t.goto('tool/mini-bay', 460);
+    const cardReady = await waitFor(`Boolean(document.querySelector('[data-mb-open="whale-talk"]'))`, 6000);
+    if (!cardReady) throw new Error('小工具舱摘要卡未就绪');
+    await js(`document.querySelector('[data-mb-open="whale-talk"]').click(); true`);
     const ready = await waitFor(
-      `document.querySelector('[data-mini-tool="text-cleaner"]')?.dataset.state === 'ready'
-        && document.querySelector('[data-mini-tool="whale-talk"]')?.dataset.state === 'ready'
-        && Boolean(document.querySelector('.mod-wt-root'))`,
+      `Boolean(document.querySelector('.mod-mb-win[data-mb-win="whale-talk"]')) && Boolean(document.querySelector('.mod-wt-root'))`,
       9000
     );
-    if (!ready) throw new Error('小工具舱或鲸语鲸言未就绪');
-    await sleep(300);
+    if (!ready) throw new Error('鲸语鲸言浮窗未就绪');
+    await sleep(460);
   }
 
   const readWhale = () => js(`(() => {
@@ -185,38 +186,48 @@ try {
   await openBay();
   const initial = await readWhale();
   const cardInfo = await js(`(() => {
-    const grid = document.querySelector('.mod-mini-bay-grid');
-    const cleaner = document.querySelector('[data-mini-tool="text-cleaner"]');
-    const whale = document.querySelector('[data-mini-tool="whale-talk"]');
+    const grid = document.querySelector('.mod-mb-summary-grid');
+    const cleaner = document.querySelector('[data-mb-open="text-cleaner"]');
+    const whale = document.querySelector('[data-mb-open="whale-talk"]');
+    const win = document.querySelector('.mod-mb-win[data-mb-win="whale-talk"]');
     const cr = cleaner.getBoundingClientRect();
     const wr = whale.getBoundingClientRect();
     const gr = grid.getBoundingClientRect();
+    const ww = win.getBoundingClientRect();
     return {
-      cardCount: document.querySelectorAll('.mod-mini-card').length,
-      title: whale.querySelector('.mod-mini-card__title')?.textContent || '',
-      code: whale.querySelector('.mod-mini-card__code')?.textContent || '',
-      desc: whale.querySelector('.mod-mini-card__desc')?.textContent || '',
-      local: whale.querySelector('.mod-mini-card__local')?.textContent || '',
-      iconSvg: Boolean(whale.querySelector('.mod-mini-card__icon svg')),
-      wide: whale.classList.contains('mod-mini-card--wide'),
-      belowCleaner: wr.top >= cr.bottom - 1,
+      cardCount: document.querySelectorAll('.mod-mb-card').length,
+      title: whale.querySelector('.mod-mb-card__title')?.textContent || '',
+      code: whale.querySelector('.mod-mb-card__code')?.textContent || '',
+      desc: whale.querySelector('.mod-mb-card__desc')?.textContent || '',
+      badge: whale.querySelector('.mod-mb-badge')?.textContent || '',
+      source: whale.dataset.source || '',
+      iconSvg: Boolean(whale.querySelector('.mod-mb-card__icon svg')),
+      featured: whale.classList.contains('mod-mb-card--featured'),
+      belowCleaner: wr.top >= cr.top - 1 && wr.left >= cr.left - 1,
       cardWidth: wr.width,
+      cleanerWidth: cr.width,
       gridWidth: gr.width,
-      foot: document.querySelector('.mod-wt-foot')?.textContent || ''
+      winWidth: ww.width,
+      winVisible: ww.width > 300 && ww.height > 300,
+      winInViewport: ww.left >= 0 && ww.top >= 0 && ww.right <= innerWidth && ww.bottom <= innerHeight,
+      foot: whale.querySelector('.mod-mb-card__foot')?.textContent || ''
     };
   })()`);
-  check('小工具舱第二张宽卡「鲸语鲸言 / WHALE_TALK.EXE」位于文本净化器下方，默认词表与空状态正确',
-    cardInfo.cardCount === 2
+  check('小工具舱第三张摘要卡「鲸语鲸言 / WHALE_TALK.EXE」点击后打开独立浮窗，默认词表与空状态正确',
+    cardInfo.cardCount === 3
     && cardInfo.title === '鲸语鲸言'
     && cardInfo.code === 'WHALE_TALK.EXE'
     && cardInfo.desc.includes('鲸语密文')
-    && cardInfo.local === 'LOCAL'
+    && cardInfo.badge === 'LOCAL'
+    && cardInfo.source === 'local'
     && cardInfo.iconSvg
-    && cardInfo.wide
+    && !cardInfo.featured
     && cardInfo.belowCleaner
-    && Math.abs(cardInfo.cardWidth - cardInfo.gridWidth) < 2
-    && cardInfo.foot.includes('LOCAL_ONLY')
-    && cardInfo.foot.includes('不上传、不保存输入')
+    && Math.abs(cardInfo.cardWidth - cardInfo.cleanerWidth) < 2
+    && Math.abs(cardInfo.winWidth - 480) < 2
+    && cardInfo.winVisible
+    && cardInfo.winInViewport
+    && cardInfo.foot.includes('已打开')
     && initial.plain === ''
     && initial.cipher === ''
     && initial.plainCount === '0 字'
@@ -327,7 +338,7 @@ try {
       activeIndex: [...root.querySelectorAll('[data-wt-token-input]')].indexOf(document.activeElement)
     };
   })()`);
-  check('点击「自定义」原地展开面板：设置条收起，4 个输入框回填当前词表，桌面 4 列、焦点进入首位',
+  check('点击「自定义」原地展开面板：设置条收起，4 个输入框回填当前词表，窄浮窗 2 列、焦点进入首位',
     customOpened.settingsHidden === true
     && customOpened.customHidden === false
     && customOpened.editExpanded === 'true'
@@ -337,7 +348,7 @@ try {
     && customOpened.errorHidden === true
     && customOpened.doneDisabled === false
     && customDesktop.panelVisible
-    && customDesktop.gridColumns === 4
+    && customDesktop.gridColumns === 2
     && customDesktop.activeIndex === 0,
     JSON.stringify({ customOpened, customDesktop }));
 
@@ -432,10 +443,10 @@ try {
   await openBay();
   const reentered = await readWhale();
   const reenteredDom = await js(`({
-    cards: document.querySelectorAll('.mod-mini-card').length,
+    cards: document.querySelectorAll('.mod-mb-card').length,
     whales: document.querySelectorAll('.mod-wt-root').length,
     styles: document.querySelectorAll('link[data-mini-tool-style]').length,
-    whaleCardReady: document.querySelector('[data-mini-tool="whale-talk"]')?.dataset.state === 'ready'
+    whaleCardReady: document.querySelector('.mod-mb-win[data-mb-win="whale-talk"]')?.dataset.state === 'ready'
   })`);
   check('离开再进入：自定义词表保留，明文密文清空，卡片与样式不重复挂载，localStorage 无输入内容',
     reentered.plain === ''
@@ -445,9 +456,9 @@ try {
     && reentered.status === '等待输入'
     && reentered.chips.join('') === '突了我8'
     && reentered.tokensNote === '自定义词表 · 分享时需使用相同 4 个字符'
-    && reenteredDom.cards === 2
+    && reenteredDom.cards === 3
     && reenteredDom.whales === 1
-    && reenteredDom.styles === 2
+    && reenteredDom.styles === 1
     && reenteredDom.whaleCardReady
     && !reentered.storageDump.includes('你好')
     && !reentered.storageDump.includes(EXPECTED_CUSTOM_NIHAO)
@@ -524,61 +535,92 @@ try {
   await setCipher(EXPECTED_NIHAO);
   const desktop = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card');
-    const cr = card.getBoundingClientRect();
+    const win = root.closest('.mod-mb-win');
+    const wr = win.getBoundingClientRect();
     const converter = root.querySelector('.mod-wt-converter');
-    const panes = [...root.querySelectorAll('.mod-wt-pane')];
-    const prs = panes.map((pane) => pane.getBoundingClientRect());
-    const actions = root.querySelector('.mod-wt-actions').getBoundingClientRect();
-    const buttons = [...root.querySelectorAll('button')];
-    const outside = buttons.filter((button) => {
+    const panes = [...root.querySelectorAll('.mod-wt-pane')].map((pane) => pane.getBoundingClientRect());
+    const actions = root.querySelector('.mod-wt-actions');
+    const buttons = [...root.querySelectorAll('[data-wt-encode], [data-wt-decode]')];
+    const brs = buttons.map((b) => b.getBoundingClientRect());
+    const copy = root.querySelector('[data-wt-copy="cipher"]').getBoundingClientRect();
+    const clear = root.querySelector('[data-wt-clear]').getBoundingClientRect();
+    const edit = root.querySelector('[data-wt-edit]').getBoundingClientRect();
+    const allButtons = [...root.querySelectorAll('button')];
+    const outside = allButtons.filter((button) => {
       if (!button.getClientRects().length) return false;
       const r = button.getBoundingClientRect();
-      return r.left < cr.left - 0.5 || r.right > cr.right + 0.5 || r.top < cr.top - 0.5 || r.bottom > cr.bottom + 0.5 || r.width < 1;
-    }).map((button) => button.textContent.trim().slice(0, 10));
-    const cs = getComputedStyle(converter);
+      return r.left < wr.left - 0.5 || r.right > wr.right + 0.5 || r.width < 1;
+    }).map((button) => button.getAttribute('aria-label') || button.textContent.trim().slice(0, 10));
+    const body = root.closest('.mod-mb-win__body');
     return {
-      columns: cs.gridTemplateColumns.split(' ').filter(Boolean).length,
-      paneWidths: prs.map((r) => Math.round(r.width)),
-      sameRow: Math.abs(prs[0].top - prs[1].top) < 2,
-      actionsWidth: Math.round(actions.width),
-      buttonHeights: [...root.querySelectorAll('[data-wt-encode], [data-wt-decode]')].map((b) => b.getBoundingClientRect().height),
+      winWidth: Math.round(wr.width),
+      winInViewport: wr.left >= 0 && wr.top >= 0 && wr.right <= innerWidth && wr.bottom <= innerHeight,
+      columns: getComputedStyle(converter).gridTemplateColumns.split(' ').filter(Boolean).length,
+      stacked: panes[1].top >= panes[0].bottom - 1,
+      actionsDirection: getComputedStyle(actions).flexDirection,
+      buttonsSameRow: Math.abs(brs[0].top - brs[1].top) < 1.5,
+      buttonHeights: brs.map((r) => r.height),
+      buttonWidths: brs.map((r) => Math.round(r.width)),
+      encodeArrow: getComputedStyle(buttons[0].querySelector('svg')).transform,
       plainFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-plain]')).fontSize),
       cipherFont: parseFloat(getComputedStyle(root.querySelector('[data-wt-cipher]')).fontSize),
+      copySize: [copy.width, copy.height],
+      clearHeight: clear.height,
+      editHeight: edit.height,
       outside,
       overflow: document.documentElement.scrollWidth - innerWidth,
-      cardLeft: cr.left,
-      cardRight: cr.right,
-      rootLeft: root.getBoundingClientRect().left,
-      rootRight: root.getBoundingClientRect().right,
-      footVisible: root.querySelector('.mod-wt-foot').getBoundingClientRect().height > 0
+      bodyOverflow: body.scrollWidth - body.clientWidth
     };
   })()`);
-  check('1280 桌面：三栏（明文 | 118px 操作列 | 鲸语）同行，按钮 44px、控件收在卡片内、无溢出',
-    desktop.columns === 3
-    && desktop.sameRow
-    && Math.abs(desktop.paneWidths[0] - desktop.paneWidths[1]) <= 2
-    && desktop.actionsWidth >= 114 && desktop.actionsWidth <= 122
-    && desktop.buttonHeights.every((height) => height >= 43.5)
-    && desktop.plainFont >= 15
-    && desktop.cipherFont >= 14
+  check('480 桌面浮窗：鲸语鲸言按容器查询收为单列，两按钮同排 44px、控件不超出窗外且无横向溢出',
+    desktop.winWidth >= 478 && desktop.winWidth <= 482
+    && desktop.winInViewport
+    && desktop.columns === 1
+    && desktop.stacked
+    && desktop.actionsDirection === 'row'
+    && desktop.buttonsSameRow
+    && desktop.buttonHeights.every((h) => h >= 43.5)
+    && desktop.buttonWidths[0] > 100 && desktop.buttonWidths[1] > 100
+    && desktop.encodeArrow !== 'none'
+    && desktop.plainFont === 16
+    && desktop.cipherFont === 16
+    && desktop.copySize.every((size) => size >= 43.5)
+    && desktop.clearHeight >= 43.5
+    && desktop.editHeight >= 43.5
     && desktop.outside.length === 0
     && desktop.overflow <= 1
-    && desktop.rootLeft >= desktop.cardLeft
-    && desktop.rootRight <= desktop.cardRight + 1
-    && desktop.footVisible,
+    && desktop.bodyOverflow <= 1,
     JSON.stringify(desktop));
   await t.shot('whale-desktop.png');
 
   await js(`document.querySelector('[data-wt-edit]').click(); true`);
-  await sleep(100);
-  const customDesktopShot = await js(`({
-    panelHeight: document.querySelector('[data-wt-custom]').getBoundingClientRect().height,
-    overflow: document.documentElement.scrollWidth - innerWidth
-  })`);
+  await sleep(120);
+  const customDesktopShot = await js(`(() => {
+    const root = document.querySelector('.mod-wt-root');
+    const win = root.closest('.mod-mb-win').getBoundingClientRect();
+    const panel = root.querySelector('[data-wt-custom]');
+    const pr = panel.getBoundingClientRect();
+    const grid = root.querySelector('.mod-wt-custom__grid');
+    const reset = root.querySelector('[data-wt-reset]').getBoundingClientRect();
+    const done = root.querySelector('[data-wt-done]').getBoundingClientRect();
+    return {
+      panelHeight: pr.height,
+      gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length,
+      sameRow: Math.abs(reset.top - done.top) < 1.5,
+      withinWin: pr.left >= win.left - 0.5 && pr.right <= win.right + 0.5,
+      overflow: document.documentElement.scrollWidth - innerWidth
+    };
+  })()`);
   await t.shot('whale-desktop-custom.png');
   await js(`document.querySelector('[data-wt-done]').click(); true`);
   await sleep(70);
+  check('480 浮窗内自定义面板：2×2 密语词格，恢复默认 / 完成等宽同排且不溢出',
+    customDesktopShot.panelHeight > 80
+    && customDesktopShot.gridColumns === 2
+    && customDesktopShot.sameRow
+    && customDesktopShot.withinWin
+    && customDesktopShot.overflow <= 1,
+    JSON.stringify(customDesktopShot));
 
   await js(`document.documentElement.dataset.accent = 'pink'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
   await sleep(160);
@@ -604,7 +646,8 @@ try {
   await js(`document.querySelector('[data-wt-edit]').click(); true`);
   await sleep(80);
   await js(`document.documentElement.dataset.contrast = 'high'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await sleep(300);
+  await waitFor(`getComputedStyle(document.querySelector('[data-wt-encode]')).backgroundColor === 'rgb(116, 255, 208)'`, 2500);
+  await sleep(120);
   const highContrast = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
     const pane = root.querySelector('.mod-wt-pane');
@@ -679,7 +722,7 @@ try {
   await setCipher(EXPECTED_NIHAO);
   const mobile390 = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card');
+    const card = root.closest('.mod-mb-win, .mod-mb-sheet');
     const cr = card.getBoundingClientRect();
     const converter = root.querySelector('.mod-wt-converter');
     const panes = [...root.querySelectorAll('.mod-wt-pane')].map((pane) => pane.getBoundingClientRect());
@@ -693,8 +736,9 @@ try {
     const outside = allButtons.filter((button) => {
       if (!button.getClientRects().length) return false;
       const r = button.getBoundingClientRect();
-      return r.left < cr.left - 0.5 || r.right > cr.right + 0.5 || r.top < cr.top - 0.5 || r.bottom > cr.bottom + 0.5 || r.width < 1;
+      return r.left < cr.left - 0.5 || r.right > cr.right + 0.5 || r.width < 1;
     }).map((button) => button.getAttribute('aria-label') || button.textContent.trim().slice(0, 8));
+    const body = root.closest('.mod-mb-sheet__body') || root.closest('.mod-mb-sheet');
     return {
       columns: getComputedStyle(converter).gridTemplateColumns.split(' ').filter(Boolean).length,
       stacked: panes[1].top >= panes[0].bottom - 1,
@@ -710,13 +754,16 @@ try {
       editHeight: edit.height,
       outside,
       overflow: document.documentElement.scrollWidth - innerWidth,
+      bodyOverflow: body.scrollWidth - body.clientWidth,
       cardLeft: cr.left,
       cardRight: cr.right,
       cardWidth: cr.width
     };
   })()`);
-  check('390 手机：上下堆叠两输入区与一行两枚按钮，箭头朝下 / 上，触控 ≥44px、输入 16px、无溢出',
-    mobile390.columns === 1
+  check('390 手机底部抽屉：上下堆叠两输入区与一行两枚按钮，箭头朝下 / 上，触控 ≥44px、输入 16px、无溢出',
+    mobile390.bodyOverflow <= 1
+    && mobile390.cardWidth >= 360
+    && mobile390.columns === 1
     && mobile390.stacked
     && mobile390.actionsDirection === 'row'
     && mobile390.buttonsSameRow
@@ -743,7 +790,7 @@ try {
   await sleep(110);
   const mobileCustom = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card').getBoundingClientRect();
+    const card = root.closest('.mod-mb-win, .mod-mb-sheet').getBoundingClientRect();
     const panel = root.querySelector('[data-wt-custom]');
     const pr = panel.getBoundingClientRect();
     const grid = root.querySelector('.mod-wt-custom__grid');
@@ -789,7 +836,7 @@ try {
   await setCipher(EXPECTED_NIHAO);
   const mobile320 = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card').getBoundingClientRect();
+    const card = root.closest('.mod-mb-win, .mod-mb-sheet').getBoundingClientRect();
     const settings = root.querySelector('[data-wt-settings]').getBoundingClientRect();
     const chips = [...root.querySelectorAll('[data-wt-chip]')].map((chip) => chip.getBoundingClientRect());
     const chipsOverflow = [...root.querySelectorAll('[data-wt-chip]')].filter((chip) => chip.scrollWidth > chip.clientWidth + 1).length;
@@ -816,7 +863,7 @@ try {
   await sleep(100);
   const mobile320Custom = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card').getBoundingClientRect();
+    const card = root.closest('.mod-mb-win, .mod-mb-sheet').getBoundingClientRect();
     const panel = root.querySelector('[data-wt-custom]').getBoundingClientRect();
     const fields = [...root.querySelectorAll('[data-wt-field]')].map((field) => field.getBoundingClientRect());
     const buttons = [...root.querySelectorAll('[data-wt-custom] button')];
@@ -858,10 +905,15 @@ try {
   await openBay();
   const landscape = await js(`(() => {
     const root = document.querySelector('.mod-wt-root');
-    const card = root.closest('.mod-mini-card').getBoundingClientRect();
+    const sheet = root.closest('.mod-mb-sheet');
+    const card = sheet.getBoundingClientRect();
+    const body = sheet.querySelector('.mod-mb-sheet__body');
     const buttons = [...root.querySelectorAll('button')];
     return {
+      sheetVisible: Boolean(sheet) && card.width > 300 && card.height > 120,
+      sheetInViewport: card.left >= 0 && card.right <= innerWidth + 0.5 && card.bottom <= innerHeight + 0.5,
       overflow: document.documentElement.scrollWidth - innerWidth,
+      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
       columns: getComputedStyle(root.querySelector('.mod-wt-converter')).gridTemplateColumns.split(' ').filter(Boolean).length,
       cardLeft: card.left,
       cardRight: card.right,
@@ -874,8 +926,11 @@ try {
       buttonMin: Math.min(...[...root.querySelectorAll('[data-wt-encode], [data-wt-decode]')].map((b) => b.getBoundingClientRect().height))
     };
   })()`);
-  check('844×390 矮横屏：沿用桌面三栏，按钮 ≥44px，卡片收在视口内且无横向溢出',
-    landscape.overflow <= 1
+  check('844×390 矮横屏：改用底部抽屉，宽抽屉内保持三栏，按钮 ≥44px，无横向溢出',
+    landscape.sheetVisible
+    && landscape.sheetInViewport
+    && landscape.overflow <= 1
+    && landscape.bodyOverflow <= 1
     && landscape.columns === 3
     && landscape.cardLeft >= 0
     && landscape.cardRight <= landscape.innerWidth + 0.5

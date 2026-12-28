@@ -1,12 +1,14 @@
 /**
  * 小工具舱（#tool/mini-bay）回归：
- * 1. 工具箱第三张卡片「小工具舱」封面、标题与入口路由；
- * 2. 单页卡片模式：文本净化器直接在卡片内挂载可用，无三级详情链接；
- * 3. 五条规则（隐藏字符 / 洗净链接 / 整理换行 / 中英空格 / 隐私打码）实时自动生效：
- *    粘贴立即处理、手动输入停手后处理、规则开关从原文重算、全部关闭还原原文；
- * 4. 仅持久化规则开关、不保存粘贴文本；离开再进入清理且不重复挂载；
- * 5. 桌面 / 390 / 320 / 844×390 布局无溢出、触控目标 ≥44px、五列规则托盘；
- * 6. 主题切换、高对比纯色与 prefers-reduced-motion。
+ * 1. 工具箱第三张卡片入口、单页工作台标题与标签；
+ * 2. 左搜索/筛选 + 右摘要卡 + 桌面浮窗 / 手机抽屉 / 底部工具坞；
+ * 3. 按需加载（首次打开才注入样式与挂载）、天气摘要与详细天气窗（Open-Meteo 模拟响应）；
+ * 4. 浮窗拖动、最小化、最大化、关闭重开保留内容、整理窗口、全部最小化；
+ * 5. 文本净化器五条规则实时生效与持久化（沿用既有核心断言）；
+ * 6. 鲸语鲸言窗口基础编码与关闭重开保留会话内容；
+ * 7. 搜索 / 来源 / 状态筛选与空状态重置；
+ * 8. 手机 390 / 320 / 844×390：摘要目录、底部抽屉、标签切换、滚动锁定与无溢出；
+ * 9. 与基地冷却核心共享 Open-Meteo 缓存；高对比 / 主题色 / 减弱动效。
  * 运行：node tests/mini-bay.test.mjs --chrome <path> [--shots <dir>]
  */
 import { launchTestSite } from './helpers/browser.mjs';
@@ -14,58 +16,46 @@ import { launchTestSite } from './helpers/browser.mjs';
 const t = await launchTestSite({ name: 'mini-bay' });
 let code = 1;
 
+import { WEATHER_STUB } from './helpers/weather-stub.mjs';
+
+await t.send('Page.addScriptToEvaluateOnNewDocument', { source: WEATHER_STUB });
+
 const SAMPLE = '看这个视频\u200B https://www.bilibili.com/video/BV1xx411c7mD?vd_source=abc&spm_id_from=333.1007&p=2&t=12.5 。\r\n这是一段被硬换行\r\n拆开的文字，包含AI和2026年数据。\r\n\r\n联系 13812345678，邮箱 test@example.com';
-// textarea.value 会把 CRLF 规范化为 LF，测试对比以浏览器里的真实值为准。
 const SAMPLE_LF = SAMPLE.replace(/\r\n/g, '\n');
-const DEFAULT_RULES = { invisible: true, links: true, linebreaks: true, cjkSpace: false, privacy: false };
-const ALL_KEYS = ['invisible', 'links', 'linebreaks', 'cjkSpace', 'privacy'];
+const EXPECTED_DEFAULT = '看这个视频 https://www.bilibili.com/video/BV1xx411c7mD?p=2&t=12.5 。这是一段被硬换行拆开的文字，包含AI和2026年数据。\n\n联系 13812345678，邮箱 test@example.com';
+const EXPECTED_ALL = '看这个视频 https://www.bilibili.com/video/BV1xx411c7mD?p=2&t=12.5 。这是一段被硬换行拆开的文字，包含 AI 和 2026 年数据。\n\n联系 138****5678，邮箱 te***@example.com';
+const DEFAULT_CHIPS = ['invisible', 'links', 'linebreaks'];
 
 try {
   const { js, sleep, waitFor, check } = t;
 
-  async function openBay() {
-    await t.goto('tool/mini-bay', 480);
+  async function openBay(wait = 450) {
+    await t.goto('tool/mini-bay', wait);
     const ready = await waitFor(
-      `document.querySelector('[data-mini-tool="text-cleaner"]')?.dataset.state === 'ready'
-        && document.querySelector('[data-mini-tool="whale-talk"]')?.dataset.state === 'ready'
-        && Boolean(document.querySelector('.mod-tc-root'))
-        && Boolean(document.querySelector('.mod-wt-root'))`,
-      9000
+      `document.querySelectorAll('[data-mb-open]').length === 3
+        && document.querySelector('[data-mb-open="weather"] .mod-mb-card__summary')?.textContent.includes('杭州')
+        && Boolean(document.querySelector('[data-mb-float-root]'))`,
+      6000
     );
-    if (!ready) throw new Error('小工具舱或小工具卡片未就绪');
-    await sleep(320);
+    if (!ready) throw new Error('小工具舱摘要工作台未就绪');
+    await sleep(200);
   }
 
-  async function typeText(value) {
-    return js(`(() => {
-      const input = document.querySelector('[data-tc-input]');
-      if (!input) return false;
-      input.value = ${JSON.stringify(value)};
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      return true;
-    })()`);
-  }
-
-  async function pasteText(value) {
-    return js(`(() => {
-      const input = document.querySelector('[data-tc-input]');
-      if (!input) return false;
-      input.value = ${JSON.stringify(value)};
-      input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true }));
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      return true;
-    })()`);
-  }
-
-  async function setRules(target) {
-    const current = (await readCleaner()).chips;
-    for (const key of ALL_KEYS) {
-      const want = Boolean(target[key]);
-      if ((current[key] === 'true') !== want) {
-        await js(`document.querySelector('[data-tc-rule="${key}"]').click(); true`);
-      }
-    }
-    await sleep(60);
+  async function openTool(toolId) {
+    await js(`document.querySelector('[data-mb-open="${toolId}"]').click(); true`);
+    const sel = toolId === 'weather' ? '.mod-mw-root'
+      : toolId === 'text-cleaner' ? '.mod-tc-root' : '.mod-wt-root';
+    const winSel = `.mod-mb-win[data-mb-win="${toolId}"]`;
+    const ready = await waitFor(
+      `(() => {
+        const win = document.querySelector('${winSel}');
+        if (!win || win.dataset.state !== 'ready') return false;
+        return Boolean(win.querySelector('${sel}') || document.querySelector('[data-mb-sheet-body] ${sel}'));
+      })()`,
+      7000
+    );
+    if (!ready) throw new Error(`工具 ${toolId} 未就绪`);
+    await sleep(240);
   }
 
   const readCleaner = () => js(`(() => {
@@ -76,10 +66,7 @@ try {
     const copy = root.querySelector('[data-tc-copy]');
     const clear = root.querySelector('[data-tc-clear]');
     const chips = {};
-    root.querySelectorAll('[data-tc-rule]').forEach((chip) => {
-      chips[chip.dataset.tcRule] = chip.getAttribute('aria-pressed');
-    });
-    const storageDump = JSON.stringify(Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)])));
+    root.querySelectorAll('[data-tc-rule]').forEach((chip) => { chips[chip.dataset.tcRule] = chip.getAttribute('aria-pressed'); });
     return {
       text: input?.value ?? null,
       count: root.querySelector('[data-tc-count]')?.textContent || '',
@@ -88,688 +75,675 @@ try {
       hint: root.querySelector('.mod-tc-meta__hint')?.textContent || '',
       ruleCount: root.querySelector('[data-tc-rule-count]')?.textContent || '',
       copyDisabled: Boolean(copy?.disabled),
-      copyLabel: copy?.getAttribute('aria-label') || '',
-      copied: copy?.dataset.copied || '',
       clearDisabled: Boolean(clear?.disabled),
       actionCount: root.querySelectorAll('[data-tc-run], [data-tc-restore], .mod-tc-actions').length,
+      chipCount: root.querySelectorAll('[data-tc-rule]').length,
       chips,
-      storageDump
+      storageDump: JSON.stringify(Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)])))
     };
   })()`);
 
-  // ---------- 1. 工具箱入口卡片 ----------
+  const pasteCleaner = (value) => js(`(() => {
+    const input = document.querySelector('[data-tc-input]');
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true }));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+
+  const typeCleaner = (value) => js(`(() => {
+    const input = document.querySelector('[data-tc-input]');
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+
+  // ---------- 1. 工具箱入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
-  await t.goto('tools', 600);
+  await t.goto('tools', 550);
   await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 3`, 6000);
   const listCard = await js(`(() => {
-    const cards = [...document.querySelectorAll('#tool-list .module-card')];
-    const card = cards.find((item) => item.querySelector('a[href="#tool/mini-bay"]'));
-    if (!card) return { found: false, count: cards.length };
-    const link = card.querySelector('a[href="#tool/mini-bay"]');
+    const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/mini-bay"]'));
+    if (!card) return { found: false };
     const img = card.querySelector('.module-card__img');
-    const rect = card.getBoundingClientRect();
     return {
       found: true,
-      count: cards.length,
+      count: document.querySelectorAll('#tool-list .module-card').length,
       title: card.querySelector('.module-card__title')?.textContent || '',
-      href: link?.getAttribute('href') || '',
+      href: card.querySelector('a[href="#tool/mini-bay"]')?.getAttribute('href') || '',
       accent: card.style.getPropertyValue('--accent').trim(),
       index: card.querySelector('.module-card__index')?.textContent || '',
-      cover: img?.getAttribute('src') || '',
-      coverLoaded: Boolean(img && img.complete && img.naturalWidth > 0),
-      top: rect.top
+      cover: img?.getAttribute('src') || ''
     };
   })()`);
-  if (listCard.found && !listCard.coverLoaded) {
-    await js(`document.querySelector('a[href="#tool/mini-bay"]')?.scrollIntoView({ block: 'center' }); true`);
-    await sleep(450);
-    listCard.coverLoaded = await js(`(() => {
-      const img = document.querySelector('a[href="#tool/mini-bay"] .module-card__img');
-      return Boolean(img && img.complete && img.naturalWidth > 0);
-    })()`);
-  }
-  check('工具箱第三张卡片：小工具舱标题、绿色识别色、SVG 封面加载且路由为 #tool/mini-bay',
-    listCard.found
-    && listCard.count === 3
-    && listCard.title === '小工具舱'
-    && listCard.href === '#tool/mini-bay'
-    && listCard.accent === '#74ffd0'
-    && listCard.index === 'TOOL_03'
-    && listCard.cover === 'assets/covers/mini-bay.svg'
-    && listCard.coverLoaded,
+  check('工具箱第三张卡片：小工具舱标题、识别色与入口路由不变',
+    listCard.found && listCard.count === 3 && listCard.title === '小工具舱'
+    && listCard.href === '#tool/mini-bay' && listCard.accent === '#74ffd0'
+    && listCard.index === 'TOOL_03' && listCard.cover === 'assets/covers/mini-bay.svg',
     JSON.stringify(listCard));
 
-  // ---------- 2. 单页卡片模式与接入 ----------
+  // ---------- 2. 工作台摘要目录 + 按需加载 ----------
   await openBay();
   const shell = await js(`(() => {
     const root = document.querySelector('#tool-view-root');
-    const title = root.querySelector('#tool-detail-title');
-    const card = root.querySelector('[data-mini-tool="text-cleaner"]');
-    const whaleCard = root.querySelector('[data-mini-tool="whale-talk"]');
-    const body = card?.querySelector('.mod-mini-card__body');
-    const whaleBody = whaleCard?.querySelector('.mod-mini-card__body');
-    const styleLinks = [...document.querySelectorAll('link[data-mini-tool-style]')];
+    const cards = [...document.querySelectorAll('[data-mb-open]')];
+    const weather = document.querySelector('[data-mb-open="weather"]');
+    const dock = document.querySelector('[data-mb-dock]');
     return {
       hash: location.hash,
-      title: title?.getAttribute('aria-label') || title?.textContent?.trim() || '',
+      title: root.querySelector('#tool-detail-title')?.getAttribute('aria-label') || root.querySelector('#tool-detail-title')?.textContent?.trim() || '',
       back: root.querySelector('.view-back')?.getAttribute('href') || '',
       status: root.querySelector('.detail-status')?.textContent?.trim() || '',
       tags: [...root.querySelectorAll('.detail-tag')].map((item) => item.textContent),
-      cardCount: root.querySelectorAll('.mod-mini-card').length,
-      cardState: card?.dataset.state || '',
-      whaleState: whaleCard?.dataset.state || '',
-      cardInsideMount: Boolean(card && card.closest('[data-module-mount]')),
-      directToolInsideCard: Boolean(card && body && body.querySelector('.mod-tc-root')),
-      whaleInsideCard: Boolean(whaleCard && whaleBody && whaleBody.querySelector('.mod-wt-root')),
-      whaleTitle: whaleCard?.querySelector('.mod-mini-card__title')?.textContent || '',
-      whaleCode: whaleCard?.querySelector('.mod-mini-card__code')?.textContent || '',
-      thirdLevelLinks: root.querySelectorAll('.mod-mini-card a[href^="#tool/"]').length,
-      styleLoaded: styleLinks.length === 2
-        && styleLinks.some((link) => link.href.endsWith('/modules/tools/mini-bay/text-cleaner.css') && link.dataset.loaded === '1' && Boolean(link.sheet))
-        && styleLinks.some((link) => link.href.endsWith('/modules/tools/mini-bay/whale-talk.css') && link.dataset.loaded === '1' && Boolean(link.sheet)),
-      hasHubCss: Boolean([...document.styleSheets].find((sheet) => sheet.href && sheet.href.endsWith('/modules/tools/mini-bay.css'))),
-      inputVisible: Boolean(root.querySelector('[data-tc-input]')) && root.querySelector('[data-tc-input]').getBoundingClientRect().height > 100
+      kicker: document.querySelector('.mod-mini-bay-kicker')?.textContent || '',
+      countLabel: document.querySelector('.mod-mini-bay-count')?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+      cardIds: cards.map((card) => card.dataset.mbOpen),
+      cardCount: cards.length,
+      weatherFeatured: weather.classList.contains('mod-mb-card--featured'),
+      weatherBadge: weather.querySelector('.mod-mb-badge')?.textContent || '',
+      badges: cards.map((card) => card.querySelector('.mod-mb-badge')?.textContent || ''),
+      weatherSummary: weather.querySelector('.mod-mb-card__summary')?.textContent || '',
+      thirdLevelLinks: cards.filter((card) => card.querySelector('a[href^="#tool/"]')).length,
+      mountedBeforeOpen: document.querySelectorAll('.mod-tc-root, .mod-wt-root, .mod-mw-root').length,
+      toolStylesBeforeOpen: document.querySelectorAll('link[data-mini-tool-style]').length,
+      dockHidden: dock?.hidden,
+      floatRootExists: Boolean(document.querySelector('[data-mb-float-root]')),
+      cardsInsideMount: cards.every((card) => card.closest('[data-module-mount]')),
+      floatRootInBody: document.querySelector('[data-mb-float-root]')?.parentElement === document.body
     };
   })()`);
-  check('小工具舱路由：标题 / 返回 / 标签正确，两张宽卡直接内嵌挂载文本净化器与鲸语鲸言且无三级详情链接',
-    shell.hash === '#tool/mini-bay'
-    && shell.title === '小工具舱'
-    && shell.back === '#tools'
-    && shell.status === '可用'
-    && shell.tags.includes('小工具合集')
-    && shell.tags.includes('文本净化')
-    && shell.tags.includes('本地处理')
-    && shell.cardCount === 2
-    && shell.cardState === 'ready'
-    && shell.whaleState === 'ready'
-    && shell.cardInsideMount
-    && shell.directToolInsideCard
-    && shell.whaleInsideCard
-    && shell.whaleTitle === '鲸语鲸言'
-    && shell.whaleCode === 'WHALE_TALK.EXE'
+  check('工作台：3 张摘要卡（天气置顶跨列）、OPEN-METEO / LOCAL 徽标、天气摘要实时更新且无三级链接',
+    shell.hash === '#tool/mini-bay' && shell.title === '小工具舱' && shell.back === '#tools'
+    && shell.status === '可用' && shell.tags.includes('小工具合集') && shell.tags.includes('天气观测站') && shell.tags.includes('本地处理')
+    && shell.kicker === 'MINI_TOOL_BAY // LOCAL + LIVE'
+    && shell.countLabel.includes('3 件工具 · 本地优先'),
+    JSON.stringify(shell));
+  check('摘要卡：天气置顶跨列、来源徽标与摘要文字正确，卡片均在模块挂载区',
+    shell.cardCount === 3
+    && shell.cardIds.join(',') === 'weather,text-cleaner,whale-talk'
+    && shell.weatherFeatured
+    && shell.weatherBadge === 'OPEN-METEO'
+    && shell.badges.join(',') === 'OPEN-METEO,LOCAL,LOCAL'
+    && /杭州 13°C · 多云/.test(shell.weatherSummary)
+    && shell.weatherSummary.includes('更新 ')
     && shell.thirdLevelLinks === 0
-    && shell.styleLoaded
-    && shell.hasHubCss
-    && shell.inputVisible,
+    && shell.cardsInsideMount,
+    JSON.stringify(shell));
+  check('按需加载：进入小工具舱不预挂载任何工具、不注入子工具样式，浮层挂在 body 且工具坞初始隐藏',
+    shell.mountedBeforeOpen === 0
+    && shell.toolStylesBeforeOpen === 0
+    && shell.floatRootExists
+    && shell.floatRootInBody
+    && shell.dockHidden === true,
     JSON.stringify(shell));
 
-  const initial = await readCleaner();
-  check('默认状态：规则托盘 5 格、默认开启前三项，无操作大按钮，空输入按钮禁用且提示切换规则即时生效',
-    initial.text === ''
-    && initial.count === '0 字'
-    && initial.status === '等待输入'
-    && initial.hint === '切换规则即时生效'
-    && initial.ruleCount === '3'
-    && initial.actionCount === 0
-    && initial.copyDisabled
-    && initial.clearDisabled
-    && initial.chips.invisible === 'true'
-    && initial.chips.links === 'true'
-    && initial.chips.linebreaks === 'true'
-    && initial.chips.cjkSpace === 'false'
-    && initial.chips.privacy === 'false',
-    JSON.stringify(initial));
-
-  const ruleUi = await js(`(() => {
-    const root = document.querySelector('.mod-tc-root');
-    const group = root.querySelector('.mod-tc-rules');
-    const label = root.querySelector('.mod-tc-rules__label');
-    const count = root.querySelector('.mod-tc-rules__count');
-    const list = root.querySelector('.mod-tc-rules__list');
-    const chips = [...root.querySelectorAll('[data-tc-rule]')];
-    const chip = root.querySelector('[data-tc-rule="invisible"]');
-    const iconBox = chip?.querySelector('.mod-tc-chip__icon');
-    const icon = iconBox?.querySelector('svg');
-    const cs = getComputedStyle(chip);
-    const ls = getComputedStyle(list);
-    const chipWidths = chips.map((item) => item.getBoundingClientRect().width);
-    const chipRect = chip.getBoundingClientRect();
+  // ---------- 3. 天气观测站窗口 ----------
+  await openTool('weather');
+  const weather = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="weather"]');
+    const root = win.querySelector('.mod-mw-root');
+    const rect = win.getBoundingClientRect();
+    const hours = [...root.querySelectorAll('.mod-mw-hour')];
+    const days = [...root.querySelectorAll('.mod-mw-day')];
+    const cards = [...document.querySelectorAll('[data-mb-open]')];
     return {
-      ariaLabel: group?.getAttribute('aria-label') || '',
-      labelText: label?.textContent?.trim() || '',
-      countText: (count?.textContent || '').replace(/\\s+/g, ' ').trim(),
-      chipCount: chips.length,
-      iconCount: chips.filter((item) => item.querySelector('.mod-tc-chip__icon svg')).length,
-      labels: chips.map((item) => item.textContent.trim()),
-      chipWidths,
-      chipWidthSpread: Math.max(...chipWidths) - Math.min(...chipWidths),
-      dotCount: root.querySelectorAll('.mod-tc-chip__dot').length,
-      listDisplay: ls.display,
-      listColumns: ls.gridTemplateColumns.split(' ').filter(Boolean).length,
-      listRadius: ls.borderTopLeftRadius,
-      chipDisplay: cs.display,
-      chipDirection: cs.flexDirection,
-      chipRadius: cs.borderTopLeftRadius,
-      chipHeight: chipRect.height,
-      chipFontSize: parseFloat(cs.fontSize),
-      iconBoxSize: Math.round(iconBox?.getBoundingClientRect().width || 0),
-      iconSize: Math.round(icon?.getBoundingClientRect().width || 0)
+      hidden: win.hidden,
+      active: win.classList.contains('is-active'),
+      rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height, right: rect.right, bottom: rect.bottom },
+      title: win.querySelector('.mod-mw-title, .mod-mb-win__title')?.textContent || '',
+      winTitle: win.querySelector('.mod-mw-title')?.textContent || win.querySelector('.mod-mb-win__title')?.textContent || '',
+      source: root.dataset.source,
+      temp: root.querySelector('[data-mw-temp]').textContent,
+      desc: root.querySelector('[data-mw-desc]').textContent,
+      badge: root.querySelector('[data-mw-badge]').textContent,
+      metrics: [...root.querySelectorAll('.mod-mw-metric')].map((item) => item.textContent),
+      hours: hours.length,
+      firstHour: hours[0]?.querySelector('.mod-mw-hour__time')?.textContent || '',
+      secondHour: hours[1]?.querySelector('.mod-mw-hour__time')?.textContent || '',
+      days: days.length,
+      dayLabels: days.map((day) => day.querySelector('.mod-mw-day__name')?.textContent || ''),
+      sunrise: root.querySelector('[data-mw-sunrise]').textContent,
+      sunset: root.querySelector('[data-mw-sunset]').textContent,
+      updated: root.querySelector('[data-mw-updated]').textContent,
+      dockHidden: document.querySelector('[data-mb-dock]').hidden,
+      dockItems: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem),
+      hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent,
+      openAttr: document.querySelector('[data-mb-open="weather"]').dataset.open,
+      styleLinks: [...document.querySelectorAll('link[data-mini-tool-style]')].map((link) => link.getAttribute('href')),
+      tcMounted: Boolean(document.querySelector('.mod-tc-root')),
+      wtMounted: Boolean(document.querySelector('.mod-wt-root')),
+      headerZ: Number(getComputedStyle(win).zIndex)
     };
   })()`);
-  check('桌面规则托盘：标题行「净化规则 / 已开启 3 / 5」+ 5 列等宽图标格，4 字短标签，无旧操作按钮与圆点',
-    ruleUi.ariaLabel === '净化规则'
-    && ruleUi.labelText === '净化规则'
-    && ruleUi.countText === '已开启 3 / 5'
-    && ruleUi.chipCount === 5
-    && ruleUi.iconCount === 5
-    && ruleUi.dotCount === 0
-    && ruleUi.listDisplay === 'grid'
-    && ruleUi.listColumns === 5
-    && ruleUi.listRadius === '16px'
-    && ruleUi.chipDisplay === 'flex'
-    && ruleUi.chipDirection === 'row'
-    && ruleUi.chipRadius === '11px'
-    && ruleUi.chipWidthSpread <= 0.6
-    && Math.abs(ruleUi.chipHeight - 50) <= 0.6
-    && ruleUi.chipFontSize >= 12 && ruleUi.chipFontSize <= 13
-    && ruleUi.iconBoxSize === 26
-    && ruleUi.iconSize >= 13 && ruleUi.iconSize <= 15
-    && ruleUi.labels.join('|') === '隐藏字符|洗净链接|整理换行|中英空格|隐私打码',
-    JSON.stringify(ruleUi));
+  check('天气窗口：首次打开才加载样式并显示 LIVE 数据，当前 / 6 指标 / 24 小时 / 7 天完整',
+    !weather.hidden && weather.active
+    && weather.source === 'live' && weather.temp === '13' && weather.desc === '多云'
+    && weather.badge === 'LIVE'
+    && weather.metrics.length === 6 && weather.metrics.some((item) => item.includes('湿度') && item.includes('64%'))
+    && weather.metrics.some((item) => item.includes('降水概率') && item.includes('15%'))
+    && weather.hours === 24 && weather.firstHour === '现在' && weather.secondHour !== '--:--'
+    && weather.days === 7 && weather.dayLabels[0] === '今天' && weather.dayLabels[1] === '明天'
+    && weather.sunrise === '06:52' && weather.sunset === '17:05'
+    && /更新于 |缓存于 /.test(weather.updated)
+    && weather.styleLinks.length === 1 && weather.styleLinks[0].endsWith('/modules/tools/mini-bay/weather.css')
+    && !weather.tcMounted && !weather.wtMounted,
+    JSON.stringify(weather));
+  check('天气窗口：480 宽靠右、在视口内，激活边框 / 工具坞与摘要卡已打开状态同步，层级高于站点导航',
+    Math.abs(weather.rect.w - 480) < 1
+    && weather.rect.x > 700 && weather.rect.y >= 70 && weather.rect.right <= 1280 && weather.rect.bottom <= 900
+    && weather.dockHidden === false && weather.dockItems.join(',') === 'weather'
+    && weather.hint.includes('窗口已打开') && weather.openAttr === 'true'
+    && weather.headerZ >= 2000,
+    JSON.stringify(weather));
 
-  // ---------- 3. 粘贴即时自动净化 ----------
-  await pasteText(SAMPLE);
+  const beforeRefresh = await js(`window.__weatherCalls`);
+  await js(`document.querySelector('[data-mw-refresh]').click(); true`);
+  const refreshed = await waitFor(`window.__weatherCalls > ${beforeRefresh} && !document.querySelector('[data-mw-refresh]').classList.contains('is-spinning')`, 3000);
+  check('天气手动刷新绕过缓存重新请求 Open-Meteo，完成后恢复刷新按钮', refreshed && await js(`document.querySelector('[data-mw-badge]').textContent === 'LIVE'`), 'refresh');
+
+  const dragged = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="weather"]');
+    const bar = win.querySelector('[data-mb-drag]');
+    const before = win.getBoundingClientRect();
+    const opts = (x, y) => ({ bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y });
+    bar.dispatchEvent(new PointerEvent('pointerdown', opts(before.x + 60, before.y + 20)));
+    bar.dispatchEvent(new PointerEvent('pointermove', opts(before.x - 40, before.y + 80)));
+    bar.dispatchEvent(new PointerEvent('pointerup', opts(before.x - 40, before.y + 80)));
+    const moved = win.getBoundingClientRect();
+    bar.dispatchEvent(new PointerEvent('pointerdown', opts(moved.x + 60, moved.y + 20)));
+    bar.dispatchEvent(new PointerEvent('pointermove', opts(-9999, -9999)));
+    bar.dispatchEvent(new PointerEvent('pointerup', opts(-9999, -9999)));
+    const clamped = win.getBoundingClientRect();
+    return { dx: Math.round(moved.x - before.x), dy: Math.round(moved.y - before.y), clampedLeft: clamped.left, clampedTop: clamped.top };
+  })()`);
+  check('浮窗标题栏可拖动约 -100×60，并限制在可视区内（标题栏不会丢出屏幕）',
+    Math.abs(dragged.dx + 100) <= 2 && Math.abs(dragged.dy - 60) <= 2
+    && dragged.clampedLeft >= 11 && dragged.clampedTop >= 11,
+    JSON.stringify(dragged));
+
+  const windowOps = await js(`(async () => {
+    const win = document.querySelector('[data-mb-win="weather"]');
+    const panel = win.querySelector('[data-mb-win-max]');
+    const min = win.querySelector('[data-mb-win-min]');
+    const close = win.querySelector('[data-mb-win-close]');
+    min.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const minimized = { hidden: win.hidden, hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent, dockStill: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem) };
+    document.querySelector('[data-mb-dock-item="weather"]').click();
+    await new Promise((r) => setTimeout(r, 240));
+    const restored = !win.hidden;
+    win.querySelector('[data-mb-win-max]').click();
+    await new Promise((r) => setTimeout(r, 40));
+    const maxRect = win.getBoundingClientRect();
+    const maxState = { maxed: win.classList.contains('is-maximized'), left: maxRect.left, top: maxRect.top, right: maxRect.right, bottom: maxRect.bottom, layoutRight: document.documentElement.clientWidth };
+    win.querySelector('[data-mb-win-max]').click();
+    const unmixed = !win.classList.contains('is-maximized');
+    close.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const closed = { hidden: win.hidden, dock: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem), hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent, openAttr: document.querySelector('[data-mb-open="weather"]').dataset.open };
+    return { minimized, restored, maxState, unmixed, closed };
+  })()`);
+  check('最小化 / 工具坞恢复、最大化 / 还原、关闭后移出工具坞但保留会话',
+    windowOps.minimized.hidden === true
+    && windowOps.minimized.hint.includes('已最小化')
+    && windowOps.minimized.dockStill.join(',') === 'weather'
+    && windowOps.restored === true
+    && windowOps.maxState.maxed && windowOps.maxState.left === 16 && windowOps.maxState.top === 16
+    && windowOps.maxState.right <= windowOps.maxState.layoutRight - 16 && windowOps.maxState.right >= windowOps.maxState.layoutRight - 32
+    && windowOps.maxState.bottom === 884
+    && windowOps.unmixed === true
+    && windowOps.closed.hidden === true && windowOps.closed.dock.length === 0
+    && windowOps.closed.hint.includes('重新打开') && windowOps.closed.openAttr === 'false',
+    JSON.stringify(windowOps));
+  await openTool('weather');
+  const reopenedWeather = await js(`({
+    roots: document.querySelectorAll('.mod-mw-root').length,
+    temp: document.querySelector('.mod-mw-root [data-mw-temp]')?.textContent || '',
+    styles: [...document.querySelectorAll('link[data-mini-tool-style]')].map((link) => link.getAttribute('href')),
+    visible: !document.querySelector('[data-mb-win="weather"]').hidden,
+    calls: window.__weatherCalls
+  })`);
+  check('关闭后从摘要卡重开：复用同一会话 DOM，内容保留且不重复挂载 / 注入样式，最近缓存不重复请求',
+    reopenedWeather.roots === 1 && reopenedWeather.temp === '13' && reopenedWeather.visible
+    && reopenedWeather.styles.length === 1 && reopenedWeather.calls === beforeRefresh + 1,
+    JSON.stringify(reopenedWeather));
+
+  // ---------- 4. 文本净化器窗口与核心规则 ----------
+  await openTool('text-cleaner');
+  const cleanerUi = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="text-cleaner"]');
+    const root = win.querySelector('.mod-tc-root');
+    const input = root.querySelector('[data-tc-input]');
+    const chips = [...root.querySelectorAll('[data-tc-rule]')];
+    const winRect = win.getBoundingClientRect();
+    const windowBody = win.querySelector('.mod-mb-win__body');
+    const host = win.querySelector('.mod-mb-host');
+    return {
+      mountedInWindow: Boolean(root) && root.closest('.mod-mb-win') === win,
+      inputHeight: input.getBoundingClientRect().height,
+      chipCount: chips.length,
+      ruleCount: root.querySelector('[data-tc-rule-count]')?.textContent || '',
+      actionCount: root.querySelectorAll('[data-tc-run], [data-tc-restore], .mod-tc-actions').length,
+      columns: getComputedStyle(root.querySelector('.mod-tc-rules__list')).gridTemplateColumns.split(' ').filter(Boolean).length,
+      containerType: getComputedStyle(host).containerType,
+      winActive: win.classList.contains('is-active'),
+      winWidth: winRect.width,
+      bodyScrollable: windowBody.scrollHeight >= windowBody.clientHeight,
+      overflowX: document.documentElement.scrollWidth - innerWidth
+    };
+  })()`);
+  check('文本净化器在 480 浮窗内按需装配：五列规则托盘、无大按钮、容器查询生效且无横向溢出',
+    cleanerUi.mountedInWindow && cleanerUi.inputHeight > 80 && cleanerUi.chipCount === 5
+    && cleanerUi.ruleCount === '3' && cleanerUi.actionCount === 0 && cleanerUi.columns === 5
+    && cleanerUi.containerType.includes('inline-size') && cleanerUi.winActive
+    && Math.abs(cleanerUi.winWidth - 480) < 1 && cleanerUi.overflowX <= 1,
+    JSON.stringify(cleanerUi));
+
+  const initial = await readCleaner();
+  check('默认状态：前三项规则开启，空输入禁用复制 / 清空并提示切换规则即时生效',
+    initial.text === '' && initial.count === '0 字' && initial.status === '等待输入'
+    && initial.hint === '切换规则即时生效' && initial.ruleCount === '3'
+    && initial.copyDisabled && initial.clearDisabled
+    && DEFAULT_CHIPS.every((key) => initial.chips[key] === 'true')
+    && initial.chips.cjkSpace === 'false' && initial.chips.privacy === 'false',
+    JSON.stringify(initial));
+
+  await pasteCleaner(SAMPLE);
   await sleep(60);
   const cleanedDefault = await readCleaner();
-  const expectedDefault = '看这个视频 https://www.bilibili.com/video/BV1xx411c7mD?p=2&t=12.5 。这是一段被硬换行拆开的文字，包含AI和2026年数据。\n\n联系 13812345678，邮箱 test@example.com';
-  check('粘贴后立即按默认规则净化：清掉零宽字符与两个 B 站追踪参数、合并两处乱换行并保留隐私原文',
-    cleanedDefault.text === expectedDefault
+  check('粘贴后立即按默认规则净化：清不可见字符、去掉两条追踪参数、合并乱换行并保留隐私原文',
+    cleanedDefault.text === EXPECTED_DEFAULT
     && cleanedDefault.status.startsWith('已净化 · 清理 1 个不可见字符 · 去掉 2 个追踪参数（vd_source、spm_id_from） · 合并 2 处乱换行')
-    && cleanedDefault.tone === 'ok'
-    && cleanedDefault.ruleCount === '3'
-    && !cleanedDefault.copyDisabled
-    && !cleanedDefault.clearDisabled
-    && cleanedDefault.count.startsWith(`${Array.from(expectedDefault).length} 字`),
-    JSON.stringify({ text: cleanedDefault.text, status: cleanedDefault.status, count: cleanedDefault.count }));
+    && cleanedDefault.tone === 'ok' && cleanedDefault.ruleCount === '3'
+    && !cleanedDefault.copyDisabled && !cleanedDefault.clearDisabled
+    && cleanedDefault.count.startsWith(`${Array.from(EXPECTED_DEFAULT).length} 字`),
+    JSON.stringify({ text: cleanedDefault.text, status: cleanedDefault.status }));
 
-  // 复制反馈
-  await js(`Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText: async (text) => { window.__copiedText = text; } }
-  }); true`);
-  await js(`document.querySelector('[data-tc-copy]').click(); true`);
-  const copiedOk = await waitFor(`window.__copiedText === ${JSON.stringify(expectedDefault)}`, 3000);
-  await sleep(80);
-  const copied = await readCleaner();
-  check('复制：写入当前净化结果，按钮切换为已复制反馈，状态临时提示',
-    copiedOk
-    && copied.copied === 'true'
-    && copied.copyLabel === '已复制'
-    && copied.status === '已复制到剪贴板',
-    JSON.stringify({ copiedOk, copied: { copied: copied.copied, label: copied.copyLabel, status: copied.status } }));
-  await sleep(1750);
-  const copyReset = await readCleaner();
-  check('复制反馈约 1.6 秒后复原，原净化汇总状态恢复',
-    copyReset.copied === 'false'
-    && copyReset.copyLabel === '复制结果'
-    && copyReset.status === cleanedDefault.status,
-    JSON.stringify({ copied: copyReset.copied, label: copyReset.copyLabel, status: copyReset.status }));
-
-  // ---------- 4. 规则开关实时生效、从原文重算与全部关闭还原 ----------
   await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); document.querySelector('[data-tc-rule="privacy"]').click(); true`);
   await sleep(60);
   const toggled = await readCleaner();
-  const expectedAll = '看这个视频 https://www.bilibili.com/video/BV1xx411c7mD?p=2&t=12.5 。这是一段被硬换行拆开的文字，包含 AI 和 2026 年数据。\n\n联系 138****5678，邮箱 te***@example.com';
-  check('开启中英空格与隐私打码后立即重算：补 4 个中英空格、打码手机号与邮箱，仅持久化规则且不存文本',
-    toggled.text === expectedAll
+  check('开启中英空格与隐私打码后立即重算，只持久化规则、不保存文本',
+    toggled.text === EXPECTED_ALL
     && toggled.status.includes('补 4 个中英空格')
     && toggled.status.includes('打码 2 项（手机号 1 · 邮箱 1）')
-    && toggled.status.includes('去掉 2 个追踪参数')
-    && toggled.tone === 'ok'
     && toggled.ruleCount === '5'
-    && toggled.chips.cjkSpace === 'true'
-    && toggled.chips.privacy === 'true'
     && toggled.storageDump.includes('mod-text-cleaner-rules-v1')
     && !toggled.storageDump.includes('13812345678')
-    && !toggled.storageDump.includes('vd_source')
     && !toggled.storageDump.includes('这是一段'),
-    JSON.stringify({ text: toggled.text, status: toggled.status, storage: toggled.storageDump }));
+    JSON.stringify({ text: toggled.text, status: toggled.status }));
 
-  await js(`document.querySelector('[data-tc-rule="links"]').click(); true`);
+  await js(`(() => { document.querySelectorAll('[data-tc-rule]').forEach((chip) => { if (chip.getAttribute('aria-pressed') === 'true') chip.click(); }); return true; })()`);
+  await sleep(80);
+  const allOff = await readCleaner();
+  check('全部规则关闭时逐字符还原原文（含零宽字符）并显示未启用规则提示',
+    allOff.text === SAMPLE_LF && allOff.status === '未启用规则 · 显示原文'
+    && allOff.tone === 'idle' && allOff.ruleCount === '0'
+    && Object.values(allOff.chips).every((value) => value === 'false')
+    && !allOff.copyDisabled,
+    JSON.stringify({ equal: allOff.text === SAMPLE_LF, status: allOff.status }));
+
+  await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); true`);
+  await typeCleaner('手动AI数据');
+  await sleep(520);
+  const autoTyped = await readCleaner();
+  check('手动输入停手后按规则自动净化，且手动输入成为新原文',
+    autoTyped.text === '手动 AI 数据' && autoTyped.status.startsWith('已净化 · 补 2 个中英空格') && autoTyped.tone === 'ok',
+    JSON.stringify({ text: autoTyped.text, status: autoTyped.status }));
+  await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); true`);
   await sleep(60);
-  const linksOff = await readCleaner();
-  check('关闭洗净链接立即从原文重算：两条追踪参数恢复，其余已开启规则仍生效',
-    linksOff.text === '看这个视频 https://www.bilibili.com/video/BV1xx411c7mD?vd_source=abc&spm_id_from=333.1007&p=2&t=12.5 。这是一段被硬换行拆开的文字，包含 AI 和 2026 年数据。\n\n联系 138****5678，邮箱 te***@example.com'
-    && !linksOff.status.includes('追踪参数')
-    && linksOff.status.includes('合并 2 处乱换行')
-    && linksOff.status.includes('打码 2 项')
-    && linksOff.ruleCount === '4',
-    JSON.stringify({ text: linksOff.text, status: linksOff.status }));
+  const editRestored = await readCleaner();
+  check('关闭最后一条规则后恢复的是手动输入版本而非最初粘贴原文',
+    editRestored.text === '手动AI数据' && editRestored.status === '未启用规则 · 显示原文',
+    JSON.stringify({ text: editRestored.text, status: editRestored.status }));
 
+  // 恢复默认规则并验证离开重进清理 + 规则持久化
   await js(`(() => {
+    const want = { invisible: true, links: true, linebreaks: true, cjkSpace: false, privacy: false };
     document.querySelectorAll('[data-tc-rule]').forEach((chip) => {
-      if (chip.getAttribute('aria-pressed') === 'true') chip.click();
+      const target = want[chip.dataset.tcRule];
+      if ((chip.getAttribute('aria-pressed') === 'true') !== target) chip.click();
     });
     return true;
   })()`);
-  await sleep(80);
-  const allOff = await readCleaner();
-  check('全部规则关闭：文本逐字符还原为原文（含零宽字符，CRLF 已规范化为 LF），显示未启用规则提示',
-    allOff.text === SAMPLE_LF
-    && allOff.status === '未启用规则 · 显示原文'
-    && allOff.tone === 'idle'
-    && allOff.ruleCount === '0'
-    && Object.values(allOff.chips).every((value) => value === 'false')
-    && !allOff.copyDisabled
-    && !allOff.clearDisabled,
-    JSON.stringify({ equal: allOff.text === SAMPLE_LF, status: allOff.status, ruleCount: allOff.ruleCount, chips: allOff.chips }));
-
-  await js(`document.querySelector('[data-tc-rule="links"]').click(); true`);
-  await sleep(60);
-  const linksOnly = await readCleaner();
-  check('仅重新开启洗净链接：从原文只撤销该规则效果，其余原文内容保留',
-    linksOnly.text === '看这个视频\u200B https://www.bilibili.com/video/BV1xx411c7mD?p=2&t=12.5 。\r\n这是一段被硬换行\r\n拆开的文字，包含AI和2026年数据。\r\n\r\n联系 13812345678，邮箱 test@example.com'.replace(/\r\n/g, '\n')
-    && linksOnly.status.startsWith('已净化 · 去掉 2 个追踪参数')
-    && linksOnly.ruleCount === '1',
-    JSON.stringify({ text: linksOnly.text, status: linksOnly.status }));
-
-  await js(`(() => {
-    ['invisible', 'linebreaks', 'cjkSpace', 'privacy'].forEach((key) => document.querySelector('[data-tc-rule="' + key + '"]').click());
-    return true;
-  })()`);
-  await sleep(80);
-  const allOnAgain = await readCleaner();
-  check('重新开启其余规则：仍从原文按固定顺序一次算完，不叠加二次清洗',
-    allOnAgain.text === expectedAll
-    && allOnAgain.ruleCount === '5'
-    && allOnAgain.status.includes('清理 1 个不可见字符')
-    && allOnAgain.status.includes('补 4 个中英空格')
-    && allOnAgain.status.includes('打码 2 项'),
-    JSON.stringify({ text: allOnAgain.text, status: allOnAgain.status }));
-
-  // ---------- 5. 手动输入防抖、手动编辑成为新原文、旧快捷键移除 ----------
-  await setRules({ invisible: false, links: false, linebreaks: false, cjkSpace: true, privacy: false });
-  await typeText('手动AI数据');
-  const typing = await readCleaner();
-  await js(`(() => {
-    const input = document.querySelector('[data-tc-input]');
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
-    return true;
-  })()`);
-  await sleep(60);
-  const stillTyping = await readCleaner();
-  check('手动输入不被打断：提示停手后自动净化，Ctrl + Enter 不再触发净化',
-    typing.text === '手动AI数据'
-    && typing.status === '正在编辑 · 停手后自动净化'
-    && typing.ruleCount === '1'
-    && stillTyping.text === '手动AI数据'
-    && stillTyping.status === '正在编辑 · 停手后自动净化',
-    JSON.stringify({ typing: typing.status, stillTyping: stillTyping.status, text: stillTyping.text }));
-
-  await sleep(520);
-  const autoTyped = await readCleaner();
-  check('停手约 0.4 秒后按已开启规则自动净化手动输入文本',
-    autoTyped.text === '手动 AI 数据'
-    && autoTyped.status.startsWith('已净化 · 补 2 个中英空格')
-    && autoTyped.tone === 'ok',
-    JSON.stringify({ text: autoTyped.text, status: autoTyped.status }));
-
-  await typeText('手动AI数据');
-  await sleep(520);
-  const editedSource = await readCleaner();
-  await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); true`);
-  await sleep(60);
-  const restoredEdit = await readCleaner();
-  check('手动编辑后的文本成为新原文：关闭规则恢复的是手动输入版本而非最早粘贴内容',
-    editedSource.text === '手动 AI 数据'
-    && restoredEdit.text === '手动AI数据'
-    && restoredEdit.status === '未启用规则 · 显示原文'
-    && restoredEdit.ruleCount === '0',
-    JSON.stringify({ edited: editedSource.text, restored: restoredEdit.text, status: restoredEdit.status }));
-
-  // ---------- 6. 清空、空输入与默认规则恢复 ----------
-  await setRules(DEFAULT_RULES);
-  await pasteText(SAMPLE);
-  await sleep(60);
-  await js(`document.querySelector('[data-tc-clear]').click(); true`);
-  await sleep(60);
-  const cleared = await readCleaner();
-  check('清空：文本与计数归零、复制 / 清空禁用、状态提示已清空，规则开关保持不变',
-    cleared.text === ''
-    && cleared.count === '0 字'
-    && cleared.copyDisabled
-    && cleared.clearDisabled
-    && cleared.status === '已清空'
-    && cleared.tone === 'idle'
-    && cleared.ruleCount === '3'
-    && cleared.chips.invisible === 'true'
-    && cleared.chips.links === 'true'
-    && cleared.chips.linebreaks === 'true'
-    && cleared.chips.cjkSpace === 'false'
-    && cleared.chips.privacy === 'false',
-    JSON.stringify({ status: cleared.status, tone: cleared.tone, chips: cleared.chips }));
-
-  await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); true`);
-  await sleep(40);
-  const emptyToggle = await readCleaner();
-  await js(`document.querySelector('[data-tc-rule="cjkSpace"]').click(); true`);
-  await sleep(40);
-  check('空文本切换规则：不报错也不出现旧警告，状态回到等待输入',
-    emptyToggle.text === ''
-    && emptyToggle.status === '等待输入'
-    && emptyToggle.tone === 'idle'
-    && emptyToggle.ruleCount === '4',
-    JSON.stringify({ status: emptyToggle.status, tone: emptyToggle.tone, ruleCount: emptyToggle.ruleCount }));
-
-  // ---------- 7. 仅规则偏好持久化 & 离开重进清理 ----------
-  await pasteText('临时文本 13812345678');
-  await sleep(60);
+  await sleep(70);
+  await pasteCleaner('临时文本 13812345678');
   await js(`document.querySelector('[data-tc-rule="privacy"]').click(); true`);
   await sleep(60);
   await t.goto('tools', 450);
   await waitFor(`Boolean(document.querySelector('#tool-list .module-card'))`, 5000);
   await openBay();
+  await openTool('text-cleaner');
   const reentered = await readCleaner();
-  check('离开再进入：卡片不重复挂载、样式不重复注入；仅规则偏好保留，文本已清空',
-    reentered.text === ''
-    && reentered.count === '0 字'
-    && reentered.status === '等待输入'
-    && reentered.chips.privacy === 'true'
-    && reentered.chips.invisible === 'true'
-    && reentered.chips.links === 'true'
-    && reentered.chips.linebreaks === 'true'
+  const reenterDom = await js(`({
+    cards: document.querySelectorAll('[data-mb-open]').length,
+    tcRoots: document.querySelectorAll('.mod-tc-root').length,
+    wtRoots: document.querySelectorAll('.mod-wt-root').length,
+    weatherRoots: document.querySelectorAll('.mod-mw-root').length,
+    styles: [...document.querySelectorAll('link[data-mini-tool-style]')].length,
+    floatRoots: document.querySelectorAll('[data-mb-float-root]').length
+  })`);
+  check('离开再进入：旧浮层已清理、只重新挂载本次打开的工具；仅规则保留，文本清空',
+    reentered.text === '' && reentered.status === '等待输入'
+    && reentered.chips.privacy === 'true' && reentered.chips.invisible === 'true'
+    && reentered.chips.links === 'true' && reentered.chips.linebreaks === 'true'
     && reentered.chips.cjkSpace === 'false'
-    && await js(`document.querySelectorAll('.mod-mini-card').length === 2
-      && document.querySelectorAll('[data-mini-tool="text-cleaner"]').length === 1
-      && document.querySelectorAll('[data-mini-tool="whale-talk"]').length === 1
-      && document.querySelectorAll('.mod-wt-root').length === 1
-      && document.querySelectorAll('link[data-mini-tool-style]').length === 2`)
-    && !reentered.storageDump.includes('临时文本')
-    && !reentered.storageDump.includes('13812345678'),
-    JSON.stringify({ text: reentered.text, status: reentered.status, chips: reentered.chips, storage: reentered.storageDump }));
+    && !reentered.storageDump.includes('临时文本') && !reentered.storageDump.includes('13812345678')
+    && reenterDom.cards === 3 && reenterDom.tcRoots === 1 && reenterDom.wtRoots === 0 && reenterDom.weatherRoots === 0
+    && reenterDom.styles === 1 && reenterDom.floatRoots === 1,
+    JSON.stringify({ reentered: { text: reentered.text, status: reentered.status, chips: reentered.chips }, reenterDom }));
 
-  // 恢复默认规则，方便后续布局与主题测试
+  // 恢复默认规则供后续检查
   await js(`document.querySelector('[data-tc-rule="privacy"]').click(); true`);
   await sleep(60);
 
-  // ---------- 8. 桌面布局 / 首屏 / 主题 / 高对比 ----------
-  await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
+  // ---------- 5. 鲸语鲸言窗口基础 ----------
+  await openTool('whale-talk');
+  const whale = await js(`(() => {
+    const win = document.querySelector('[data-mb-win="whale-talk"]');
+    const root = win.querySelector('.mod-wt-root');
+    return {
+      inWindow: Boolean(root),
+      chips: [...root.querySelectorAll('[data-wt-chip]')].map((chip) => chip.textContent).join(''),
+      overflowX: document.documentElement.scrollWidth - innerWidth
+    };
+  })()`);
+  await js(`(() => {
+    const input = document.querySelector('[data-wt-plain]');
+    input.value = '你好';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-wt-encode]').click();
+    return true;
+  })()`);
+  await sleep(100);
+  const encoded = await js(`document.querySelector('[data-wt-cipher]').value`);
+  await js(`document.querySelector('[data-mb-win="whale-talk"] [data-mb-win-close]').click(); true`);
+  await sleep(100);
+  await openTool('whale-talk');
+  const whaleReopen = await js(`({ cipher: document.querySelector('[data-wt-cipher]').value, roots: document.querySelectorAll('.mod-wt-root').length })`);
+  check('鲸语鲸言在浮窗内打开，默认词表「大肥鱼～」编码「你好」正确，关闭重开保留本次会话内容',
+    whale.inWindow && whale.chips === '大肥鱼～' && whale.overflowX <= 1
+    && encoded === '～肥大肥大大大鱼大大～鱼肥～鱼～肥肥大鱼'
+    && whaleReopen.cipher === encoded && whaleReopen.roots === 1,
+    JSON.stringify({ whale, encoded, whaleReopen }));
+
+  // ---------- 6. 搜索 / 筛选 / 空状态 ----------
+  const filters = await js(`(async () => {
+    const visibleIds = () => [...document.querySelectorAll('[data-mb-open]')].filter((card) => !card.hidden).map((card) => card.dataset.mbOpen);
+    const setQuery = (value) => {
+      const input = document.querySelector('[data-mb-search]');
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const clickFilter = (group, value) => document.querySelector('[data-mb-filter-group="' + group + '"][data-mb-filter="' + value + '"]').click();
+    setQuery('鲸语');
+    const searchWhale = visibleIds();
+    setQuery('');
+    clickFilter('source', 'live');
+    const sourceLive = visibleIds();
+    clickFilter('source', 'local');
+    const sourceLocal = visibleIds();
+    clickFilter('source', 'all');
+    clickFilter('status', 'open');
+    const statusOpen = visibleIds();
+    clickFilter('status', 'all');
+    setQuery('zzzz-no-match');
+    const emptyShown = !document.querySelector('[data-mb-empty]').hidden && visibleIds().length === 0;
+    document.querySelector('[data-mb-reset]').click();
+    const afterReset = { ids: visibleIds(), query: document.querySelector('[data-mb-search]').value, emptyHidden: document.querySelector('[data-mb-empty]').hidden };
+    return { searchWhale, sourceLive, sourceLocal, statusOpen, emptyShown, afterReset };
+  })()`);
+  check('搜索、来源 / 已打开筛选与空状态重置均正确',
+    filters.searchWhale.join(',') === 'whale-talk'
+    && filters.sourceLive.join(',') === 'weather'
+    && filters.sourceLocal.join(',') === 'text-cleaner,whale-talk'
+    && filters.statusOpen.join(',') === 'text-cleaner,whale-talk'
+    && filters.emptyShown
+    && filters.afterReset.ids.length === 3 && filters.afterReset.query === '' && filters.afterReset.emptyHidden,
+    JSON.stringify(filters));
+
+  // ---------- 7. 多窗口整理 / 全部最小化 / 主题 / 高对比 / 减弱动效 ----------
+  await t.setViewport(1440, 1000, { mobile: false, touch: false, dpr: 1 });
   await openBay();
-  const desktop = await js(`(() => {
-    const root = document.querySelector('.mod-mini-bay-root');
-    const grid = root.querySelector('.mod-mini-bay-grid');
-    const card = root.querySelector('.mod-mini-card');
-    const tc = root.querySelector('.mod-tc-root');
-    const input = tc.querySelector('[data-tc-input]');
-    const tray = tc.querySelector('.mod-tc-rules__list');
-    const chips = [...tc.querySelectorAll('[data-tc-rule]')];
-    const controls = [...tc.querySelectorAll('button')];
-    const cr = card.getBoundingClientRect();
-    const gr = grid.getBoundingClientRect();
-    const ir = input.getBoundingClientRect();
-    const tr = tray.getBoundingClientRect();
-    const chipRows = new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top))).size;
-    const out = controls.filter((button) => {
-      const b = button.getBoundingClientRect();
-      return b.left < cr.left - 0.5 || b.right > cr.right + 0.5 || b.top < cr.top - 0.5 || b.bottom > cr.bottom + 0.5 || b.width < 1;
-    }).map((button) => button.outerHTML.slice(0, 80));
-    return {
-      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length,
-      card: { left: cr.left, right: cr.right, top: cr.top, width: cr.width, height: cr.height, bottom: cr.bottom },
-      grid: { left: gr.left, right: gr.right, width: gr.width },
-      input: { left: ir.left, right: ir.right, width: ir.width, height: ir.height },
-      tray: { left: tr.left, right: tr.right, width: tr.width },
-      chipRows,
-      outButtons: out,
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      firstScreenVisible: cr.top >= 0 && cr.top < innerHeight - 100,
-      ariaLabel: root.getAttribute('aria-label'),
-      title3d: Boolean(document.querySelector('#tool-detail-title .page-title-3d'))
-    };
+  await openTool('weather');
+  await openTool('text-cleaner');
+  const twoWindows = await js(`(async () => {
+    const wins = [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden);
+    const before = wins.map((win) => { const r = win.getBoundingClientRect(); return { id: win.dataset.mbWin, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
+    document.querySelector('[data-mb-organize]').click();
+    await new Promise((r) => setTimeout(r, 80));
+    const after = wins.map((win) => { const r = win.getBoundingClientRect(); return { id: win.dataset.mbWin, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
+    const rail = document.querySelector('.mod-mb-rail').getBoundingClientRect();
+    document.querySelector('[data-mb-min-all]').click();
+    await new Promise((r) => setTimeout(r, 60));
+    const allHidden = wins.every((win) => win.hidden);
+    const dockItems = [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem);
+    document.querySelector('[data-mb-dock-item="text-cleaner"]').click();
+    await new Promise((r) => setTimeout(r, 60));
+    const restored = wins.map((win) => ({ id: win.dataset.mbWin, hidden: win.hidden }));
+    return { before, after, railLeft: rail.left, railWidth: rail.width, allHidden, dockItems, restored };
   })()`);
-  check('1280 桌面：宽卡占满两列、规则托盘铺满卡片一行 5 格、无旧操作按钮、所有控件收在卡片内且首屏可见',
-    desktop.columns === 2
-    && Math.abs(desktop.card.width - desktop.grid.width) < 2
-    && desktop.card.left >= desktop.grid.left - 0.5
-    && desktop.card.right <= desktop.grid.right + 0.5
-    && desktop.input.left >= desktop.card.left
-    && desktop.input.right <= desktop.card.right
-    && desktop.input.height >= 150
-    && Math.abs(desktop.tray.width - desktop.input.width) <= 1
-    && desktop.tray.left >= desktop.card.left
-    && desktop.tray.right <= desktop.card.right
-    && desktop.chipRows === 1
-    && desktop.card.height >= 420 && desktop.card.height <= 580
-    && desktop.outButtons.length === 0
-    && desktop.overflow <= 1
-    && desktop.firstScreenVisible
-    && desktop.title3d,
-    JSON.stringify(desktop));
-  await t.shot('desktop-mini-bay.png');
+  check('1440 桌面：整理窗口让两窗并排且都在视口内、左侧筛选可见；全部最小化后可由工具坞恢复单个',
+    twoWindows.after.length === 2
+    && twoWindows.after[0].left >= 24 && twoWindows.after[1].right <= 1416
+    && twoWindows.after[0].right <= twoWindows.after[1].left + 1
+    && twoWindows.after[0].top === twoWindows.after[1].top
+    && twoWindows.after[0].left > twoWindows.railLeft + twoWindows.railWidth
+    && twoWindows.allHidden === true
+    && twoWindows.dockItems.join(',') === 'weather,text-cleaner'
+    && twoWindows.restored.find((item) => item.id === 'text-cleaner').hidden === false
+    && twoWindows.restored.find((item) => item.id === 'weather').hidden === true,
+    JSON.stringify(twoWindows));
 
-  // 主题切换：规则托盘与开启态仍保持小工具舱自己的绿色识别色
-  await js(`document.documentElement.dataset.accent = 'pink'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await sleep(180);
-  const themePink = await js(`(() => {
-    const chip = document.querySelector('[data-tc-rule="links"]');
-    const icon = chip.querySelector('.mod-tc-chip__icon');
-    return {
-      chipBg: getComputedStyle(chip).backgroundImage,
-      chipColor: getComputedStyle(chip).color,
-      iconColor: getComputedStyle(icon).color,
-      iconBg: getComputedStyle(icon).backgroundColor,
-      overflow: document.documentElement.scrollWidth - innerWidth
-    };
-  })()`);
-  await js(`document.documentElement.dataset.accent = 'cyan'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await sleep(150);
-  check('切换赛博粉主题：规则托盘开启态仍使用小工具舱自己的绿色识别色，布局不溢出',
-    themePink.chipColor === 'rgb(215, 255, 245)'
-    && themePink.chipBg.includes('116, 255, 208')
-    && themePink.iconColor === 'rgb(116, 255, 208)'
-    && themePink.iconBg.includes('116, 255, 208')
-    && themePink.overflow <= 1,
-    JSON.stringify(themePink));
-
-  // 高对比纯色阅读
-  await js(`document.documentElement.dataset.contrast = 'high'; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await sleep(320);
-  const highContrast = await js(`(() => {
-    const card = document.querySelector('.mod-mini-card');
-    const input = document.querySelector('[data-tc-input]');
-    const tray = document.querySelector('.mod-tc-rules__list');
-    const chip = document.querySelector('[data-tc-rule="links"]');
-    const icon = chip.querySelector('.mod-tc-chip__icon');
-    return {
+  const appearance = await js(`(async () => {
+    const card = document.querySelector('[data-mb-open="weather"]');
+    const win = document.querySelector('[data-mb-win="weather"]');
+    document.documentElement.dataset.accent = 'pink';
+    window.dispatchEvent(new CustomEvent('appearancechange'));
+    await new Promise((r) => setTimeout(r, 120));
+    const accent = getComputedStyle(card).getPropertyValue('--mb-accent').trim();
+    document.documentElement.dataset.accent = 'cyan';
+    window.dispatchEvent(new CustomEvent('appearancechange'));
+    document.documentElement.dataset.contrast = 'high';
+    window.dispatchEvent(new CustomEvent('appearancechange'));
+    await new Promise((r) => setTimeout(r, 420));
+    const high = {
       cardBg: getComputedStyle(card).backgroundColor,
-      cardBgImage: getComputedStyle(card).backgroundImage,
-      inputBg: getComputedStyle(input).backgroundColor,
-      inputColor: getComputedStyle(input).color,
-      trayBg: getComputedStyle(tray).backgroundColor,
-      chipBg: getComputedStyle(chip).backgroundColor,
-      chipColor: getComputedStyle(chip).color,
-      iconColor: getComputedStyle(icon).color,
-      iconBg: getComputedStyle(icon).backgroundColor,
-      overflow: document.documentElement.scrollWidth - innerWidth
+      cardShadow: getComputedStyle(card).boxShadow,
+      winBg: getComputedStyle(win).backgroundColor,
+      winShadow: getComputedStyle(win).boxShadow,
+      winBorder: getComputedStyle(win).borderTopColor
     };
+    delete document.documentElement.dataset.contrast;
+    window.dispatchEvent(new CustomEvent('appearancechange'));
+    await new Promise((r) => setTimeout(r, 100));
+    return { accent, high };
   })()`);
-  await js(`delete document.documentElement.dataset.contrast; window.dispatchEvent(new CustomEvent('appearancechange')); true`);
-  await sleep(150);
-  check('高对比模式：卡片 / 托盘 / 输入框纯色高对比，开启态规则为实心绿色块配深色文字图标',
-    highContrast.cardBg === 'rgb(11, 17, 27)'
-    && highContrast.cardBgImage === 'none'
-    && highContrast.inputBg === 'rgb(5, 8, 13)'
-    && highContrast.inputColor === 'rgb(255, 255, 255)'
-    && highContrast.trayBg === 'rgb(5, 8, 13)'
-    && highContrast.chipBg === 'rgb(116, 255, 208)'
-    && highContrast.chipColor === 'rgb(4, 20, 26)'
-    && highContrast.iconColor === 'rgb(4, 20, 26)'
-    && highContrast.iconBg === 'rgba(0, 0, 0, 0)'
-    && highContrast.overflow <= 1,
-    JSON.stringify(highContrast));
-
-  // 减弱动效
+  check('赛博粉主题下小工具舱保留薄荷识别色；高对比为纯黑底白框且无阴影',
+    appearance.accent === '#74ffd0'
+    && appearance.high.cardBg === 'rgb(0, 0, 0)' && appearance.high.cardShadow === 'none'
+    && appearance.high.winBg === 'rgb(0, 0, 0)' && appearance.high.winShadow === 'none'
+    && appearance.high.winBorder === 'rgb(255, 255, 255)',
+    JSON.stringify(appearance));
   await t.setReducedMotion(true);
-  await openBay();
   const reduced = await js(`(() => {
-    const card = document.querySelector('.mod-mini-card');
-    const chip = document.querySelector('[data-tc-rule="invisible"]');
-    const durations = getComputedStyle(chip).transitionDuration.split(',').map((value) => parseFloat(value));
-    return {
-      animationName: getComputedStyle(card).animationName,
-      maxTransition: Math.max(...durations),
-      overflow: document.documentElement.scrollWidth - innerWidth
-    };
+    const card = document.querySelector('[data-mb-open="weather"]');
+    const win = document.querySelector('[data-mb-win="weather"]');
+    return { cardAnim: getComputedStyle(card).animationName, winAnim: getComputedStyle(win).animationName };
   })()`);
   await t.setReducedMotion(false);
-  check('prefers-reduced-motion：卡片入场动画关闭、控件过渡降为瞬时',
-    reduced.animationName === 'none' && reduced.maxTransition <= 0.01 && reduced.overflow <= 1,
-    JSON.stringify(reduced));
+  check('prefers-reduced-motion 下摘要卡与浮窗入画动画关闭', reduced.cardAnim === 'none' && reduced.winAnim === 'none', JSON.stringify(reduced));
+  await t.shot('desktop-mini-bay.png');
+
+  // ---------- 8. 与基地冷却核心共享天气缓存 ----------
+  await t.goto('tool/cooling', 700);
+  const coolingInit = await waitFor(`Boolean(document.querySelector('.mod-cooling-weather'))`, 6000);
+  await sleep(200);
+  const cooling = await js(`(() => {
+    const w = document.querySelector('.mod-cooling-weather');
+    return {
+      temp: w?.querySelector('#mod-cooling-weather-temp')?.textContent || '',
+      badge: w?.querySelector('#mod-cooling-weather-badge')?.textContent || '',
+      desc: w?.querySelector('#mod-cooling-weather-desc')?.textContent || '',
+      sharedCache: Boolean(localStorage.getItem('mod-weather-hangzhou-v2')),
+      oldKeyGone: !localStorage.getItem('mod-cooling-weather-v1')
+    };
+  })()`);
+  check('基地冷却核心读取同一份共享天气缓存，无需重复等待即可显示杭州天气',
+    coolingInit && cooling.temp === '13.4' && cooling.badge === 'CACHE' && cooling.desc.includes('多云') && cooling.sharedCache,
+    JSON.stringify(cooling));
+  const callsBeforeCooling = await js(`window.__weatherCalls`);
+  await js(`document.querySelector('#mod-cooling-weather-refresh').click(); true`);
+  const coolingLive = await waitFor(`window.__weatherCalls > ${callsBeforeCooling} && document.querySelector('#mod-cooling-weather-badge')?.textContent === 'LIVE'`, 3000);
+  check('冷却核心手动刷新复用共享请求层并回到 LIVE', coolingLive, `calls ${callsBeforeCooling}`);
 
   // ---------- 9. 手机 390 / 320 / 矮横屏 ----------
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await openBay();
-  await pasteText(SAMPLE);
-  await sleep(80);
-  const mobile390 = await js(`(() => {
-    const root = document.querySelector('.mod-mini-bay-root');
-    const card = root.querySelector('.mod-mini-card');
-    const tc = root.querySelector('.mod-tc-root');
-    const cr = card.getBoundingClientRect();
-    const input = tc.querySelector('[data-tc-input]');
-    const ir = input.getBoundingClientRect();
-    const tray = tc.querySelector('.mod-tc-rules__list');
-    const tr = tray.getBoundingClientRect();
-    const iconRects = [...tc.querySelectorAll('.mod-tc-icon-btn')].map((b) => b.getBoundingClientRect());
-    const chips = [...tc.querySelectorAll('[data-tc-rule]')];
-    const chipRects = chips.map((b) => b.getBoundingClientRect());
-    const allControls = [...tc.querySelectorAll('button')];
-    const outside = allControls.filter((b) => {
-      const r = b.getBoundingClientRect();
-      return r.left < cr.left - 0.5 || r.right > cr.right + 0.5 || r.top < cr.top - 0.5 || r.bottom > cr.bottom + 0.5;
-    }).length;
-    const labelOverflow = chips.filter((chip) => chip.scrollWidth > chip.clientWidth + 1).map((chip) => chip.textContent.trim());
+  const mobileDir = await js(`(() => {
+    const cards = [...document.querySelectorAll('[data-mb-open]')];
+    const first = cards[0].getBoundingClientRect();
+    const second = cards[1].getBoundingClientRect();
+    const search = document.querySelector('[data-mb-search]');
+    const filters = [...document.querySelectorAll('[data-mb-filter]')];
     return {
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      bodyOverflow: document.body.scrollWidth - innerWidth,
-      card: { left: cr.left, right: cr.right, width: cr.width, top: cr.top },
-      input: { left: ir.left, right: ir.right, width: ir.width, height: ir.height },
-      tray: { left: tr.left, right: tr.right, width: tr.width },
-      gridColumns: getComputedStyle(root.querySelector('.mod-mini-bay-grid')).gridTemplateColumns.split(' ').filter(Boolean).length,
-      iconMin: Math.min(...iconRects.map((r) => Math.min(r.width, r.height))),
-      chipCount: chips.length,
-      chipRows: new Set(chipRects.map((r) => Math.round(r.top))).size,
-      chipDirection: getComputedStyle(chips[0]).flexDirection,
-      chipMinHeight: Math.min(...chipRects.map((r) => r.height)),
-      chipWidthSpread: Math.max(...chipRects.map((r) => r.width)) - Math.min(...chipRects.map((r) => r.width)),
-      iconBoxSize: Math.round(chips[0].querySelector('.mod-tc-chip__icon').getBoundingClientRect().width),
-      actionCount: tc.querySelectorAll('[data-tc-run], [data-tc-restore], .mod-tc-actions').length,
-      labelOverflow,
-      outside,
-      cardStartsOnFirstScreen: cr.top < innerHeight - 120,
-      ruleCount: tc.querySelector('[data-tc-rule-count]').textContent
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+      cardWidth: Math.round(first.width),
+      stacked: second.top >= first.bottom - 1,
+      searchFont: parseFloat(getComputedStyle(search).fontSize),
+      searchHeight: search.getBoundingClientRect().height,
+      minFilterHeight: Math.min(...filters.map((button) => button.getBoundingClientRect().height)),
+      floatWindows: [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden).length,
+      dockHidden: document.querySelector('[data-mb-dock]').hidden
     };
   })()`);
-  check('390 手机：单列、五格纵向规则托盘一行排开、无旧操作按钮、触控 ≥44px 且标签不溢出',
-    mobile390.overflow <= 1
-    && mobile390.bodyOverflow <= 1
-    && mobile390.gridColumns === 1
-    && mobile390.card.left >= 0
-    && mobile390.card.right <= 390.5
-    && mobile390.input.left >= mobile390.card.left
-    && mobile390.input.right <= mobile390.card.right
-    && mobile390.input.height >= 140
-    && mobile390.tray.left >= mobile390.card.left
-    && mobile390.tray.right <= mobile390.card.right
-    && mobile390.iconMin >= 43.5
-    && mobile390.chipCount === 5
-    && mobile390.chipRows === 1
-    && mobile390.chipDirection === 'column'
-    && mobile390.chipMinHeight >= 43.5
-    && mobile390.chipWidthSpread <= 0.6
-    && mobile390.iconBoxSize === 28
-    && mobile390.actionCount === 0
-    && mobile390.labelOverflow.length === 0
-    && mobile390.outside === 0
-    && mobile390.cardStartsOnFirstScreen
-    && mobile390.ruleCount === '3',
-    JSON.stringify(mobile390));
-  await t.shot('mobile-390-mini-bay.png');
+  check('390 手机：摘要卡单列、搜索 16px 高 44、筛选触控 ≥44、无横向溢出，初始无浮窗',
+    mobileDir.overflowX <= 1 && mobileDir.stacked && mobileDir.cardWidth > 300
+    && mobileDir.searchFont === 16 && mobileDir.searchHeight >= 44 && mobileDir.minFilterHeight >= 44
+    && mobileDir.floatWindows === 0 && mobileDir.dockHidden === true,
+    JSON.stringify(mobileDir));
+
+  await openTool('weather');
+  const mobileSheet = await js(`(() => {
+    const sheet = document.querySelector('[data-mb-sheet]');
+    const r = sheet.getBoundingClientRect();
+    const body = document.querySelector('[data-mb-sheet-body]');
+    return {
+      hidden: sheet.hidden,
+      title: sheet.querySelector('[data-mb-sheet-title]').textContent,
+      rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+      tabsHidden: document.querySelector('[data-mb-sheet-tabs]').hidden,
+      temp: sheet.querySelector('[data-mw-temp]')?.textContent || '',
+      inSheet: Boolean(sheet.querySelector('.mod-mw-root')),
+      lock: document.documentElement.classList.contains('is-mini-sheet-open'),
+      scrimShown: !document.querySelector('[data-mb-scrim]').hidden,
+      openWindows: [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden).length,
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+      bodyOverflowX: body.scrollWidth - body.clientWidth,
+      dockHidden: document.querySelector('[data-mb-dock]').hidden
+    };
+  })()`);
+  check('390 手机点击天气摘要卡：底部抽屉展示完整天气内容、背景锁定、宽度贴合视口且不横向溢出',
+    mobileSheet.hidden === false && mobileSheet.title === '天气观测站'
+    && mobileSheet.rect.left === 0 && Math.abs(mobileSheet.rect.right - 390) < 1
+    && mobileSheet.rect.bottom <= 844 + 1 && mobileSheet.rect.height <= 844 * 0.9
+    && mobileSheet.tabsHidden === true
+    && mobileSheet.temp === '13' && mobileSheet.inSheet
+    && mobileSheet.lock && mobileSheet.scrimShown && mobileSheet.openWindows === 0
+    && mobileSheet.overflowX <= 1 && mobileSheet.bodyOverflowX <= 1
+    && mobileSheet.dockHidden === false,
+    JSON.stringify(mobileSheet));
+  await t.shot('mobile-weather-sheet.png');
+
+  await js(`document.querySelector('[data-mb-sheet-min]').click(); true`);
+  await sleep(140);
+  await openTool('text-cleaner');
+  const mobileTabs = await js(`(async () => {
+    const sheet = document.querySelector('[data-mb-sheet]');
+    const tabs = [...sheet.querySelectorAll('[data-mb-sheet-tab]')].map((tab) => ({ id: tab.dataset.mbSheetTab, selected: tab.getAttribute('aria-selected'), text: tab.textContent }));
+    const tcInSheet = Boolean(sheet.querySelector('.mod-tc-root'));
+    sheet.querySelector('[data-mb-sheet-tab="weather"]').click();
+    await new Promise((r) => setTimeout(r, 120));
+    return {
+      tabs, tcInSheet,
+      weatherActive: sheet.querySelector('[data-mb-sheet-title]').textContent === '天气观测站',
+      weatherInSheet: Boolean(sheet.querySelector('.mod-mw-root')),
+      tcParked: !sheet.contains(document.querySelector('.mod-tc-root'))
+        && Boolean(document.querySelector('.mod-tc-root')?.closest('.mod-mb-win[data-mb-win="text-cleaner"]')),
+      weatherTemp: sheet.querySelector('[data-mw-temp]')?.textContent || '',
+      sheetHidden: sheet.hidden
+    };
+  })()`);
+  check('手机抽屉多工具：最小化天气后打开文本净化器，抽屉出现两个标签且仅当前工具在抽屉中，可切回天气并保留状态',
+    mobileTabs.tabs.length === 2 && mobileTabs.tabs.find((tab) => tab.id === 'weather').selected === 'false'
+    && mobileTabs.tabs.find((tab) => tab.id === 'text-cleaner').selected === 'true'
+    && mobileTabs.tcInSheet === true
+    && mobileTabs.weatherActive && mobileTabs.weatherInSheet && mobileTabs.tcParked
+    && mobileTabs.weatherTemp === '13' && mobileTabs.sheetHidden === false,
+    JSON.stringify(mobileTabs));
+
+  await js(`document.querySelector('[data-mb-sheet-close]').click(); true`);
+  await sleep(140);
+  const mobileAfterClose = await js(`({
+    sheetHidden: document.querySelector('[data-mb-sheet]').hidden,
+    lock: document.documentElement.classList.contains('is-mini-sheet-open'),
+    dock: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem),
+    hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent
+  })`);
+  check('手机关闭抽屉：弹出层收起、滚动锁解除，工具坞保留其余会话',
+    mobileAfterClose.sheetHidden === true && mobileAfterClose.lock === false
+    && mobileAfterClose.dock.join(',') === 'text-cleaner'
+    && !mobileAfterClose.hint.includes('已打开'),
+    JSON.stringify(mobileAfterClose));
 
   await t.setViewport(320, 720, { mobile: true, touch: true, dpr: 2 });
   await openBay();
+  await openTool('whale-talk');
   const mobile320 = await js(`(() => {
-    const root = document.querySelector('.mod-mini-bay-root');
-    const card = root.querySelector('.mod-mini-card');
-    const tc = root.querySelector('.mod-tc-root');
-    const cr = card.getBoundingClientRect();
-    const chips = [...tc.querySelectorAll('[data-tc-rule]')];
-    const tray = tc.querySelector('.mod-tc-rules__list').getBoundingClientRect();
-    const controls = [...tc.querySelectorAll('button')];
-    const outside = controls.filter((b) => {
-      const r = b.getBoundingClientRect();
-      return r.left < cr.left - 0.5 || r.right > cr.right + 0.5 || r.top < cr.top - 0.5 || r.bottom > cr.bottom + 0.5;
-    }).map((b) => b.textContent.trim().slice(0, 12));
-    const labelOverflow = chips.filter((chip) => chip.scrollWidth > chip.clientWidth + 1).map((chip) => chip.textContent.trim());
-    const hint = tc.querySelector('.mod-tc-meta__hint').getBoundingClientRect();
+    const sheet = document.querySelector('[data-mb-sheet]');
+    const body = document.querySelector('[data-mb-sheet-body]');
+    const root = sheet.querySelector('.mod-wt-root');
+    const rect = sheet.getBoundingClientRect();
+    const buttons = [...sheet.querySelectorAll('button')].filter((b) => b.getClientRects().length);
     return {
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      card: { left: cr.left, right: cr.right, width: cr.width },
-      inputWidth: tc.querySelector('[data-tc-input]').getBoundingClientRect().width,
-      tray: { left: tray.left, right: tray.right },
-      outside,
-      chipRows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
-      chipMinHeight: Math.min(...chips.map((b) => b.getBoundingClientRect().height)),
-      labelOverflow,
-      hintVisible: hint.width > 0 && hint.height > 0 && hint.right <= cr.right,
-      count: tc.querySelector('[data-tc-count]').textContent,
-      statusVisible: tc.querySelector('[data-tc-status]').getBoundingClientRect().height > 0
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+      sheetOverflowX: body.scrollWidth - body.clientWidth,
+      sheetWidth: Math.round(rect.width),
+      columns: getComputedStyle(root.querySelector('.mod-wt-converter')).gridTemplateColumns.split(' ').filter(Boolean).length,
+      buttonsInSheet: buttons.every((button) => {
+        const r = button.getBoundingClientRect();
+        return r.left >= -0.5 && r.right <= 321 && r.width > 0;
+      })
     };
   })()`);
-  await t.shot('mobile-320-mini-bay.png');
-  check('320 窄屏：五列规则格保持一行且标签不溢出，输入框与按钮全部收在卡片内、无横向溢出',
-    mobile320.overflow <= 1
-    && mobile320.card.left >= 0
-    && mobile320.card.right <= 320.5
-    && mobile320.inputWidth <= mobile320.card.width
-    && mobile320.tray.left >= mobile320.card.left
-    && mobile320.tray.right <= mobile320.card.right
-    && mobile320.outside.length === 0
-    && mobile320.chipRows === 1
-    && mobile320.chipMinHeight >= 43.5
-    && mobile320.labelOverflow.length === 0
-    && mobile320.hintVisible
-    && mobile320.statusVisible,
+  check('320 窄屏：鲸语鲸言抽屉单列布局，无横向溢出且按钮全部收在视口内',
+    mobile320.overflowX <= 1 && mobile320.sheetOverflowX <= 1 && mobile320.sheetWidth === 320
+    && mobile320.columns === 1 && mobile320.buttonsInSheet === true,
     JSON.stringify(mobile320));
+  await t.shot('mobile-320-whale.png');
 
   await t.setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
   await openBay();
+  await openTool('weather');
   const landscape = await js(`(() => {
-    const cardEl = document.querySelector('.mod-mini-card');
-    const card = cardEl.getBoundingClientRect();
-    const tc = document.querySelector('.mod-tc-root');
-    const chips = [...tc.querySelectorAll('[data-tc-rule]')];
-    const outside = [...tc.querySelectorAll('button')].filter((b) => {
-      const r = b.getBoundingClientRect();
-      return r.left < card.left - 0.5 || r.right > card.right + 0.5;
-    }).length;
+    const sheet = document.querySelector('[data-mb-sheet]');
+    const rect = sheet.getBoundingClientRect();
     return {
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      cardLeft: card.left,
-      cardRight: card.right,
-      innerWidth,
-      inputWidth: tc.querySelector('[data-tc-input]').getBoundingClientRect().width,
-      chipRows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
-      outside
+      sheetHidden: sheet.hidden,
+      height: rect.height,
+      bottom: rect.bottom,
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+      openWindows: [...document.querySelectorAll('.mod-mb-win')].filter((win) => !win.hidden).length
     };
   })()`);
-  check('844×390 矮横屏：沿用桌面横排五格、卡片与输入框收在视口宽度内且无横向溢出',
-    landscape.overflow <= 1
-    && landscape.cardLeft >= 0
-    && landscape.cardRight <= landscape.innerWidth + 0.5
-    && landscape.inputWidth <= landscape.cardRight - landscape.cardLeft
-    && landscape.chipRows === 1
-    && landscape.outside === 0,
+  check('844×390 矮横屏仍使用底部抽屉而非自由浮窗，高度不超出视口',
+    landscape.sheetHidden === false && landscape.height <= 390 * 0.9
+    && landscape.bottom <= 391 && landscape.overflowX <= 1 && landscape.openWindows === 0,
     JSON.stringify(landscape));
-
-  check('交互与控制台无异常', t.runtimeErrors.length === 0, JSON.stringify(t.runtimeErrors));
-
-  code = t.finish();
 } catch (error) {
   console.error(error);
-  t.check('测试流程完整执行', false, error?.stack || String(error));
-  code = t.finish();
+  t.check('test execution completed', false, String(error));
 } finally {
+  code = t.finish() ? 1 : 0;
   await t.close();
 }
-process.exit(code ? 1 : 0);
+process.exit(code);

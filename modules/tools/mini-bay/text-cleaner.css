@@ -458,3 +458,46 @@ html[data-contrast="high"] .mod-tc-status[data-tone="ok"] {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Compact layout when mounted inside a narrow floating window ------------ */
+@container mbhost (max-width: 600px) {
+  .mod-tc-input {
+    min-height: 156px;
+    padding: 12px 13px;
+  }
+
+  .mod-tc-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mod-tc-root .mod-tc-rules {
+    margin-top: 13px;
+  }
+
+  .mod-tc-root .mod-tc-rules__list {
+    gap: 4px;
+    padding: 5px;
+    border-radius: 15px;
+  }
+
+  .mod-tc-root .mod-tc-chip {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 60px;
+    padding: 6px 0 5px;
+    border-radius: 10px;
+    font-size: 0.74rem;
+  }
+
+  .mod-tc-root .mod-tc-chip__icon {
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border-radius: 9px;
+  }
+
+  .mod-tc-root .mod-tc-chip[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgba(116, 255, 208, 0.095), rgba(116, 255, 208, 0.022));
+  }
+}

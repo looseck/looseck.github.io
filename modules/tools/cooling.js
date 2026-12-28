@@ -1,20 +1,20 @@
-import { readJSON, writeJSON } from '../../shared/storage.js';
+import { readJSON } from '../../shared/storage.js';
+import {
+  WEATHER_LOCATION as LOCATION,
+  WEATHER_TIMEOUT_MS,
+  buildSimulatedWeather as buildSharedSimulatedWeather,
+  fetchWeather as fetchSharedWeather,
+  readWeatherCache as readSharedWeatherCache,
+  cancelWeatherFetch,
+} from '../../shared/weather.js';
 
 export const id = 'cooling';
 export const title = '基地冷却核心';
 export const status = 'available';
 
 const STATE_KEY = 'mod-cooling-state-v1';
-const WEATHER_CACHE_KEY = 'mod-cooling-weather-v1';
 const PRICE_KEY = 'mod-electricity-price-v1';
 const DEFAULT_PRICE = 0.538;
-const WEATHER_TTL_MS = 15 * 60 * 1000;
-const WEATHER_TIMEOUT_MS = 8000;
-const LOCATION = Object.freeze({ city: '杭州', latin: 'HANGZHOU', lat: 30.2741, lon: 120.1551 });
-const WEATHER_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=30.2741&longitude=120.1551' +
-  '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m' +
-  '&timezone=Asia%2FShanghai&forecast_days=1';
 
 const MIN_TEMP = 16;
 const MAX_TEMP = 30;
@@ -102,45 +102,28 @@ function describeWeather(code) {
 }
 
 function buildSimulatedWeather() {
-  const now = new Date();
-  const month = now.getMonth();
-  const hour = now.getHours() + now.getMinutes() / 60;
-  const seasonal = [4, 6, 11, 17, 22, 26, 30, 30, 26, 20, 13, 7][month];
-  const diurnal = Math.sin(((hour - 8) / 24) * Math.PI * 2) * 3;
-  const temp = Math.round((seasonal + diurnal + ((now.getDate() % 5) - 2) * 0.4) * 10) / 10;
-  const humidity = clamp(Math.round(62 - (temp - 15) * 0.8), 35, 88);
-  const wind = Math.round((8 + Math.sin(now.getDate()) * 3) * 10) / 10;
-  const info = describeWeather(2);
-  return {
-    temp,
-    feels: Math.round((temp - wind * 0.06) * 10) / 10,
-    humidity,
-    wind,
-    code: 2,
-    desc: `${info.text} · 离线模拟`,
-    glyph: info.glyph,
-    observedAt: null,
-    simulated: true
-  };
+  return normalizeWeatherPayload(buildSharedSimulatedWeather());
 }
 
 function normalizeWeatherPayload(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const temp = Number(raw.temp);
-  const humidity = Number(raw.humidity);
+  const source = raw.current && typeof raw.current === 'object' ? raw.current : raw;
+  const temp = Number(source.temp);
+  const humidity = Number(source.humidity);
   if (!Number.isFinite(temp) || !Number.isFinite(humidity)) return null;
-  const code = Number.isFinite(Number(raw.code)) ? Number(raw.code) : 2;
+  const code = Number.isFinite(Number(source.code)) ? Number(source.code) : 2;
   const info = describeWeather(code);
+  const simulated = raw.simulated === true || source.simulated === true;
   return {
     temp: Math.round(temp * 10) / 10,
-    feels: Number.isFinite(Number(raw.feels)) ? Math.round(Number(raw.feels) * 10) / 10 : temp,
+    feels: Number.isFinite(Number(source.feels)) ? Math.round(Number(source.feels) * 10) / 10 : temp,
     humidity: Math.round(clamp(humidity, 0, 100)),
-    wind: Number.isFinite(Number(raw.wind)) ? Math.round(Number(raw.wind) * 10) / 10 : 0,
+    wind: Number.isFinite(Number(source.wind)) ? Math.round(Number(source.wind) * 10) / 10 : 0,
     code,
-    desc: typeof raw.desc === 'string' && raw.desc ? raw.desc : info.text,
+    desc: simulated ? `${info.text} · 离线模拟` : info.text,
     glyph: info.glyph,
-    observedAt: typeof raw.observedAt === 'string' ? raw.observedAt : null,
-    simulated: Boolean(raw.simulated)
+    observedAt: typeof source.observedAt === 'string' ? source.observedAt : null,
+    simulated
   };
 }
 
@@ -481,57 +464,33 @@ export function mount(container) {
   }
 
   function readWeatherCache() {
-    const cached = readJSON(WEATHER_CACHE_KEY, null);
-    if (!cached || typeof cached !== 'object' || !cached.data) return null;
-    const data = normalizeWeatherPayload(cached.data);
-    if (!data) return null;
-    const fetchedAt = Number(cached.fetchedAt) || 0;
-    return { data, fetchedAt };
+    return readSharedWeatherCache();
   }
 
   async function fetchWeather(force = false) {
     if (weatherLoading || disposed) return;
-    if (weatherAbort) weatherAbort.abort();
     weatherLoading = true;
     refs.weatherRefresh.classList.add('is-spinning');
     refs.weatherRefresh.setAttribute('aria-busy', 'true');
     renderWeather();
 
-    const abort = new AbortController();
-    weatherAbort = abort;
-    const timeout = window.setTimeout(() => abort.abort(), WEATHER_TIMEOUT_MS);
+    const token = { aborted: false };
+    weatherAbort = token;
 
     try {
-      const response = await fetch(WEATHER_URL, {
-        signal: abort.signal,
-        cache: 'no-store',
-        headers: { Accept: 'application/json' }
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const json = await response.json();
-      const current = json?.current;
-      if (!current || !Number.isFinite(Number(current.temperature_2m))) {
-        throw new Error('天气数据格式异常');
-      }
-      const code = Number(current.weather_code);
-      const info = describeWeather(code);
-      const payload = {
-        temp: Number(current.temperature_2m),
-        feels: Number(current.apparent_temperature),
-        humidity: Number(current.relative_humidity_2m),
-        wind: Number(current.wind_speed_10m),
-        code: Number.isFinite(code) ? code : 2,
-        desc: info.text,
-        observedAt: current.time || null,
-        simulated: false
-      };
+      const result = await fetchSharedWeather({ force });
       if (disposed) return;
-      applyWeather(payload, 'live', Date.now());
-      writeJSON(WEATHER_CACHE_KEY, { fetchedAt: Date.now(), data: weatherPayload });
-      logLine(`[WEATHER] ${LOCATION.city}实时天气已同步 · ${fmtOne(weatherPayload.temp)}°C ${weatherPayload.desc} · 湿度 ${weatherPayload.humidity}%`, 'ok');
+      const source = result.source === 'live' ? 'live' : result.source === 'cache' ? 'cache' : 'fallback';
+      applyWeather(result.data, source, result.fetchedAt || (source === 'fallback' ? 0 : Date.now()));
+      if (source === 'live') {
+        logLine(`[WEATHER] ${LOCATION.city}实时天气已同步 · ${fmtOne(weatherPayload.temp)}°C ${weatherPayload.desc} · 湿度 ${weatherPayload.humidity}%`, 'ok');
+      } else if (source === 'fallback') {
+        logLine('[WARN] 天气同步失败，切换离线模拟。', 'warn');
+      } else if (force) {
+        logLine('[WARN] 天气同步失败，沿用缓存数据。', 'warn');
+      }
     } catch (error) {
-      if (disposed || abort.signal.aborted && disposed) return;
-      const timedOut = error?.name === 'AbortError';
+      if (disposed) return;
       const hasCache = weatherSource === 'cache' || weatherSource === 'live';
       if (!hasCache) {
         weatherSource = 'fallback';
@@ -542,10 +501,9 @@ export function mount(container) {
       }
       renderWeather();
       updateDynamic();
-      logLine(`[WARN] 天气同步失败${timedOut ? '（超时）' : ''}，${hasCache ? '沿用缓存数据' : '切换离线模拟'}。`, 'warn');
+      logLine(`[WARN] 天气同步失败，${hasCache ? '沿用缓存数据' : '切换离线模拟'}。`, 'warn');
     } finally {
-      if (weatherAbort === abort) weatherAbort = null;
-      window.clearTimeout(timeout);
+      if (weatherAbort === token) weatherAbort = null;
       weatherLoading = false;
       if (!disposed) {
         refs.weatherRefresh.classList.remove('is-spinning');
@@ -559,9 +517,9 @@ export function mount(container) {
     const cached = readWeatherCache();
     if (cached) {
       applyWeather(cached.data, 'cache', cached.fetchedAt);
-      const fresh = Date.now() - cached.fetchedAt < WEATHER_TTL_MS;
+      const fresh = Date.now() - cached.fetchedAt < 15 * 60 * 1000;
       if (fresh) return;
-      fetchWeather(true);
+      fetchWeather(false);
       return;
     }
     weatherSource = 'fallback';
@@ -1624,10 +1582,8 @@ export function mount(container) {
     window.clearInterval(tickTimer);
     window.clearTimeout(bootTimer);
     window.clearTimeout(weatherSpinTimer);
-    if (weatherAbort) {
-      weatherAbort.abort();
-      weatherAbort = null;
-    }
+    cancelWeatherFetch();
+    weatherAbort = null;
     if (airRaf) {
       window.cancelAnimationFrame(airRaf);
       airRaf = 0;

@@ -213,7 +213,7 @@ export async function launchTestSite({ name = 'looseck-test' } = {}) {
       );
     }
     if (message.method === 'Log.entryAdded' && message.params.entry?.level === 'error') {
-      runtimeErrors.push(`log: ${message.params.entry.text}`);
+      runtimeErrors.push(`log: ${message.params.entry.text}${message.params.entry.url ? ` [${message.params.entry.url}]` : ''}`);
     }
     if (message.id && pending.has(message.id)) {
       const item = pending.get(message.id);

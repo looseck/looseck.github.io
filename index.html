@@ -573,7 +573,7 @@
             <div class="portal-card__content">
               <p class="portal-card__kicker">UTILITY_ZONE</p>
               <h3 class="portal-card__title">工具箱</h3>
-              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气，小工具舱内置本地文本净化与鲸语鲸言。</p>
+              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气，小工具舱升级浮窗工作台，内置天气观测站、文本净化器与鲸语鲸言。</p>
               <div class="portal-card__meta" aria-hidden="true">
                 <span>AUTO SYNC</span>
                 <span>USAGE INSIGHT</span>
@@ -746,8 +746,8 @@
             <div class="about-now" aria-label="当前状态">
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
-                <li><span>NOW</span>继续打磨基地工具与移动端细节，小工具舱后续按需追加卡片</li>
-                <li><span>LAST</span>2026.12.28 · 小工具舱新增「鲸语鲸言」，支持默认「大肥鱼～」与自定义单字密语词</li>
+                <li><span>NOW</span>继续打磨小工具舱浮窗与天气观测站，按需追加更多小工具</li>
+                <li><span>LAST</span>2026.12.28 · 小工具舱升级浮窗工作台，新增联网「天气观测站」并与冷却核心共享天气缓存</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -863,6 +863,16 @@
           </div>
 
           <ol class="build-log" id="build-log-list">
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">TOOLS</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">小工具舱升级浮窗工作台并加入天气观测站</h4>
+                <p>改为左筛选右摘要卡、桌面可拖动浮窗与底部工具坞，手机用底部抽屉；新增联网天气观测站，与冷却核心共用杭州天气缓存。</p>
+              </div>
+            </li>
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-28">2026.12.28</time>
@@ -1186,7 +1196,7 @@
             </li>
           </ol>
           <div class="build-log__more-wrap">
-            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 24 条</button>
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 25 条</button>
           </div>
         </section>
       </div>

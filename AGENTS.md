@@ -15,14 +15,14 @@
 - 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
-  - 鲸语鲸言上线（12-28）：小工具舱第二张宽卡支持默认 / 自定义 4 个单字符密语词，首尾隐式词表可自动解旧密文；详见 `docs/mini-bay.md`。
-  - 文本净化器实时规则改版（12-28）：去掉一键净化 / 还原，仅留 5 个规则开关并自动重算，手机 / 桌面改为五列图标托盘；详见 `docs/mini-bay.md`。
+  - 小工具舱浮窗工作台（12-28）：左搜索筛选 + 右摘要卡、桌面可拖动浮窗 / 工具坞、手机抽屉，子工具首次打开才按需加载；详见 `docs/mini-bay.md`。
+  - 天气观测站上线（12-28）：新增共享 `shared/weather.js`，联网天气窗展示当前 / 24 小时 / 7 天并与基地冷却核心共用杭州缓存；详见 `docs/mini-bay.md`。
+  - 鲸语鲸言与文本净化器接入浮窗（12-28）：保留原有算法、规则与存储 key，按容器查询适配 480 浮窗单列 / 2×2；详见 `docs/mini-bay.md`。
   - 交接文档压缩（12-28）：`AGENTS.md` 约 48KB→12KB，旧记录归档到 `docs/handoff.md`，`development.md` 测试清单去重。
   - 建造日志精简与折叠（12-28）：正文压成 ≤70 字短摘要，默认显示最近 8 条，早期记录可展开 / 收起；详见 `docs/site-experience.md`。
-  - 小工具舱与文本净化器上线（12-27）：工具箱新增内嵌小工具卡片，首张「文本净化器」本地清洗文本；详见 `docs/mini-bay.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 霓虹扫雷；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（17 套 441 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
-- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`，鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（17 套 447 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
+- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（新工具自动获得筛选 / 浮窗 / 抽屉 / 按需加载），天气请求统一走 `shared/weather.js`，鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境。
 
 ## 1. 项目底线
 
@@ -43,7 +43,7 @@
 完整文件树见 [`docs/development.md`](docs/development.md)；本节只列归属：
 
 - 根目录只放站点入口、全局壳与入口文档；新功能放 `modules/<domain>/`。`shared/` 只放至少两个模块复用的工具 / 行为，全局初始化由 `app.js` 的 `init()` 调用。
-- 新路由模块统一 `modules/{games|tools}/{id}.js|css`；复合模块（`gallery`）单独归类；小工具卡片放 `modules/tools/mini-bay/`。
+- 新路由模块统一 `modules/{games|tools}/{id}.js|css`；复合模块（`gallery`）单独归类；小工具子工具放 `modules/tools/mini-bay/`。
 - `data.js` 是卡片与统计唯一事实源（不拆散）；`data.json` 是电费云函数输出，留根目录；`gallery-data.js` 自动生成，不手改单条。
 - 资源按类型归位 `assets/{covers,gallery/covers,fatfish,icons}/`、`vendor/`；`preview/` 不入库；完整树见 `docs/development.md`。
 - 移文件要更新全部引用 / `index.html` / 动态 import / 文档 / 测试，并单独 `refactor:` 提交。
@@ -55,7 +55,7 @@
 3. 新建 `modules/{games|tools}/{id}.js`：导出 `id` / `title` / `status` / `mount(container)`；`mount` 必须返回 cleanup，释放监听、Observer、定时器、动画帧与请求（`AbortController`），切页后不再改 DOM 或跑循环。
 4. CSS 用 `.mod-{module}-*` 前缀，不写裸全局选择器、不覆盖全局变量，补高对比与减弱动效；持久化用 `shared/storage.js`，key 为 `mod-{id}-...` 带版本号；封面放 `assets/covers/{id}.webp|svg`（16:9，懒加载 + 明确尺寸）。
 5. 同步助手 `ALIASES` / `DETAILS` /「最近更新」、README、建造日志、对应 docs 与测试。
-6. 例外：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（`docs/mini-bay.md`）；立绘馆由 `GALLERY_MODULE` 单独注册。
+6. 例外：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（`docs/mini-bay.md`），共享天气由 `shared/weather.js` 统一提供；立绘馆由 `GALLERY_MODULE` 单独注册。
 
 ## 5. CSS 与响应式规范
 

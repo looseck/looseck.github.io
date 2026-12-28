@@ -4,12 +4,15 @@
  * 运行：node tests/mobile-regression.test.mjs
  */
 import { launchTestSite } from './helpers/browser.mjs';
+import { WEATHER_STUB } from './helpers/weather-stub.mjs';
 
 const t = await launchTestSite({ name: 'mobile-regression' });
 let code = 1;
 
 try {
   const { sleep, js, waitFor, check } = t;
+
+  await t.send('Page.addScriptToEvaluateOnNewDocument', { source: WEATHER_STUB });
 
   const viewports = [
     [390, 844, '390'],
@@ -59,7 +62,7 @@ try {
     },
     {
       route: 'tool/mini-bay', name: '小工具舱',
-      ready: `.mod-mini-card[data-state="ready"]`
+      ready: `.mod-mb-summary-grid [data-mb-open]`
     },
     {
       route: 'about', name: '关于我',

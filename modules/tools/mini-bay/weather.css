@@ -1,0 +1,545 @@
+/* ==========================================================================
+   Mini tool: 天气观测站 (WEATHER_STATION.EXE)
+   Selectors live under .mod-mw-* and inherit mini-bay tokens (--mb-*).
+   ========================================================================== */
+
+.mod-mw-root {
+  --mw-sun: #ffd479;
+  --mw-rain: #6fd6ff;
+  display: block;
+  min-width: 0;
+  color: var(--mb-text);
+}
+
+.mod-mw-root [hidden] {
+  display: none;
+}
+
+.mod-mw-hero {
+  position: relative;
+  padding: 0.95rem 1rem 0.85rem;
+  overflow: hidden;
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(111, 214, 255, 0.14), transparent 55%),
+    radial-gradient(80% 100% at 0% 100%, rgba(116, 255, 208, 0.11), transparent 60%),
+    rgba(5, 12, 22, 0.78);
+}
+
+.mod-mw-hero__top,
+.mod-mw-now,
+.mod-mw-sunline {
+  position: relative;
+  z-index: 1;
+}
+
+.mod-mw-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mod-mw-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: var(--mb-soft);
+  font-family: var(--mb-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+}
+
+.mod-mw-place__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mb-accent);
+  box-shadow: 0 0 8px rgba(116, 255, 208, 0.7);
+}
+
+.mod-mw-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 32px;
+  padding: 0 0.62rem;
+  color: var(--mb-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--mb-line);
+  border-radius: 999px;
+  font-family: var(--mb-mono);
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.mod-mw-refresh:hover,
+.mod-mw-refresh:focus-visible {
+  color: var(--mb-accent);
+  border-color: var(--mb-accent-line);
+  background: var(--mb-accent-soft);
+}
+
+.mod-mw-refresh svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mod-mw-refresh.is-spinning svg {
+  animation: mod-mw-spin 900ms linear infinite;
+}
+
+@keyframes mod-mw-spin {
+  to { transform: rotate(360deg); }
+}
+
+.mod-mw-now {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.75rem;
+}
+
+.mod-mw-now__main {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.mod-mw-now__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  color: var(--mw-sun);
+  background: rgba(255, 212, 121, 0.08);
+  border: 1px solid rgba(255, 212, 121, 0.22);
+  border-radius: 14px;
+}
+
+.mod-mw-now__icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.mod-mw-root[data-source="live"] .mod-mw-now__icon,
+.mod-mw-root[data-source="cache"] .mod-mw-now__icon {
+  color: var(--mw-sun);
+}
+
+.mod-mw-now__read {
+  min-width: 0;
+}
+
+.mod-mw-temp {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.15rem;
+  color: var(--mb-text);
+  font-family: var(--mb-mono);
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.mod-mw-temp small {
+  margin-top: 0.28rem;
+  color: var(--mb-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.mod-mw-desc {
+  margin: 0.35rem 0 0;
+  color: var(--mb-soft);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.mod-mw-now__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.mod-mw-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 0.48rem;
+  color: var(--mb-accent);
+  background: rgba(116, 255, 208, 0.1);
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 6px;
+  font-family: var(--mb-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.mod-mw-badge[data-source="cache"] {
+  color: #ffd479;
+  background: rgba(255, 212, 121, 0.09);
+  border-color: rgba(255, 212, 121, 0.32);
+}
+
+.mod-mw-badge[data-source="fallback"] {
+  color: #ffb27a;
+  background: rgba(255, 178, 122, 0.09);
+  border-color: rgba(255, 178, 122, 0.32);
+}
+
+.mod-mw-badge[data-source="loading"] {
+  color: var(--mb-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--mb-line);
+}
+
+.mod-mw-range {
+  color: var(--mb-soft);
+  font-family: var(--mb-mono);
+  font-size: 0.66rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mod-mw-sunline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.85rem;
+  margin-top: 0.7rem;
+  padding-top: 0.62rem;
+  border-top: 1px solid var(--mb-line);
+  color: var(--mb-muted);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.mod-mw-sunline b {
+  color: var(--mb-soft);
+  font-family: var(--mb-mono);
+  font-weight: 600;
+}
+
+.mod-mw-updated {
+  margin-left: auto;
+  font-family: var(--mb-mono);
+  font-size: 0.62rem;
+}
+
+.mod-mw-sync {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  color: var(--mb-accent);
+  background: var(--mb-accent-soft);
+  border: 1px dashed var(--mb-accent-line);
+  border-radius: 9px;
+  font-family: var(--mb-mono);
+  font-size: 0.64rem;
+  line-height: 1.5;
+}
+
+.mod-mw-section {
+  margin-top: 1rem;
+}
+
+.mod-mw-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0 0 0.5rem;
+  color: var(--mb-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+.mod-mw-section__title span {
+  color: var(--mb-muted);
+  font-family: var(--mb-mono);
+  font-size: 0.54rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.mod-mw-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.mod-mw-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.58rem 0.62rem;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid var(--mb-line);
+  border-radius: 10px;
+}
+
+.mod-mw-metric--wide {
+  grid-column: auto;
+}
+
+.mod-mw-metric__label {
+  color: var(--mb-muted);
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+
+.mod-mw-metric__value {
+  color: var(--mb-text);
+  font-family: var(--mb-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mod-mw-hourly {
+  display: flex;
+  gap: 0.42rem;
+  padding: 0.15rem 0.1rem 0.55rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+.mod-mw-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.32rem;
+  flex: 0 0 58px;
+  padding: 0.52rem 0.3rem 0.46rem;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid var(--mb-line);
+  border-radius: 10px;
+  scroll-snap-align: start;
+}
+
+.mod-mw-hour.is-now {
+  border-color: var(--mb-accent-line);
+  background: var(--mb-accent-soft);
+}
+
+.mod-mw-hour__time {
+  color: var(--mb-soft);
+  font-family: var(--mb-mono);
+  font-size: 0.58rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mod-mw-hour__icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  color: var(--mb-soft);
+}
+
+.mod-mw-hour__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.mod-mw-hour__temp {
+  color: var(--mb-text);
+  font-family: var(--mb-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mod-mw-hour__rain {
+  min-height: 0.72rem;
+  color: var(--mw-rain);
+  font-family: var(--mb-mono);
+  font-size: 0.54rem;
+  line-height: 1.2;
+}
+
+.mod-mw-daily {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.mod-mw-day {
+  display: grid;
+  grid-template-columns: 2.6rem 3.1rem 2.2rem minmax(48px, 1fr) 2.2rem;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 38px;
+  padding: 0.2rem 0.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.mod-mw-day:last-child {
+  border-bottom: 0;
+}
+
+.mod-mw-day__name {
+  color: var(--mb-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.mod-mw-day__stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--mb-soft);
+}
+
+.mod-mw-day__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+.mod-mw-day__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mod-mw-day__rain {
+  color: var(--mw-rain);
+  font-family: var(--mb-mono);
+  font-size: 0.54rem;
+  line-height: 1;
+}
+
+.mod-mw-day__low,
+.mod-mw-day__high {
+  font-family: var(--mb-mono);
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.mod-mw-day__low {
+  color: var(--mb-muted);
+}
+
+.mod-mw-day__high {
+  color: var(--mb-text);
+  font-weight: 600;
+}
+
+.mod-mw-day__track {
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.mod-mw-day__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--mw-lo, 0%);
+  width: calc(var(--mw-hi, 100%) - var(--mw-lo, 0%));
+  min-width: 4px;
+  background: linear-gradient(90deg, #6fd6ff, var(--mb-accent) 58%, #ffd479);
+  border-radius: inherit;
+}
+
+.mod-mw-foot {
+  margin: 0.85rem 0 0;
+  color: var(--mb-muted);
+  font-family: var(--mb-mono);
+  font-size: 0.58rem;
+  line-height: 1.6;
+}
+
+.mod-mw-empty {
+  margin: 0;
+  color: var(--mb-muted);
+  font-size: 0.7rem;
+}
+
+@media (max-width: 380px) {
+  .mod-mw-hero {
+    padding: 0.8rem 0.82rem 0.72rem;
+  }
+
+  .mod-mw-temp {
+    font-size: 2.15rem;
+  }
+
+  .mod-mw-now__icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .mod-mw-now__icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mod-mw-metrics {
+    gap: 0.32rem;
+  }
+
+  .mod-mw-metric {
+    padding: 0.5rem 0.45rem;
+  }
+
+  .mod-mw-metric__value {
+    font-size: 0.68rem;
+  }
+
+  .mod-mw-day {
+    grid-template-columns: 2.5rem 2.9rem 2rem minmax(36px, 1fr) 2rem;
+    gap: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-mw-refresh,
+  .mod-mw-refresh svg {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+html[data-contrast="high"] .mod-mw-hero,
+html[data-contrast="high"] .mod-mw-metric,
+html[data-contrast="high"] .mod-mw-hour {
+  background: #000000;
+  border-color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .mod-mw-badge,
+html[data-contrast="high"] .mod-mw-refresh {
+  background: #000000;
+  border-color: #ffffff;
+}
