@@ -23,7 +23,7 @@
 | `modules/tools/mini-bay/whale-talk.js` | 「鲸语鲸言（`WHALE_TALK.EXE`）」：编解码纯函数、词表校验、界面模板、事件、复制与清理 |
 | `modules/tools/mini-bay/whale-talk.css` | 鲸语鲸言控件样式，只使用 `.mod-wt-*` 前缀，并含 `@container mbhost` 窄浮窗适配 |
 | `assets/covers/mini-bay.svg` | 800×400 封面 |
-| `tests/mini-bay.test.mjs` | 32 项工作台、浮窗 / 抽屉、切换动效、天气观测站、共享缓存与本地工具回归 |
+| `tests/mini-bay.test.mjs` | 33 项工作台、浮窗 / 抽屉、切换动效、天气观测站、共享缓存与本地工具回归 |
 | `tests/whale-talk.test.mjs` | 33 项鲸语鲸言算法、自定义词表、兼容性与浮窗 / 抽屉布局回归 |
 | `tests/helpers/weather-stub.mjs` | 测试用 Open-Meteo 确定性响应桩，供小工具舱与移动端回归复用 |
 
@@ -35,7 +35,7 @@
 - 桌面浮层根 `.mod-mb-float-root` 挂到 `document.body`，避免被路由动画的 containing block 裁切。每个工具是单实例会话：窗口 `.mod-mb-win[data-mb-win="<id>"]` 宽 480px，标题栏可 Pointer Events 拖动并限制在视口内；点击置顶（`--mb-win-z`），支持最小化、最大化 / 还原、关闭；关闭只隐藏并移出工具坞，重开保留本次访问的 DOM 与输入；离开小工具舱统一 cleanup。底部工具坞 `.mod-mb-dock` 列出未关闭会话，桌面附「整理窗口」「全部最小化」。
 - 手机 / 矮横屏（`max-width: 900px` 或 `orientation: landscape and max-height: 540px`）：摘要卡单列；点击摘要卡打开底部遮罩 + 抽屉 `.mod-mb-sheet`，抽屉顶部有工具标签行，同一时间只显示一个工具，切换标签通过移动 host DOM 保留各自状态；打开时 `html.is-mini-sheet-open` 锁定背景滚动；关闭后工具坞保留其余会话。
 - 层级：工具坞 1900；浮窗 `calc(2000 + var(--mb-win-z))`；遮罩 2090；抽屉 2100（高于站点导航 / 助手，低于命令面板与点击特效）。桌面浮窗与手机抽屉的摘要卡入画动画只做透明度与轻微位移，不做缩放；最大化窗口禁用入场动画，避免尺寸 / 触控测量受动画影响。
-- 切换动效（第一批，整理为 `mini-bay.js` 内的 FLIP / 幽灵层辅助函数，时长 140–260ms，只改 `transform` / `opacity` 等合成属性）：桌面浮窗最小化用轻量 `.mod-mb-ghost` 幽灵收向工具坞对应项（约 170ms），关闭约 140ms 淡出缩小，工具坞新增项轻微弹入，从工具坞恢复的浮窗上浮入场；「整理窗口」用 FLIP 约 240ms 滑到并排位置，「最大化 / 还原」约 210ms 在旧矩形与新矩形间补间（逻辑状态即时生效，中途拖动 / 最大化会取消旧补间），「全部最小化」按 40ms 错峰依次收向工具坞；手机抽屉遮罩 160ms 淡入，关闭时抽屉下滑与遮罩淡出幽灵（约 160–170ms），标签切换按方向轻滑约 160ms；摘要卡筛选 / 重置按 30ms 错峰淡入上浮、结果计数轻跳，搜索逐字输入不播卡片动画。逻辑隐藏 / 工具坞切换仍同步完成，幽灵层 `pointer-events: none` 且自动移除；`prefers-reduced-motion` 下跳过 JS 补间与幽灵、关闭新增 CSS 动画，高对比为纯色深底、白框、无阴影。
+- 切换动效（整理为 `mini-bay.js` 内的 FLIP / 幽灵层辅助函数，时长 140–260ms，只改 `transform` / `opacity` 等合成属性）：桌面浮窗最小化用轻量 `.mod-mb-ghost` 幽灵收向工具坞对应项（约 170ms），关闭约 140ms 淡出缩小，工具坞新增项轻微弹入，从工具坞恢复的浮窗上浮入场；「整理窗口」用 FLIP 约 240ms 滑到并排位置，「最大化 / 还原」约 210ms 在旧矩形与新矩形间补间（逻辑状态即时生效，中途拖动 / 最大化会取消旧补间），「全部最小化」按 40ms 错峰依次收向工具坞；手机抽屉遮罩 160ms 淡入、220ms 淡出，最小化与关闭**复用同一个收起动效**：退出前捕获抽屉真实内容快照（复制输入值 / 滚动位置，剥离 `data-mb-sheet*` 与 `id` 并设为 `inert` / `pointer-events: none`），整块向下滑动 100% 并淡出（260ms），顶部最小化 / 关闭等图标按钮按下 0.9 缩放反馈；标签切换按方向轻滑约 160ms；摘要卡筛选 / 重置按 30ms 错峰淡入上浮、结果计数轻跳，搜索逐字输入不播卡片动画。逻辑隐藏 / 工具坞切换仍同步完成，幽灵层不复制交互标记且自动移除；`prefers-reduced-motion` 下跳过 JS 补间与幽灵、关闭新增 CSS 动画，高对比为纯色深底、白框、无阴影。
 - 子工具宿主体 `.mod-mb-host` 声明 `container-type: inline-size; container-name: mbhost;`，子工具在 `@container mbhost (max-width: 600px)` 下切紧凑布局，保证 480px 浮窗内也舒适；手机端同时沿用原有媒体查询。
 
 ### 共享天气层（`shared/weather.js`）

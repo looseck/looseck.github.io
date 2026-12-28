@@ -725,8 +725,30 @@ try {
     JSON.stringify(mobileSheet));
   await t.shot('mobile-weather-sheet.png');
 
-  await js(`document.querySelector('[data-mb-sheet-min]').click(); true`);
-  await sleep(140);
+  const minGhost = await js(`(() => {
+    const sheet = document.querySelector('[data-mb-sheet]');
+    sheet.querySelector('[data-mb-sheet-min]').click();
+    const ghost = document.querySelector('.mod-mb-ghost-sheet');
+    const anim = ghost?.getAnimations()[0];
+    const keyframes = anim?.effect?.getKeyframes?.() || [];
+    const info = {
+      sheetHidden: sheet.hidden,
+      ghost: Boolean(ghost),
+      content: Boolean(ghost?.querySelector('.mod-mw-root')),
+      temp: ghost?.querySelector('[data-mw-temp]')?.textContent || '',
+      fullSlide: keyframes.some((frame) => String(frame.transform || '').includes('100%')),
+      sheetMarkerCount: document.querySelectorAll('[data-mb-sheet]').length
+    };
+    document.querySelectorAll('.mod-mb-ghost-sheet, .mod-mb-ghost-scrim').forEach((node) => {
+      node.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+    });
+    return info;
+  })()`);
+  check('手机抽屉最小化：带真实内容的快照整块下滑淡出（与关闭复用同一动画），不复制交互标记',
+    minGhost.sheetHidden === true && minGhost.ghost && minGhost.content
+    && minGhost.temp === '13' && minGhost.fullSlide === true && minGhost.sheetMarkerCount === 1,
+    JSON.stringify(minGhost));
+  await sleep(60);
   await openTool('text-cleaner');
   const mobileTabs = await js(`(async () => {
     const sheet = document.querySelector('[data-mb-sheet]');
@@ -756,9 +778,13 @@ try {
   await js(`document.querySelector('[data-mb-sheet-close]').click(); true`);
   const closeGhost = await js(`(() => {
     const nodes = [...document.querySelectorAll('.mod-mb-ghost-sheet, .mod-mb-ghost-scrim')];
-    const count = nodes.length;
+    const info = {
+      count: nodes.length,
+      content: Boolean(document.querySelector('.mod-mb-ghost-sheet .mod-mw-root')),
+      sheetMarkerCount: document.querySelectorAll('[data-mb-sheet]').length
+    };
     nodes.forEach((node) => node.getAnimations().forEach((a) => { try { a.finish(); } catch {} }));
-    return count;
+    return info;
   })()`);
   await sleep(140);
   const mobileAfterClose = await js(`({
@@ -767,8 +793,9 @@ try {
     dock: [...document.querySelectorAll('[data-mb-dock-item]')].map((b) => b.dataset.mbDockItem),
     hint: document.querySelector('[data-mb-open="weather"] .mod-mb-card__hint').textContent
   })`);
-  check('手机关闭抽屉：弹出层收起并播放下滑幽灵、滚动锁解除，工具坞保留其余会话',
-    mobileAfterClose.sheetHidden === true && mobileAfterClose.lock === false && closeGhost === 2
+  check('手机关闭抽屉：弹出层收起并播放下滑内容快照、滚动锁解除，工具坞保留其余会话',
+    mobileAfterClose.sheetHidden === true && mobileAfterClose.lock === false
+    && closeGhost.count === 2 && closeGhost.content && closeGhost.sheetMarkerCount === 1
     && mobileAfterClose.dock.join(',') === 'text-cleaner'
     && !mobileAfterClose.hint.includes('已打开'),
     JSON.stringify(mobileAfterClose));

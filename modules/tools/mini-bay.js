@@ -534,7 +534,41 @@ export function mount(container) {
     finishGhost(ghost, anim);
   }
 
-  function playSheetCloseGhost(sheetRect) {
+  function captureSheetSnapshot() {
+    if (!sheet || sheet.hidden) return null;
+    const clone = sheet.cloneNode(true);
+    clone.hidden = false;
+    clone.removeAttribute('hidden');
+    clone.removeAttribute('id');
+    clone.removeAttribute('data-mb-sheet');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('inert', '');
+    clone.querySelectorAll('*').forEach((node) => {
+      [...node.attributes].forEach((attr) => {
+        if (attr.name === 'id' || attr.name.startsWith('data-mb-sheet')) {
+          node.removeAttribute(attr.name);
+        }
+      });
+      if (node.matches('button, input, textarea, select, a')) {
+        node.setAttribute('tabindex', '-1');
+      }
+    });
+    const srcFields = sheet.querySelectorAll('input, textarea, select');
+    const dstFields = clone.querySelectorAll('input, textarea, select');
+    srcFields.forEach((src, index) => {
+      const dst = dstFields[index];
+      if (!dst) return;
+      if (src.tagName === 'SELECT') dst.value = src.value;
+      else if (src.type === 'checkbox' || src.type === 'radio') dst.checked = src.checked;
+      else dst.value = src.value;
+    });
+    const srcBody = sheet.querySelector('[data-mb-sheet-body]');
+    const dstBody = clone.querySelector('.mod-mb-sheet__body');
+    if (srcBody && dstBody) dstBody.scrollTop = srcBody.scrollTop;
+    return clone;
+  }
+
+  function playSheetCloseGhost(sheetRect, snapshot) {
     if (!sheetRect || prefersReducedMotion()) return;
     const scrimGhost = el('div', 'mod-mb-ghost-scrim');
     scrimGhost.setAttribute('aria-hidden', 'true');
@@ -542,20 +576,22 @@ export function mount(container) {
     const scrimAnim = scrimGhost.animate([
       { opacity: 1 },
       { opacity: 0 }
-    ], { duration: 160, easing: 'ease-out', fill: 'both' });
+    ], { duration: 220, easing: 'ease-out', fill: 'both' });
     finishGhost(scrimGhost, scrimAnim);
 
     const sheetGhost = el('div', 'mod-mb-ghost-sheet');
     sheetGhost.setAttribute('aria-hidden', 'true');
+    sheetGhost.setAttribute('inert', '');
     sheetGhost.style.left = `${sheetRect.left}px`;
     sheetGhost.style.top = `${sheetRect.top}px`;
     sheetGhost.style.width = `${sheetRect.width}px`;
     sheetGhost.style.height = `${sheetRect.height}px`;
+    if (snapshot) sheetGhost.append(snapshot);
     floatRoot.append(sheetGhost);
     const sheetAnim = sheetGhost.animate([
       { transform: 'translateY(0px)', opacity: 1 },
-      { transform: 'translateY(26px)', opacity: 0 }
-    ], { duration: 170, easing: 'ease-out', fill: 'both' });
+      { transform: 'translateY(100%)', opacity: 0.35 }
+    ], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' });
     finishGhost(sheetGhost, sheetAnim);
   }
 
@@ -937,6 +973,7 @@ export function mount(container) {
     const oldRect = wasDesktopVisible ? session.el.getBoundingClientRect() : null;
     const wasSheetActive = state.layout === 'mobile' && state.mobileActiveId === session.id && !sheet.hidden;
     const sheetRect = wasSheetActive ? sheet.getBoundingClientRect() : null;
+    const sheetSnapshot = sheetRect ? captureSheetSnapshot() : null;
     if (wasDesktopVisible) cancelSessionAnimation(session);
     if (state.layout === 'mobile' && state.mobileActiveId === session.id) {
       parkHost(session);
@@ -947,7 +984,7 @@ export function mount(container) {
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
     if (oldRect) flyGhostToDock(session, oldRect);
-    if (sheetRect) playSheetCloseGhost(sheetRect);
+    if (sheetRect) playSheetCloseGhost(sheetRect, sheetSnapshot);
   }
 
   function closeSession(session) {
@@ -956,6 +993,7 @@ export function mount(container) {
     const oldRect = wasDesktopVisible ? session.el.getBoundingClientRect() : null;
     const wasMobileActive = state.layout === 'mobile' && state.mobileActiveId === session.id;
     const sheetRect = wasMobileActive && !sheet.hidden ? sheet.getBoundingClientRect() : null;
+    const sheetSnapshot = sheetRect ? captureSheetSnapshot() : null;
     if (wasDesktopVisible) cancelSessionAnimation(session);
     if (wasMobileActive) {
       parkHost(session);
@@ -967,7 +1005,7 @@ export function mount(container) {
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
     if (oldRect) playGhostClose(session, oldRect);
-    if (sheetRect) playSheetCloseGhost(sheetRect);
+    if (sheetRect) playSheetCloseGhost(sheetRect, sheetSnapshot);
     const trigger = document.querySelector(`[data-mb-open="${session.id}"]`);
     if (wasMobileActive && trigger) trigger.focus({ preventScroll: true });
   }
