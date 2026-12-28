@@ -53,7 +53,7 @@ modules/
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
     mini-bay.js / .css         小工具舱工作台：筛选、摘要卡、浮窗 / 工具坞 / 手机抽屉、按需加载与清理
     mini-bay/                  小工具目录：weather.js / .css 天气观测站；text-cleaner.js / .css 文本净化器；whale-talk.js / .css 鲸语鲸言（隐式词表编解码、自定义单字符词表）
-shared/weather.js              共享杭州天气层：Open-Meteo、15 分钟缓存与模拟兜底（冷却核心 + 天气观测站共用）
+shared/weather.js              共享天气层：按访客 IP 自动定位（失败回退杭州）、Open-Meteo、按位置 15 分钟缓存与模拟兜底（冷却核心 + 天气观测站共用）
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
     gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移、双击 100%↔200% 切换、角色收藏、随机漫游与 PNG / MP4 壁纸导出

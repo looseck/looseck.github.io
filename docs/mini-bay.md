@@ -40,9 +40,10 @@
 
 ### 共享天气层（`shared/weather.js`）
 
-- 地点固定杭州（`30.2741, 120.1551`，`Asia/Shanghai`），Open-Meteo 请求包含 `current`、`hourly`（温度、天气码、降水概率、昼夜）与 `daily`（天气码、高低温、最大降水概率、日出日落、最大紫外线），`forecast_days=7`、`wind_speed_unit=kmh`。
-- 缓存 key `mod-weather-hangzhou-v2`，TTL 15 分钟；并发请求合并；超时 8 秒；`fetchWeather({ force })` 支持刷新绕过缓存。失败时优先沿用缓存，否则生成带 48 小时逐小时 + 7 天逐日的确定性模拟数据（`source: 'sim'`）。`lastLiveFetchedAt` 记录本页面会话内刚实时拉取的缓存，使其仍显示 `LIVE`；`cancelWeatherFetch()` 供模块清理。旧 `mod-cooling-weather-v1` 不再写入。
-- `modules/tools/cooling.js` 通过共享层读取天气并映射回原有扁平 `weatherPayload`，冷却核心的 UI、控制台、SIM / CACHE / LIVE 徽标行为不变；天气观测站与冷却核心因此共享同一份缓存，先打开任一个，另一个无需重复请求。
+- 地点按访客网络 IP 自动定位：主源 `https://ipwho.is/?lang=zh-CN`（中文城市名），失败自动切备用源 `https://get.geojs.io/v1/ip/geo.json`；单源超时 4.5 秒。定位结果写入 `mod-weather-location-v1`（TTL 30 分钟），两源都失败时回退默认杭州 `30.2741, 120.1551`（`Asia/Shanghai`，`source: 'default'`），回退结果不写定位缓存，仅在当前页面会话内复用；同一页面内重复取天气不再重复请求 IP。不读取 GPS 精确位置。
+- 按定位坐标构造 Open-Meteo 请求，包含 `current`、`hourly`（温度、天气码、降水概率、昼夜）与 `daily`（天气码、高低温、最大降水概率、日出日落、最大紫外线），`forecast_days=7`、`wind_speed_unit=kmh`、时区使用定位结果的 IANA 时区（缺失时用设备时区或 `Asia/Shanghai`）。
+- 天气按位置缓存：杭州沿用 `mod-weather-hangzhou-v2`，其他城市使用 `mod-weather-<纬度两位>-<经度两位>-v2`（如北京 `mod-weather-39.91-116.40-v2`），TTL 15 分钟；并发请求合并；超时 8 秒；`fetchWeather({ force })` 支持刷新绕过天气缓存但复用 30 分钟定位缓存。失败时优先沿用该位置缓存，否则生成带 48 小时逐小时 + 7 天逐日的确定性模拟数据（`source: 'fallback'`）并带上当前定位。`lastLiveFetchedAt` / `lastLiveCacheKey` 记录本页面会话内刚实时拉取的缓存，使其仍显示 `LIVE`；`cancelWeatherFetch()` 供模块清理定位与天气请求。旧 `mod-cooling-weather-v1` 不再写入。
+- `modules/tools/cooling.js` 与天气观测站共享定位和对应城市缓存，冷却核心的 UI、控制台、SIM / CACHE / LIVE 徽标行为不变，天气卡城市名随定位动态显示；先打开任一个，另一个无需重复请求。
 
 ### 新增一张小工具
 
@@ -54,9 +55,9 @@
 
 ## 天气观测站（`WEATHER_STATION.EXE`）
 
-- 置顶第一张摘要卡，来源徽标 `OPEN-METEO`；摘要卡在进入工作台时读取共享缓存并异步刷新，文案形如 `杭州 13°C · 多云 · 今日 7~15° · 更新 10:26`；打开天气窗后调用 `ctx.onWeather` 实时回写摘要。
-- 窗口内容自上而下：当前天气英雄区（杭州 / HANGZHOU、天气图标、当前温度、天气描述、今日高低温、日出日落、更新时间、刷新按钮）；6 项指标格（体感、湿度、降水概率、风、气压、紫外线）；未来 24 小时横向滚动条（首格「现在」）；未来 7 天列表（日期、图标、最低—最高温区间条、降水概率）；数据源徽标 `LIVE` / `CACHE` / `SIM`。
-- 刷新生效时绕过缓存（`force: true`），失败保留旧缓存或降级模拟并给出状态；清理时调用共享层的 `cancelWeatherFetch()`。
+- 置顶第一张摘要卡，来源徽标 `OPEN-METEO`；摘要卡在进入工作台时读取共享定位对应的缓存并异步刷新，文案形如 `北京 21°C · 多云 · 今日 7~15° · 更新 10:26`（城市按访客 IP 定位）；打开天气窗后调用 `ctx.onWeather` 实时回写摘要。
+- 窗口内容自上而下：当前天气英雄区（动态城市 / 非中文城市的英文大写罗马字，如 `北京` 或 `Beijing · BEIJING`；天气图标、当前温度、天气描述、今日高低温、日出日落、更新时间、刷新按钮）；6 项指标格（体感、湿度、降水概率、风、气压、紫外线）；未来 24 小时横向滚动条（首格「现在」）；未来 7 天列表（日期、图标、最低—最高温区间条、降水概率）；数据源徽标 `LIVE` / `CACHE` / `SIM`。页脚显示 `按网络 IP 定位`，IP 定位不可用时显示 `默认杭州（IP 定位不可用）`。
+- 刷新生效时绕过天气缓存（`force: true`）并复用定位缓存，失败保留旧缓存或降级模拟并给出状态；清理时调用共享层的 `cancelWeatherFetch()`。本功能不新增交互动画，城市文字随天气渲染即时更新，沿用刷新图标旋转与既有卡片状态样式。
 
 ## 文本净化器（`TEXT_PURIFIER.EXE`）
 

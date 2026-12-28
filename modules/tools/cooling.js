@@ -1,6 +1,7 @@
 import { readJSON } from '../../shared/storage.js';
 import {
   WEATHER_LOCATION as LOCATION,
+  formatLocationLabel as formatWeatherLocationLabel,
   WEATHER_TIMEOUT_MS,
   buildSimulatedWeather as buildSharedSimulatedWeather,
   fetchWeather as fetchSharedWeather,
@@ -276,7 +277,7 @@ const TEMPLATE = `
           <div class="mod-cooling-weather__head">
             <div>
               <span class="mod-cooling-card__kicker">ENV_FEED // 实时天气</span>
-              <h4 class="mod-cooling-weather__city">${LOCATION.city} · ${LOCATION.latin}</h4>
+              <h4 class="mod-cooling-weather__city" id="mod-cooling-weather-city">${formatWeatherLocationLabel(LOCATION)}</h4>
             </div>
             <button class="mod-cooling-icon-btn" id="mod-cooling-weather-refresh" type="button" aria-label="刷新实时天气" title="刷新天气">${SVG.refresh}</button>
           </div>
@@ -382,6 +383,7 @@ export function mount(container) {
     eco: $('#mod-cooling-eco'),
     ecoState: $('#mod-cooling-eco-state'),
     weatherRefresh: $('#mod-cooling-weather-refresh'),
+    weatherCity: $('#mod-cooling-weather-city'),
     weatherGlyph: $('#mod-cooling-weather-glyph'),
     weatherTemp: $('#mod-cooling-weather-temp'),
     weatherDesc: $('#mod-cooling-weather-desc'),
@@ -427,16 +429,18 @@ export function mount(container) {
   let bootTimer = 0;
   let tickTimer = 0;
   let weatherPayload = buildSimulatedWeather();
+  let weatherLocation = { ...LOCATION };
   let history = [];
   let historyIndex = -1;
   let consoleSeenCount = 0;
 
   /* ---------------- Weather ---------------- */
 
-  function applyWeather(payload, source, updatedAt = Date.now()) {
+  function applyWeather(payload, source, updatedAt = Date.now(), location = null) {
     const normalized = normalizeWeatherPayload(payload);
     if (!normalized) return;
     weatherPayload = normalized;
+    weatherLocation = location || payload?.location || { ...LOCATION };
     weatherSource = source;
     weatherUpdatedAt = updatedAt;
     if (state.indoor === null) {
@@ -448,6 +452,7 @@ export function mount(container) {
 
   function renderWeather() {
     const w = weatherPayload;
+    refs.weatherCity.textContent = formatWeatherLocationLabel(weatherLocation);
     refs.weatherGlyph.textContent = w.glyph;
     refs.weatherTemp.textContent = fmtOne(w.temp);
     refs.weatherDesc.textContent = w.desc;
@@ -481,9 +486,9 @@ export function mount(container) {
       const result = await fetchSharedWeather({ force });
       if (disposed) return;
       const source = result.source === 'live' ? 'live' : result.source === 'cache' ? 'cache' : 'fallback';
-      applyWeather(result.data, source, result.fetchedAt || (source === 'fallback' ? 0 : Date.now()));
+      applyWeather(result.data, source, result.fetchedAt || (source === 'fallback' ? 0 : Date.now()), result.data?.location || null);
       if (source === 'live') {
-        logLine(`[WEATHER] ${LOCATION.city}实时天气已同步 · ${fmtOne(weatherPayload.temp)}°C ${weatherPayload.desc} · 湿度 ${weatherPayload.humidity}%`, 'ok');
+        logLine(`[WEATHER] ${weatherLocation.city}实时天气已同步 · ${fmtOne(weatherPayload.temp)}°C ${weatherPayload.desc} · 湿度 ${weatherPayload.humidity}%`, 'ok');
       } else if (source === 'fallback') {
         logLine('[WARN] 天气同步失败，切换离线模拟。', 'warn');
       } else if (force) {
@@ -516,7 +521,7 @@ export function mount(container) {
   function initWeather() {
     const cached = readWeatherCache();
     if (cached) {
-      applyWeather(cached.data, 'cache', cached.fetchedAt);
+      applyWeather(cached.data, 'cache', cached.fetchedAt, cached.location || cached.data?.location || null);
       const fresh = Date.now() - cached.fetchedAt < 15 * 60 * 1000;
       if (fresh) return;
       fetchWeather(false);
@@ -1036,7 +1041,7 @@ export function mount(container) {
   function weatherLine() {
     const w = weatherPayload;
     const source = weatherSource === 'live' ? '实时' : weatherSource === 'cache' ? '缓存' : '离线模拟';
-    return `[WEATHER] ${LOCATION.city} · ${fmtOne(w.temp)}°C ${w.desc} · 体感 ${fmtOne(w.feels)}°C · 湿度 ${w.humidity}% · 风 ${fmtOne(w.wind)}km/h · ${source}`;
+    return `[WEATHER] ${weatherLocation.city} · ${fmtOne(w.temp)}°C ${w.desc} · 体感 ${fmtOne(w.feels)}°C · 湿度 ${w.humidity}% · 风 ${fmtOne(w.wind)}km/h · ${source}`;
   }
 
   function parseOnOff(token, fallbackValue = true) {

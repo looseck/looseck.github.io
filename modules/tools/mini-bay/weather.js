@@ -1,5 +1,6 @@
 import {
   WEATHER_LOCATION,
+  formatLocationLabel,
   fetchWeather,
   formatDayLabel,
   formatWeatherTime,
@@ -28,7 +29,7 @@ const TEMPLATE = `
       <div class="mod-mw-hero__top">
         <div class="mod-mw-place">
           <span class="mod-mw-place__dot" aria-hidden="true"></span>
-          <span>${WEATHER_LOCATION.city} · ${WEATHER_LOCATION.latin}</span>
+          <span data-mw-place-text>定位中…</span>
         </div>
         <button class="mod-mw-refresh" type="button" data-mw-refresh aria-label="刷新天气" title="刷新天气">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4.5V10h-5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -55,7 +56,7 @@ const TEMPLATE = `
       </div>
     </section>
 
-    <div class="mod-mw-sync" data-mw-sync role="status">正在连接 Open-Meteo · 杭州观测站…</div>
+    <div class="mod-mw-sync" data-mw-sync role="status">正在定位所在城市并连接 Open-Meteo…</div>
 
     <section class="mod-mw-section" aria-label="当前指标">
       <h3 class="mod-mw-section__title">当前指标 <span>OBSERVED</span></h3>
@@ -72,7 +73,7 @@ const TEMPLATE = `
       <div class="mod-mw-daily" data-mw-daily></div>
     </section>
 
-    <p class="mod-mw-foot" data-mw-foot>Open-Meteo · 固定杭州 · 15 分钟缓存 · 仅天气会联网</p>
+    <p class="mod-mw-foot" data-mw-foot>Open-Meteo · 按网络 IP 定位 · 15 分钟缓存 · 仅定位与天气会联网</p>
   </div>
 `;
 
@@ -102,6 +103,7 @@ export function mount(container, ctx = {}) {
   container.innerHTML = TEMPLATE;
   const root = container.querySelector('.mod-mw-root');
   const refs = {
+    place: container.querySelector('[data-mw-place-text]'),
     refresh: container.querySelector('[data-mw-refresh]'),
     refreshLabel: container.querySelector('[data-mw-refresh-label]'),
     icon: container.querySelector('[data-mw-icon]'),
@@ -206,7 +208,10 @@ export function mount(container, ctx = {}) {
     if (!data?.current) return;
     const source = result.source || (data.simulated ? 'fallback' : 'live');
     const c = data.current;
+    const location = data.location || WEATHER_LOCATION;
     root.dataset.source = source;
+    root.dataset.locationSource = location.source || 'default';
+    refs.place.textContent = formatLocationLabel(location) || WEATHER_LOCATION.city;
     refs.temp.textContent = formatTemp(c.temp);
     refs.desc.textContent = c.desc;
     refs.icon.innerHTML = ICONS[c.icon] || ICONS.cloudy;
@@ -224,9 +229,10 @@ export function mount(container, ctx = {}) {
     } else {
       refs.updated.textContent = stamp ? `更新于 ${formatWeatherTime(stamp)}` : '实时数据';
     }
+    const locationNote = location.source === 'default' ? '默认杭州（IP 定位不可用）' : '按网络 IP 定位';
     refs.foot.textContent = source === 'fallback'
-      ? 'Open-Meteo 暂时不可用 · 当前为离线模拟数据 · 15 分钟缓存'
-      : `Open-Meteo · 固定杭州 · ${source === 'cache' ? '缓存数据' : '实时数据'} · 15 分钟缓存`;
+      ? `Open-Meteo 暂时不可用 · 当前为离线模拟数据 · ${locationNote} · 15 分钟缓存`
+      : `Open-Meteo · ${locationNote} · ${source === 'cache' ? '缓存数据' : '实时数据'} · 15 分钟缓存`;
     renderMetrics(data);
     renderHourly(data);
     renderDaily(data);
@@ -262,7 +268,6 @@ export function mount(container, ctx = {}) {
     render(initialCache.data, { source: 'cache', fetchedAt: initialCache.fetchedAt });
     load({ force: false, cachedFirst: false });
   } else {
-    setLoading(true);
     load({ force: false, cachedFirst: false });
   }
 

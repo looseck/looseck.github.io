@@ -1,31 +1,35 @@
-/* Shared Hangzhou weather data layer for the cooling core and mini-bay.
-   Uses Open-Meteo (no API key), keeps a 15-minute cache in localStorage and
-   always resolves to normalized data: live, cached or deterministic fallback. */
+/* Shared weather data layer for the cooling core and mini-bay.
+   Resolves the visitor's city from their network IP (two keyless sources,
+   cached for 30 minutes), then fetches Open-Meteo weather for those coordinates.
+   Weather is cached per location for 15 minutes and always resolves to
+   normalized data: live, cached or deterministic fallback. */
 import { readJSON, writeJSON } from './storage.js';
 
 export const WEATHER_CACHE_KEY = 'mod-weather-hangzhou-v2';
+export const WEATHER_LOCATION_CACHE_KEY = 'mod-weather-location-v1';
 export const WEATHER_TTL_MS = 15 * 60 * 1000;
+export const WEATHER_LOCATION_TTL_MS = 30 * 60 * 1000;
 export const WEATHER_TIMEOUT_MS = 8000;
+export const WEATHER_LOCATION_TIMEOUT_MS = 4500;
+
 export const WEATHER_LOCATION = Object.freeze({
+  id: 'hangzhou',
   city: '杭州',
   latin: 'HANGZHOU',
   lat: 30.2741,
   lon: 120.1551,
-  timezone: 'Asia/Shanghai'
+  timezone: 'Asia/Shanghai',
+  source: 'default'
 });
 
-const WEATHER_QUERY = new URLSearchParams({
-  latitude: String(WEATHER_LOCATION.lat),
-  longitude: String(WEATHER_LOCATION.lon),
-  current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
-  hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
-  daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max',
-  timezone: WEATHER_LOCATION.timezone,
-  forecast_days: '7',
-  wind_speed_unit: 'kmh'
-});
+export const WEATHER_IP_ENDPOINTS = Object.freeze([
+  'https://ipwho.is/?lang=zh-CN',
+  'https://get.geojs.io/v1/ip/geo.json'
+]);
 
-export const WEATHER_URL = `https://api.open-meteo.com/v1/forecast?${WEATHER_QUERY.toString()}`;
+const WEATHER_CURRENT = 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m';
+const WEATHER_HOURLY = 'temperature_2m,weather_code,precipitation_probability,is_day';
+const WEATHER_DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max';
 
 const DIRS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
 
@@ -90,6 +94,109 @@ function numberAt(raw, key, index, fallback = 0) {
   return Number.isFinite(value) ? value : fallback;
 }
 
+/* ---------------- Location ---------------- */
+
+export function isValidTimezone(value) {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function deviceTimezone() {
+  try {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidTimezone(timezone) ? timezone : '';
+  } catch {
+    return '';
+  }
+}
+
+function locationIdFor(lat, lon) {
+  return `${lat.toFixed(2)}-${lon.toFixed(2)}`;
+}
+
+export function normalizeWeatherLocation(raw, source = '') {
+  if (!raw || typeof raw !== 'object') return null;
+  const lat = Number(raw.lat ?? raw.latitude);
+  const lon = Number(raw.lon ?? raw.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)
+    || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+  const city = String(raw.city || raw.region || raw.country || '').trim().replace(/\s+/g, ' ').slice(0, 48);
+  if (!city) return null;
+  const src = source || raw.source || 'ip';
+  const nearHangzhou = Math.abs(lat - WEATHER_LOCATION.lat) < 0.6
+    && Math.abs(lon - WEATHER_LOCATION.lon) < 0.6
+    && /杭州|hangzhou/i.test(city);
+  if (nearHangzhou) {
+    return { ...WEATHER_LOCATION, source: src === 'default' ? 'default' : src };
+  }
+  const rawTimezone = typeof raw.timezone === 'string' ? raw.timezone : raw.timezone?.id;
+  const timezone = isValidTimezone(rawTimezone)
+    ? rawTimezone
+    : (deviceTimezone() || WEATHER_LOCATION.timezone);
+  const latin = /^[\x20-\x7E]+$/.test(city) ? city.toUpperCase() : '';
+  return {
+    id: locationIdFor(lat, lon),
+    city,
+    latin,
+    lat: Number(lat.toFixed(4)),
+    lon: Number(lon.toFixed(4)),
+    timezone,
+    source: src
+  };
+}
+
+export function formatLocationLabel(location) {
+  if (!location) return '';
+  const city = String(location.city || '');
+  const latin = String(location.latin || '');
+  if (latin && latin.toUpperCase() !== city.toUpperCase()) return `${city} · ${latin}`;
+  return city;
+}
+
+export function weatherCacheKey(location = WEATHER_LOCATION) {
+  const loc = normalizeWeatherLocation(location, location?.source) || WEATHER_LOCATION;
+  if (loc.id === 'hangzhou') return WEATHER_CACHE_KEY;
+  const safeId = String(loc.id || locationIdFor(loc.lat, loc.lon)).replace(/[^a-zA-Z0-9._-]/g, '');
+  return `mod-weather-${safeId}-v2`;
+}
+
+export function buildWeatherUrl(location = WEATHER_LOCATION) {
+  const loc = normalizeWeatherLocation(location, location?.source) || WEATHER_LOCATION;
+  const query = new URLSearchParams({
+    latitude: String(loc.lat),
+    longitude: String(loc.lon),
+    current: WEATHER_CURRENT,
+    hourly: WEATHER_HOURLY,
+    daily: WEATHER_DAILY,
+    timezone: loc.timezone,
+    forecast_days: '7',
+    wind_speed_unit: 'kmh'
+  });
+  return `https://api.open-meteo.com/v1/forecast?${query.toString()}`;
+}
+
+export const WEATHER_URL = buildWeatherUrl(WEATHER_LOCATION);
+
+export function readWeatherLocation() {
+  const cached = readJSON(WEATHER_LOCATION_CACHE_KEY, null);
+  if (!cached || typeof cached !== 'object' || !cached.location) return null;
+  const location = normalizeWeatherLocation(cached.location, 'ip');
+  const fetchedAt = Number(cached.fetchedAt) || 0;
+  if (!location || !fetchedAt) return null;
+  return { location, fetchedAt, stale: Date.now() - fetchedAt >= WEATHER_LOCATION_TTL_MS };
+}
+
+export function writeWeatherLocation(location, fetchedAt = Date.now()) {
+  const loc = normalizeWeatherLocation(location, 'ip');
+  if (!loc) return false;
+  return writeJSON(WEATHER_LOCATION_CACHE_KEY, { fetchedAt, location: loc });
+}
+
 function buildHourlyPoint(time, temp, code, precipProb, isDay) {
   const info = describeWeather(code, isDay);
   return {
@@ -105,7 +212,8 @@ function buildHourlyPoint(time, temp, code, precipProb, isDay) {
   };
 }
 
-export function buildSimulatedWeather(now = Date.now()) {
+export function buildSimulatedWeather(now = Date.now(), location = WEATHER_LOCATION) {
+  const loc = normalizeWeatherLocation(location, location?.source) || { ...WEATHER_LOCATION };
   const date = new Date(now);
   const month = date.getMonth();
   const hour = date.getHours() + date.getMinutes() / 60;
@@ -175,7 +283,7 @@ export function buildSimulatedWeather(now = Date.now()) {
   }
 
   return {
-    location: { ...WEATHER_LOCATION },
+    location: { ...loc },
     current,
     hourly,
     daily,
@@ -236,8 +344,12 @@ function validDaily(list) {
   }).filter(Boolean);
 }
 
-export function normalizeWeatherData(raw) {
+export function normalizeWeatherData(raw, location = null) {
   if (!raw || typeof raw !== 'object') return { data: null, error: 'missing' };
+  const explicitLocation = normalizeWeatherLocation(location, location?.source);
+  const rawLocation = normalizeWeatherLocation(raw.location, raw.location?.source);
+  const loc = explicitLocation || rawLocation || { ...WEATHER_LOCATION };
+
   // Already-normalized cache shape.
   if (raw.current && typeof raw.current === 'object' && 'temp' in raw.current
     && Array.isArray(raw.hourly) && Array.isArray(raw.daily)) {
@@ -273,7 +385,7 @@ export function normalizeWeatherData(raw) {
     };
     return {
       data: {
-        location: { ...WEATHER_LOCATION },
+        location: { ...loc },
         current,
         hourly,
         daily,
@@ -369,7 +481,7 @@ export function normalizeWeatherData(raw) {
 
   return {
     data: {
-      location: { ...WEATHER_LOCATION },
+      location: { ...loc },
       current,
       hourly,
       daily,
@@ -382,25 +494,37 @@ export function normalizeWeatherData(raw) {
   };
 }
 
-export function readWeatherCache() {
-  const cached = readJSON(WEATHER_CACHE_KEY, null);
+export function readWeatherCache(location = null) {
+  let loc = normalizeWeatherLocation(location, location?.source);
+  if (!loc) {
+    const cachedLocation = readWeatherLocation();
+    loc = cachedLocation?.location || null;
+  }
+  if (!loc) return null;
+  const cached = readJSON(weatherCacheKey(loc), null);
   if (!cached || typeof cached !== 'object' || !cached.data) return null;
-  const { data } = normalizeWeatherData(cached.data);
+  const { data } = normalizeWeatherData(cached.data, loc);
   if (!data) return null;
   const fetchedAt = Number(cached.fetchedAt) || 0;
   if (!fetchedAt) return null;
-  return { data, fetchedAt };
+  return { data, fetchedAt, location: data.location };
 }
 
-export function writeWeatherCache(data, fetchedAt = Date.now()) {
-  return writeJSON(WEATHER_CACHE_KEY, { fetchedAt, data });
+export function writeWeatherCache(data, fetchedAt = Date.now(), location = null) {
+  const loc = normalizeWeatherLocation(location || data?.location, location?.source || data?.location?.source || 'ip')
+    || { ...WEATHER_LOCATION };
+  const payload = data && typeof data === 'object' ? { ...data, location: { ...loc } } : data;
+  return writeJSON(weatherCacheKey(loc), { fetchedAt, data: payload });
 }
 
-export function formatWeatherTime(timestamp) {
+export function formatWeatherTime(timestamp, location = null) {
   if (!timestamp) return '';
+  const loc = normalizeWeatherLocation(location, location?.source)
+    || readWeatherLocation()?.location
+    || WEATHER_LOCATION;
   try {
     return new Intl.DateTimeFormat('zh-CN', {
-      timeZone: WEATHER_LOCATION.timezone,
+      timeZone: loc.timezone || WEATHER_LOCATION.timezone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false
@@ -431,31 +555,136 @@ export function selectNextHours(data, count = 24) {
   return list.slice(start, start + count);
 }
 
+/* ---------------- Network ---------------- */
+
 let inflight = null;
+let inflightKey = '';
 let inflightController = null;
+let locationInflight = null;
+let locationController = null;
+let sessionLocation = null;
 let lastLiveFetchedAt = 0;
+let lastLiveCacheKey = '';
+
+async function fetchJsonWithTimeout(url, { signal = null, timeout = 8000 } = {}) {
+  const controller = new AbortController();
+  const onAbort = () => {
+    try { controller.abort(); } catch {}
+  };
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = window.setTimeout(() => {
+    try { controller.abort(); } catch {}
+  }, timeout);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    window.clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+async function resolveLocationFromIp() {
+  const controller = new AbortController();
+  locationController = controller;
+  try {
+    for (const url of WEATHER_IP_ENDPOINTS) {
+      try {
+        const data = await fetchJsonWithTimeout(url, {
+          signal: controller.signal,
+          timeout: WEATHER_LOCATION_TIMEOUT_MS
+        });
+        if (controller.signal.aborted) break;
+        if (!data || data.success === false) continue;
+        const location = normalizeWeatherLocation({
+          city: data.city || data.region || data.country,
+          lat: data.latitude,
+          lon: data.longitude,
+          timezone: typeof data.timezone === 'string' ? data.timezone : data.timezone?.id
+        }, 'ip');
+        if (location) {
+          writeWeatherLocation(location);
+          return location;
+        }
+      } catch {
+        if (controller.signal.aborted) break;
+      }
+    }
+    return null;
+  } finally {
+    if (locationController === controller) locationController = null;
+  }
+}
+
+export function getWeatherLocation({ force = false } = {}) {
+  const cached = readWeatherLocation();
+  if (cached && !cached.stale && !force) return Promise.resolve(cached.location);
+  if (sessionLocation && Date.now() - sessionLocation.fetchedAt < WEATHER_LOCATION_TTL_MS && !force) {
+    return Promise.resolve(sessionLocation.location);
+  }
+  if (locationInflight && !force) return locationInflight;
+  if (locationInflight && force && locationController) {
+    try { locationController.abort(); } catch {}
+  }
+  const task = (async () => {
+    const detected = await resolveLocationFromIp();
+    if (detected) {
+      sessionLocation = { location: detected, fetchedAt: Date.now() };
+      return detected;
+    }
+    if (cached) {
+      sessionLocation = { location: cached.location, fetchedAt: Date.now() };
+      return cached.location;
+    }
+    const fallback = { ...WEATHER_LOCATION };
+    sessionLocation = { location: fallback, fetchedAt: Date.now() };
+    return fallback;
+  })();
+  locationInflight = task;
+  task.finally(() => {
+    if (locationInflight === task) locationInflight = null;
+  });
+  return task;
+}
 
 export function cancelWeatherFetch() {
   if (inflightController) {
     try { inflightController.abort(); } catch {}
   }
+  if (locationController) {
+    try { locationController.abort(); } catch {}
+  }
   inflightController = null;
   inflight = null;
+  inflightKey = '';
+  locationController = null;
+  locationInflight = null;
 }
 
-export function fetchWeather({ force = false } = {}) {
-  const cached = readWeatherCache();
+export async function fetchWeather({ force = false, location = null } = {}) {
+  let loc = normalizeWeatherLocation(location, location?.source);
+  if (!loc) loc = await getWeatherLocation();
+  const cacheKey = weatherCacheKey(loc);
+  const cached = readWeatherCache(loc);
   const now = Date.now();
   if (!force && cached && now - cached.fetchedAt < WEATHER_TTL_MS) {
-    return Promise.resolve({
+    return {
       data: cached.data,
-      source: cached.fetchedAt === lastLiveFetchedAt ? 'live' : 'cache',
+      source: cached.fetchedAt === lastLiveFetchedAt && cacheKey === lastLiveCacheKey ? 'live' : 'cache',
       fetchedAt: cached.fetchedAt,
       stale: false
-    });
+    };
   }
-  if (inflight && !force) return inflight;
-  if (inflight && force) cancelWeatherFetch();
+  if (inflight && inflightKey === cacheKey && !force) return inflight;
+  if (inflight) cancelWeatherFetch();
 
   const controller = new AbortController();
   inflightController = controller;
@@ -467,28 +696,29 @@ export function fetchWeather({ force = false } = {}) {
 
   const task = (async () => {
     try {
-      const response = await fetch(WEATHER_URL, {
+      const response = await fetch(buildWeatherUrl(loc), {
         signal: controller.signal,
         cache: 'no-store',
         headers: { Accept: 'application/json' }
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const raw = await response.json();
-      const normalized = normalizeWeatherData(raw);
+      const normalized = normalizeWeatherData(raw, loc);
       if (!normalized.data) throw new Error(normalized.error || '天气数据格式异常');
       const fetchedAt = Date.now();
       lastLiveFetchedAt = fetchedAt;
-      writeWeatherCache(normalized.data, fetchedAt);
+      lastLiveCacheKey = cacheKey;
+      writeWeatherCache(normalized.data, fetchedAt, loc);
       return { data: normalized.data, source: 'live', fetchedAt, stale: false };
     } catch (error) {
       if (controller.signal.aborted && !timedOut) {
         return cached
           ? { data: cached.data, source: 'cache', fetchedAt: cached.fetchedAt, stale: true }
-          : { data: buildSimulatedWeather(), source: 'fallback', fetchedAt: 0, stale: true };
+          : { data: buildSimulatedWeather(Date.now(), loc), source: 'fallback', fetchedAt: 0, stale: true };
       }
       return cached
         ? { data: cached.data, source: 'cache', fetchedAt: cached.fetchedAt, stale: true }
-        : { data: buildSimulatedWeather(), source: 'fallback', fetchedAt: 0, stale: true };
+        : { data: buildSimulatedWeather(Date.now(), loc), source: 'fallback', fetchedAt: 0, stale: true };
     } finally {
       window.clearTimeout(timeout);
       if (inflightController === controller) inflightController = null;
@@ -496,8 +726,12 @@ export function fetchWeather({ force = false } = {}) {
   })();
 
   inflight = task;
+  inflightKey = cacheKey;
   task.finally(() => {
-    if (inflight === task) inflight = null;
+    if (inflight === task) {
+      inflight = null;
+      inflightKey = '';
+    }
   });
   return task;
 }

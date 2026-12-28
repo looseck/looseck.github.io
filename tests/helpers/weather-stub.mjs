@@ -1,4 +1,6 @@
-// 共享天气测试桩：拦截 Open-Meteo 请求，返回确定性的杭州天气响应。
+// 共享天气测试桩：拦截 IP 定位与 Open-Meteo 请求。
+// 默认返回确定性的杭州定位与杭州天气；可通过 localStorage['__test_weather_ip']
+// 切换 beijing / primary-fail / all-fail 以测试按 IP 定位、备用源与回退。
 export function pad2(value) { return String(value).padStart(2, '0'); }
 export function dateStr(date) { return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
 export function buildWeatherPayload() {
@@ -43,13 +45,52 @@ export function buildWeatherPayload() {
 
 export const WEATHER_STUB = `(() => {
   window.__weatherCalls = 0;
-  const payload = ${JSON.stringify(buildWeatherPayload())};
+  window.__weatherIpCalls = 0;
+  window.__weatherGeoIpCalls = 0;
+  window.__weatherUrls = [];
+  window.__weatherIpUrls = [];
+  const basePayload = ${JSON.stringify(buildWeatherPayload())};
+  const json = (body, status = 200) => new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' }
+  });
+  const mode = () => {
+    try { return localStorage.getItem('__test_weather_ip') || 'hangzhou'; } catch { return 'hangzhou'; }
+  };
   const original = window.fetch;
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input?.url || '';
+    const currentMode = mode();
+    if (url.includes('ipwho.is')) {
+      window.__weatherIpCalls += 1;
+      window.__weatherIpUrls.push(url);
+      if (currentMode === 'all-fail' || currentMode === 'primary-fail') return json({ success: false }, 500);
+      if (currentMode === 'beijing') {
+        return json({ success: true, city: '北京', region: '北京市', country: '中国', latitude: 39.9075, longitude: 116.3972, timezone: { id: 'Asia/Shanghai' } });
+      }
+      return json({ success: true, city: '杭州', region: '浙江省', country: '中国', latitude: 30.2741, longitude: 120.1551, timezone: { id: 'Asia/Shanghai' } });
+    }
+    if (url.includes('get.geojs.io')) {
+      window.__weatherGeoIpCalls += 1;
+      window.__weatherIpUrls.push(url);
+      if (currentMode === 'all-fail') return json({}, 500);
+      if (currentMode === 'primary-fail') {
+        return json({ city: 'Shanghai', country: 'China', latitude: '31.2304', longitude: '121.4737', timezone: 'Asia/Shanghai' });
+      }
+      if (currentMode === 'beijing') {
+        return json({ city: 'Beijing', country: 'China', latitude: '39.9075', longitude: '116.3972', timezone: 'Asia/Shanghai' });
+      }
+      return json({ city: 'Hangzhou', country: 'China', latitude: '30.2741', longitude: '120.1551', timezone: 'Asia/Shanghai' });
+    }
     if (url.includes('api.open-meteo.com')) {
       window.__weatherCalls += 1;
-      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+      window.__weatherUrls.push(url);
+      const parsed = new URL(url);
+      const latitude = parsed.searchParams.get('latitude') || '';
+      const payload = JSON.parse(JSON.stringify(basePayload));
+      if (latitude.startsWith('39.9')) payload.current.temperature_2m = 21.4;
+      else if (latitude.startsWith('31.2')) payload.current.temperature_2m = 16.4;
+      return json(payload);
     }
     return original(input, init);
   };

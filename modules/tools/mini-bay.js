@@ -36,14 +36,14 @@ export const MINI_TOOLS = Object.freeze([
     id: 'weather',
     title: '天气观测站',
     code: 'WEATHER_STATION.EXE',
-    desc: '杭州实时温度、当前指标、未来 24 小时与 7 天预报；和基地冷却核心共用同一份 Open-Meteo 天气数据。',
-    summary: '正在同步杭州天气…',
+    desc: '按访客网络 IP 自动定位当地天气：当前温度、当前指标、未来 24 小时与 7 天预报；和基地冷却核心共用同一份 Open-Meteo 天气数据。',
+    summary: '正在定位并同步当地天气…',
     icon: ICONS.weather,
     source: 'live',
     sourceBadge: 'OPEN-METEO',
     sourceLabel: '联网天气',
     featured: true,
-    tags: ['天气', '杭州', '气温', '温度', '预报', '逐小时', '7天', '降水', '紫外线', '风力', 'open-meteo', 'live'],
+    tags: ['天气', '定位', '当地', '杭州', '气温', '温度', '预报', '逐小时', '7天', '降水', '紫外线', '风力', 'open-meteo', 'live'],
     style: './mini-bay/weather.css',
     load: () => import('./mini-bay/weather.js')
   },
@@ -413,7 +413,7 @@ export function mount(container) {
     if (source === 'fallback') suffix = '离线模拟';
     if (source === 'live' && stamp) suffix = `更新 ${stamp}`;
     const range = today ? ` · 今日 ${Math.round(today.min)}~${Math.round(today.max)}°` : '';
-    ref.summaryText.textContent = `${data.location?.city || '杭州'} ${Math.round(c.temp)}°C · ${c.desc}${range} · ${suffix}`;
+    ref.summaryText.textContent = `${data.location?.city || '当地'} ${Math.round(c.temp)}°C · ${c.desc}${range} · ${suffix}`;
   }
 
   /* ---------------- Dock / sheet / windows ---------------- */

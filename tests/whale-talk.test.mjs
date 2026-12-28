@@ -9,6 +9,7 @@
  * 运行：node tests/whale-talk.test.mjs --chrome <path> [--shots <dir>]
  */
 import { launchTestSite } from './helpers/browser.mjs';
+import { WEATHER_STUB } from './helpers/weather-stub.mjs';
 import {
   DEFAULT_TOKENS,
   TOKENS_KEY,
@@ -26,6 +27,7 @@ const EXPECTED_CUSTOM_WEINISHUI = '8了突了突突突我突突8我我我8我突
 
 const t = await launchTestSite({ name: 'whale-talk' });
 let code = 1;
+await t.send('Page.addScriptToEvaluateOnNewDocument', { source: WEATHER_STUB });
 
 try {
   const { js, sleep, waitFor, check } = t;
