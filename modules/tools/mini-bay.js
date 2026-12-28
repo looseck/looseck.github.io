@@ -11,7 +11,8 @@ export const title = '小工具舱';
 export const status = 'available';
 
 const ICONS = Object.freeze({
-  filter: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 15.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="currentColor" opacity=".8"/></svg>'
+  filter: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 15.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="currentColor" opacity=".8"/></svg>',
+  whale: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.2 13.6c1.2-3.4 4.2-5.4 7.8-5.4 3 0 5.3 1.3 6.6 3.6.8-1 1.9-1.7 3.4-2.2-.1 1.7-.7 3.2-1.8 4.3.9.7 1.6 1.6 2 2.7-1.8.2-3.3-.2-4.5-1.2-1.6 1.5-3.8 2.4-6.6 2.4-3.8 0-6.5-1.7-7.6-4.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.2" cy="11.7" r=".9" fill="currentColor"/><path d="M4.9 9.7c.4-1.4.5-2.5.2-3.6M7.3 8.8c.7-1.1 1-2 .9-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
 });
 
 const MINI_TOOLS = Object.freeze([
@@ -24,6 +25,16 @@ const MINI_TOOLS = Object.freeze([
     style: './mini-bay/text-cleaner.css',
     wide: true,
     load: () => import('./mini-bay/text-cleaner.js')
+  },
+  {
+    id: 'whale-talk',
+    title: '鲸语鲸言',
+    code: 'WHALE_TALK.EXE',
+    desc: '把普通文字翻译成由「大、肥、鱼、～」组成的鲸语密文，也能从任意鲸语密文自动识别词表还原原文；支持自定义 4 个单字符密语词。',
+    icon: ICONS.whale,
+    style: './mini-bay/whale-talk.css',
+    wide: true,
+    load: () => import('./mini-bay/whale-talk.js')
   }
 ]);
 

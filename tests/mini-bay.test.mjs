@@ -27,10 +27,12 @@ try {
     await t.goto('tool/mini-bay', 480);
     const ready = await waitFor(
       `document.querySelector('[data-mini-tool="text-cleaner"]')?.dataset.state === 'ready'
-        && Boolean(document.querySelector('.mod-tc-root'))`,
-      8000
+        && document.querySelector('[data-mini-tool="whale-talk"]')?.dataset.state === 'ready'
+        && Boolean(document.querySelector('.mod-tc-root'))
+        && Boolean(document.querySelector('.mod-wt-root'))`,
+      9000
     );
-    if (!ready) throw new Error('小工具舱或文本净化器未就绪');
+    if (!ready) throw new Error('小工具舱或小工具卡片未就绪');
     await sleep(320);
   }
 
@@ -143,7 +145,9 @@ try {
     const root = document.querySelector('#tool-view-root');
     const title = root.querySelector('#tool-detail-title');
     const card = root.querySelector('[data-mini-tool="text-cleaner"]');
+    const whaleCard = root.querySelector('[data-mini-tool="whale-talk"]');
     const body = card?.querySelector('.mod-mini-card__body');
+    const whaleBody = whaleCard?.querySelector('.mod-mini-card__body');
     const styleLinks = [...document.querySelectorAll('link[data-mini-tool-style]')];
     return {
       hash: location.hash,
@@ -153,18 +157,21 @@ try {
       tags: [...root.querySelectorAll('.detail-tag')].map((item) => item.textContent),
       cardCount: root.querySelectorAll('.mod-mini-card').length,
       cardState: card?.dataset.state || '',
+      whaleState: whaleCard?.dataset.state || '',
       cardInsideMount: Boolean(card && card.closest('[data-module-mount]')),
       directToolInsideCard: Boolean(card && body && body.querySelector('.mod-tc-root')),
+      whaleInsideCard: Boolean(whaleCard && whaleBody && whaleBody.querySelector('.mod-wt-root')),
+      whaleTitle: whaleCard?.querySelector('.mod-mini-card__title')?.textContent || '',
+      whaleCode: whaleCard?.querySelector('.mod-mini-card__code')?.textContent || '',
       thirdLevelLinks: root.querySelectorAll('.mod-mini-card a[href^="#tool/"]').length,
-      styleLoaded: styleLinks.length === 1
-        && styleLinks[0].href.endsWith('/modules/tools/mini-bay/text-cleaner.css')
-        && styleLinks[0].dataset.loaded === '1'
-        && Boolean(styleLinks[0].sheet),
+      styleLoaded: styleLinks.length === 2
+        && styleLinks.some((link) => link.href.endsWith('/modules/tools/mini-bay/text-cleaner.css') && link.dataset.loaded === '1' && Boolean(link.sheet))
+        && styleLinks.some((link) => link.href.endsWith('/modules/tools/mini-bay/whale-talk.css') && link.dataset.loaded === '1' && Boolean(link.sheet)),
       hasHubCss: Boolean([...document.styleSheets].find((sheet) => sheet.href && sheet.href.endsWith('/modules/tools/mini-bay.css'))),
       inputVisible: Boolean(root.querySelector('[data-tc-input]')) && root.querySelector('[data-tc-input]').getBoundingClientRect().height > 100
     };
   })()`);
-  check('小工具舱路由：标题 / 返回 / 标签正确，卡片直接内嵌挂载文本净化器且无三级详情链接',
+  check('小工具舱路由：标题 / 返回 / 标签正确，两张宽卡直接内嵌挂载文本净化器与鲸语鲸言且无三级详情链接',
     shell.hash === '#tool/mini-bay'
     && shell.title === '小工具舱'
     && shell.back === '#tools'
@@ -172,10 +179,14 @@ try {
     && shell.tags.includes('小工具合集')
     && shell.tags.includes('文本净化')
     && shell.tags.includes('本地处理')
-    && shell.cardCount === 1
+    && shell.cardCount === 2
     && shell.cardState === 'ready'
+    && shell.whaleState === 'ready'
     && shell.cardInsideMount
     && shell.directToolInsideCard
+    && shell.whaleInsideCard
+    && shell.whaleTitle === '鲸语鲸言'
+    && shell.whaleCode === 'WHALE_TALK.EXE'
     && shell.thirdLevelLinks === 0
     && shell.styleLoaded
     && shell.hasHubCss
@@ -458,9 +469,11 @@ try {
     && reentered.chips.links === 'true'
     && reentered.chips.linebreaks === 'true'
     && reentered.chips.cjkSpace === 'false'
-    && await js(`document.querySelectorAll('.mod-mini-card').length === 1
+    && await js(`document.querySelectorAll('.mod-mini-card').length === 2
       && document.querySelectorAll('[data-mini-tool="text-cleaner"]').length === 1
-      && document.querySelectorAll('link[data-mini-tool-style]').length === 1`)
+      && document.querySelectorAll('[data-mini-tool="whale-talk"]').length === 1
+      && document.querySelectorAll('.mod-wt-root').length === 1
+      && document.querySelectorAll('link[data-mini-tool-style]').length === 2`)
     && !reentered.storageDump.includes('临时文本')
     && !reentered.storageDump.includes('13812345678'),
     JSON.stringify({ text: reentered.text, status: reentered.status, chips: reentered.chips, storage: reentered.storageDump }));

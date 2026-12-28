@@ -15,14 +15,14 @@
 - 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
+  - 鲸语鲸言上线（12-28）：小工具舱第二张宽卡支持默认 / 自定义 4 个单字符密语词，首尾隐式词表可自动解旧密文；详见 `docs/mini-bay.md`。
   - 文本净化器实时规则改版（12-28）：去掉一键净化 / 还原，仅留 5 个规则开关并自动重算，手机 / 桌面改为五列图标托盘；详见 `docs/mini-bay.md`。
   - 交接文档压缩（12-28）：`AGENTS.md` 约 48KB→12KB，旧记录归档到 `docs/handoff.md`，`development.md` 测试清单去重。
   - 建造日志精简与折叠（12-28）：正文压成 ≤70 字短摘要，默认显示最近 8 条，早期记录可展开 / 收起；详见 `docs/site-experience.md`。
   - 小工具舱与文本净化器上线（12-27）：工具箱新增内嵌小工具卡片，首张「文本净化器」本地清洗文本；详见 `docs/mini-bay.md`。
-  - 立绘详情页收尾（12-27）：桌面分页长名省略，手机舞台箭头不变，角色 3D 标题按属性上色；详见 `docs/gallery.md`。
 - 下一步建议（候选，动手前先说明方案并等确认）：1. 霓虹扫雷；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（16 套 409 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
-- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（17 套 441 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；旧工作区 / `/tmp` 脚本副本不作为事实源。
+- 已知注意点（细节见 docs）：小工具舱只改 `MINI_TOOLS` + `mini-bay/<id>.js|css`，鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境。
 
 ## 1. 项目底线
 

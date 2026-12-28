@@ -573,7 +573,7 @@
             <div class="portal-card__content">
               <p class="portal-card__kicker">UTILITY_ZONE</p>
               <h3 class="portal-card__title">工具箱</h3>
-              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气，小工具舱内置本地文本净化。</p>
+              <p class="portal-card__desc">实用工具与数据小玩意。电费管家自动同步余额，基地冷却核心接上实时天气，小工具舱内置本地文本净化与鲸语鲸言。</p>
               <div class="portal-card__meta" aria-hidden="true">
                 <span>AUTO SYNC</span>
                 <span>USAGE INSIGHT</span>
@@ -747,7 +747,7 @@
               <p class="about-now__title"><span aria-hidden="true">$</span> cat NOW.md</p>
               <ul>
                 <li><span>NOW</span>继续打磨基地工具与移动端细节，小工具舱后续按需追加卡片</li>
-                <li><span>LAST</span>2026.12.28 · 文本净化器改为规则实时开关，手机与桌面同步换用五列图标托盘</li>
+                <li><span>LAST</span>2026.12.28 · 小工具舱新增「鲸语鲸言」，支持默认「大肥鱼～」与自定义单字密语词</li>
                 <li><span>NEXT</span>大肥鱼助手接入服务端 AI 代理（第二阶段）</li>
               </ul>
             </div>
@@ -869,6 +869,16 @@
                 <span class="build-log__tag">TOOLS</span>
               </div>
               <div class="build-log__body">
+                <h4 class="build-log__title">小工具舱新增「鲸语鲸言」密语工具</h4>
+                <p>支持默认「大肥鱼～」与自定义 4 个单字符密语词，密文无标点并在首尾隐式携带词表，切换词表仍可自动识别旧密文。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-28">2026.12.28</time>
+                <span class="build-log__tag">TOOLS</span>
+              </div>
+              <div class="build-log__body">
                 <h4 class="build-log__title">文本净化器改为规则实时开关与图标托盘</h4>
                 <p>去掉一键净化与还原按钮，五条规则选中即自动净化、取消即撤销、全关还原原文；规则区改为五列图标托盘，手机与桌面同步改版。</p>
               </div>
@@ -934,7 +944,7 @@
                 <p>霓虹 2048 点「撤销一步」现在会让方块沿原方向滑回上一步位置，随机新块同步淡出，手感与正常移动动画一致。</p>
               </div>
             </li>
-            <li class="build-log__item">
+            <li class="build-log__item" hidden>
               <div class="build-log__meta">
                 <time datetime="2026-12-27">2026.12.27</time>
                 <span class="build-log__tag">ARCADE</span>
@@ -1176,7 +1186,7 @@
             </li>
           </ol>
           <div class="build-log__more-wrap">
-            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 23 条</button>
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 24 条</button>
           </div>
         </section>
       </div>
