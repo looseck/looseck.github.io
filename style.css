@@ -6928,11 +6928,22 @@ html.ui-select-open {
     animation: module-view-row-in 160ms var(--ease-standard) backwards;
     animation-delay: calc(min(var(--i, 0), 5) * 22ms);
   }
+
+  /* 切换期间封面从 72px 小图放大到整卡封面，暂时关闭图片滤镜与回退光晕，
+     避免手机 GPU 重新栅格化时透出亮色光晕造成“图片层白光闪”。 */
+  .module-grid.is-view-switching > .module-card .module-card__img {
+    filter: none;
+  }
+
+  .module-grid.is-view-switching > .module-card .module-card__fallback::before {
+    opacity: 0;
+  }
 }
 
 /* 切换落定后保持抑制基础入场动画，避免移除临时类时 animation-name 变回
-   module-card-in 而二次淡入；离开再进入时由 app.js 移除该类恢复首次入场。 */
-.module-grid.has-settled-view > .module-card {
+   module-card-in 而二次淡入；离开再进入时由 app.js 移除该类恢复首次入场。
+   :not(.is-view-switching) 保证切换进行中时 160ms 行入场动画始终优先。 */
+.module-grid.has-settled-view:not(.is-view-switching) > .module-card {
   animation: none;
 }
 

@@ -1205,8 +1205,14 @@ function applyCatalogView(kind, view, options = {}) {
 
   const previousTimer = catalogViewTimers.get(root);
   if (previousTimer) window.clearTimeout(previousTimer);
-  root.classList.remove('is-view-switching', 'has-settled-view');
+  catalogViewTimers.delete(root);
+
+  // 切换布局前先挂上抑制态，并只在抑制态下强制重排：确保列表切回卡片时
+  // 卡片不会短暂回落到基础 module-card-in（透明度 0）而让图片层重新栅格化闪白。
+  root.classList.remove('is-view-switching');
+  root.classList.add('has-settled-view');
   void root.offsetWidth;
+  root.classList.remove('has-settled-view');
   root.classList.add('is-view-switching');
   catalogViewControls.get(kind)?.move(true);
 

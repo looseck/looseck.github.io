@@ -283,9 +283,39 @@ try {
     const btn = document.querySelector('.module-view-switch__btn[data-module-view-kind="game"][data-module-view="card"]');
     const root = document.getElementById('game-list');
     const cards = [...root.querySelectorAll('.module-card')];
+    const firstImg = cards[0].querySelector('.module-card__img');
+    const firstFallback = cards[0].querySelector('.module-card__fallback');
+    const flushStates = [];
+    const origOffset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get() {
+        if (this === root) {
+          flushStates.push({
+            cls: root.className,
+            mode: root.dataset.viewMode,
+            anim: cards.map((c) => getComputedStyle(c).animationName),
+            opacity: cards.map((c) => +Number(getComputedStyle(c).opacity).toFixed(3)),
+            imgOpacity: cards.map((c) => +Number(getComputedStyle(c.querySelector('.module-card__img')).opacity).toFixed(3)),
+            imgLoaded: cards.map((c) => c.querySelector('.module-card__img').classList.contains('is-loaded'))
+          });
+        }
+        return origOffset.get.call(this);
+      }
+    });
     window.__portalSamples = [];
-    btn.click();
     const started = performance.now();
+    btn.click();
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origOffset);
+    const immediate = {
+      cls: root.className,
+      mode: root.dataset.viewMode,
+      settled: root.classList.contains('has-settled-view'),
+      switching: root.classList.contains('is-view-switching'),
+      anim: cards.map((c) => getComputedStyle(c).animationName),
+      imgFilter: getComputedStyle(firstImg).filter,
+      glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2)
+    };
     const frame = () => {
       const now = performance.now() - started;
       window.__portalSamples.push({
@@ -293,12 +323,21 @@ try {
         settled: root.classList.contains('has-settled-view'),
         switching: root.classList.contains('is-view-switching'),
         anim: cards.map((c) => getComputedStyle(c).animationName),
-        opacity: cards.map((c) => +Number(getComputedStyle(c).opacity).toFixed(3))
+        opacity: cards.map((c) => +Number(getComputedStyle(c).opacity).toFixed(3)),
+        imgOpacity: cards.map((c) => +Number(getComputedStyle(c.querySelector('.module-card__img')).opacity).toFixed(3)),
+        imgLoaded: cards.every((c) => c.querySelector('.module-card__img').classList.contains('is-loaded')),
+        imgFilter: getComputedStyle(firstImg).filter,
+        glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2)
       });
       if (now < 780) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    return { mode: root.getAttribute('data-view-mode'), grid: getComputedStyle(root).display };
+    return {
+      mode: root.getAttribute('data-view-mode'),
+      grid: getComputedStyle(root).display,
+      flushStates,
+      immediate
+    };
   })()`);
   check(
     '切回卡片瞬间：视图立即恢复网格并进入 160ms 行入场，滑块开始反向滑行',
@@ -317,7 +356,17 @@ try {
   await sleep(760);
   const samples = await js(`window.__portalSamples`);
   const lateSamples = samples.filter((s) => s.t >= 330);
+  const switchingSamples = samples.filter((s) => s.switching);
   const cardReturn = await readState('arcade', 'game-list');
+  const returnLayer = await js(`(() => {
+    const img = document.querySelector('#game-list .module-card__img');
+    const fallback = document.querySelector('#game-list .module-card__fallback');
+    return {
+      filter: getComputedStyle(img).filter,
+      glow: +Number(getComputedStyle(fallback, '::before').opacity).toFixed(2),
+      opacity: +Number(getComputedStyle(img).opacity).toFixed(3)
+    };
+  })()`);
   const allAnimNames = [...new Set(samples.flatMap((s) => s.anim))];
   check(
     '列表切回卡片无二次闪烁：300ms 落定后所有卡片 animation-name 保持 none、opacity 稳定为 1，全程未重播 module-card-in',
@@ -328,6 +377,20 @@ try {
       && lateSamples.every((s) => s.settled && !s.switching && s.anim.every((a) => a === 'none') && s.opacity.every((o) => o >= 0.99))
       && cardReturn.mode === 'card' && cardReturn.gridDisplay === 'grid' && cardReturn.settled === true && cardReturn.switching === false,
     JSON.stringify({ count: samples.length, lateCount: lateSamples.length, first: samples[0], last: samples.at(-1), anims: allAnimNames, lateMinOpacity: Math.max(...lateSamples.map((s) => Math.min(...s.opacity))), settled: cardReturn.settled })
+  );
+  check(
+    '列表切回卡片强制重排不回落基础动画：重排时卡片 animation none / opacity 1，切换期关闭封面滤镜与回退光晕，落定后恢复',
+    returnStart.flushStates.length >= 1
+      && returnStart.flushStates.every((s) => s.mode === 'card' && s.anim.every((a) => a === 'none')
+        && s.opacity.every((o) => o >= 0.99) && s.imgOpacity.every((o) => o >= 0.99) && s.imgLoaded.every(Boolean))
+      && returnStart.immediate.cls.includes('is-view-switching') && !returnStart.immediate.settled
+      && returnStart.immediate.anim.every((a) => a.includes('module-view-row-in'))
+      && returnStart.immediate.imgFilter === 'none' && returnStart.immediate.glow === 0
+      && switchingSamples.length >= 2
+      && switchingSamples.every((s) => s.imgFilter === 'none' && s.glow === 0
+        && s.imgOpacity.every((o) => o >= 0.99) && s.imgLoaded)
+      && returnLayer.filter !== 'none' && returnLayer.glow >= 0.2 && returnLayer.opacity >= 0.99,
+    JSON.stringify({ flush: returnStart.flushStates, immediate: returnStart.immediate, swFirst: switchingSamples[0], swLast: switchingSamples.at(-1), late: lateSamples.at(-1), returnLayer })
   );
   check(
     '切回卡片落定：滑块对齐卡片按钮，宽高贴合，根节点保留落定态',
