@@ -127,7 +127,7 @@ const TEMPLATE = `
       <div class="mod-rng-grid" data-rng-grid></div>
     </div>
 
-    <section class="mod-rng-stage" data-rng-stage tabindex="-1" aria-label="机台舞台" hidden>
+    <section class="mod-rng-stage" data-rng-stage data-detail-scroll-target tabindex="-1" aria-label="机台舞台" hidden>
       <header class="mod-rng-stage__bar">
         <button type="button" class="mod-rng-back" data-rng-back>${ICONS.back}<span>返回机台墙</span></button>
         <div class="mod-rng-stage__heading">

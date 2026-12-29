@@ -34,7 +34,8 @@ const TOOL_MODULES = Object.freeze({
   electricity: () => import('./modules/tools/electricity.js'),
   cooling: () => import('./modules/tools/cooling.js'),
   'mini-bay': () => import('./modules/tools/mini-bay.js'),
-  'rng-arcade': () => import('./modules/tools/rng-arcade.js')
+  'rng-arcade': () => import('./modules/tools/rng-arcade.js'),
+  garden: () => import('./modules/tools/garden.js')
 });
 
 // 立绘馆：一份数据文件 + 一个路由模块，同时承载列表（#gallery）与详情（#gallery/{heroId}）。
@@ -55,7 +56,8 @@ const MODULE_STYLES = Object.freeze({
     electricity: 'modules/tools/electricity.css',
     cooling: 'modules/tools/cooling.css',
     'mini-bay': 'modules/tools/mini-bay.css',
-    'rng-arcade': 'modules/tools/rng-arcade.css'
+    'rng-arcade': 'modules/tools/rng-arcade.css',
+    garden: 'modules/tools/garden.css'
   }
 });
 
@@ -146,7 +148,11 @@ let routeVersion = 0;
 let viewLeaveTimer = 0;
 let viewEnterTimer = 0;
 let headerScrollFrame = 0;
+let detailAutoScrollRaf = 0;
+let detailAutoScrollTimer = 0;
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DETAIL_AUTO_SCROLL_MEDIA = '(max-width: 900px), (max-height: 520px)';
+const DETAIL_AUTO_SCROLL_GAP = 4;
 
 /* --------------------------------------------------------------------------
    Sorting
@@ -300,6 +306,78 @@ function sanitizeAccent(value) {
    Detail views & dynamic module mounting
    -------------------------------------------------------------------------- */
 
+/* --------------------------------------------------------------------------
+   Mobile detail auto-scroll: opening any game / tool (from a catalog card,
+   a game-switch dropdown or a deep link) lands the interactive surface just
+   below the sticky header instead of leaving the user on the detail intro.
+   Modules may mark a preferred inner target with `data-detail-scroll-target`
+   (e.g. the rng-arcade stage); otherwise the module root is used.
+   -------------------------------------------------------------------------- */
+
+function cancelDetailAutoScroll() {
+  if (detailAutoScrollRaf) {
+    window.cancelAnimationFrame(detailAutoScrollRaf);
+    detailAutoScrollRaf = 0;
+  }
+  if (detailAutoScrollTimer) {
+    window.clearTimeout(detailAutoScrollTimer);
+    detailAutoScrollTimer = 0;
+  }
+}
+
+function resolveDetailScrollTarget(mountElement) {
+  const marked = Array.from(mountElement.querySelectorAll('[data-detail-scroll-target]'));
+  const visible = marked.find((el) => el instanceof HTMLElement && !el.hidden && el.getClientRects().length > 0);
+  if (visible) return visible;
+  return mountElement.firstElementChild instanceof HTMLElement ? mountElement.firstElementChild : mountElement;
+}
+
+function getDocumentOffsetTop(element) {
+  // Sum layout offsets instead of getBoundingClientRect so a running route
+  // enter transform (translateY 10px → 0) cannot skew the landing position.
+  let top = 0;
+  let node = element;
+  while (node instanceof HTMLElement) {
+    top += node.offsetTop;
+    node = node.offsetParent instanceof HTMLElement ? node.offsetParent : null;
+  }
+  return top;
+}
+
+function alignDetailTarget(mountElement, version) {
+  if (version !== routeVersion || !mountElement.isConnected) return;
+  if (!window.matchMedia(DETAIL_AUTO_SCROLL_MEDIA).matches) return;
+  const target = resolveDetailScrollTarget(mountElement);
+  if (!(target instanceof HTMLElement) || !target.isConnected) return;
+  const header = document.querySelector('.site-header');
+  const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+  const targetTop = Math.max(0, getDocumentOffsetTop(target) - headerBottom - DETAIL_AUTO_SCROLL_GAP);
+  if (Math.abs(targetTop - window.scrollY) < 2) return;
+  const rootStyle = document.documentElement.style;
+  const previousBehavior = rootStyle.scrollBehavior;
+  rootStyle.scrollBehavior = 'auto';
+  window.scrollTo(0, targetTop);
+  rootStyle.scrollBehavior = previousBehavior;
+}
+
+function scheduleDetailAutoScroll(mountElement, version) {
+  cancelDetailAutoScroll();
+  if (!window.matchMedia(DETAIL_AUTO_SCROLL_MEDIA).matches) return;
+  // Wait two frames so the module layout and the router's own scroll reset
+  // (0, 0) are settled; one short follow-up pass catches first-paint fitting.
+  detailAutoScrollRaf = window.requestAnimationFrame(() => {
+    detailAutoScrollRaf = window.requestAnimationFrame(() => {
+      detailAutoScrollRaf = 0;
+      if (version !== routeVersion || !mountElement.isConnected) return;
+      alignDetailTarget(mountElement, version);
+      detailAutoScrollTimer = window.setTimeout(() => {
+        detailAutoScrollTimer = 0;
+        alignDetailTarget(mountElement, version);
+      }, 80);
+    });
+  });
+}
+
 export function renderModule(kind, id, subId = null) {
   const isGame = kind === 'game';
   const collection = isGame ? GAMES : TOOLS;
@@ -383,6 +461,7 @@ export function renderModule(kind, id, subId = null) {
       }
 
       cleanupCurrent = cleanup;
+      scheduleDetailAutoScroll(mountElement, currentVersion);
     })
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
@@ -973,6 +1052,7 @@ export function setDocumentTitle(view, slug, subId = null) {
 
 export function route() {
   const currentVersion = ++routeVersion;
+  cancelDetailAutoScroll();
   const previousView = document.body.dataset.view || null;
   const previousSection = previousView ? sections.get(previousView) : null;
   const parsed = parseHash();

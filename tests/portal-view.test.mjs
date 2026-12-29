@@ -228,12 +228,12 @@ try {
 
   // ---------- 工具箱独立记忆 ----------
   await t.goto('tools', 350);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 4`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 6000);
   const toolsCard = await readState('tools', 'tool-list');
   check(
     '390 工具箱：游戏大厅切到列表不影响工具箱，初始仍是卡片视图，切换器 label 为工具列表视图',
     toolsCard.mode === 'card' && toolsCard.gridDisplay === 'grid'
-      && toolsCard.rows.length === 4
+      && toolsCard.rows.length === 5
       && toolsCard.switchLabel === '工具列表视图'
       && toolsCard.buttons.every((b) => b.kind === 'tool')
       && toolsCard.rows[0].h > 300,
@@ -244,9 +244,9 @@ try {
   await sleep(360);
   const toolsList = await readState('tools', 'tool-list');
   check(
-    '390 工具箱列表：4 个工具紧凑排列、摘要保留两行、全部收进首屏且无溢出',
+    '390 工具箱列表：5 个工具紧凑排列、摘要保留两行、全部收进首屏且无溢出',
     toolsList.mode === 'list' && toolsList.gridDisplay === 'flex'
-      && toolsList.rows.length === 4
+      && toolsList.rows.length === 5
       && toolsList.rows.every((r) => r.h >= 76 && r.h <= 92 && r.summary.display !== 'none' && r.summary.h <= 40 && r.tagsDisplay === 'none')
       && toolsList.root.bottom <= toolsList.innerH + 1
       && toolsList.scrollW <= toolsList.innerW + 1
@@ -259,7 +259,7 @@ try {
   await waitFor(`document.querySelectorAll('#game-list .module-card').length === 5`, 6000);
   const arcadeAgain = await readState('arcade', 'game-list');
   await t.goto('tools', 350);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 4`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 6000);
   const toolsAgain = await readState('tools', 'tool-list');
   check(
     '刷新 / 重新进入后两个区块各自恢复列表视图，按钮选中态同步，滑块只校准不滑行',

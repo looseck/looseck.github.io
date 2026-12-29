@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="微光花园封面：赛博夜色草地上盛开的霓虹花朵">
+  <defs>
+    <linearGradient id="ggSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020a13" />
+      <stop offset="52%" stop-color="#061b26" />
+      <stop offset="100%" stop-color="#041413" />
+    </linearGradient>
+    <radialGradient id="ggAurora" cx="50%" cy="58%" r="55%">
+      <stop offset="0%" stop-color="#64e7ff" stop-opacity="0.32" />
+      <stop offset="55%" stop-color="#64e7ff" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#64e7ff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ggGlowCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#b8fff2" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#64e7ff" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#64e7ff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ggGlowPink" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe1f7" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#ff72cd" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#ff72cd" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ggGlowGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe2" stop-opacity="0.9" />
+      <stop offset="45%" stop-color="#ffd166" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#ffd166" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ggGrass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0c3531" />
+      <stop offset="100%" stop-color="#02100f" />
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="225" fill="url(#ggSky)" />
+  <rect width="400" height="225" fill="url(#ggAurora)" />
+
+  <g fill="#c8f6ff">
+    <circle cx="34" cy="34" r="1.1" opacity="0.7" />
+    <circle cx="72" cy="58" r="0.8" opacity="0.5" />
+    <circle cx="118" cy="26" r="1" opacity="0.65" />
+    <circle cx="168" cy="48" r="0.7" opacity="0.5" />
+    <circle cx="218" cy="22" r="1.2" opacity="0.72" />
+    <circle cx="264" cy="52" r="0.8" opacity="0.5" />
+    <circle cx="312" cy="30" r="1.1" opacity="0.68" />
+    <circle cx="356" cy="62" r="0.8" opacity="0.52" />
+    <circle cx="384" cy="28" r="1" opacity="0.65" />
+    <circle cx="54" cy="88" r="0.7" opacity="0.42" />
+    <circle cx="286" cy="88" r="0.8" opacity="0.45" />
+    <circle cx="196" cy="76" r="0.7" opacity="0.4" />
+  </g>
+
+  <path d="M0 162 C42 154 82 164 124 158 C168 152 208 164 250 158 C296 152 340 162 400 154 L400 225 L0 225 Z" fill="#092522" opacity="0.75" />
+  <path d="M0 181 C40 172 82 184 128 178 C174 172 218 184 264 178 C308 173 350 182 400 174 L400 225 L0 225 Z" fill="url(#ggGrass)" />
+
+  <g opacity="0.5" stroke="#64e7ff" stroke-width="1">
+    <path d="M0 139 H400" stroke-opacity="0.22" />
+    <path d="M0 145 H400" stroke-opacity="0.1" />
+  </g>
+
+  <!-- 左侧青色花 -->
+  <g>
+    <circle cx="108" cy="86" r="58" fill="url(#ggGlowCyan)" />
+    <path d="M108 188 C104 158 108 132 112 112" fill="none" stroke="#38c8a1" stroke-width="3" stroke-linecap="round" />
+    <path d="M106 160 C92 148 86 152 82 158 C92 162 100 162 106 160 Z" fill="#2ca584" />
+    <path d="M108 144 C122 132 130 136 134 142 C124 146 114 146 108 144 Z" fill="#2ca584" />
+    <g transform="translate(112 104)">
+      <g fill="#7dffe0">
+        <ellipse rx="7" ry="19" transform="rotate(0)" />
+        <ellipse rx="7" ry="19" transform="rotate(45)" />
+        <ellipse rx="7" ry="19" transform="rotate(90)" />
+        <ellipse rx="7" ry="19" transform="rotate(135)" />
+        <ellipse rx="7" ry="19" transform="rotate(180)" />
+        <ellipse rx="7" ry="19" transform="rotate(225)" />
+        <ellipse rx="7" ry="19" transform="rotate(270)" />
+        <ellipse rx="7" ry="19" transform="rotate(315)" />
+      </g>
+      <g fill="#c4fff2">
+        <ellipse rx="5.5" ry="13" transform="rotate(22.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(67.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(112.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(157.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(202.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(247.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(292.5)" />
+        <ellipse rx="5.5" ry="13" transform="rotate(337.5)" />
+      </g>
+      <circle r="7" fill="#fff0a0" />
+      <circle cx="-2" cy="-2" r="2.2" fill="#ffffff" opacity="0.85" />
+    </g>
+  </g>
+
+  <!-- 右侧粉色弯茎花 -->
+  <g>
+    <circle cx="284" cy="92" r="54" fill="url(#ggGlowPink)" />
+    <path d="M278 192 C280 162 280 134 292 114" fill="none" stroke="#e15cb6" stroke-width="3" stroke-linecap="round" />
+    <path d="M281 162 C296 150 304 154 308 160 C298 164 288 164 281 162 Z" fill="#c24c9a" />
+    <path d="M281 142 C267 131 259 135 255 141 C265 145 275 145 281 142 Z" fill="#c24c9a" />
+    <g transform="translate(298 104)">
+      <g fill="#ff7ad9">
+        <ellipse rx="6.5" ry="17" transform="rotate(0)" />
+        <ellipse rx="6.5" ry="17" transform="rotate(60)" />
+        <ellipse rx="6.5" ry="17" transform="rotate(120)" />
+        <ellipse rx="6.5" ry="17" transform="rotate(180)" />
+        <ellipse rx="6.5" ry="17" transform="rotate(240)" />
+        <ellipse rx="6.5" ry="17" transform="rotate(300)" />
+      </g>
+      <g fill="#ffc4ef">
+        <ellipse rx="4.6" ry="10.5" transform="rotate(30)" />
+        <ellipse rx="4.6" ry="10.5" transform="rotate(90)" />
+        <ellipse rx="4.6" ry="10.5" transform="rotate(150)" />
+        <ellipse rx="4.6" ry="10.5" transform="rotate(210)" />
+        <ellipse rx="4.6" ry="10.5" transform="rotate(270)" />
+        <ellipse rx="4.6" ry="10.5" transform="rotate(330)" />
+      </g>
+      <circle r="6" fill="#fff2b3" />
+    </g>
+  </g>
+
+  <!-- 中间金色超级绽放 -->
+  <g>
+    <circle cx="196" cy="118" r="66" fill="url(#ggGlowGold)" />
+    <path d="M196 196 C194 174 195 154 196 140" fill="none" stroke="#efd88e" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M195 172 C180 160 173 164 169 170 C180 174 189 174 195 172 Z" fill="#cfb76a" />
+    <path d="M196 158 C211 146 218 150 222 156 C212 160 202 160 196 158 Z" fill="#cfb76a" />
+    <g transform="translate(196 128)">
+      <g fill="#fff2b8">
+        <ellipse rx="6.2" ry="21" transform="rotate(0)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(30)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(60)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(90)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(120)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(150)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(180)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(210)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(240)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(270)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(300)" />
+        <ellipse rx="6.2" ry="21" transform="rotate(330)" />
+      </g>
+      <g fill="#ffffff">
+        <ellipse rx="4.4" ry="12.5" transform="rotate(15)" />
+        <ellipse rx="4.4" ry="12.5" transform="rotate(75)" />
+        <ellipse rx="4.4" ry="12.5" transform="rotate(135)" />
+        <ellipse rx="4.4" ry="12.5" transform="rotate(195)" />
+        <ellipse rx="4.4" ry="12.5" transform="rotate(255)" />
+        <ellipse rx="4.4" ry="12.5" transform="rotate(315)" />
+      </g>
+      <circle r="7.5" fill="#ffd166" />
+      <circle cx="-2.2" cy="-2.2" r="2.4" fill="#fffbe8" />
+    </g>
+  </g>
+
+  <!-- 小花苞与光尘 -->
+  <g>
+    <path d="M52 188 C52 176 51 168 52 160" fill="none" stroke="#4fd095" stroke-width="2" stroke-linecap="round" />
+    <ellipse cx="52" cy="157" rx="4.5" ry="7" fill="#b7ffcf" />
+    <path d="M344 190 C344 178 345 170 344 162" fill="none" stroke="#7d8ef2" stroke-width="2" stroke-linecap="round" />
+    <ellipse cx="344" cy="159" rx="4.2" ry="6.5" fill="#c9a8ff" />
+  </g>
+
+  <g fill="#fff4c2">
+    <circle cx="158" cy="78" r="2" opacity="0.8" />
+    <circle cx="246" cy="72" r="1.6" opacity="0.72" />
+    <circle cx="232" cy="164" r="1.4" opacity="0.64" />
+    <circle cx="150" cy="150" r="1.5" opacity="0.62" />
+    <circle cx="78" cy="126" r="1.3" opacity="0.55" />
+    <circle cx="326" cy="140" r="1.4" opacity="0.58" />
+  </g>
+
+  <rect x="0.75" y="0.75" width="398.5" height="223.5" rx="14" fill="none" stroke="#64e7ff" stroke-opacity="0.24" stroke-width="1.5" />
+</svg>

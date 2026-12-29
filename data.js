@@ -115,6 +115,18 @@ export const TOOLS = [
     cover: "assets/covers/rng-arcade.svg",
     coverAlt: "乱数游艺厅霓虹街机机台封面",
   },
+  {
+    id: "garden",
+    title: "微光花园",
+    summary: "点击草地种下发光花朵，按住上下拖动控制花茎高度、左右拖动弯曲；双击三连种、长按超级绽放，纯本地 Canvas 2D 互动小花园。",
+    tags: ["Canvas 2D", "点击种花", "拖动调高", "本地互动"],
+    status: "available",
+    featured: true,
+    order: 5,
+    accent: "#7dffe0",
+    cover: "assets/covers/garden.svg",
+    coverAlt: "微光花园赛博夜色霓虹花朵封面",
+  },
 ];
 
 // 小工具舱（#tool/mini-bay/<id>）的单一元数据源：

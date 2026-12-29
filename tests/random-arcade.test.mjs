@@ -99,7 +99,7 @@ try {
   // ---------- 2. 工具箱列表入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 4`, 7000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 7000);
   const listState = await js(`(() => {
     const cards = [...document.querySelectorAll('#tool-list .module-card')];
     const card = cards.find((item) => item.querySelector('a[href="#tool/rng-arcade"]'));
@@ -118,7 +118,7 @@ try {
     };
   })()`);
   check('工具箱第 4 张卡片：乱数游艺厅标题、强调色、封面与入口路由正确',
-    listState.found && listState.count === 4 && listState.title === '乱数游艺厅'
+    listState.found && listState.count === 5 && listState.title === '乱数游艺厅'
       && listState.href === '#tool/rng-arcade' && listState.accent === '#c58bff'
       && listState.cover === 'assets/covers/rng-arcade.svg' && listState.coverOk && listState.hasMiniBay,
     JSON.stringify(listState));

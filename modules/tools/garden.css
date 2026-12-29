@@ -1,0 +1,388 @@
+/* ==========================================================================
+   Module: garden (微光花园 / GLOW_GARDEN.EXE)
+   Full-bleed Canvas 2D stage with overlay HUD. Every selector stays under
+   .mod-garden-*; theme accent follows the site --cyan tokens. No module-level
+   high-contrast overrides: static gradient background only changes the page
+   backdrop, never this stage surface.
+   ========================================================================== */
+
+.mod-garden-shell {
+  display: block;
+  width: 100%;
+}
+
+.mod-garden-whisper {
+  min-height: 26px;
+  margin: 6px 0 0;
+  padding: 0 12px;
+  color: rgba(214, 242, 246, 0.86);
+  font-family: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", "Consolas",
+    "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  line-height: 26px;
+  text-align: center;
+  text-shadow: 0 0 14px rgba(var(--cyan-rgb, 100, 231, 255), 0.32);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--motion-standard) var(--ease-standard),
+    transform var(--motion-standard) var(--ease-standard);
+}
+
+.mod-garden-whisper.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mod-garden-root {
+  --garden-accent: var(--cyan, #64e7ff);
+  --garden-accent-rgb: var(--cyan-rgb, 100, 231, 255);
+  --garden-text: #eefcff;
+  --garden-soft: #b9dce1;
+  --garden-muted: #84a8ae;
+  --garden-line: rgba(var(--garden-accent-rgb), 0.22);
+  --garden-mono: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", "Consolas",
+    "Microsoft YaHei", "PingFang SC", monospace;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(460px, calc(100dvh - 240px), 680px);
+  min-height: 420px;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--garden-text);
+  background: #03111a;
+  border: 1px solid var(--garden-line);
+  border-radius: 22px;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mod-garden-root *,
+.mod-garden-root *::before,
+.mod-garden-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-garden-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: cell;
+}
+
+.mod-garden-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 9, 16, 0.58) 0%, rgba(2, 9, 16, 0.16) 20%, rgba(2, 9, 16, 0) 48%, rgba(2, 9, 16, 0.34) 100%);
+}
+
+/* HUD -------------------------------------------------------------------- */
+
+.mod-garden-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  pointer-events: none;
+}
+
+.mod-garden-hud--top {
+  top: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.mod-garden-brand {
+  min-width: 0;
+}
+
+.mod-garden-kicker {
+  margin: 0;
+  color: var(--garden-accent);
+  font-family: var(--garden-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  text-shadow: 0 0 14px rgba(var(--garden-accent-rgb), 0.35);
+}
+
+.mod-garden-hint {
+  max-width: 38ch;
+  margin: 0.32rem 0 0;
+  color: rgba(214, 242, 246, 0.8);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.mod-garden-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.mod-garden-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 32px;
+  padding: 0 0.72rem;
+  color: var(--garden-soft);
+  background: rgba(3, 15, 22, 0.58);
+  border: 1px solid rgba(var(--garden-accent-rgb), 0.24);
+  border-radius: 999px;
+  font-family: var(--garden-mono);
+  font-size: 0.68rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-garden-count strong {
+  color: var(--garden-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mod-garden-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  color: var(--garden-accent);
+  background: rgba(4, 20, 28, 0.7);
+  border: 1px solid rgba(var(--garden-accent-rgb), 0.34);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-garden-clear svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.mod-garden-clear:hover {
+  color: #ffffff;
+  background: rgba(var(--garden-accent-rgb), 0.14);
+  border-color: rgba(var(--garden-accent-rgb), 0.68);
+}
+
+.mod-garden-clear:active {
+  transform: scale(0.96);
+}
+
+.mod-garden-clear:focus-visible {
+  outline: 2px solid var(--garden-accent);
+  outline-offset: 2px;
+}
+
+.mod-garden-hud--bottom {
+  bottom: 0;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 8px clamp(14px, 2vw, 20px) max(8px, env(safe-area-inset-bottom));
+  color: rgba(190, 226, 232, 0.64);
+  font-family: var(--garden-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.mod-garden-hud--bottom i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(var(--garden-accent-rgb), 0.58);
+}
+
+.mod-garden-tip {
+  white-space: nowrap;
+}
+
+.mod-garden-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 1px solid rgba(var(--garden-accent-rgb), 0.78);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 1.6px, rgba(var(--garden-accent-rgb), 0.6) 2.4px, transparent 3px);
+  box-shadow: 0 0 12px rgba(var(--garden-accent-rgb), 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease-fast);
+  will-change: transform;
+}
+
+.mod-garden-cursor.is-visible {
+  opacity: 0.92;
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 680px), (max-height: 520px) {
+  .mod-garden-root {
+    height: var(--garden-stage-h, calc(100dvh - 68px));
+    min-height: 280px;
+    margin-top: 0.2rem;
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 680px) {
+  .mod-garden-hud--top {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .mod-garden-kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.13em;
+  }
+
+  .mod-garden-hint {
+    max-width: 25ch;
+    margin-top: 0.24rem;
+    font-size: 0.66rem;
+    line-height: 1.5;
+  }
+
+  .mod-garden-actions {
+    gap: 6px;
+  }
+
+  .mod-garden-count {
+    min-height: 28px;
+    padding: 0 0.54rem;
+    font-size: 0.6rem;
+  }
+
+  .mod-garden-count strong {
+    font-size: 0.72rem;
+  }
+
+  .mod-garden-clear {
+    min-height: 44px;
+    padding: 0 0.74rem;
+    font-size: 0.68rem;
+  }
+
+  .mod-garden-hud--bottom {
+    gap: 4px 7px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .mod-garden-hint {
+    max-width: 20ch;
+  }
+
+  .mod-garden-count {
+    padding: 0 0.46rem;
+  }
+
+  .mod-garden-clear {
+    padding: 0 0.6rem;
+  }
+
+  .mod-garden-tip--optional,
+  .mod-garden-tip-sep--optional {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .mod-garden-hud--top {
+    align-items: center;
+    padding: 10px 14px;
+  }
+
+  .mod-garden-brand {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .mod-garden-hint {
+    max-width: none;
+    margin-top: 0;
+    font-size: 0.66rem;
+  }
+
+  .mod-garden-clear {
+    min-height: 36px;
+  }
+
+  .mod-garden-hud--bottom {
+    display: none;
+  }
+}
+
+/* Touch & input ---------------------------------------------------------- */
+
+@media (hover: none), (pointer: coarse) {
+  .mod-garden-canvas {
+    cursor: default;
+  }
+
+  .mod-garden-cursor {
+    display: none;
+  }
+}
+
+/* Reduced motion --------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-garden-clear,
+  .mod-garden-cursor,
+  .mod-garden-whisper {
+    transition: none;
+  }
+
+  .mod-garden-whisper {
+    transform: none;
+  }
+}
