@@ -22,7 +22,7 @@ try {
   async function openBay() {
     await t.goto('tool/mini-bay', 450);
     const ready = await waitFor(
-      `document.querySelectorAll('[data-mb-open]').length === 3
+      `document.querySelectorAll('[data-mb-open]').length === 4
         && document.querySelector('[data-mb-open="weather"] .mod-mb-card__summary')?.textContent.includes('杭州')
         && Boolean(document.querySelector('[data-mb-float-root]'))`,
       7000

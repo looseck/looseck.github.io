@@ -1408,21 +1408,30 @@ svg {
 }
 
 .portal-card__desc {
+  --portal-desc-lines: 4;
+  --portal-desc-leading: 1.8;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--portal-desc-lines);
+  height: calc(var(--portal-desc-lines) * var(--portal-desc-leading) * 1em);
   max-width: 29ch;
   margin: 9px 0 0;
+  overflow: hidden;
   color: #92a1b7;
   font-size: 0.75rem;
-  line-height: 1.75;
+  line-height: var(--portal-desc-leading);
 }
 
 .portal-card__meta {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 7px;
   margin-top: 16px;
+  overflow: hidden;
 }
 
 .portal-card__meta span {
+  flex: 0 0 auto;
   padding: 3px 7px;
   color: #7f8fa5;
   background: rgba(255, 255, 255, 0.025);
@@ -1432,6 +1441,14 @@ svg {
   font-size: 0.4688rem;
   letter-spacing: 0.08em;
   line-height: 1.4;
+  white-space: nowrap;
+}
+
+.portal-card__meta span:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .portal-card__foot {
@@ -3244,6 +3261,10 @@ body {
   .nav-shell {
     gap: 0.2rem;
     padding: 0.45rem 0.3rem 0.45rem 0.45rem;
+  }
+
+  .portal-card__meta span:nth-child(3) {
+    display: none;
   }
 
   .site-nav {
@@ -5841,6 +5862,12 @@ html.is-mobile-nav-open {
   position: fixed;
   inset: 0;
   z-index: 160;
+  /* 手机 GPU 在滑动结束时会回收抽屉的临时合成层；与长列表页面的图层
+     重新排序时，页面可能抢先在抽屉上方闪一帧。整层常驻独立合成层并
+     隔离绘制，层级不再随 transition 结束而变化。 */
+  isolation: isolate;
+  contain: layout paint style;
+  transform: translateZ(0);
 }
 
 .mobile-nav-layer:not(.is-open) {
@@ -5869,22 +5896,25 @@ html.is-mobile-nav-open {
   width: min(78vw, 300px);
   max-width: calc(100vw - 44px);
   overflow: hidden;
-  background:
+  background-color: #05080f;
+  background-image:
     radial-gradient(90% 42% at 0% 0%, rgba(var(--cyan-rgb), 0.11), transparent 64%),
-    linear-gradient(160deg, rgba(12, 20, 35, 0.995), rgba(4, 8, 15, 0.995));
+    linear-gradient(160deg, #0c1423, #04080f);
   border: 1px solid rgba(var(--cyan-rgb), 0.28);
   border-radius: 24px;
   box-shadow:
     0 26px 70px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  opacity: 0;
-  transform: translateX(calc(-100% - 24px));
-  transition: transform var(--motion-standard) var(--ease-standard), opacity var(--motion-fast) var(--ease-fast);
+  /* 只做位移，不做整块透明度淡入：面板从第一帧起就不透明，避免
+     手机掉帧时抽屉已滑到位、内容却仍半透明而透出后面的页面。 */
+  transform: translate3d(calc(-100% - 24px), 0, 0);
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform var(--motion-standard) var(--ease-standard);
 }
 
 .mobile-nav-layer.is-open .mobile-nav-drawer {
-  opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
 }
 
 .mobile-nav-head {

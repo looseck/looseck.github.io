@@ -1,0 +1,763 @@
+/* ==========================================================================
+   Mini tool: 码图生成器 (CODE_FORGE.EXE)
+   All selectors are scoped under .mod-cf-* and inherit the mini-bay shell
+   tokens (--mb-*). Desktop 480px float uses a single column; wide maximized
+   hosts (≥660px container) split into controls + preview.
+   ========================================================================== */
+
+.mod-cf-root {
+  display: block;
+  min-width: 0;
+  color: var(--mb-text);
+}
+
+.mod-cf-root [hidden] {
+  display: none !important;
+}
+
+/* Segmented controls & sliding indicators --------------------------------- */
+
+.mod-cf-mode-switch,
+.mod-cf-chips {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.mod-cf-mode-switch {
+  width: 100%;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 0.8rem;
+  background: rgba(5, 12, 22, 0.72);
+  border: 1px solid var(--mb-line);
+  border-radius: 12px;
+}
+
+.mod-cf-chips {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(5, 12, 22, 0.56);
+  border: 1px solid var(--mb-line);
+  border-radius: 10px;
+}
+
+.mod-cf-mode-btn,
+.mod-cf-chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mb-soft);
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-standard) var(--ease-standard), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-cf-mode-btn {
+  flex: 1 1 0;
+  min-height: 38px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+}
+
+.mod-cf-chip {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 0.32rem 0.68rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+}
+
+.mod-cf-mode-btn[aria-pressed="true"],
+.mod-cf-chip[aria-pressed="true"] {
+  color: var(--mb-text);
+}
+
+.mod-cf-mode-btn:active,
+.mod-cf-chip:active {
+  transform: scale(0.985);
+}
+
+.mod-cf-chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.mod-cf-chip:disabled:active {
+  transform: none;
+}
+
+.mod-cf-mode-btn:focus-visible,
+.mod-cf-chip:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+.mod-cf-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: var(--mode-indicator-w, 0px);
+  height: var(--mode-indicator-h, 0px);
+  border: 1px solid var(--mb-accent-line);
+  border-radius: 9px;
+  background:
+    linear-gradient(120deg, rgba(116, 255, 208, 0.16), rgba(116, 255, 208, 0.06)),
+    rgba(116, 255, 208, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(116, 255, 208, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
+  transition:
+    transform var(--motion-indicator) var(--ease-standard),
+    width var(--motion-indicator) var(--ease-standard),
+    height var(--motion-indicator) var(--ease-standard),
+    opacity var(--motion-standard) var(--ease-standard);
+  will-change: transform;
+}
+
+.mod-cf-indicator.is-ready {
+  opacity: 1;
+}
+
+.mod-cf-indicator.is-instant {
+  transition: none;
+}
+
+/* Layout ------------------------------------------------------------------ */
+
+.mod-cf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.mod-cf-controls,
+.mod-cf-preview {
+  min-width: 0;
+}
+
+.mod-cf-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.mod-cf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  min-width: 0;
+}
+
+.mod-cf-block,
+.mod-cf-style {
+  min-width: 0;
+}
+
+.mod-cf-label {
+  margin: 0 0 0.34rem;
+  color: var(--mb-muted);
+  font-family: var(--mb-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.mod-cf-help {
+  margin: 0.4rem 0 0;
+  color: var(--mb-muted);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.mod-cf-logo-block {
+  padding-top: 0.08rem;
+}
+
+.mod-cf-logo-block .mod-cf-toggle {
+  margin-bottom: 0.05rem;
+}
+
+.mod-cf-logo-options {
+  margin-top: 0.38rem;
+}
+
+.mod-cf-logo-options:not([hidden]) {
+  animation: mod-cf-hint-in var(--motion-fast) var(--ease-fast) both;
+}
+
+.mod-cf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mod-cf-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.mod-cf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.mod-cf-field--full {
+  grid-column: 1 / -1;
+}
+
+.mod-cf-field__label {
+  color: var(--mb-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mod-cf-field__label b {
+  color: var(--mb-accent);
+  font-weight: 700;
+}
+
+.mod-cf-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0.58rem 0.72rem;
+  border: 1px solid var(--mb-line);
+  border-radius: 9px;
+  background: rgba(5, 12, 22, 0.78);
+  color: var(--mb-text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background-color var(--motion-fast) var(--ease-fast);
+}
+
+.mod-cf-input::placeholder {
+  color: rgba(129, 148, 169, 0.72);
+}
+
+.mod-cf-input:focus {
+  outline: none;
+  border-color: var(--mb-accent);
+  background: rgba(5, 12, 22, 0.92);
+  box-shadow: 0 0 0 3px rgba(116, 255, 208, 0.1);
+}
+
+.mod-cf-textarea {
+  min-height: 108px;
+  resize: vertical;
+  font-family: var(--mb-mono);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.mod-cf-field-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: var(--mb-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.mod-cf-field-meta span:last-child {
+  flex: 0 0 auto;
+  color: var(--mb-soft);
+  font-family: var(--mb-mono);
+}
+
+.mod-cf-password {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.mod-cf-password .mod-cf-input {
+  padding-right: 4.3rem;
+}
+
+.mod-cf-password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(116, 255, 208, 0.08);
+  color: var(--mb-accent);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-cf-password-toggle:hover {
+  background: rgba(116, 255, 208, 0.15);
+}
+
+.mod-cf-password-toggle:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.mod-cf-password-toggle:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+.mod-cf-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 40px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--mb-soft);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.mod-cf-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mod-cf-toggle__track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  border: 1px solid var(--mb-line);
+  border-radius: 999px;
+  background: rgba(5, 12, 22, 0.78);
+  transition: background-color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
+}
+
+.mod-cf-toggle__track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mb-muted);
+  transition: transform var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-fast);
+}
+
+.mod-cf-toggle input:checked + .mod-cf-toggle__track {
+  border-color: var(--mb-accent-line);
+  background: rgba(116, 255, 208, 0.14);
+}
+
+.mod-cf-toggle input:checked + .mod-cf-toggle__track::after {
+  background: var(--mb-accent);
+  transform: translateX(16px);
+}
+
+.mod-cf-toggle input:focus-visible + .mod-cf-toggle__track {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+.mod-cf-toggle input:disabled ~ span {
+  opacity: 0.5;
+}
+
+.mod-cf-toggle:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.mod-cf-error {
+  margin: 0;
+  padding: 0.5rem 0.62rem;
+  border: 1px solid rgba(255, 122, 162, 0.34);
+  border-radius: 8px;
+  background: rgba(255, 107, 149, 0.08);
+  color: #ffadca;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  animation: mod-cf-hint-in var(--motion-fast) var(--ease-fast) both;
+}
+
+@keyframes mod-cf-hint-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Preview & export -------------------------------------------------------- */
+
+.mod-cf-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.mod-cf-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 178px;
+  padding: 0.75rem;
+  border: 1px solid var(--mb-line);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(116, 255, 208, 0.075), transparent 62%),
+    rgba(4, 10, 18, 0.78);
+  overflow: hidden;
+}
+
+.mod-cf-stage.is-error {
+  border-color: rgba(255, 122, 162, 0.32);
+}
+
+.mod-cf-canvas-scroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.mod-cf-canvas {
+  display: block;
+  margin: 0 auto;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.mod-cf-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 118px;
+  padding: 0.6rem;
+  color: var(--mb-muted);
+  text-align: center;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.mod-cf-placeholder svg {
+  width: 42px;
+  height: 42px;
+  opacity: 0.65;
+}
+
+.mod-cf-placeholder p {
+  margin: 0;
+}
+
+.mod-cf-stage.is-error .mod-cf-placeholder {
+  color: #ffadca;
+}
+
+.mod-cf-info {
+  min-height: 1.15em;
+  margin: 0;
+  color: var(--mb-muted);
+  font-family: var(--mb-mono);
+  font-size: 0.64rem;
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mod-cf-warning {
+  margin: 0;
+  padding: 0.42rem 0.56rem;
+  border: 1px solid rgba(255, 200, 107, 0.32);
+  border-radius: 8px;
+  background: rgba(255, 200, 107, 0.08);
+  color: #ffd68a;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  animation: mod-cf-hint-in var(--motion-fast) var(--ease-fast) both;
+}
+
+.mod-cf-style {
+  display: flex;
+  flex-direction: column;
+}
+
+.mod-cf-custom-colors {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+}
+
+.mod-cf-color-field {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.28rem 0.38rem 0.28rem 0.58rem;
+  border: 1px solid var(--mb-line);
+  border-radius: 8px;
+  background: rgba(5, 12, 22, 0.6);
+  color: var(--mb-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.mod-cf-color-field input[type="color"] {
+  width: 42px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--mb-line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mod-cf-color-field input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.mod-cf-color-field input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.mod-cf-export-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.mod-cf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.52rem 0.65rem;
+  border: 1px solid var(--mb-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--mb-text);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-fast),
+    background-color var(--motion-fast) var(--ease-fast),
+    color var(--motion-fast) var(--ease-fast),
+    transform var(--motion-press) var(--ease-fast),
+    opacity var(--motion-fast) var(--ease-fast);
+}
+
+.mod-cf-btn svg,
+.mod-cf-btn__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.mod-cf-btn--primary {
+  border-color: var(--mb-accent-line);
+  background: linear-gradient(135deg, rgba(116, 255, 208, 0.22), rgba(116, 255, 208, 0.08));
+  color: #dffef5;
+}
+
+.mod-cf-btn--quiet {
+  color: var(--mb-soft);
+}
+
+.mod-cf-btn:hover:not(:disabled) {
+  border-color: var(--mb-accent-line);
+  background-color: rgba(116, 255, 208, 0.09);
+  color: var(--mb-text);
+}
+
+.mod-cf-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.mod-cf-btn:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+.mod-cf-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-cf-btn.is-copied {
+  border-color: var(--mb-accent-line);
+  color: var(--mb-accent);
+}
+
+/* Status line ------------------------------------------------------------- */
+
+.mod-cf-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-height: 2rem;
+  margin-top: 0.78rem;
+  padding-top: 0.62rem;
+  border-top: 1px solid var(--mb-line);
+  color: var(--mb-soft);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.mod-cf-status__dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-top: 0.34rem;
+  border-radius: 50%;
+  background: var(--mb-muted);
+  transition: background-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard);
+}
+
+.mod-cf-status[data-tone="ok"] .mod-cf-status__dot {
+  background: var(--mb-accent);
+  box-shadow: 0 0 8px rgba(116, 255, 208, 0.5);
+}
+
+.mod-cf-status[data-tone="warn"] .mod-cf-status__dot {
+  background: #ffadca;
+  box-shadow: 0 0 8px rgba(255, 122, 162, 0.42);
+}
+
+.mod-cf-status[data-tone="warn"] {
+  color: #ffc5db;
+}
+
+/* Wide host: controls left, preview right -------------------------------- */
+
+@container mbhost (min-width: 660px) {
+  .mod-cf-layout {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    align-items: start;
+  }
+
+  .mod-cf-preview {
+    position: sticky;
+    top: 4px;
+  }
+}
+
+/* Compact host (480px float, mobile sheet) ------------------------------- */
+
+@container mbhost (max-width: 600px) {
+  .mod-cf-mode-btn {
+    min-height: 44px;
+  }
+
+  .mod-cf-chip {
+    min-height: 44px;
+  }
+
+  .mod-cf-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mod-cf-input {
+    min-height: 44px;
+  }
+
+  .mod-cf-toggle {
+    min-height: 44px;
+  }
+
+  .mod-cf-btn {
+    min-height: 46px;
+  }
+
+  .mod-cf-password-toggle {
+    min-height: 40px;
+  }
+}
+
+@container mbhost (max-width: 360px) {
+  .mod-cf-chip {
+    padding-left: 0.52rem;
+    padding-right: 0.52rem;
+    font-size: 0.7rem;
+  }
+
+  .mod-cf-btn {
+    gap: 0.3rem;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .mod-cf-field-meta {
+    font-size: 0.62rem;
+  }
+}
+
+/* Reduced motion ---------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-cf-indicator,
+  .mod-cf-mode-btn,
+  .mod-cf-chip,
+  .mod-cf-input,
+  .mod-cf-password-toggle,
+  .mod-cf-toggle__track,
+  .mod-cf-toggle__track::after,
+  .mod-cf-btn,
+  .mod-cf-status__dot {
+    transition: none !important;
+  }
+
+  .mod-cf-error,
+  .mod-cf-warning,
+  .mod-cf-logo-options:not([hidden]) {
+    animation: none !important;
+  }
+}

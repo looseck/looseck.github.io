@@ -529,6 +529,100 @@ try {
   );
   await t.setReducedMotion(false);
 
+  // ---------- 手机列表视图打开抽屉：面板全程不透明、常驻独立合成层 ----------
+  await t.setViewport(380, 682, { mobile: true });
+  for (const item of [
+    { route: 'arcade', label: '游戏大厅' },
+    { route: 'tools', label: '工具箱' }
+  ]) {
+    await js(`localStorage.setItem('looseck-catalog-view-v1', JSON.stringify({ game: 'list', tool: 'list' })); true`);
+    await t.goto(item.route, 420);
+    await waitFor(`document.querySelector('[data-view="${item.route}"] .module-grid')?.dataset.viewMode === 'list'`, 6000);
+    await sleep(320);
+    const drawerProbe = await js(`new Promise((resolve) => {
+      const trigger = document.querySelector('.mobile-nav-trigger');
+      const layer = document.querySelector('[data-mobile-nav-layer]');
+      const drawer = document.querySelector('[data-mobile-nav-drawer]');
+      const samples = [];
+      trigger.click();
+      const start = performance.now();
+      const sample = () => {
+        const r = drawer.getBoundingClientRect();
+        const dcs = getComputedStyle(drawer);
+        const lcs = getComputedStyle(layer);
+        const visible = r.right > 1 && r.left < innerWidth - 1;
+        // 滑动途中只采样已经进入视口的抽屉区域，避免取到视口外的负坐标。
+        const sampleX = Math.min(Math.max(r.left + r.width / 2, 2), innerWidth - 2);
+        const points = [
+          [sampleX, r.top + 80],
+          [sampleX, r.top + r.height / 2],
+          [sampleX, r.bottom - 60]
+        ];
+        const topMost = visible ? points.map(([x, y]) => {
+          const el = document.elementFromPoint(x, y);
+          return {
+            inDrawer: Boolean(el && el.closest('[data-mobile-nav-drawer]')),
+            inPage: Boolean(el && el.closest('.site-main')),
+            tag: el?.tagName || null
+          };
+        }) : [];
+        samples.push({
+          t: Math.round(performance.now() - start),
+          open: layer.classList.contains('is-open'),
+          visible,
+          opacity: +Number(dcs.opacity).toFixed(2),
+          transform: dcs.transform,
+          willChange: dcs.willChange,
+          transitionProperty: dcs.transitionProperty,
+          backgroundImage: dcs.backgroundImage,
+          backgroundColor: dcs.backgroundColor,
+          layerIsolation: lcs.isolation,
+          layerContain: lcs.contain,
+          layerTransform: lcs.transform,
+          topMost
+        });
+        if (performance.now() - start < 360) requestAnimationFrame(sample);
+        else resolve({
+          samples,
+          opened: layer.classList.contains('is-open') && !layer.hidden,
+          rect: { left: +r.left.toFixed(1), right: +r.right.toFixed(1), width: +r.width.toFixed(1) }
+        });
+      };
+      requestAnimationFrame(sample);
+    })`);
+
+    const visibleSamples = drawerProbe.samples.filter((s) => s.open && s.visible);
+    const settled = drawerProbe.samples.at(-1);
+    check(
+      `380×682 ${item.label}列表视图：抽屉全程不透明、图层常驻合成层，滑动结束后采样点均由抽屉覆盖`,
+      drawerProbe.opened
+        && drawerProbe.samples.length >= 10
+        && visibleSamples.length >= 4
+        && drawerProbe.samples.every((s) => s.opacity >= 0.99)
+        && settled.transitionProperty === 'transform'
+        && settled.willChange.includes('transform')
+        && settled.transform !== 'none'
+        && settled.layerIsolation === 'isolate'
+        && ['content', 'layout paint style', 'paint'].some((value) => settled.layerContain.includes(value))
+        && settled.layerTransform !== 'none'
+        && settled.backgroundColor === 'rgb(5, 8, 15)'
+        && !settled.backgroundImage.includes('0.995')
+        && visibleSamples.every((s) => s.topMost.length === 3 && s.topMost.every((p) => p.inDrawer && !p.inPage)),
+      JSON.stringify({
+        count: drawerProbe.samples.length,
+        visibleCount: visibleSamples.length,
+        first: drawerProbe.samples[0],
+        firstVisible: visibleSamples[0],
+        last: settled,
+        opened: drawerProbe.opened,
+        rect: drawerProbe.rect
+      })
+    );
+
+    await js(`document.querySelector('[data-mobile-nav-close]')?.click(); true`);
+    await sleep(260);
+  }
+
   check('浏览器端无控制台 / 运行时错误', t.runtimeErrors.length === 0, JSON.stringify(t.runtimeErrors));
   code = t.finish();
 } finally {

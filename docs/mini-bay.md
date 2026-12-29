@@ -1,14 +1,14 @@
 # 小工具舱（`#tool/mini-bay`）
 
-工具箱第三张卡片「小工具舱」是本站的**本地优先小工具工作台**：不再是页面内直接铺开的长卡片墙，而是「左侧搜索 / 筛选 + 右侧摘要卡；桌面可拖动浮窗 + 底部工具坞；手机摘要目录 + 底部抽屉 + 工具坞」。当前包含三个工具：置顶的联网「天气观测站」、本地「文本净化器」与本地「鲸语鲸言」。
+工具箱第三张卡片「小工具舱」是本站的**本地优先小工具工作台**：不再是页面内直接铺开的长卡片墙，而是「左侧搜索 / 筛选 + 右侧摘要卡；桌面可拖动浮窗 + 底部工具坞；手机摘要目录 + 底部抽屉 + 工具坞」。当前包含四个工具：置顶的联网「天气观测站」、本地「文本净化器」、本地「鲸语鲸言」与本地「码图生成器」。
 
 ## 入口与路由
 
-- 一级入口元数据在 `data.js` 的 `TOOLS`：`id: "mini-bay"`、`title: "小工具舱"`、`order: 3`、`accent: "#74ffd0"`、封面 `assets/covers/mini-bay.svg`；`summary` 与 `tags` 包含「天气观测站 / 联网天气 / 文本净化 / 鲸语鲸言 / 本地处理」等关键词，命令面板和基地终端会自动收录并能搜到。
+- 一级入口元数据在 `data.js` 的 `TOOLS`：`id: "mini-bay"`、`title: "小工具舱"`、`order: 3`、`accent: "#74ffd0"`、封面 `assets/covers/mini-bay.svg`；`summary` 与 `tags` 包含「天气观测站 / 联网天气 / 文本净化 / 鲸语鲸言 / 二维码 / 条形码 / 本地处理」等关键词，命令面板和基地终端会自动收录并能搜到。
 - 子工具元数据在 `data.js` 的 `MINI_BAY_TOOLS`（单一数据源，含标题、代号、描述、摘要、命令面板副标题、来源、标签与别名）；小工具舱卡片、全局命令面板索引、子工具深链与页面标题全部从这里生成。
 - `app.js` 的 `TOOL_MODULES` 登记 `'mini-bay': () => import('./modules/tools/mini-bay.js')`，`MODULE_STYLES` 登记 `modules/tools/mini-bay.css`；路由在既有 `#tool/mini-bay` 之外支持 `#tool/mini-bay/<toolId>`，把 `subId` 传给 `mount(container, ctx)`，不新增顶级视图或 `index.html` 样式链接。
 - 页面本身不内嵌任何子工具：摘要卡以浮窗 / 手机底部抽屉打开，不跳转独立三级页面；但打开、切换、关闭工具时地址栏同步为 `#tool/mini-bay/<id>`（或回到 `#tool/mini-bay`），并同步 `document.title`。直接访问 / 刷新 / 分享 `#tool/mini-bay/<id>` 会自动打开对应浮窗或抽屉；未知子路径回退总览并清除地址栏子路径。
-- 全局命令面板索引 `MINI_BAY_TOOLS`：直接搜索子工具标题 / 代号 / 标签 / 别名（如「加密」→ 鲸语鲸言、「净化」「文字」→ 文本净化器、「天气」→ 天气观测站）即可命中并直达深链，命中子工具时抑制父级「小工具舱」结果；搜索「小工具舱 / 工具箱 / 小工具」或空查询时仍保留父级入口。
+- 全局命令面板索引 `MINI_BAY_TOOLS`：直接搜索子工具标题 / 代号 / 标签 / 别名（如「加密」→ 鲸语鲸言、「净化」「文字」→ 文本净化器、「天气」→ 天气观测站、「二维码」「条形码」「码图」「大肥鱼」→ 码图生成器）即可命中并直达深链，命中子工具时抑制父级「小工具舱」结果；搜索「小工具舱 / 工具箱 / 小工具」或空查询时仍保留父级入口。
 
 ## 模块结构
 
@@ -25,16 +25,21 @@
 | `modules/tools/mini-bay/text-cleaner.css` | 文本净化器控件样式，只使用 `.mod-tc-*` 前缀，并含 `@container mbhost` 窄浮窗适配 |
 | `modules/tools/mini-bay/whale-talk.js` | 「鲸语鲸言（`WHALE_TALK.EXE`）」：编解码纯函数、词表校验、界面模板、事件、复制与清理 |
 | `modules/tools/mini-bay/whale-talk.css` | 鲸语鲸言控件样式，只使用 `.mod-wt-*` 前缀，并含 `@container mbhost` 窄浮窗适配 |
+| `modules/tools/mini-bay/code-forge-core.js` | 「码图生成器」纯编码核心：QR Model 2 V1–40（L/M/Q/H、UTF-8、ECI 26、Reed–Solomon、8 掩码评分）、5 种条形码码表 / 校验位、Wi-Fi 与 vCard 负载转义；无 DOM 依赖 |
+| `modules/tools/mini-bay/code-forge.js` | 「码图生成器（`CODE_FORGE.EXE`）」：模式 / 内容类型 / 制式切换、表单校验、反色方形大肥鱼矢量徽章、Canvas 预览、PNG / SVG 导出、复制图片与清理 |
+| `modules/tools/mini-bay/code-forge-whale.js` | 大肥鱼徽章共用矢量路径（用户提供的 `deepseek.svg` 单路径，`1024×1024` 视口居中），Canvas 与 SVG 导出共用 |
+| `modules/tools/mini-bay/code-forge.css` | 码图生成器控件样式，只使用 `.mod-cf-*` 前缀，并含 `@container mbhost` 单列 / 宽宿主双栏与减弱动效兜底 |
 | `assets/covers/mini-bay.svg` | 800×400 封面 |
 | `tests/mini-bay.test.mjs` | 34 项工作台、浮窗 / 抽屉、切换动效、天气观测站、共享缓存、真实鼠标点击最大化按钮与本地工具回归 |
 | `tests/mini-bay-motion.test.mjs` | 14 项第二批动效回归：摘要卡 → 浮窗 FLIP、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行轻闪、工具坞点击已显示窗口不重播入场、工具坞恢复动画结束后不重播默认入场与减弱动效 |
 | `tests/whale-talk.test.mjs` | 33 项鲸语鲸言算法、自定义词表、兼容性与浮窗 / 抽屉布局回归 |
+| `tests/code-forge.test.mjs` | 36 项码图生成器回归：QR / 5 种条形码纯编码与校验、Wi-Fi / vCard 转义、第 4 张摘要卡、模式切换滑块、中心大肥鱼三档尺寸 / 自动 H 锁定 / 方形底板反色 / SVG 矢量导出、错误提示、PNG / SVG 导出与复制图片降级、480 / 宽宿主双栏 / 390 / 320 布局与触控、静态背景与减弱动效 |
 | `tests/command-palette.test.mjs` | 27 项命令面板子工具搜索 / 别名排序 / 父子抑制、深链自动打开与地址栏 / 标题同步、非法子路径回退，并逐项遍历 `MINI_BAY_TOOLS` 防新增工具漏登记 |
 | `tests/helpers/weather-stub.mjs` | 测试用 Open-Meteo 确定性响应桩，供小工具舱与移动端回归复用 |
 
 ### 工作台、浮窗与抽屉
 
-- `MINI_TOOLS` 由 `MINI_BAY_TOOLS` 元数据与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` 按 `id` 合并生成：元数据包含 `id`、`title`、`code`、`desc`、`summary`、`paletteSubtitle`、`tags`、`aliases`、`source`（`live` / `local`）、`sourceBadge`、`sourceLabel`、`featured`；资源表包含 `icon`、`style`、`load`。两边的 id 必须一一对应（任一方向缺失都会在模块初始化时抛错）。当前顺序：`weather`（featured，跨两列）、`text-cleaner`、`whale-talk`。
+- `MINI_TOOLS` 由 `MINI_BAY_TOOLS` 元数据与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` 按 `id` 合并生成：元数据包含 `id`、`title`、`code`、`desc`、`summary`、`paletteSubtitle`、`tags`、`aliases`、`source`（`live` / `local`）、`sourceBadge`、`sourceLabel`、`featured`；资源表包含 `icon`、`style`、`load`。两边的 id 必须一一对应（任一方向缺失都会在模块初始化时抛错）。当前顺序：`weather`（featured，跨两列）、`text-cleaner`、`whale-talk`、`code-forge`。
 - 桌面（> 900px 且非矮横屏）：左侧 204px 搜索 / 筛选栏（状态：全部 / 已打开；来源：全部 / 本地处理 / 联网天气；结果计数），右侧摘要卡网格。搜索匹配标题、代号、描述、摘要、标签与天气摘要实时文本。
 - 所有子工具**首次点击打开时才按需加载**：先注入对应 `<link data-mini-tool-style>`（同路径只注入一次），再 `import()` 并 `mount(host, ctx)`。进入页面不加载任何子工具 CSS / JS；加载失败只在对应浮窗 / 抽屉显示错误。
 - 桌面浮层根 `.mod-mb-float-root` 挂到 `document.body`，避免被路由动画的 containing block 裁切。每个工具是单实例会话：窗口 `.mod-mb-win[data-mb-win="<id>"]` 宽 480px，标题栏可 Pointer Events 拖动并限制在视口内；点击置顶（`--mb-win-z`），支持最小化、最大化 / 还原、关闭；关闭只隐藏并移出工具坞，重开保留本次访问的 DOM 与输入；离开小工具舱统一 cleanup。底部工具坞 `.mod-mb-dock` 列出未关闭会话，桌面附「整理窗口」「全部最小化」。
@@ -132,11 +137,24 @@
 - 窄容器（480px 浮窗、390 / 320 手机抽屉）：单列堆叠，按钮同排等宽 44px，输入框与自定义格保持 16px 避免 iOS 聚焦放大，复制 / 清空 / 自定义 / 恢复默认 / 完成均 ≥44px；自定义 2×2 格、按钮等宽同排；词表胶囊 28px（≤380px 26px）；320px 下不溢出。
 - 外观降级：静态渐变背景只换页面背景层，鲸语鲸言输入区、自定义面板、输入格与按钮保持普通模式配色。减弱动效关闭面板展开与过渡。状态行文案 / 色调变化与文本净化器共用同一套 160ms 轻闪反馈，减弱动效跳过。错误提示 `role="alert"`，自定义格补 `aria-invalid`。
 
+## 码图生成器（`CODE_FORGE.EXE`）
+
+第四张摘要卡，纯本地离线编码器：不加载 CDN、不请求网络，输入内容不写 `localStorage`、不上传。
+
+- **二维码**：内容类型为文本 / 网址、Wi-Fi（SSID、密码、WPA / WEP / nopass、隐藏网络，按规范转义 `\ ; , " :`）、名片 vCard 3.0（姓名必填、电话、公司、邮箱，邮箱格式校验）；容错 L / M / Q / H 默认 M；UTF-8 编码，非 ASCII 自动加 ECI 26；自动版本 1–40；静区固定 4 模块。超过容量时抛出 `QR_TOO_LONG`，提示当前容错下的最大字节数。
+- **条形码**：`Code 128`（ASCII 32–126、纯数字自动切 Code C、上限 80 字符）、`EAN-13`（12 位自动补校验 / 13 位校验）、`EAN-8`（7 / 8 位）、`UPC-A`（11 / 12 位）、`Code 39`（字符集 `0-9 A-Z - . 空格 $ / + %`、小写自动转大写、上限 40 字符）。EAN / UPC 底部数字强制显示，Code 128 / Code 39 可切隐藏；校验位错误显示在对应输入区下方并禁用导出；条码过宽时只在预览框内部横向滚动，页面不横向溢出。
+- **中心大肥鱼徽章**：仅二维码模式可用，默认关闭；开启后强制切到并锁定 H 容错，关闭恢复原容错等级。三档尺寸为小 12% / 中 16%（默认）/ 大 20%，按二维码符号边长（不含静区）计算，正方形底板即全部遮挡范围，不碰三个定位角与静区。图案为 Canvas / SVG 共用路径的矢量鲸鱼（单路径 `1024×1024` 视口内居中）：正方形直角底板取二维码前景色、鲸鱼取二维码背景色并反色（经典黑白即纯黑方底 + 白鲸），随经典黑白 / 赛博青 / 霓虹紫 / 自定义配色实时联动；SVG 内嵌独立矢量路径并以 `geometricPrecision` 渲染，不依赖额外图片资源。实测与回归覆盖画布像素、导出 SVG、390 / 320 手机布局与减弱动效。
+- **预览与导出**：Canvas 实时预览；PNG 256 / 512 / 1024（默认 512，按整数模块像素绘制保持锐利）；SVG 矢量（`<rect>` / `<path>` + 文字，含大肥鱼徽章路径）；复制图片用 `navigator.clipboard.write` + `ClipboardItem`，能力不支持时明确提示改用「下载 PNG」。配色预设经典黑白、赛博青、霓虹紫、自定义前景 / 背景色；对比度低于 4.5:1 给出警告但允许生成。清空只清当前模式内容并归还焦点。
+- **布局**：默认单列（480px 浮窗、手机抽屉），顶部「二维码 / 条形码」滑块 → 内容类型 / 制式芯片 → 表单 → 容错 / 选项 → 预览舞台 → 配色 / PNG 分辨率 → 导出 / 复制 / 清空按钮 → 状态行；`@container mbhost (min-width: 660px)` 宽宿主自动切为控制区 + 预览区双栏。紧凑容器下触控按钮 ≥44px、输入框 16px，390 / 320 无横向溢出。
+- **动效**：模式 / 内容类型 / 制式 / 容错 / 配色 / 分辨率 / 大肥鱼三档尺寸切换复用共享滑块 `--motion-indicator 420ms`；大肥鱼尺寸选项展开 `160ms` 淡入；预览切换与首次有效生成 `160ms` 轻淡入（透明度 + `scale 0.985→1`）；状态行变化 `160ms` 轻闪；复制图标 1.6s 对勾反馈；错误 / 警告提示 `160ms` 淡入。`prefers-reduced-motion` 下过渡与补间全部关闭。
+- **测试钩子**：`container.__codeForge.snapshot()` 供专项测试读取只读状态；样式不做 `html[data-contrast="high"]` 表面覆写。
+
 ## 验证
 
 ```bash
 node tests/mini-bay.test.mjs --chrome <path>
 node tests/whale-talk.test.mjs --chrome <path>
+node tests/code-forge.test.mjs --chrome <path>
 node tests/mobile-regression.test.mjs --chrome <path>
 ```
 

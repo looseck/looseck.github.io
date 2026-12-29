@@ -32,7 +32,7 @@ try {
   async function openBay(wait = 450) {
     await t.goto('tool/mini-bay', wait);
     const ready = await waitFor(
-      `document.querySelectorAll('[data-mb-open]').length === 3
+      `document.querySelectorAll('[data-mb-open]').length === 4
         && document.querySelector('[data-mb-open="weather"] .mod-mb-card__summary')?.textContent.includes('杭州')
         && Boolean(document.querySelector('[data-mb-float-root]'))`,
       6000
@@ -160,18 +160,18 @@ try {
       floatRootInBody: document.querySelector('[data-mb-float-root]')?.parentElement === document.body
     };
   })()`);
-  check('工作台：3 张摘要卡（天气置顶跨列）、OPEN-METEO / LOCAL 徽标、天气摘要实时更新且无三级链接',
+  check('工作台：4 张摘要卡（天气置顶跨列）、OPEN-METEO / LOCAL 徽标、天气摘要实时更新且无三级链接',
     shell.hash === '#tool/mini-bay' && shell.title === '小工具舱' && shell.back === '#tools'
     && shell.status === '可用' && shell.tags.includes('小工具合集') && shell.tags.includes('天气观测站') && shell.tags.includes('本地处理')
     && shell.kicker === 'MINI_TOOL_BAY // LOCAL + LIVE'
-    && shell.countLabel.includes('3 件工具 · 本地优先'),
+    && shell.countLabel.includes('4 件工具 · 本地优先'),
     JSON.stringify(shell));
   check('摘要卡：天气置顶跨列、来源徽标与摘要文字正确，卡片均在模块挂载区',
-    shell.cardCount === 3
-    && shell.cardIds.join(',') === 'weather,text-cleaner,whale-talk'
+    shell.cardCount === 4
+    && shell.cardIds.join(',') === 'weather,text-cleaner,whale-talk,code-forge'
     && shell.weatherFeatured
     && shell.weatherBadge === 'OPEN-METEO'
-    && shell.badges.join(',') === 'OPEN-METEO,LOCAL,LOCAL'
+    && shell.badges.join(',') === 'OPEN-METEO,LOCAL,LOCAL,LOCAL'
     && /杭州 13°C · 多云/.test(shell.weatherSummary)
     && shell.weatherSummary.includes('更新 ')
     && shell.thirdLevelLinks === 0
@@ -494,7 +494,7 @@ try {
     && reentered.chips.links === 'true' && reentered.chips.linebreaks === 'true'
     && reentered.chips.cjkSpace === 'false'
     && !reentered.storageDump.includes('临时文本') && !reentered.storageDump.includes('13812345678')
-    && reenterDom.cards === 3 && reenterDom.tcRoots === 1 && reenterDom.wtRoots === 0 && reenterDom.weatherRoots === 0
+    && reenterDom.cards === 4 && reenterDom.tcRoots === 1 && reenterDom.wtRoots === 0 && reenterDom.weatherRoots === 0
     && reenterDom.styles === 1 && reenterDom.floatRoots === 1,
     JSON.stringify({ reentered: { text: reentered.text, status: reentered.status, chips: reentered.chips }, reenterDom }));
 
@@ -561,10 +561,10 @@ try {
   check('搜索、来源 / 已打开筛选与空状态重置均正确',
     filters.searchWhale.join(',') === 'whale-talk'
     && filters.sourceLive.join(',') === 'weather'
-    && filters.sourceLocal.join(',') === 'text-cleaner,whale-talk'
+    && filters.sourceLocal.join(',') === 'text-cleaner,whale-talk,code-forge'
     && filters.statusOpen.join(',') === 'text-cleaner,whale-talk'
     && filters.emptyShown
-    && filters.afterReset.ids.length === 3 && filters.afterReset.query === '' && filters.afterReset.emptyHidden,
+    && filters.afterReset.ids.length === 4 && filters.afterReset.query === '' && filters.afterReset.emptyHidden,
     JSON.stringify(filters));
 
   // ---------- 7. 多窗口整理 / 全部最小化 / 主题 / 高对比 / 减弱动效 ----------
@@ -645,7 +645,7 @@ try {
   })()`);
   check('切换动效：工具坞恢复 / 最小化幽灵、筛选卡片与计数反馈、最大化 / 还原补间均生效且幽灵自动清理',
     switching.fromDock && switching.ghosts === 1 && switching.ghostHasAnim && switching.ghostsGone
-    && switching.cardAnimating && switching.countAnimating && switching.resetVisible === 3
+    && switching.cardAnimating && switching.countAnimating && switching.resetVisible === 4
     && switching.flipRunning && switching.flipTransform && switching.restoreFlip,
     JSON.stringify(switching));
 

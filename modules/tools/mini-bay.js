@@ -24,6 +24,7 @@ const ICONS = Object.freeze({
   weather: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8.2" cy="8.6" r="3.1" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 2.2v1.5M2.8 8.6h1.5M3.9 4.3l1 1M12.5 4.3l-1 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 19.8h8.3a3.1 3.1 0 0 0 .4-6.2 4.6 4.6 0 0 0-8.8-1 3.8 3.8 0 0 0 .1 7.2z" fill="rgba(5,12,22,0.45)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   filter: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 15.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="currentColor" opacity=".8"/></svg>',
   whale: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.2 13.6c1.2-3.4 4.2-5.4 7.8-5.4 3 0 5.3 1.3 6.6 3.6.8-1 1.9-1.7 3.4-2.2-.1 1.7-.7 3.2-1.8 4.3.9.7 1.6 1.6 2 2.7-1.8.2-3.3-.2-4.5-1.2-1.6 1.5-3.8 2.4-6.6 2.4-3.8 0-6.5-1.7-7.6-4.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.2" cy="11.7" r=".9" fill="currentColor"/><path d="M4.9 9.7c.4-1.4.5-2.5.2-3.6M7.3 8.8c.7-1.1 1-2 .9-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><path d="M14 14h2.6v2.6H14zM17.9 14h2.6v2.6h-2.6zM14 17.9h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6z" fill="currentColor"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   min: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
@@ -47,6 +48,11 @@ const MINI_TOOL_ASSETS = Object.freeze({
     icon: ICONS.whale,
     style: './mini-bay/whale-talk.css',
     load: () => import('./mini-bay/whale-talk.js')
+  },
+  'code-forge': {
+    icon: ICONS.qr,
+    style: './mini-bay/code-forge.css',
+    load: () => import('./mini-bay/code-forge.js')
   }
 });
 

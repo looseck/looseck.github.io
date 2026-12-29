@@ -216,7 +216,7 @@ try {
     };
   })()`);
   check('小工具舱第三张摘要卡「鲸语鲸言 / WHALE_TALK.EXE」点击后打开独立浮窗，默认词表与空状态正确',
-    cardInfo.cardCount === 3
+    cardInfo.cardCount === 4
     && cardInfo.title === '鲸语鲸言'
     && cardInfo.code === 'WHALE_TALK.EXE'
     && cardInfo.desc.includes('鲸语密文')
@@ -458,7 +458,7 @@ try {
     && reentered.status === '等待输入'
     && reentered.chips.join('') === '突了我8'
     && reentered.tokensNote === '自定义词表 · 分享时需使用相同 4 个字符'
-    && reenteredDom.cards === 3
+    && reenteredDom.cards === 4
     && reenteredDom.whales === 1
     && reenteredDom.styles === 1
     && reenteredDom.whaleCardReady
