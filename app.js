@@ -23,7 +23,8 @@ import { enhanceSelect } from './shared/select.js';
 const GAME_MODULES = Object.freeze({
   snake: () => import('./modules/games/snake.js'),
   'number-merge': () => import('./modules/games/number-merge.js'),
-  freecell: () => import('./modules/games/freecell.js')
+  freecell: () => import('./modules/games/freecell.js'),
+  wuyiba: () => import('./modules/games/wuyiba.js')
 });
 
 const TOOL_MODULES = Object.freeze({
@@ -42,7 +43,8 @@ const MODULE_STYLES = Object.freeze({
   game: {
     snake: 'modules/games/snake.css',
     'number-merge': 'modules/games/number-merge.css',
-    freecell: 'modules/games/freecell.css'
+    freecell: 'modules/games/freecell.css',
+    wuyiba: 'modules/games/wuyiba.css'
   },
   tool: {
     electricity: 'modules/tools/electricity.css',

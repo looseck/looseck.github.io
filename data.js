@@ -41,6 +41,18 @@ export const GAMES = [
     cover: "assets/covers/freecell.svg",
     coverAlt: "霓虹空当接龙牌桌封面",
   },
+  {
+    id: "wuyiba",
+    title: "吴一把",
+    summary: "霓虹巷口的猫猫嘴炮对决：6 只猫各有被动与炸毛大招，读招拆招、抓金圈完美反击，残血触发贴脸三连；经典 / 异变双模式。",
+    tags: ["读招拆招", "六猫可选", "双模式", "本地记录"],
+    status: "available",
+    featured: true,
+    order: 4,
+    accent: "#ffb35c",
+    cover: "assets/covers/wuyiba.png",
+    coverAlt: "吴一把猫猫嘴炮对决封面：霓虹巷口的橘猫与狸花猫",
+  },
 ];
 
 export const TOOLS = [

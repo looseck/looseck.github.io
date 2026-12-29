@@ -4,3 +4,6 @@ __pycache__/
 MY GEEK BASE 设计文档.txt
 power-tracker.txt
 preview/
+assets/wuyiba/static/*/raw/
+assets/wuyiba/static/*/*.png
+

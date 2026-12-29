@@ -1,0 +1,6398 @@
+/* ==========================================================================
+   Module: wuyiba (吴一把 · 猫猫嘴炮对决)
+   All selectors are prefixed with `.mod-wuyiba-` / `.mod-wuyiba`. Colours are
+   module-local semantic colours (each cat has an accent); the static-gradient
+   appearance setting only changes the page background and must not restyle
+   this module's surfaces.
+   ========================================================================== */
+
+.mod-wuyiba-mount {
+  width: 100%;
+  max-width: 100%;
+}
+
+.mod-wuyiba-root {
+  --wy-bg: #060a14;
+  --wy-panel: rgba(8, 14, 27, 0.92);
+  --wy-line: rgba(160, 215, 255, 0.16);
+  --wy-text: #eaf4ff;
+  --wy-muted: #8ea3ba;
+  --wy-orange: #ffb35c;
+  --wy-cyan: #64e7ff;
+  --wy-mint: #74ffd0;
+  --wy-pink: #ff6fae;
+  --wy-purple: #c597ff;
+  --wy-yellow: #ffe07a;
+  --wy-font: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --wy-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --wy-display: Impact, Haettenschweiler, "Arial Black", "HarmonyOS Sans SC", sans-serif;
+  position: relative;
+  width: 100%;
+  color: var(--wy-text);
+  font-family: var(--wy-font);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mod-wuyiba-root *,
+.mod-wuyiba-root *::before,
+.mod-wuyiba-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-wuyiba-root [hidden] {
+  display: none !important;
+}
+
+.mod-wuyiba-root :where(button) {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  appearance: none;
+}
+
+.mod-wuyiba-root button:focus-visible {
+  outline: 2px solid var(--wy-mint);
+  outline-offset: 2px;
+}
+
+.mod-wuyiba-root img {
+  display: block;
+  max-width: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mod-wuyiba-cabinet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid rgba(140, 205, 255, 0.22);
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 340px at 12% -10%, rgba(100, 231, 255, 0.14), transparent 62%),
+    radial-gradient(760px 360px at 94% 0%, rgba(255, 111, 174, 0.12), transparent 60%),
+    #070c17;
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.mod-wuyiba-cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
+    radial-gradient(130% 120% at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.38) 100%);
+  opacity: 0.75;
+}
+
+/* ==========================================================================
+   Top control bar
+   ========================================================================== */
+
+.mod-wuyiba-bar {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(140, 205, 255, 0.12);
+  background: rgba(6, 11, 22, 0.94);
+}
+
+.mod-wuyiba-bar__ident {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mod-wuyiba-bar__code {
+  font-family: var(--wy-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--wy-cyan);
+  white-space: nowrap;
+}
+
+.mod-wuyiba-bar__sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: #dfeaff;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-bar__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* --- mode switch (shared sliding indicator) --- */
+.mod-wuyiba-mode-switch {
+  position: relative;
+  display: inline-flex;
+  height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 205, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  flex: 0 0 auto;
+}
+
+.mod-wuyiba-mode-indicator {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: var(--mode-indicator-width, 56px);
+  height: var(--mode-indicator-height, 26px);
+  border-radius: 999px;
+  transform: translate3d(var(--mode-indicator-x, 3px), var(--mode-indicator-y, 0), 0);
+  transition: transform 420ms var(--ease-standard, cubic-bezier(0.2, 0.8, 0.2, 1));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mod-wuyiba-mode-indicator::before,
+.mod-wuyiba-mode-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: opacity 220ms ease;
+}
+
+.mod-wuyiba-mode-indicator::before {
+  background: linear-gradient(135deg, #8ff4ff, #64e7ff 55%, #6c8dff);
+}
+
+.mod-wuyiba-mode-indicator::after {
+  background: linear-gradient(135deg, #ffe0a8, #ffb35c 46%, #ff72cd);
+  opacity: 0;
+}
+
+.mod-wuyiba-root[data-mode="mutant"] .mod-wuyiba-mode-indicator::after {
+  opacity: 1;
+}
+
+.mod-wuyiba-mode-btn {
+  position: relative;
+  z-index: 1;
+  min-width: 56px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9fb3c9;
+  transition: color 200ms ease;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-mode-btn[aria-pressed="true"] {
+  color: #06141d;
+}
+
+.mod-wuyiba-root[data-mode="mutant"] .mod-wuyiba-mode-btn[aria-pressed="true"] {
+  color: #2b1405;
+}
+
+.mod-wuyiba-records {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mod-wuyiba-record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 205, 255, 0.13);
+  background: rgba(255, 255, 255, 0.035);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-record i {
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: #8297ae;
+}
+
+.mod-wuyiba-record b {
+  font-family: var(--wy-mono);
+  font-size: 11px;
+  color: var(--wy-cyan);
+}
+
+.mod-wuyiba-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 205, 255, 0.24);
+  background: rgba(100, 231, 255, 0.1);
+  color: var(--wy-cyan);
+  font-size: 14px;
+  font-weight: 800;
+  transition: transform 130ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+
+.mod-wuyiba-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.mod-wuyiba-icon-btn.is-muted {
+  color: #8297ae;
+  border-color: rgba(140, 205, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ==========================================================================
+   Stage
+   ========================================================================== */
+
+.mod-wuyiba-stage {
+  position: relative;
+  height: 660px;
+  overflow: hidden;
+  background: var(--wy-bg);
+}
+
+.mod-wuyiba-foot {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px 10px;
+  border-top: 1px solid rgba(140, 205, 255, 0.08);
+  background: rgba(6, 11, 22, 0.9);
+  font-family: var(--wy-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: #6f849b;
+}
+
+.mod-wuyiba-foot__right {
+  white-space: nowrap;
+  color: #566a80;
+}
+
+/* ==========================================================================
+   Select scene
+   ========================================================================== */
+
+.mod-wuyiba-select {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mod-wuyiba-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 9, 18, 0.72), rgba(5, 9, 18, 0.86)),
+    url("../../assets/wuyiba/bg.jpg") center / cover no-repeat;
+  filter: saturate(0.9);
+}
+
+.mod-wuyiba-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 80% at 22% 40%, rgba(100, 231, 255, 0.1), transparent 65%),
+    radial-gradient(60% 75% at 82% 32%, rgba(255, 111, 174, 0.12), transparent 65%);
+}
+
+.mod-wuyiba-select-layout {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 342px;
+  gap: 14px;
+  height: 100%;
+  padding: 18px;
+}
+
+.mod-wuyiba-select-main {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mod-wuyiba-select-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.mod-wuyiba-select-head h3 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.mod-wuyiba-select-head h3 i {
+  font-style: normal;
+  color: var(--wy-orange);
+  text-shadow: 0 0 22px rgba(255, 179, 92, 0.35);
+}
+
+.mod-wuyiba-select-head p {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: var(--wy-muted);
+}
+
+.mod-wuyiba-select-hint {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 205, 255, 0.18);
+  background: rgba(8, 14, 27, 0.7);
+  font-family: var(--wy-mono);
+  font-size: 9px;
+  color: #93a9c0;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-select-hint b {
+  color: var(--wy-cyan);
+}
+
+.mod-wuyiba-cat-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mod-wuyiba-cat-card {
+  --ac: #ffb35c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 11px 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 205, 255, 0.16);
+  background:
+    radial-gradient(110% 80% at 50% 104%, color-mix(in srgb, var(--ac) 24%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(14, 24, 44, 0.92), rgba(7, 13, 25, 0.94));
+  overflow: hidden;
+  text-align: left;
+  transition:
+    transform var(--motion-fast, 160ms) var(--ease-fast, ease),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.mod-wuyiba-cat-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--ac) 55%, transparent), transparent 42%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.mod-wuyiba-cat-card.is-selected {
+  border-color: color-mix(in srgb, var(--ac) 74%, transparent);
+  box-shadow:
+    0 16px 34px -22px color-mix(in srgb, var(--ac) 70%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--ac) 26%, transparent);
+}
+
+.mod-wuyiba-cat-card.is-selected::before {
+  opacity: 1;
+}
+
+.mod-wuyiba-cat-card:active {
+  transform: scale(0.985);
+}
+
+.mod-wuyiba-cat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.mod-wuyiba-cat-card__role {
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, transparent);
+  background: color-mix(in srgb, var(--ac) 11%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ac) 82%, #fff);
+  white-space: nowrap;
+}
+
+.mod-wuyiba-cat-card__pick {
+  font-size: 9px;
+  font-weight: 800;
+  color: #7f95ad;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-cat-card.is-selected .mod-wuyiba-cat-card__pick {
+  color: var(--ac);
+}
+
+.mod-wuyiba-cat-card__img {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 2px 0;
+}
+
+.mod-wuyiba-cat-card__img img {
+  height: 100%;
+  max-height: 152px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+  transition: transform 180ms var(--ease-fast, ease);
+}
+
+.mod-wuyiba-cat-card__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.mod-wuyiba-cat-card__name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  color: #f4f9ff;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-cat-card__name small {
+  font-size: 9px;
+  font-weight: 600;
+  color: #8fa5bc;
+}
+
+.mod-wuyiba-cat-card__ult {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 8px;
+  line-height: 1.2;
+  color: #7e93ab;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-cat-card__ult b {
+  font-size: 10px;
+  color: color-mix(in srgb, var(--ac) 85%, #fff);
+}
+
+.mod-wuyiba-select-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.mod-wuyiba-pick {
+  --ac: #ffb35c;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--ac) 42%, transparent);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ac) 20%, transparent), transparent 58%),
+    linear-gradient(160deg, rgba(15, 26, 48, 0.96), rgba(7, 13, 25, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.mod-wuyiba-pick__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mod-wuyiba-pick__avatar {
+  flex: 0 0 auto;
+  width: 106px;
+  height: 106px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ac) 34%, transparent);
+  background:
+    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--ac) 26%, transparent), transparent 68%),
+    rgba(5, 10, 20, 0.72);
+  overflow: hidden;
+}
+
+.mod-wuyiba-pick__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
+}
+
+.mod-wuyiba-pick__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mod-wuyiba-pick__role {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ac) 34%, transparent);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ac) 84%, #fff);
+  white-space: nowrap;
+}
+
+.mod-wuyiba-pick__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 5px;
+  line-height: 1;
+}
+
+.mod-wuyiba-pick__name span {
+  font-size: 26px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-pick__name small {
+  font-size: 10px;
+  color: #93a8bf;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-pick__quote {
+  margin: 6px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #a8bbd1;
+}
+
+.mod-wuyiba-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 11px;
+}
+
+.mod-wuyiba-stat__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 8.5px;
+  color: #8297ae;
+  line-height: 1.2;
+}
+
+.mod-wuyiba-stat__line b {
+  font-family: var(--wy-mono);
+  font-size: 9px;
+  color: color-mix(in srgb, var(--ac) 88%, #fff);
+}
+
+.mod-wuyiba-stat__bar {
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mod-wuyiba-stat__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ac), color-mix(in srgb, var(--ac) 46%, #fff));
+}
+
+.mod-wuyiba-pick-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mod-wuyiba-ability {
+  --ac: #ffb35c;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 205, 255, 0.14);
+  background: rgba(8, 15, 29, 0.86);
+  line-height: 1.35;
+}
+
+.mod-wuyiba-ability__tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(100, 231, 255, 0.12);
+  color: var(--wy-cyan);
+  font-size: 8px;
+  font-weight: 800;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-ability b {
+  font-size: 11.5px;
+  color: #f0f7ff;
+}
+
+.mod-wuyiba-ability p {
+  margin: 3px 0 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: #97abc2;
+}
+
+.mod-wuyiba-ability--ult {
+  border-color: rgba(255, 179, 92, 0.3);
+  background:
+    linear-gradient(135deg, rgba(255, 179, 92, 0.12), rgba(8, 15, 29, 0.9) 62%);
+}
+
+.mod-wuyiba-ability--ult .mod-wuyiba-ability__tag {
+  background: rgba(255, 179, 92, 0.16);
+  color: var(--wy-orange);
+}
+
+.mod-wuyiba-select-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mod-wuyiba-opp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 205, 255, 0.14);
+  background: rgba(8, 14, 27, 0.86);
+  min-width: 0;
+}
+
+.mod-wuyiba-opp__face {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 111, 174, 0.45);
+  background: rgba(255, 111, 174, 0.1);
+  overflow: hidden;
+}
+
+.mod-wuyiba-opp__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.mod-wuyiba-opp__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mod-wuyiba-opp__txt span {
+  font-size: 8px;
+  color: #8297ae;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-opp__txt b {
+  font-size: 12px;
+  color: #eef6ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-opp__swap {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 205, 255, 0.22);
+  background: rgba(100, 231, 255, 0.07);
+  color: #bfe9ff;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 120ms ease, border-color 160ms ease;
+}
+
+.mod-wuyiba-opp__swap:active {
+  transform: scale(0.96);
+}
+
+.mod-wuyiba-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 226, 176, 0.7);
+  background: linear-gradient(135deg, #ffd08a 0%, #ffb35c 48%, #ff7da8 100%);
+  color: #2a1306;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 26px -14px rgba(255, 150, 100, 0.85);
+  transition: transform 140ms var(--ease-fast, ease), filter 160ms ease;
+}
+
+.mod-wuyiba-start:active {
+  transform: scale(0.985);
+}
+
+.mod-wuyiba-start__kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(42, 19, 6, 0.16);
+  font-family: var(--wy-mono);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   Battle scene
+   ========================================================================== */
+
+.mod-wuyiba-battle {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wy-bg);
+}
+
+.mod-wuyiba-battle__bg {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 9, 18, 0.46) 0%, rgba(5, 9, 18, 0.16) 38%, rgba(5, 9, 18, 0.5) 76%, rgba(5, 9, 18, 0.94) 100%),
+    url("../../assets/wuyiba/bg.jpg") center / cover no-repeat;
+  filter: saturate(1.05) contrast(1.04);
+}
+
+.mod-wuyiba-ground-glow {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 116px;
+  width: 690px;
+  height: 150px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(closest-side, rgba(100, 231, 255, 0.24), rgba(100, 231, 255, 0.06) 55%, transparent 78%),
+    radial-gradient(closest-side at 50% 62%, rgba(255, 111, 174, 0.14), transparent 72%);
+  pointer-events: none;
+}
+
+/* --- HUD --- */
+.mod-wuyiba-hud {
+  position: absolute;
+  z-index: 8;
+  top: 12px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mod-wuyiba-fighter {
+  --ac: #ffb35c;
+  width: 310px;
+  max-width: calc(50% - 46px);
+  padding: 9px 12px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ac) 28%, rgba(140, 205, 255, 0.16));
+  background: rgba(5, 11, 22, 0.86);
+  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.9);
+}
+
+.mod-wuyiba-fighter__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1;
+}
+
+.mod-wuyiba-fighter__name {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #f5faff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-fighter__tag {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--ac) 42%, transparent);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  font-family: var(--wy-mono);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--ac) 84%, #fff);
+}
+
+.mod-wuyiba-hp {
+  position: relative;
+  height: 11px;
+  margin-top: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mod-wuyiba-hp i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ac), color-mix(in srgb, var(--ac) 55%, #fff));
+  transition: width 260ms var(--ease-standard, ease);
+}
+
+.mod-wuyiba-fighter--right .mod-wuyiba-hp i {
+  margin-left: auto;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 55%, #fff), var(--ac));
+}
+
+.mod-wuyiba-fighter--right .mod-wuyiba-energy i {
+  margin-left: auto;
+}
+
+.mod-wuyiba-fighter__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 9.5px;
+  color: #8ea3ba;
+  line-height: 1;
+}
+
+.mod-wuyiba-fighter__foot b {
+  font-family: var(--wy-mono);
+  color: #e9f4ff;
+}
+
+.mod-wuyiba-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mod-wuyiba-pips i {
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.mod-wuyiba-pips i.is-on {
+  background: var(--wy-orange);
+  transform: scaleY(1.35);
+}
+
+.mod-wuyiba-energy-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 8.5px;
+  color: #8ea3ba;
+  line-height: 1;
+}
+
+.mod-wuyiba-energy-row > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-energy {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mod-wuyiba-energy i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 70%, #7c4dff), var(--ac));
+  transition: width 240ms var(--ease-standard, ease);
+}
+
+.mod-wuyiba-energy-row > b {
+  flex: 0 0 auto;
+  min-width: 27px;
+  text-align: right;
+  font-family: var(--wy-mono);
+  font-size: 8.5px;
+  color: #cfe3f7;
+}
+
+.mod-wuyiba-energy-row em {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--wy-orange);
+  color: #271103;
+  font-style: normal;
+  font-family: var(--wy-mono);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.mod-wuyiba-energy-row.is-full .mod-wuyiba-energy i {
+  background: linear-gradient(90deg, #ffb35c, #ffe07a 55%, #ff8fc0);
+}
+
+.mod-wuyiba-energy-row.is-full > b {
+  color: #ffe07a;
+}
+
+.mod-wuyiba-energy-row.is-full {
+  animation: mod-wuyiba-energy-flash 900ms ease-out 1;
+}
+
+.mod-wuyiba-round {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 205, 255, 0.24);
+  background: rgba(5, 10, 20, 0.78);
+  text-align: center;
+  line-height: 1.1;
+}
+
+.mod-wuyiba-round b {
+  display: block;
+  font-family: var(--wy-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--wy-orange);
+}
+
+.mod-wuyiba-round span {
+  display: block;
+  font-family: var(--wy-mono);
+  font-size: 6.5px;
+  letter-spacing: 0.12em;
+  color: #7c91a8;
+}
+
+/* --- damage number & callouts --- */
+.mod-wuyiba-dmg {
+  position: absolute;
+  z-index: 14;
+  top: 44px;
+  right: 336px;
+  font-family: var(--wy-display);
+  font-size: 30px;
+  font-style: italic;
+  color: #ffd05a;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 179, 92, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-dmg[data-target="player"] {
+  right: auto;
+  left: 336px;
+  color: #ff7f9f;
+}
+
+.mod-wuyiba-dmg.is-show {
+  animation: mod-wuyiba-dmg-rise 680ms var(--ease-standard, ease) both;
+}
+
+.mod-wuyiba-callout {
+  position: absolute;
+  z-index: 14;
+  top: 122px;
+  left: 126px;
+  font-family: var(--wy-display);
+  font-size: 21px;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--wy-mint);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 20px rgba(116, 255, 208, 0.35);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-callout[data-variant="perfect"] {
+  color: #ffe07a;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 22px rgba(255, 224, 122, 0.5);
+}
+
+.mod-wuyiba-callout[data-variant="good"] {
+  color: var(--wy-cyan);
+}
+
+.mod-wuyiba-callout[data-variant="hit"] {
+  color: #ff7f9f;
+}
+
+.mod-wuyiba-callout[data-variant="dodge"] {
+  color: var(--wy-mint);
+}
+
+.mod-wuyiba-callout[data-variant="ult"],
+.mod-wuyiba-callout[data-variant="ult-enemy"] {
+  color: var(--wy-orange);
+}
+
+.mod-wuyiba-callout[data-variant="enemyUlt"],
+.mod-wuyiba-callout[data-variant="ult-enemy"] {
+  color: #ff8fc0;
+}
+
+.mod-wuyiba-callout[data-variant="triple"] {
+  color: #ffe07a;
+}
+
+.mod-wuyiba-callout[data-variant="interrupt"] {
+  color: var(--wy-mint);
+}
+
+.mod-wuyiba-callout.is-show {
+  animation: mod-wuyiba-callout-in 680ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+/* --- speech bubbles --- */
+.mod-wuyiba-bubble {
+  position: absolute;
+  z-index: 10;
+  border-radius: 15px;
+  pointer-events: none;
+}
+
+.mod-wuyiba-bubble--me {
+  top: 196px;
+  left: 122px;
+  padding: 7px 13px;
+  border: 1.5px solid rgba(255, 244, 214, 0.7);
+  background: linear-gradient(135deg, #ffe7b0, #ffb35c);
+  color: #321a06;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.8);
+}
+
+.mod-wuyiba-bubble--me::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  background: #ffbd6a;
+  border-right: 1.5px solid rgba(255, 244, 214, 0.7);
+  border-bottom: 1.5px solid rgba(255, 244, 214, 0.7);
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+
+.mod-wuyiba-bubble--me.is-show {
+  animation: mod-wuyiba-bubble-pop 360ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.mod-wuyiba-bubble--enemy {
+  top: 110px;
+  right: 168px;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 13px 9px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.62);
+  background: linear-gradient(135deg, #ffd9e9 0%, #ff9ac6 70%, #ff86b8 100%);
+  color: #2a0d1c;
+  box-shadow:
+    0 14px 26px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 4px rgba(255, 111, 174, 0.1);
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.mod-wuyiba-bubble--enemy::after {
+  content: "";
+  position: absolute;
+  right: 34px;
+  bottom: -8px;
+  width: 15px;
+  height: 15px;
+  background: #ff8bbb;
+  border-right: 2px solid rgba(255, 255, 255, 0.62);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.62);
+  transform: rotate(45deg) skew(6deg, 6deg);
+}
+
+.mod-wuyiba-bubble__tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  font-family: var(--wy-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #7b274b;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-bubble__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff3d8f;
+  box-shadow: 0 0 0 3px rgba(255, 61, 143, 0.18);
+  flex: 0 0 auto;
+}
+
+.mod-wuyiba-bubble__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mod-wuyiba-move-glyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.24);
+  color: #3d1430;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.mod-wuyiba-bubble__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-timer {
+  --ring: 100;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(#ff3d8f calc(var(--ring) * 1%), rgba(255, 255, 255, 0.4) 0);
+  transition: background 80ms linear;
+}
+
+.mod-wuyiba-timer b {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: rgba(255, 250, 253, 0.96);
+  color: #4a1331;
+  font-family: var(--wy-mono);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* gold window */
+.mod-wuyiba-bubble--enemy.is-perfect {
+  border-color: #ffe7a6;
+  background: linear-gradient(135deg, #fff0cf 0%, #ffd58c 58%, #ffc478 100%);
+  box-shadow:
+    0 0 0 2px rgba(255, 213, 120, 0.55),
+    0 0 30px rgba(255, 193, 92, 0.42),
+    0 14px 26px -14px rgba(0, 0, 0, 0.85);
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect::after {
+  background: #ffcd85;
+  border-color: #ffe7a6;
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect .mod-wuyiba-bubble__tag {
+  color: #75470a;
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect .mod-wuyiba-bubble__dot {
+  background: #ff9f1c;
+  box-shadow: 0 0 0 3px rgba(255, 159, 28, 0.22);
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect .mod-wuyiba-bubble__text {
+  color: #3a2003;
+}
+
+.mod-wuyiba-timer.is-perfect {
+  background: conic-gradient(#ff9f1c calc(var(--ring) * 1%), rgba(90, 50, 0, 0.18) 0);
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect .mod-wuyiba-timer b {
+  background: #fff7e3;
+  color: #8a4b00;
+}
+
+.mod-wuyiba-bubble--enemy.is-perfect::before {
+  content: "PERFECT";
+  position: absolute;
+  top: -11px;
+  right: 16px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffe07a;
+  border: 1px solid #fff4cf;
+  color: #4a2a00;
+  font-family: var(--wy-mono);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* feint & fog & enemy ult */
+.mod-wuyiba-bubble--enemy.is-feint {
+  background: linear-gradient(135deg, #e4ecf6, #b9c8dc);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.mod-wuyiba-bubble--enemy.is-feint::after {
+  background: #c3d0e1;
+}
+
+.mod-wuyiba-bubble--enemy.is-feint .mod-wuyiba-bubble__tag {
+  color: #3f4f64;
+}
+
+.mod-wuyiba-bubble--enemy.is-feint .mod-wuyiba-bubble__dot {
+  background: #6f8199;
+  box-shadow: none;
+}
+
+.mod-wuyiba-bubble--enemy.is-revealed {
+  animation: mod-wuyiba-flip 200ms var(--ease-standard, ease) 1;
+}
+
+.mod-wuyiba-bubble--enemy.is-fog {
+  background: linear-gradient(135deg, #dbe6f5, #b6c8df);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.mod-wuyiba-bubble--enemy.is-fog::after {
+  background: #bccde3;
+}
+
+.mod-wuyiba-bubble--enemy.is-fog .mod-wuyiba-bubble__tag {
+  color: #33465d;
+}
+
+.mod-wuyiba-bubble--enemy.is-fog .mod-wuyiba-bubble__dot {
+  background: #647a97;
+  box-shadow: none;
+}
+
+.mod-wuyiba-bubble--enemy.is-ult {
+  background: linear-gradient(135deg, #ffe3b0 0%, #ff9f9f 58%, #ff7dbb 100%);
+  border-color: #ffe7a6;
+  box-shadow:
+    0 0 0 2px rgba(255, 179, 92, 0.45),
+    0 0 32px rgba(255, 130, 130, 0.38),
+    0 16px 28px -14px rgba(0, 0, 0, 0.85);
+}
+
+.mod-wuyiba-bubble--enemy.is-ult::after {
+  background: #ff93ae;
+  border-color: #ffe7a6;
+}
+
+.mod-wuyiba-bubble--enemy.is-ult .mod-wuyiba-bubble__tag {
+  color: #7a1a16;
+}
+
+.mod-wuyiba-bubble--enemy.is-ult .mod-wuyiba-bubble__dot {
+  background: #ff3d3d;
+  box-shadow: 0 0 0 3px rgba(255, 61, 61, 0.2);
+}
+
+.mod-wuyiba-bubble--enemy.is-ult .mod-wuyiba-timer {
+  background: conic-gradient(#e02424 calc(var(--ring) * 1%), rgba(255, 255, 255, 0.45) 0);
+}
+
+.mod-wuyiba-bubble--enemy.is-ult .mod-wuyiba-timer b {
+  color: #7d1010;
+}
+
+/* --- fighters art & audience --- */
+.mod-wuyiba-cats {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 114px;
+  width: min(670px, 72vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mod-wuyiba-cats img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.6));
+}
+
+.mod-wuyiba-audience {
+  position: absolute;
+  z-index: 4;
+  left: 24px;
+  bottom: 142px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 64px;
+  pointer-events: none;
+}
+
+.mod-wuyiba-audience svg {
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.55));
+}
+
+.mod-wuyiba-audience span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(244, 233, 216, 0.94);
+  color: #3c2b18;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* --- action dock --- */
+.mod-wuyiba-dock {
+  position: absolute;
+  z-index: 9;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 205, 255, 0.2);
+  background: rgba(6, 11, 22, 0.92);
+  box-shadow: 0 -12px 34px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.mod-wuyiba-actions {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mod-wuyiba-action {
+  --ac: #ffb35c;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px 0 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--ac) 34%, rgba(140, 205, 255, 0.14));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--ac) 15%, transparent), rgba(10, 18, 34, 0.88) 62%);
+  color: #f2f8ff;
+  text-align: left;
+  overflow: hidden;
+  transition:
+    transform 110ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease;
+}
+
+.mod-wuyiba-action::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ac);
+  opacity: 0.8;
+}
+
+.mod-wuyiba-action__key {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--ac) 46%, transparent);
+  background: color-mix(in srgb, var(--ac) 12%, rgba(5, 10, 20, 0.6));
+  font-family: var(--wy-mono);
+  font-size: 11px;
+  font-weight: 900;
+  color: color-mix(in srgb, var(--ac) 82%, #fff);
+}
+
+.mod-wuyiba-action__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.1;
+}
+
+.mod-wuyiba-action__text b {
+  font-size: 16px;
+  font-weight: 900;
+  color: #f5faff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-action__text span {
+  font-size: 9px;
+  color: #8fa5bc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-action__glyph {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ac) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 44%, transparent);
+  color: color-mix(in srgb, var(--ac) 86%, #fff);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.mod-wuyiba-action:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.mod-wuyiba-action:disabled {
+  cursor: default;
+}
+
+.mod-wuyiba-action.is-cooling {
+  opacity: 0.38;
+}
+
+.mod-wuyiba-action.is-round-locked {
+  opacity: 0.4;
+}
+
+.mod-wuyiba-action.is-cooling::after {
+  content: "冷却中";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 8px;
+  font-weight: 800;
+  color: #9fb3c9;
+}
+
+.mod-wuyiba-action.is-counter {
+  border-color: var(--ac);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--ac) 28%, transparent), rgba(10, 18, 34, 0.9) 62%);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ac) 50%, transparent),
+    0 0 22px color-mix(in srgb, var(--ac) 34%, transparent);
+}
+
+.mod-wuyiba-action.is-counter::after {
+  content: "按它打断";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ac);
+  color: #09131f;
+  font-size: 7.5px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.mod-wuyiba-action.is-shake {
+  animation: mod-wuyiba-shake 240ms linear 1;
+}
+
+.mod-wuyiba-dock-bottom {
+  flex: 0 0 auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mod-wuyiba-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: #8ea3ba;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-hint b {
+  margin: 0 3px;
+  color: #ffd58c;
+}
+
+.mod-wuyiba-hint__short {
+  display: none;
+}
+
+.mod-wuyiba-ult {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 222, 160, 0.82);
+  background: linear-gradient(90deg, rgba(255, 163, 72, 0.32), rgba(255, 111, 174, 0.26));
+  color: #ffedcf;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 238, 200, 0.1), 0 8px 20px -14px rgba(255, 150, 90, 0.9);
+  transition: transform 120ms ease, filter 140ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mod-wuyiba-ult:active {
+  transform: scale(0.992);
+}
+
+.mod-wuyiba-ult:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+
+.mod-wuyiba-ult b {
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-wuyiba-ult__kbd {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 232, 195, 0.45);
+  background: rgba(8, 14, 27, 0.4);
+  font-family: var(--wy-mono);
+  font-size: 8px;
+  font-weight: 800;
+  color: #ffe3b4;
+}
+
+.mod-wuyiba-ult__tag {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 224, 122, 0.92);
+  color: #3a2205;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+/* --- banner & intro --- */
+.mod-wuyiba-banner {
+  position: absolute;
+  z-index: 18;
+  top: 31%;
+  left: 50%;
+  max-width: 88%;
+  padding: 10px 32px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(5, 9, 18, 0.9);
+  font-family: var(--wy-display);
+  font-size: 40px;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: #fff6df;
+  text-align: center;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: 0 22px 46px -22px rgba(0, 0, 0, 0.9);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mod-wuyiba-banner[data-variant="match"] {
+  color: var(--wy-mint);
+  border-color: rgba(116, 255, 208, 0.55);
+}
+
+.mod-wuyiba-banner[data-variant="count"] {
+  font-size: 54px;
+  padding: 4px 26px;
+  color: var(--wy-cyan);
+  border-color: rgba(100, 231, 255, 0.5);
+  background: rgba(5, 9, 18, 0.72);
+}
+
+.mod-wuyiba-banner[data-variant="go"] {
+  font-size: 56px;
+  color: #2a1306;
+  background: linear-gradient(135deg, #ffe0a8, #ffb35c 52%, #ff7da8);
+  border-color: rgba(255, 244, 214, 0.85);
+  text-shadow: none;
+}
+
+.mod-wuyiba-banner[data-variant="ult"] {
+  font-size: 32px;
+  color: #ffe0a8;
+  border-color: rgba(255, 179, 92, 0.65);
+}
+
+.mod-wuyiba-banner[data-variant="event"] {
+  font-size: 27px;
+  color: var(--wy-purple);
+  border-color: rgba(197, 151, 255, 0.55);
+}
+
+.mod-wuyiba-banner[data-variant="triple"] {
+  font-size: 34px;
+  color: var(--wy-yellow);
+  border-color: rgba(255, 224, 122, 0.6);
+}
+
+.mod-wuyiba-banner.is-show {
+  animation: mod-wuyiba-banner-in 300ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+/* ==========================================================================
+   Result overlay
+   ========================================================================== */
+
+.mod-wuyiba-result {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  padding: 0;
+  background: rgba(4, 7, 14, 0.84);
+  overflow: hidden;
+}
+
+/* 滚动只放在外层面板容器上：内面板不再自己滚动，避免入场动画短暂撑出滚动条 */
+.mod-wuyiba-result__scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mod-wuyiba-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mod-wuyiba-confetti span {
+  position: absolute;
+  top: -14px;
+  left: var(--x);
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: mod-wuyiba-confetti-fall var(--dur) var(--delay) ease-in forwards;
+}
+
+.mod-wuyiba-result__inner {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: min(560px, 100%);
+  margin-block: auto;
+  max-height: none;
+  overflow: hidden;
+  overflow: clip;
+  padding: 22px 24px 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 222, 160, 0.42);
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(255, 179, 92, 0.17), transparent 55%),
+    linear-gradient(160deg, rgba(16, 27, 50, 0.98), rgba(7, 12, 24, 0.98));
+  box-shadow:
+    0 30px 70px -28px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.mod-wuyiba-result.is-lose .mod-wuyiba-result__inner {
+  border-color: rgba(140, 190, 235, 0.32);
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(100, 160, 220, 0.14), transparent 55%),
+    linear-gradient(160deg, rgba(15, 25, 46, 0.98), rgba(7, 12, 24, 0.98));
+}
+
+.mod-wuyiba-result__inner {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__inner {
+  animation: mod-wuyiba-result-in 280ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) 60ms forwards;
+}
+
+.mod-wuyiba-result__stamp {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 18px 6px;
+  border: 3px solid #ffb35c;
+  border-radius: 10px;
+  color: #ffb35c;
+  font-family: var(--wy-display);
+  font-size: 46px;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  transform: rotate(-7deg);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 4px rgba(255, 179, 92, 0.1), inset 0 0 0 1px rgba(255, 240, 200, 0.25);
+  animation: mod-wuyiba-stamp-in 420ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.mod-wuyiba-result.is-lose .mod-wuyiba-result__stamp {
+  border-color: #9fb4cb;
+  color: #a9bfd6;
+  box-shadow: 0 0 0 4px rgba(140, 180, 220, 0.08);
+  animation-name: mod-wuyiba-stamp-lose;
+}
+
+.mod-wuyiba-result__eyebrow {
+  margin: 0;
+  font-family: var(--wy-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--wy-mint);
+}
+
+.mod-wuyiba-result.is-lose .mod-wuyiba-result__eyebrow {
+  color: #ff9fba;
+}
+
+.mod-wuyiba-result__title {
+  margin: 6px 0 0;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #fff8ec;
+}
+
+.mod-wuyiba-result__stars {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 6px;
+  color: #ffd66b;
+  text-shadow: 0 0 18px rgba(255, 214, 107, 0.45);
+}
+
+.mod-wuyiba-result.is-lose .mod-wuyiba-result__stars {
+  color: #8fa6bf;
+  text-shadow: none;
+}
+
+.mod-wuyiba-result__stars.is-pop {
+  animation: mod-wuyiba-stars-pop 420ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) 240ms both;
+}
+
+.mod-wuyiba-result__quote {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #b5c6da;
+}
+
+.mod-wuyiba-result__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 10px 0;
+  border-top: 1px solid rgba(140, 205, 255, 0.12);
+  border-bottom: 1px solid rgba(140, 205, 255, 0.12);
+}
+
+.mod-wuyiba-result__stats div {
+  min-width: 0;
+}
+
+.mod-wuyiba-result__stats dt {
+  font-size: 9px;
+  color: #879cb3;
+}
+
+.mod-wuyiba-result__stats dd {
+  margin: 4px 0 0;
+  font-family: var(--wy-mono);
+  font-size: 17px;
+  font-weight: 800;
+  color: #f2f9ff;
+}
+
+.mod-wuyiba-result__last {
+  margin: 10px 0 0;
+  min-height: 15px;
+  font-size: 10px;
+  color: #8fa5bc;
+}
+
+.mod-wuyiba-result__actions {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.mod-wuyiba-result__primary,
+.mod-wuyiba-result__ghost {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: transform 120ms ease, border-color 160ms ease;
+}
+
+.mod-wuyiba-result__primary {
+  border: 1px solid rgba(255, 232, 190, 0.75);
+  background: linear-gradient(135deg, #ffd28d, #ffb35c 50%, #ff7da8);
+  color: #2a1306;
+  box-shadow: 0 12px 26px -16px rgba(255, 160, 100, 0.9);
+}
+
+.mod-wuyiba-result__ghost {
+  border: 1px solid rgba(140, 205, 255, 0.28);
+  background: rgba(100, 231, 255, 0.06);
+  color: #d4e7fb;
+}
+
+.mod-wuyiba-result__primary:active,
+.mod-wuyiba-result__ghost:active {
+  transform: scale(0.975);
+}
+
+/* ==========================================================================
+   Mode switch confirm modal
+   ========================================================================== */
+
+.mod-wuyiba-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+
+.mod-wuyiba-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 6, 12, 0.76);
+}
+
+.mod-wuyiba-modal__panel {
+  position: relative;
+  width: min(368px, 100%);
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 205, 255, 0.26);
+  background:
+    radial-gradient(110% 80% at 100% 0%, rgba(255, 179, 92, 0.13), transparent 58%),
+    #0b1323;
+  box-shadow: 0 28px 60px -22px rgba(0, 0, 0, 0.95);
+  animation: mod-wuyiba-modal-in 220ms var(--ease-standard, ease) both;
+}
+
+.mod-wuyiba-modal__code {
+  margin: 0;
+  font-family: var(--wy-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--wy-orange);
+}
+
+.mod-wuyiba-modal__panel h3 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #fff7ea;
+}
+
+.mod-wuyiba-modal__panel > p:not(.mod-wuyiba-modal__code) {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #a7bbd1;
+}
+
+.mod-wuyiba-modal__actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.mod-wuyiba-modal__cancel,
+.mod-wuyiba-modal__accept {
+  flex: 1;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: transform 120ms ease;
+}
+
+.mod-wuyiba-modal__cancel {
+  border: 1px solid rgba(140, 205, 255, 0.24);
+  background: rgba(100, 231, 255, 0.06);
+  color: #d6e8fb;
+}
+
+.mod-wuyiba-modal__accept {
+  border: 1px solid rgba(255, 222, 160, 0.7);
+  background: linear-gradient(135deg, #ffd08a, #ffb35c 50%, #ff7da8);
+  color: #2a1306;
+}
+
+.mod-wuyiba-modal__cancel:active,
+.mod-wuyiba-modal__accept:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   Hover (fine pointers only)
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .mod-wuyiba-cat-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--ac) 55%, transparent);
+  }
+
+  .mod-wuyiba-cat-card:hover .mod-wuyiba-cat-card__img img {
+    transform: translateY(-2px) scale(1.03);
+  }
+
+  .mod-wuyiba-action:hover:not(:disabled):not(.is-cooling) {
+    border-color: color-mix(in srgb, var(--ac) 62%, transparent);
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--ac) 22%, transparent), rgba(10, 18, 34, 0.9) 62%);
+  }
+
+  .mod-wuyiba-start:hover,
+  .mod-wuyiba-ult:hover,
+  .mod-wuyiba-result__primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+
+  .mod-wuyiba-opp__swap:hover,
+  .mod-wuyiba-result__ghost:hover,
+  .mod-wuyiba-modal__cancel:hover {
+    border-color: rgba(140, 205, 255, 0.5);
+  }
+
+  .mod-wuyiba-icon-btn:hover {
+    border-color: rgba(140, 205, 255, 0.5);
+  }
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes mod-wuyiba-dmg-rise {
+  0% { opacity: 0; transform: translateY(8px) scale(0.8) rotate(-4deg); }
+  22% { opacity: 1; transform: translateY(-2px) scale(1.12) rotate(-4deg); }
+  70% { opacity: 1; transform: translateY(-12px) scale(1) rotate(-4deg); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.96) rotate(-4deg); }
+}
+
+@keyframes mod-wuyiba-callout-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.86) rotate(-3deg); }
+  18% { opacity: 1; transform: translateY(0) scale(1.06) rotate(-2deg); }
+  32% { transform: translateY(0) scale(1) rotate(-2deg); }
+  78% { opacity: 1; transform: translateY(0) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translateY(-4px) scale(1.02) rotate(-2deg); }
+}
+
+@keyframes mod-wuyiba-bubble-pop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.82) rotate(-3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(-2deg); }
+}
+
+@keyframes mod-wuyiba-flip {
+  0% { transform: rotateX(0deg) scale(1); }
+  45% { transform: rotateX(62deg) scale(1.03); }
+  100% { transform: rotateX(0deg) scale(1); }
+}
+
+@keyframes mod-wuyiba-banner-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.86); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes mod-wuyiba-result-in {
+  0% { opacity: 0; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mod-wuyiba-stamp-in {
+  0% { opacity: 0; transform: rotate(-16deg) scale(1.8); }
+  62% { opacity: 1; transform: rotate(-6deg) scale(0.94); }
+  100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+
+@keyframes mod-wuyiba-stamp-lose {
+  0% { opacity: 0; transform: translateY(-14px) rotate(-12deg) scale(1.25); }
+  100% { opacity: 0.92; transform: translateY(0) rotate(-5deg) scale(0.94); }
+}
+
+@keyframes mod-wuyiba-stars-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mod-wuyiba-confetti-fall {
+  0% { opacity: 0; transform: translate3d(0, -10px, 0) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0.85; transform: translate3d(18px, 520px, 0) rotate(var(--rot)); }
+}
+
+@keyframes mod-wuyiba-modal-in {
+  0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+@keyframes mod-wuyiba-energy-flash {
+  0% { filter: brightness(1.5); }
+  100% { filter: brightness(1); }
+}
+
+/* ==========================================================================
+   Responsive — tablet & mobile portrait: one-screen cabinet under site header
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  .mod-wuyiba-cabinet {
+    height: calc(100vh - 76px);
+    height: calc(100dvh - 76px);
+    max-height: 760px;
+    min-height: 460px;
+    border-radius: 20px;
+  }
+
+  .mod-wuyiba-bar {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 5px 9px;
+    gap: 6px;
+  }
+
+  .mod-wuyiba-bar__ident {
+    display: none;
+  }
+
+  .mod-wuyiba-bar__controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .mod-wuyiba-mode-switch {
+    height: 28px;
+    padding: 2px;
+  }
+
+  .mod-wuyiba-mode-indicator {
+    top: 2px;
+    height: 22px;
+  }
+
+  .mod-wuyiba-mode-btn {
+    min-width: 40px;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-records {
+    gap: 3px;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .mod-wuyiba-record {
+    min-width: 0;
+    padding: 2px 5px;
+    border-radius: 6px;
+  }
+
+  .mod-wuyiba-record i {
+    font-size: 6.5px;
+    letter-spacing: 0;
+  }
+
+  .mod-wuyiba-record b {
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-icon-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .mod-wuyiba-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .mod-wuyiba-foot {
+    flex: 0 0 auto;
+    display: block;
+    padding: 5px 10px 6px;
+    font-size: 7.5px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mod-wuyiba-foot__right {
+    display: none;
+  }
+
+  .mod-wuyiba-root[data-phase="battle"] .mod-wuyiba-foot {
+    display: none;
+  }
+
+  /* ---------- select: pick card -> abilities -> head -> grid -> bottom ---------- */
+  .mod-wuyiba-select-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .mod-wuyiba-select-main,
+  .mod-wuyiba-select-side {
+    display: contents;
+  }
+
+  .mod-wuyiba-select-head {
+    order: 3;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 2px 0;
+  }
+
+  .mod-wuyiba-select-head h3 {
+    font-size: 17px;
+  }
+
+  .mod-wuyiba-select-head p {
+    display: none;
+  }
+
+  .mod-wuyiba-select-hint {
+    padding: 3px 7px;
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-pick {
+    order: 1;
+    flex: 0 0 auto;
+    gap: 7px;
+    padding: 8px 10px 9px;
+    border-radius: 13px;
+  }
+
+  .mod-wuyiba-pick__top {
+    gap: 10px;
+  }
+
+  .mod-wuyiba-pick__avatar {
+    width: 88px;
+    height: 92px;
+    border-radius: 11px;
+  }
+
+  .mod-wuyiba-pick__role {
+    padding: 2px 6px;
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-pick__name {
+    margin-top: 4px;
+  }
+
+  .mod-wuyiba-pick__name span {
+    font-size: 21px;
+  }
+
+  .mod-wuyiba-pick__name small {
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-pick__quote {
+    margin-top: 4px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .mod-wuyiba-stat-grid {
+    gap: 4px 12px;
+  }
+
+  .mod-wuyiba-stat__line {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-stat__line b {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-pick-abilities {
+    order: 2;
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mod-wuyiba-ability {
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  .mod-wuyiba-ability__tag {
+    margin-right: 4px;
+    padding: 1px 5px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-ability b {
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-ability p {
+    margin-top: 2px;
+    font-size: 8px;
+    line-height: 1.42;
+  }
+
+  .mod-wuyiba-cat-grid {
+    order: 4;
+    flex: 1 1 auto;
+    min-height: 248px;
+    gap: 6px;
+  }
+
+  .mod-wuyiba-cat-card {
+    padding: 6px 7px 7px;
+    border-radius: 12px;
+  }
+
+  .mod-wuyiba-cat-card__role {
+    padding: 2px 5px;
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-cat-card__pick {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-cat-card__img img {
+    max-height: 102px;
+  }
+
+  .mod-wuyiba-cat-card__foot {
+    justify-content: center;
+  }
+
+  .mod-wuyiba-cat-card__name {
+    font-size: 14px;
+    gap: 3px;
+  }
+
+  .mod-wuyiba-cat-card__name small {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-cat-card__ult {
+    display: none;
+  }
+
+  .mod-wuyiba-select-bottom {
+    order: 5;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 0;
+  }
+
+  .mod-wuyiba-opp {
+    flex: 1;
+    gap: 6px;
+    padding: 5px 7px;
+    border-radius: 10px;
+  }
+
+  .mod-wuyiba-opp__face {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mod-wuyiba-opp__txt span {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-opp__txt b {
+    font-size: 10.5px;
+  }
+
+  .mod-wuyiba-opp__swap {
+    height: 26px;
+    padding: 0 7px;
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-start {
+    flex: 0 0 132px;
+    height: 46px;
+    gap: 5px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+
+  .mod-wuyiba-start__kbd {
+    display: none;
+  }
+
+  /* ---------- battle HUD ---------- */
+  .mod-wuyiba-hud {
+    top: 8px;
+    left: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-fighter {
+    width: 143px;
+    max-width: calc(50% - 20px);
+    padding: 6px 7px 7px;
+    border-radius: 11px;
+  }
+
+  .mod-wuyiba-fighter__name {
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-fighter__tag {
+    padding: 1px 4px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-hp {
+    height: 7px;
+    margin-top: 4px;
+  }
+
+  .mod-wuyiba-fighter__foot {
+    margin-top: 4px;
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-pips i {
+    width: 8px;
+    height: 3px;
+  }
+
+  .mod-wuyiba-energy-row {
+    margin-top: 4px;
+    gap: 3px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-energy {
+    height: 5px;
+  }
+
+  .mod-wuyiba-energy-row > b {
+    min-width: 22px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-energy-row em {
+    padding: 1px 3px;
+    font-size: 6px;
+  }
+
+  .mod-wuyiba-round {
+    width: 36px;
+    height: 36px;
+    margin-top: 8px;
+  }
+
+  .mod-wuyiba-round b {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-round span {
+    display: none;
+  }
+
+  .mod-wuyiba-callout {
+    top: 178px;
+    left: 16px;
+    font-size: 14px;
+  }
+
+  .mod-wuyiba-dmg {
+    top: 96px;
+    right: 10px;
+    font-size: 20px;
+  }
+
+  .mod-wuyiba-dmg[data-target="player"] {
+    left: 10px;
+  }
+
+  .mod-wuyiba-bubble--enemy {
+    top: 92px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 76%;
+    padding: 5px 9px 6px 10px;
+    border-radius: 12px;
+    border-width: 1.5px;
+  }
+
+  .mod-wuyiba-bubble--enemy::after {
+    right: 26px;
+    bottom: -6px;
+    width: 11px;
+    height: 11px;
+    border-width: 1.5px;
+  }
+
+  .mod-wuyiba-bubble__tag {
+    margin-bottom: 3px;
+    font-size: 7px;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-bubble__dot {
+    width: 5px;
+    height: 5px;
+    box-shadow: none;
+  }
+
+  .mod-wuyiba-bubble__row {
+    gap: 6px;
+  }
+
+  .mod-wuyiba-move-glyph {
+    width: 25px;
+    height: 25px;
+    font-size: 10px;
+    border-width: 1px;
+  }
+
+  .mod-wuyiba-bubble__text {
+    font-size: 14.5px;
+  }
+
+  .mod-wuyiba-timer {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mod-wuyiba-timer b {
+    width: 22px;
+    height: 22px;
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-bubble--enemy.is-perfect::before {
+    top: -9px;
+    right: 12px;
+    padding: 1px 6px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-bubble--me {
+    top: 145px;
+    left: 12px;
+    padding: 4px 9px;
+    border-radius: 11px;
+    font-size: 11.5px;
+  }
+
+  .mod-wuyiba-bubble--me::after {
+    left: 14px;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .mod-wuyiba-cats {
+    bottom: 197px;
+    width: min(360px, 96%);
+  }
+
+  .mod-wuyiba-ground-glow {
+    bottom: 198px;
+    width: 320px;
+    height: 74px;
+  }
+
+  .mod-wuyiba-audience {
+    left: 3px;
+    bottom: 214px;
+    width: 44px;
+    gap: 1px;
+  }
+
+  .mod-wuyiba-audience svg {
+    width: 44px;
+    height: 42px;
+  }
+
+  .mod-wuyiba-audience span {
+    padding: 1px 5px;
+    font-size: 7px;
+  }
+
+  /* ---------- dock: 2x2 actions + ult/hint ---------- */
+  .mod-wuyiba-dock {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: 192px;
+    gap: 5px;
+    padding: 7px 7px 6px;
+    border-radius: 14px;
+  }
+
+  .mod-wuyiba-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mod-wuyiba-action {
+    gap: 5px;
+    padding: 0 6px 0 7px;
+    border-radius: 9px;
+  }
+
+  .mod-wuyiba-action::before {
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+  }
+
+  .mod-wuyiba-action__key {
+    width: 19px;
+    height: 19px;
+    border-radius: 5px;
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-action__text {
+    gap: 1px;
+  }
+
+  .mod-wuyiba-action__text b {
+    font-size: 13px;
+  }
+
+  .mod-wuyiba-action__text span {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-action__glyph {
+    width: 23px;
+    height: 23px;
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-action.is-counter::after,
+  .mod-wuyiba-action.is-cooling::after {
+    top: 2px;
+    right: 4px;
+    padding: 0 4px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-dock-bottom {
+    height: 31px;
+  }
+
+  .mod-wuyiba-hint {
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-hint__long {
+    display: none;
+  }
+
+  .mod-wuyiba-hint__short {
+    display: inline;
+  }
+
+  .mod-wuyiba-ult {
+    gap: 5px;
+    padding: 0 8px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+
+  .mod-wuyiba-ult__kbd {
+    padding: 1px 5px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-ult__tag {
+    padding: 1px 5px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-banner {
+    top: 29%;
+    padding: 8px 20px;
+    border-radius: 11px;
+    font-size: 28px;
+  }
+
+  .mod-wuyiba-banner[data-variant="match"] {
+    font-size: 27px;
+  }
+
+  .mod-wuyiba-banner[data-variant="count"] {
+    font-size: 44px;
+  }
+
+  .mod-wuyiba-banner[data-variant="go"] {
+    font-size: 44px;
+  }
+
+  .mod-wuyiba-banner[data-variant="ult"] {
+    font-size: 22px;
+    white-space: normal;
+    width: max-content;
+    max-width: 86%;
+  }
+
+  .mod-wuyiba-banner[data-variant="event"] {
+    font-size: 22px;
+  }
+
+  .mod-wuyiba-banner[data-variant="triple"] {
+    font-size: 25px;
+  }
+
+  /* ---------- result / modal ---------- */
+  .mod-wuyiba-result__scroll {
+    padding: 10px;
+  }
+
+  .mod-wuyiba-result__inner {
+    padding: 16px 14px 14px;
+    border-radius: 18px;
+  }
+
+  .mod-wuyiba-result__stamp {
+    margin-bottom: 8px;
+    padding: 3px 14px 5px;
+    border-width: 3px;
+    font-size: 40px;
+  }
+
+  .mod-wuyiba-result__eyebrow {
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-result__title {
+    font-size: 20px;
+  }
+
+  .mod-wuyiba-result__stars {
+    font-size: 19px;
+  }
+
+  .mod-wuyiba-result__quote {
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-result__stats {
+    margin-top: 10px;
+    padding: 8px 0;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-result__stats dt {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-result__stats dd {
+    font-size: 14px;
+  }
+
+  .mod-wuyiba-result__last {
+    margin-top: 8px;
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-result__actions {
+    gap: 7px;
+    margin-top: 10px;
+  }
+
+  .mod-wuyiba-result__primary,
+  .mod-wuyiba-result__ghost {
+    flex: 1;
+    height: 42px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .mod-wuyiba-modal__panel {
+    padding: 16px;
+  }
+}
+
+/* short phones (380x682, 320x568): squeeze dock / cats / select */
+@media (max-width: 760px) and (max-height: 720px) {
+  .mod-wuyiba-select-layout {
+    padding: 6px 8px 8px;
+    gap: 5px;
+  }
+
+  .mod-wuyiba-pick {
+    padding: 6px 8px 7px;
+    gap: 5px;
+  }
+
+  .mod-wuyiba-pick__avatar {
+    width: 72px;
+    height: 76px;
+  }
+
+  .mod-wuyiba-pick__name span {
+    font-size: 18px;
+  }
+
+  .mod-wuyiba-pick__quote {
+    display: none;
+  }
+
+  .mod-wuyiba-ability p {
+    font-size: 7.5px;
+    line-height: 1.35;
+  }
+
+  .mod-wuyiba-cat-grid {
+    flex: 0 0 auto;
+    height: 208px;
+    min-height: 0;
+  }
+
+  .mod-wuyiba-cat-card__img img {
+    max-height: 78px;
+  }
+
+  .mod-wuyiba-dock {
+    height: 174px;
+    padding: 6px 6px 5px;
+  }
+
+  .mod-wuyiba-dock-bottom {
+    height: 27px;
+  }
+
+  .mod-wuyiba-cats {
+    bottom: 180px;
+    width: min(310px, 88%);
+  }
+
+  .mod-wuyiba-ground-glow {
+    bottom: 180px;
+    width: 280px;
+    height: 64px;
+  }
+
+  .mod-wuyiba-audience {
+    bottom: 190px;
+    left: 2px;
+    width: 38px;
+  }
+
+  .mod-wuyiba-audience svg {
+    width: 38px;
+    height: 36px;
+  }
+
+  .mod-wuyiba-bubble--enemy {
+    top: 86px;
+    padding: 4px 8px 5px 9px;
+  }
+
+  .mod-wuyiba-bubble__text {
+    font-size: 13.5px;
+  }
+
+  .mod-wuyiba-bubble--me {
+    top: 136px;
+  }
+
+  .mod-wuyiba-callout {
+    top: 164px;
+    font-size: 13px;
+  }
+
+  .mod-wuyiba-action__glyph {
+    width: 20px;
+    height: 20px;
+    font-size: 8.5px;
+  }
+
+  .mod-wuyiba-result__stamp {
+    font-size: 34px;
+  }
+
+  .mod-wuyiba-result__title {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 620px) {
+  .mod-wuyiba-select-layout {
+    padding: 5px 7px 7px;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-pick {
+    padding: 5px 7px 6px;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-pick__avatar {
+    width: 52px;
+    height: 54px;
+  }
+
+  .mod-wuyiba-pick__role {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-pick__name span {
+    font-size: 17px;
+  }
+
+  .mod-wuyiba-stat-grid {
+    gap: 3px 10px;
+  }
+
+  .mod-wuyiba-pick-abilities {
+    gap: 4px;
+  }
+
+  .mod-wuyiba-ability {
+    padding: 4px 6px;
+  }
+
+  .mod-wuyiba-ability b {
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-ability p {
+    font-size: 6.8px;
+    line-height: 1.3;
+  }
+
+  .mod-wuyiba-select-head h3 {
+    font-size: 15px;
+  }
+
+  .mod-wuyiba-select-hint {
+    padding: 2px 6px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-cat-grid {
+    flex: 0 0 auto;
+    height: 166px;
+    min-height: 0;
+    gap: 4px;
+  }
+
+  .mod-wuyiba-cat-card {
+    padding: 4px 5px 5px;
+    border-radius: 10px;
+  }
+
+  .mod-wuyiba-cat-card__role {
+    padding: 1px 4px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-cat-card__pick {
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-cat-card__img img {
+    max-height: 56px;
+  }
+
+  .mod-wuyiba-cat-card__name {
+    font-size: 11.5px;
+  }
+
+  .mod-wuyiba-cat-card__ult {
+    display: none;
+  }
+
+  .mod-wuyiba-select-bottom {
+    gap: 4px;
+  }
+
+  .mod-wuyiba-opp {
+    padding: 4px 6px;
+  }
+
+  .mod-wuyiba-opp__face {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mod-wuyiba-start {
+    flex-basis: 118px;
+    height: 40px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .mod-wuyiba-bar {
+    padding: 5px 7px;
+  }
+
+  .mod-wuyiba-mode-btn {
+    min-width: 36px;
+    padding: 0 6px;
+  }
+
+  .mod-wuyiba-record {
+    padding: 2px 3px;
+  }
+
+  .mod-wuyiba-record i {
+    font-size: 6px;
+  }
+
+  .mod-wuyiba-cat-card__name {
+    font-size: 12.5px;
+  }
+
+  .mod-wuyiba-cat-card__name small {
+    display: none;
+  }
+
+  .mod-wuyiba-pick__avatar {
+    width: 64px;
+    height: 68px;
+  }
+
+  .mod-wuyiba-pick__quote {
+    display: none;
+  }
+
+  .mod-wuyiba-ability p {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-action__text b {
+    font-size: 12px;
+  }
+
+  .mod-wuyiba-action__text span {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-start {
+    flex-basis: 118px;
+    font-size: 11px;
+  }
+
+  .mod-wuyiba-opp__swap {
+    padding: 0 5px;
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-ult {
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-ult__tag {
+    display: none;
+  }
+
+  .mod-wuyiba-round {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* landscape phones: 4 actions in one row, compact stage */
+@media (max-width: 960px) and (max-height: 520px) {
+  .mod-wuyiba-cabinet {
+    height: calc(100vh - 68px);
+    height: calc(100dvh - 68px);
+    min-height: 300px;
+    max-height: none;
+    border-radius: 14px;
+  }
+
+  .mod-wuyiba-bar {
+    min-height: 34px;
+    padding: 3px 8px;
+  }
+
+  .mod-wuyiba-bar__ident {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mod-wuyiba-bar__code {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-bar__sub {
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-mode-switch {
+    height: 26px;
+  }
+
+  .mod-wuyiba-mode-indicator {
+    height: 20px;
+  }
+
+  .mod-wuyiba-mode-btn {
+    height: 20px;
+    min-width: 38px;
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-record {
+    flex-direction: row;
+    gap: 4px;
+    padding: 2px 5px;
+  }
+
+  .mod-wuyiba-record i {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mod-wuyiba-select-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 8px;
+    padding: 8px;
+    overflow: auto;
+  }
+
+  .mod-wuyiba-select-main,
+  .mod-wuyiba-select-side {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mod-wuyiba-select-head {
+    order: initial;
+  }
+
+  .mod-wuyiba-select-head h3 {
+    font-size: 16px;
+  }
+
+  .mod-wuyiba-select-head p {
+    display: none;
+  }
+
+  .mod-wuyiba-cat-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mod-wuyiba-cat-card {
+    padding: 4px 7px 5px;
+    border-radius: 10px;
+  }
+
+  .mod-wuyiba-cat-card__role {
+    padding: 1px 5px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-cat-card__pick {
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-cat-card__img {
+    padding: 1px 0;
+  }
+
+  .mod-wuyiba-cat-card__img img {
+    max-height: 42px;
+  }
+
+  .mod-wuyiba-cat-card__foot {
+    justify-content: flex-start;
+  }
+
+  .mod-wuyiba-cat-card__name {
+    font-size: 12px;
+  }
+
+  .mod-wuyiba-cat-card__name small {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-cat-card__ult {
+    display: none;
+  }
+
+  .mod-wuyiba-pick {
+    order: initial;
+    padding: 6px 8px;
+  }
+
+  .mod-wuyiba-pick__avatar {
+    width: 56px;
+    height: 58px;
+  }
+
+  .mod-wuyiba-pick__name span {
+    font-size: 17px;
+  }
+
+  .mod-wuyiba-pick__quote {
+    display: none;
+  }
+
+  .mod-wuyiba-pick-abilities {
+    order: initial;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mod-wuyiba-ability {
+    padding: 5px 6px;
+  }
+
+  .mod-wuyiba-ability p {
+    font-size: 7px;
+    line-height: 1.35;
+  }
+
+  .mod-wuyiba-select-bottom {
+    order: initial;
+    flex-direction: row;
+    margin-top: 0;
+  }
+
+  .mod-wuyiba-opp__face,
+  .mod-wuyiba-opp__txt span {
+    display: none;
+  }
+
+  .mod-wuyiba-opp__txt b {
+    font-size: 11px;
+  }
+
+  .mod-wuyiba-opp__swap {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-start {
+    flex: 0 0 120px;
+    height: 38px;
+    font-size: 11px;
+  }
+
+  .mod-wuyiba-start__kbd {
+    display: none;
+  }
+
+  .mod-wuyiba-hud {
+    top: 5px;
+    left: 6px;
+    right: 6px;
+  }
+
+  .mod-wuyiba-fighter {
+    width: 190px;
+    max-width: calc(50% - 24px);
+    padding: 4px 7px 5px;
+  }
+
+  .mod-wuyiba-fighter__name {
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-hp {
+    height: 6px;
+    margin-top: 3px;
+  }
+
+  .mod-wuyiba-fighter__foot {
+    margin-top: 3px;
+    font-size: 7px;
+  }
+
+  .mod-wuyiba-energy-row {
+    margin-top: 3px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-energy {
+    height: 4px;
+  }
+
+  .mod-wuyiba-round {
+    width: 32px;
+    height: 32px;
+    margin-top: 4px;
+  }
+
+  .mod-wuyiba-round b {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-round span {
+    display: none;
+  }
+
+  .mod-wuyiba-cats {
+    bottom: 86px;
+    width: min(300px, 46vw);
+  }
+
+  .mod-wuyiba-ground-glow {
+    bottom: 88px;
+    width: 280px;
+    height: 56px;
+  }
+
+  .mod-wuyiba-audience {
+    left: 8px;
+    bottom: 94px;
+    width: 38px;
+  }
+
+  .mod-wuyiba-audience svg {
+    width: 38px;
+    height: 36px;
+  }
+
+  .mod-wuyiba-bubble--enemy {
+    top: 54px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px 5px;
+    max-width: 52%;
+  }
+
+  .mod-wuyiba-bubble--enemy::after {
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .mod-wuyiba-bubble__tag {
+    margin-bottom: 2px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-bubble__text {
+    font-size: 13px;
+  }
+
+  .mod-wuyiba-move-glyph {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-timer {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mod-wuyiba-timer b {
+    width: 20px;
+    height: 20px;
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-bubble--me {
+    top: 88px;
+    left: 14px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+
+  .mod-wuyiba-callout {
+    top: 100px;
+    left: 14px;
+    font-size: 13px;
+  }
+
+  .mod-wuyiba-dmg {
+    top: 58px;
+    right: 10px;
+    font-size: 18px;
+  }
+
+  .mod-wuyiba-dmg[data-target="player"] {
+    left: 10px;
+  }
+
+  .mod-wuyiba-dock {
+    left: 6px;
+    right: 6px;
+    bottom: 4px;
+    height: 84px;
+    padding: 5px 6px 4px;
+    gap: 3px;
+    border-radius: 11px;
+  }
+
+  .mod-wuyiba-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 5px;
+  }
+
+  .mod-wuyiba-action {
+    padding: 0 5px;
+    gap: 4px;
+    border-radius: 7px;
+  }
+
+  .mod-wuyiba-action__key {
+    width: 17px;
+    height: 17px;
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-action__text b {
+    font-size: 11px;
+  }
+
+  .mod-wuyiba-action__text span {
+    display: none;
+  }
+
+  .mod-wuyiba-action__glyph {
+    display: none;
+  }
+
+  .mod-wuyiba-dock-bottom {
+    height: 22px;
+  }
+
+  .mod-wuyiba-hint {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-hint__long {
+    display: none;
+  }
+
+  .mod-wuyiba-hint__short {
+    display: inline;
+  }
+
+  .mod-wuyiba-ult {
+    height: 22px;
+    font-size: 9.5px;
+    border-radius: 6px;
+  }
+
+  .mod-wuyiba-ult__kbd {
+    padding: 0 4px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-ult__tag {
+    padding: 0 4px;
+    font-size: 6.5px;
+  }
+
+  .mod-wuyiba-banner {
+    top: 28%;
+    padding: 5px 16px;
+    font-size: 22px;
+  }
+
+  .mod-wuyiba-banner[data-variant="count"],
+  .mod-wuyiba-banner[data-variant="go"] {
+    font-size: 30px;
+  }
+
+  .mod-wuyiba-result__scroll {
+    padding: 8px;
+  }
+
+  .mod-wuyiba-result__inner {
+    width: min(470px, 100%);
+    padding: 10px 14px;
+  }
+
+  .mod-wuyiba-result__stamp {
+    margin-bottom: 4px;
+    padding: 2px 12px 4px;
+    font-size: 30px;
+  }
+
+  .mod-wuyiba-result__title {
+    font-size: 17px;
+  }
+
+  .mod-wuyiba-result__stats {
+    margin-top: 6px;
+    padding: 5px 0;
+  }
+
+  .mod-wuyiba-result__stats dd {
+    font-size: 13px;
+  }
+
+  .mod-wuyiba-result__last {
+    display: none;
+  }
+
+  .mod-wuyiba-result__actions {
+    margin-top: 7px;
+  }
+
+  .mod-wuyiba-result__primary,
+  .mod-wuyiba-result__ghost {
+    height: 34px;
+    font-size: 11px;
+  }
+
+  .mod-wuyiba-foot {
+    padding: 3px 8px 4px;
+    font-size: 7px;
+  }
+}
+
+/* ==========================================================================
+   Round 2 — arenas, per-cat rigs, action FX, VS intro, ultimate cut-in,
+   result choreography and chrome alignment fixes
+   ========================================================================== */
+
+/* --- bar / mode switch / HUD alignment fixes --- */
+.mod-wuyiba-mode-indicator {
+  top: 0;
+  left: 0;
+  width: var(--mode-indicator-w, 56px);
+  height: var(--mode-indicator-h, 26px);
+  transform: translate3d(var(--mode-indicator-x, 3px), var(--mode-indicator-y, 3px), 0);
+}
+
+.mod-wuyiba-mode-switch {
+  height: 34px;
+  align-items: center;
+}
+
+.mod-wuyiba-bar__controls {
+  align-items: center;
+}
+
+.mod-wuyiba-records {
+  height: 34px;
+}
+
+.mod-wuyiba-record {
+  height: 34px;
+}
+
+.mod-wuyiba-icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  line-height: 1;
+}
+
+.mod-wuyiba-hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.mod-wuyiba-fighter {
+  width: 100%;
+  max-width: 370px;
+  min-width: 0;
+}
+
+.mod-wuyiba-fighter--right {
+  justify-self: end;
+}
+
+.mod-wuyiba-round {
+  justify-self: center;
+  align-self: start;
+}
+
+/* --- select feedback --- */
+.mod-wuyiba-cat-card.is-ack {
+  animation: mod-wuyiba-card-ack 320ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.mod-wuyiba-pick.is-greet .mod-wuyiba-pick__avatar {
+  animation: mod-wuyiba-greet-bob 360ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* --- arena background --- */
+.mod-wuyiba-battle__bg {
+  background: #050912;
+  filter: none;
+  overflow: hidden;
+}
+
+.mod-wuyiba-arena-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 58%;
+  transform: scale(1.035);
+  filter: saturate(1.03) brightness(0.95);
+  pointer-events: none;
+}
+
+.mod-wuyiba-arena-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 16, 0.82) 0%, rgba(4, 8, 16, 0.32) 23%, rgba(4, 8, 16, 0.06) 46%, rgba(4, 8, 16, 0.34) 72%, rgba(4, 8, 16, 0.9) 100%),
+    radial-gradient(82% 64% at 50% 56%, transparent 42%, rgba(4, 8, 16, 0.48) 100%);
+  transition: background 240ms ease;
+}
+
+.mod-wuyiba-battle[data-arena="concrete-day"] .mod-wuyiba-arena-shade {
+  background:
+    linear-gradient(180deg, rgba(4, 8, 16, 0.8) 0%, rgba(4, 8, 16, 0.34) 22%, rgba(4, 8, 16, 0.12) 46%, rgba(4, 8, 16, 0.42) 72%, rgba(4, 8, 16, 0.92) 100%),
+    radial-gradient(82% 64% at 50% 56%, transparent 40%, rgba(4, 8, 16, 0.42) 100%);
+}
+
+.mod-wuyiba-battle[data-arena="neon-alley"] .mod-wuyiba-arena-shade {
+  background:
+    linear-gradient(180deg, rgba(4, 8, 16, 0.78) 0%, rgba(8, 10, 26, 0.28) 24%, rgba(8, 10, 26, 0.05) 46%, rgba(8, 8, 22, 0.34) 72%, rgba(4, 6, 14, 0.92) 100%),
+    radial-gradient(82% 64% at 50% 56%, transparent 40%, rgba(5, 6, 18, 0.5) 100%);
+}
+
+/* --- per-cat battle rigs --- */
+.mod-wuyiba-fighters {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 134px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: min(820px, 84%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig {
+  position: relative;
+  width: clamp(150px, 22vw, 256px);
+  aspect-ratio: 1;
+  --dir: 1;
+  --ac: #ffb35c;
+  --face: 1;
+}
+
+.mod-wuyiba-catrig--enemy {
+  --dir: -1;
+}
+
+.mod-wuyiba-catrig__shadow {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  bottom: -3%;
+  height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0) 70%);
+  filter: blur(2px);
+}
+
+.mod-wuyiba-catrig__body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+  animation: mod-wuyiba-cat-idle 2.8s ease-in-out infinite alternate;
+}
+
+.mod-wuyiba-catrig__body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(var(--face, 1));
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+
+.mod-wuyiba-battle[data-arena="yard-day"] .mod-wuyiba-catrig__body img,
+.mod-wuyiba-battle[data-arena="concrete-day"] .mod-wuyiba-catrig__body img {
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 2px rgba(10, 8, 6, 0.85));
+}
+
+/* movement / reaction animations */
+.mod-wuyiba-catrig__body.is-anim-roar { animation: mod-wuyiba-anim-roar 540ms cubic-bezier(0.22, 0.9, 0.32, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-sass { animation: mod-wuyiba-anim-sass 520ms ease-out both; }
+.mod-wuyiba-catrig__body.is-anim-hiss { animation: mod-wuyiba-anim-hiss 560ms cubic-bezier(0.2, 0.85, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-dodge { animation: mod-wuyiba-anim-dodge 460ms cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-hit { animation: mod-wuyiba-anim-hit 460ms ease-out both; }
+.mod-wuyiba-catrig__body.is-anim-reel { animation: mod-wuyiba-anim-reel 620ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-charging { animation: mod-wuyiba-anim-charging 340ms ease-in-out infinite alternate; }
+.mod-wuyiba-catrig__body.is-anim-ultcast { animation: mod-wuyiba-anim-ultcast 1150ms cubic-bezier(0.18, 0.9, 0.28, 1) both; }
+
+.mod-wuyiba-catrig__body.is-anim-hit img {
+  animation: mod-wuyiba-hit-flash 460ms ease-out both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-charging img {
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 18px var(--ac)) brightness(1.08);
+}
+
+/* entry animations (one random variant per match) */
+.mod-wuyiba-catrig.is-entering[data-entry="stomp"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-stomp 1000ms cubic-bezier(0.2, 0.9, 0.24, 1) both; }
+.mod-wuyiba-catrig.is-entering[data-entry="stomp"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-stomp-b; }
+.mod-wuyiba-catrig.is-entering[data-entry="flip"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-flip 960ms cubic-bezier(0.16, 0.9, 0.28, 1) both; }
+.mod-wuyiba-catrig.is-entering[data-entry="flip"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-flip-b; }
+.mod-wuyiba-catrig.is-entering[data-entry="vanish"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-vanish 1040ms ease-out both; }
+.mod-wuyiba-catrig.is-entering[data-entry="vanish"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-vanish-b; }
+.mod-wuyiba-catrig.is-entering[data-entry="float"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-float 1080ms cubic-bezier(0.2, 0.85, 0.24, 1) both; }
+.mod-wuyiba-catrig.is-entering[data-entry="float"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-float-b; }
+.mod-wuyiba-catrig.is-entering[data-entry="bounce"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-bounce 1040ms cubic-bezier(0.22, 0.82, 0.3, 1) both; }
+.mod-wuyiba-catrig.is-entering[data-entry="bounce"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-bounce-b; }
+.mod-wuyiba-catrig.is-entering[data-entry="roll"] .mod-wuyiba-catrig__body { animation: mod-wuyiba-entry-roll 1080ms cubic-bezier(0.2, 0.82, 0.24, 1) both; }
+.mod-wuyiba-catrig.is-entering[data-entry="roll"][data-variant="b"] .mod-wuyiba-catrig__body { animation-name: mod-wuyiba-entry-roll-b; }
+
+/* result poses */
+.mod-wuyiba-catrig.is-win .mod-wuyiba-catrig__body { animation: mod-wuyiba-cat-win 620ms ease-in-out infinite alternate; }
+.mod-wuyiba-catrig.is-lose .mod-wuyiba-catrig__body { animation: mod-wuyiba-cat-lose 760ms ease-out both; }
+
+/* enemy ultimate warning glow on the rival rig */
+.mod-wuyiba-battle[data-enemy-ult] .mod-wuyiba-catrig--enemy .mod-wuyiba-catrig__shadow {
+  background: radial-gradient(ellipse at center, var(--ac), rgba(0, 0, 0, 0) 72%);
+  opacity: 0.85;
+  animation: mod-wuyiba-shadow-pulse 420ms ease-in-out infinite alternate;
+}
+
+/* --- impact fx layer --- */
+.mod-wuyiba-fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mod-wuyiba-fx {
+  position: absolute;
+  width: 0;
+  height: 0;
+  --ac: #ffb35c;
+  --fxdir: -1;
+  pointer-events: none;
+}
+
+.mod-wuyiba-fx--burst::before,
+.mod-wuyiba-fx--burst::after {
+  content: "";
+  position: absolute;
+  left: -46px;
+  top: -46px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--ac) 0deg 9deg, transparent 9deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 10%, #000 20%, #000 58%, transparent 74%);
+  mask: radial-gradient(circle, transparent 10%, #000 20%, #000 58%, transparent 74%);
+  animation: mod-wuyiba-fx-burst 520ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-fx--burst::after {
+  width: 54px;
+  height: 54px;
+  left: -27px;
+  top: -27px;
+  animation-duration: 420ms;
+  animation-name: mod-wuyiba-fx-burst-inner;
+}
+
+.mod-wuyiba-fx--ring::before {
+  content: "";
+  position: absolute;
+  left: -56px;
+  top: -56px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 4px solid var(--ac);
+  box-shadow: 0 0 18px var(--ac), inset 0 0 12px var(--ac);
+  animation: mod-wuyiba-fx-ring 560ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-fx--slash::before,
+.mod-wuyiba-fx--slash::after {
+  content: "";
+  position: absolute;
+  left: -74px;
+  top: -5px;
+  width: 148px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--ac) 26%, #fff 52%, var(--ac) 76%, transparent);
+  box-shadow: 0 0 18px var(--ac);
+  animation: mod-wuyiba-fx-slash 460ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-fx--slash::after {
+  height: 6px;
+  animation-delay: 70ms;
+  animation-name: mod-wuyiba-fx-slash-b;
+}
+
+.mod-wuyiba-fx--break::before,
+.mod-wuyiba-fx--break::after {
+  content: "";
+  position: absolute;
+  left: -46px;
+  top: -5px;
+  width: 92px;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent, var(--ac), #fff, var(--ac), transparent);
+  box-shadow: 0 0 16px var(--ac);
+  animation: mod-wuyiba-fx-break 500ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-fx--break::after {
+  animation-name: mod-wuyiba-fx-break-b;
+}
+
+.mod-wuyiba-fx--speed::before {
+  content: "";
+  position: absolute;
+  left: 42px;
+  top: -36px;
+  width: 120px;
+  height: 72px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 4px, transparent 4px 16px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 45%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 45%, transparent);
+  animation: mod-wuyiba-fx-speed 420ms ease-out both;
+}
+
+.mod-wuyiba-fx--wind::before {
+  content: "";
+  position: absolute;
+  left: -42px;
+  top: -42px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 255, 255, 0.75);
+  animation: mod-wuyiba-fx-wind 420ms ease-out both;
+}
+
+.mod-wuyiba-fx--aura::before {
+  content: "";
+  position: absolute;
+  left: -86px;
+  top: -86px;
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ac) 0%, transparent 62%);
+  opacity: 0.55;
+  animation: mod-wuyiba-fx-aura 360ms ease-in-out infinite alternate;
+}
+
+.mod-wuyiba-fx--paw i {
+  position: absolute;
+  left: calc(var(--i) * 34px - 40px);
+  top: calc(var(--i) * -20px - 10px);
+  width: 26px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ac);
+  box-shadow: 0 0 12px var(--ac);
+  opacity: 0;
+  animation: mod-wuyiba-fx-paw 520ms calc(var(--i) * 70ms) cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-fx--paw i::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: -8px;
+  width: 8px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ac);
+  box-shadow: 10px -4px 0 var(--ac), 20px 2px 0 var(--ac);
+}
+
+.mod-wuyiba-fx--hiss i {
+  position: absolute;
+  left: calc(var(--i) * 24px - 34px);
+  top: calc(var(--i) * -14px);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fff, var(--ac) 68%, rgba(255, 255, 255, 0.2));
+  opacity: 0;
+  animation: mod-wuyiba-fx-hiss 560ms calc(var(--i) * 60ms) ease-out both;
+}
+
+.mod-wuyiba-fx--stars i {
+  position: absolute;
+  left: calc(var(--i) * 26px - 34px);
+  top: calc(var(--i) * -24px - 8px);
+  width: 20px;
+  height: 20px;
+  background: var(--ac);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 92%, 50% 70%, 21% 92%, 32% 57%, 2% 35%, 39% 35%);
+  opacity: 0;
+  animation: mod-wuyiba-fx-star-spin 560ms calc(var(--i) * 55ms) ease-out both;
+}
+
+.mod-wuyiba-fx--heal i {
+  position: absolute;
+  left: calc(var(--i) * 28px - 28px);
+  top: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  animation: mod-wuyiba-fx-heal 620ms calc(var(--i) * 90ms) ease-out both;
+}
+
+.mod-wuyiba-fx--heal i::before,
+.mod-wuyiba-fx--heal i::after {
+  content: "";
+  position: absolute;
+  background: var(--ac);
+  border-radius: 3px;
+  box-shadow: 0 0 10px var(--ac);
+}
+
+.mod-wuyiba-fx--heal i::before { left: 8px; top: 0; width: 4px; height: 20px; }
+.mod-wuyiba-fx--heal i::after { left: 0; top: 8px; width: 20px; height: 4px; }
+
+.mod-wuyiba-fx--drain i {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * 18px - 18px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ac);
+  box-shadow: 0 0 12px var(--ac);
+  opacity: 0;
+  animation: mod-wuyiba-fx-drain 560ms calc(var(--i) * 80ms) ease-in-out both;
+}
+
+/* --- VS intro overlay --- */
+.mod-wuyiba-vs {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(64% 62% at 50% 44%, rgba(22, 42, 78, 0.9), rgba(4, 7, 14, 0.94) 72%),
+    linear-gradient(180deg, rgba(6, 10, 22, 0.96), rgba(4, 7, 14, 0.9));
+  opacity: 0;
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+
+.mod-wuyiba-vs[hidden] {
+  display: none !important;
+}
+
+.mod-wuyiba-vs.is-show {
+  opacity: 1;
+  animation: mod-wuyiba-vs-in 300ms ease-out both;
+}
+
+.mod-wuyiba-vs.is-outro,
+.mod-wuyiba-vs.is-show.is-outro {
+  opacity: 0;
+  transform: scale(1.06);
+  animation: none;
+}
+
+.mod-wuyiba-vs__rays {
+  position: absolute;
+  inset: -30%;
+  background: repeating-conic-gradient(from 0deg at 50% 48%, rgba(100, 231, 255, 0.1) 0deg 5deg, transparent 5deg 16deg);
+  animation: mod-wuyiba-vs-rays 9s linear infinite;
+  pointer-events: none;
+}
+
+.mod-wuyiba-vs__kicker {
+  position: relative;
+  margin: 0;
+  padding: 6px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 122, 0.55);
+  background: rgba(255, 224, 122, 0.1);
+  font-family: var(--wy-mono);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #ffe07a;
+  text-shadow: 0 0 18px rgba(255, 224, 122, 0.45);
+  animation: mod-wuyiba-vs-kicker 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mod-wuyiba-vs__kicker i {
+  font-style: normal;
+  opacity: 0.55;
+}
+
+.mod-wuyiba-vs__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 38px);
+  width: min(760px, 100%);
+}
+
+.mod-wuyiba-vs__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mod-wuyiba-vs__side--p {
+  animation: mod-wuyiba-vs-left 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.mod-wuyiba-vs__side--e {
+  animation: mod-wuyiba-vs-right 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.mod-wuyiba-vs__portrait {
+  width: clamp(92px, 15vw, 150px);
+  aspect-ratio: 1;
+  padding: 6px;
+  border-radius: 50%;
+  border: 2px solid rgba(100, 231, 255, 0.55);
+  background: radial-gradient(circle at 50% 35%, rgba(100, 231, 255, 0.2), rgba(8, 14, 28, 0.92) 70%);
+  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.mod-wuyiba-vs__side--e .mod-wuyiba-vs__portrait {
+  border-color: rgba(255, 179, 92, 0.6);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 179, 92, 0.2), rgba(8, 14, 28, 0.92) 70%);
+}
+
+.mod-wuyiba-vs__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  transform: scale(1.06);
+}
+
+.mod-wuyiba-vs__side--e .mod-wuyiba-vs__portrait img {
+  transform: scaleX(-1.06) scaleY(1.06);
+}
+
+.mod-wuyiba-vs__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.mod-wuyiba-vs__meta b {
+  font-family: var(--wy-display);
+  font-size: clamp(18px, 2.6vw, 28px);
+  font-style: italic;
+  color: #fff8ec;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.mod-wuyiba-vs__meta span {
+  font-family: var(--wy-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #9fb6cf;
+}
+
+.mod-wuyiba-vs__burst {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: clamp(72px, 9vw, 108px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #ffe07a;
+  background: radial-gradient(circle, rgba(255, 179, 92, 0.32), rgba(8, 12, 24, 0.94) 72%);
+  box-shadow: 0 0 34px rgba(255, 179, 92, 0.42), inset 0 0 20px rgba(255, 224, 122, 0.25);
+  animation: mod-wuyiba-vs-burst 560ms cubic-bezier(0.2, 1.5, 0.3, 1) 220ms both;
+}
+
+.mod-wuyiba-vs__burst span {
+  font-family: var(--wy-display);
+  font-size: clamp(28px, 4.2vw, 46px);
+  font-style: italic;
+  font-weight: 900;
+  color: #ffe07a;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 224, 122, 0.6);
+}
+
+.mod-wuyiba-vs__arena {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 205, 255, 0.24);
+  background: rgba(8, 14, 28, 0.78);
+  font-size: 12px;
+  color: #dfeaff;
+  animation: mod-wuyiba-vs-kicker 400ms ease-out 360ms both;
+}
+
+.mod-wuyiba-vs__arena span {
+  font-family: var(--wy-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: #7f96ae;
+}
+
+.mod-wuyiba-vs__arena b {
+  color: var(--wy-cyan);
+  font-size: 12px;
+}
+
+.mod-wuyiba-vs__skip {
+  position: relative;
+  margin: 2px 0 0;
+  font-family: var(--wy-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: #7f96ae;
+}
+
+/* --- player ultimate cut-in --- */
+.mod-wuyiba-ultfx {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  overflow: hidden;
+  pointer-events: none;
+  background: #04060e;
+  opacity: 0;
+  --uc: #ffb35c;
+  transition: opacity 280ms ease;
+}
+
+.mod-wuyiba-ultfx[data-cat="laowu"] { --uc: #ffb35c; }
+.mod-wuyiba-ultfx[data-cat="jimi"] { --uc: #64e7ff; }
+.mod-wuyiba-ultfx[data-cat="meiqiu"] { --uc: #c597ff; }
+.mod-wuyiba-ultfx[data-cat="naigai"] { --uc: #ff9cc8; }
+.mod-wuyiba-ultfx[data-cat="orion"] { --uc: #ffe07a; }
+.mod-wuyiba-ultfx[data-cat="lanpang"] { --uc: #7fb8ff; }
+
+.mod-wuyiba-ultfx[hidden] {
+  display: none !important;
+}
+
+.mod-wuyiba-ultfx.is-show {
+  opacity: 1;
+  animation: mod-wuyiba-ult-in 220ms ease-out both;
+}
+
+.mod-wuyiba-ultfx.is-outro,
+.mod-wuyiba-ultfx.is-show.is-outro {
+  opacity: 0;
+  animation: none;
+}
+
+.mod-wuyiba-ultfx.is-impact {
+  animation: mod-wuyiba-ult-shake 420ms ease-in-out;
+}
+
+.mod-wuyiba-ultfx__bg {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(58% 62% at 48% 48%, color-mix(in srgb, var(--uc) 42%, transparent), transparent 64%),
+    repeating-conic-gradient(from 0deg at 46% 50%, rgba(255, 255, 255, 0.09) 0deg 2.5deg, transparent 2.5deg 9deg),
+    #04060e;
+  animation: mod-wuyiba-ult-bg 560ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__lines {
+  position: absolute;
+  inset: -30% -10%;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 46px);
+  opacity: 0.5;
+  animation: mod-wuyiba-ult-lines 520ms linear both;
+}
+
+.mod-wuyiba-ultfx__slash {
+  position: absolute;
+  left: -20%;
+  top: 44%;
+  width: 140%;
+  height: 20%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9) 32%, var(--uc) 50%, rgba(255, 255, 255, 0.9) 68%, transparent);
+  transform: skewY(-10deg);
+  opacity: 0.85;
+  animation: mod-wuyiba-ult-sweep 560ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__cutin {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 15%;
+  height: 42%;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 34px);
+  padding: 0 clamp(16px, 6vw, 74px);
+  transform: skewY(-6deg);
+  background: linear-gradient(90deg, transparent, rgba(5, 9, 20, 0.9) 14%, rgba(5, 9, 20, 0.96) 86%, transparent);
+  border-top: 2px solid var(--uc);
+  border-bottom: 2px solid var(--uc);
+  box-shadow: 0 0 38px -8px var(--uc);
+  animation: mod-wuyiba-ult-cutin 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.mod-wuyiba-ultfx__portrait {
+  flex: 0 0 auto;
+  width: clamp(110px, 25vw, 220px);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform: skewY(6deg);
+}
+
+.mod-wuyiba-ultfx__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px var(--uc)) drop-shadow(0 12px 14px rgba(0, 0, 0, 0.7));
+  animation: mod-wuyiba-ult-portrait 640ms cubic-bezier(0.2, 1.2, 0.3, 1) 140ms both;
+}
+
+.mod-wuyiba-ultfx__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  transform: skewY(6deg);
+}
+
+.mod-wuyiba-ultfx__copy span {
+  font-family: var(--wy-mono);
+  font-size: clamp(10px, 1.4vw, 14px);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--uc);
+}
+
+.mod-wuyiba-ultfx__copy strong {
+  font-family: var(--wy-display);
+  font-size: clamp(32px, 6.4vw, 74px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #fff8ec;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 26px var(--uc);
+  white-space: nowrap;
+  animation: mod-wuyiba-ult-name 520ms cubic-bezier(0.2, 1.3, 0.3, 1) 220ms both;
+}
+
+.mod-wuyiba-ultfx__copy em {
+  font-style: normal;
+  font-size: clamp(10px, 1.3vw, 13px);
+  color: #c3d3e6;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-wuyiba-ultfx__target {
+  position: absolute;
+  right: 7%;
+  bottom: 7%;
+  width: clamp(170px, 26vw, 310px);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform-origin: 50% 90%;
+}
+
+.mod-wuyiba-ultfx__target img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(var(--face, -1));
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px var(--uc));
+}
+
+.mod-wuyiba-ultfx.is-impact .mod-wuyiba-ultfx__target {
+  animation: mod-wuyiba-ult-target 420ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx.is-impact .mod-wuyiba-ultfx__target img {
+  animation: mod-wuyiba-ult-target-hit 680ms 60ms ease-out both;
+}
+
+.mod-wuyiba-ultfx__hits {
+  position: absolute;
+  inset: 0;
+}
+
+.mod-wuyiba-ultfx__hit {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* per-cat ultimate patterns */
+.mod-wuyiba-ultfx__hit--ring {
+  left: 80%;
+  top: 64%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 4px solid var(--uc);
+  box-shadow: 0 0 22px var(--uc), inset 0 0 14px var(--uc);
+  animation: mod-wuyiba-ult-ring 420ms calc(960ms + var(--i) * 130ms) cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__hit--slash {
+  left: 64%;
+  top: 60%;
+  width: 30%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--uc), #fff, var(--uc), transparent);
+  box-shadow: 0 0 22px var(--uc);
+  transform: rotate(calc(var(--i) * 90deg - 34deg));
+  animation: mod-wuyiba-ult-slash 460ms calc(960ms + var(--i) * 190ms) cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__hit--orb {
+  left: 56%;
+  top: 68%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fff, var(--uc) 62%, transparent 72%);
+  box-shadow: 0 0 20px var(--uc);
+  animation: mod-wuyiba-ult-orb 620ms calc(980ms + var(--i) * 200ms) ease-out both;
+}
+
+.mod-wuyiba-ultfx__hit--plus {
+  left: 26%;
+  top: 66%;
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(var(--uc), var(--uc)) center / 8px 100% no-repeat, linear-gradient(var(--uc), var(--uc)) center / 100% 8px no-repeat;
+  filter: drop-shadow(0 0 10px var(--uc));
+  animation: mod-wuyiba-ult-plus 760ms calc(920ms + var(--i) * 140ms) ease-out both;
+}
+
+.mod-wuyiba-ultfx__hit--star {
+  left: 80%;
+  top: 60%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  background: var(--uc);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 92%, 50% 70%, 21% 92%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 10px var(--uc));
+  animation: mod-wuyiba-ult-star 560ms calc(940ms + var(--i) * 90ms) cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__hit--meteor {
+  left: 80%;
+  top: 64%;
+  width: 36%;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff, var(--uc) 34%, transparent);
+  box-shadow: 0 0 26px var(--uc);
+  animation: mod-wuyiba-ult-meteor 520ms 940ms cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-ultfx__flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: mod-wuyiba-ult-flash 420ms 900ms ease-out both;
+}
+
+/* enemy ult heavy strike shake on the stage */
+.mod-wuyiba-battle.is-heavy-hit {
+  animation: mod-wuyiba-stage-shake 480ms ease-in-out;
+}
+
+/* --- result choreography --- */
+.mod-wuyiba-result.is-win.is-show {
+  background: rgba(4, 7, 14, 0.8);
+}
+
+.mod-wuyiba-result.is-win.is-show::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 214, 107, 0.11) 0deg 5deg, transparent 5deg 17deg);
+  animation: mod-wuyiba-vs-rays 14s linear infinite;
+  pointer-events: none;
+}
+
+.mod-wuyiba-result.is-lose.is-show::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 50% 46%, rgba(120, 150, 200, 0.16), transparent 70%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px);
+  pointer-events: none;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__inner {
+  position: relative;
+  z-index: 1;
+  animation: mod-wuyiba-result-in 360ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) 60ms forwards;
+}
+
+.mod-wuyiba-result.is-win.is-show .mod-wuyiba-result__inner {
+  box-shadow:
+    0 34px 80px -26px rgba(0, 0, 0, 0.96),
+    0 0 0 1px rgba(255, 224, 122, 0.28),
+    0 0 44px -10px rgba(255, 179, 92, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__stamp {
+  animation: mod-wuyiba-stamp-slam 520ms cubic-bezier(0.2, 1.35, 0.3, 1) 240ms both;
+}
+
+.mod-wuyiba-result.is-lose.is-show .mod-wuyiba-result__stamp {
+  animation: mod-wuyiba-stamp-lose-slam 560ms cubic-bezier(0.2, 1.15, 0.3, 1) 240ms both;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__eyebrow {
+  animation: mod-wuyiba-row-in 340ms ease-out 420ms both;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__title {
+  animation: mod-wuyiba-title-pop 440ms cubic-bezier(0.2, 1.3, 0.3, 1) 480ms both;
+}
+
+.mod-wuyiba-result__stars span {
+  display: inline-block;
+  opacity: 0;
+  animation: mod-wuyiba-star-pop 460ms cubic-bezier(0.2, 1.6, 0.3, 1) calc(560ms + var(--i) * 170ms) both;
+}
+
+.mod-wuyiba-result__stars span.is-off {
+  animation-name: mod-wuyiba-star-dim;
+  animation-timing-function: ease-out;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__quote {
+  animation: mod-wuyiba-row-in 340ms ease-out 760ms both;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__stats div {
+  animation: mod-wuyiba-stat-in 380ms cubic-bezier(0.16, 1, 0.3, 1) calc(860ms + var(--i, 0) * 90ms) both;
+}
+
+.mod-wuyiba-result__stats div:nth-child(1) { --i: 0; }
+.mod-wuyiba-result__stats div:nth-child(2) { --i: 1; }
+.mod-wuyiba-result__stats div:nth-child(3) { --i: 2; }
+.mod-wuyiba-result__stats div:nth-child(4) { --i: 3; }
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__last {
+  animation: mod-wuyiba-row-in 340ms ease-out 1220ms both;
+}
+
+.mod-wuyiba-result.is-show .mod-wuyiba-result__actions {
+  animation: mod-wuyiba-actions-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 1320ms both;
+}
+
+.mod-wuyiba-result.is-win.is-show .mod-wuyiba-result__inner::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 46%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-16deg);
+  animation: mod-wuyiba-result-sheen 760ms ease-out 600ms both;
+  pointer-events: none;
+}
+
+/* click-to-settle shortcut on the result panel */
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__inner,
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__inner::after,
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__inner *,
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__stars span {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__inner {
+  transform: none !important;
+}
+
+.mod-wuyiba-result.is-settled .mod-wuyiba-result__stars span.is-off {
+  opacity: 0.55 !important;
+}
+
+/* --- keyframes --- */
+@keyframes mod-wuyiba-cat-idle {
+  0% { transform: translateY(0) scale(1, 1); }
+  100% { transform: translateY(-3.5%) scale(0.992, 1.012); }
+}
+
+@keyframes mod-wuyiba-card-ack {
+  0% { transform: scale(1); }
+  40% { transform: translateY(-4px) scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mod-wuyiba-greet-bob {
+  0% { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.07) rotate(-3deg); }
+  72% { transform: scale(0.98) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-anim-roar {
+  0% { transform: translate(0, 0) scale(1, 1); }
+  26% { transform: translate(calc(var(--dir) * 24%), 3%) scale(1.09, 0.92); }
+  46% { transform: translate(calc(var(--dir) * 50%), -6%) scale(1.06, 0.95); }
+  66% { transform: translate(calc(var(--dir) * 30%), 0) scale(0.99, 1.03); }
+  100% { transform: translate(0, 0) scale(1, 1); }
+}
+
+@keyframes mod-wuyiba-anim-sass {
+  0% { transform: translate(0, 0) rotate(0); }
+  18% { transform: translate(calc(var(--dir) * 20%), -4%) rotate(calc(var(--dir) * 5deg)); }
+  36% { transform: translate(calc(var(--dir) * 12%), 1%) rotate(calc(var(--dir) * -4deg)); }
+  56% { transform: translate(calc(var(--dir) * 42%), -3%) rotate(calc(var(--dir) * 5deg)); }
+  78% { transform: translate(calc(var(--dir) * 14%), 0) rotate(calc(var(--dir) * -2deg)); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+@keyframes mod-wuyiba-anim-hiss {
+  0% { transform: translate(0, 0) scale(1, 1); }
+  22% { transform: translate(calc(var(--dir) * -8%), 2%) scale(1.03, 0.9); }
+  48% { transform: translate(calc(var(--dir) * 36%), -8%) scale(1.1, 0.94) rotate(calc(var(--dir) * -3deg)); }
+  68% { transform: translate(calc(var(--dir) * 44%), -2%) scale(1.04, 0.97); }
+  100% { transform: translate(0, 0) scale(1, 1); }
+}
+
+@keyframes mod-wuyiba-anim-dodge {
+  0% { transform: translate(0, 0) rotate(0); }
+  34% { transform: translate(calc(var(--dir) * -86%), -14%) rotate(calc(var(--dir) * -12deg)) scale(0.94, 1.05); }
+  62% { transform: translate(calc(var(--dir) * -78%), 0) rotate(calc(var(--dir) * 6deg)) scale(1.02, 0.98); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+@keyframes mod-wuyiba-anim-hit {
+  0% { transform: translate(0, 0) rotate(0); }
+  18% { transform: translate(calc(var(--dir) * -26%), 4%) rotate(calc(var(--dir) * -8deg)); }
+  38% { transform: translate(calc(var(--dir) * -14%), -2%) rotate(calc(var(--dir) * 6deg)); }
+  58% { transform: translate(calc(var(--dir) * -18%), 3%) rotate(calc(var(--dir) * -4deg)); }
+  80% { transform: translate(calc(var(--dir) * -6%), 0) rotate(calc(var(--dir) * 2deg)); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+@keyframes mod-wuyiba-anim-reel {
+  0% { transform: translate(0, 0) rotate(0); }
+  18% { transform: translate(calc(var(--dir) * -32%), -10%) rotate(calc(var(--dir) * -14deg)) scale(0.94); }
+  42% { transform: translate(calc(var(--dir) * -16%), 3%) rotate(calc(var(--dir) * 8deg)) scale(1.03); }
+  68% { transform: translate(calc(var(--dir) * -20%), 2%) rotate(calc(var(--dir) * -4deg)); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+@keyframes mod-wuyiba-anim-charging {
+  0% { transform: translateY(0) scale(0.98, 1.02); }
+  100% { transform: translateY(-5%) scale(1.06, 0.96); }
+}
+
+@keyframes mod-wuyiba-anim-ultcast {
+  0% { transform: translate(0, 0) scale(1); }
+  18% { transform: translate(calc(var(--dir) * -10%), 4%) scale(0.94, 1.08); }
+  42% { transform: translate(calc(var(--dir) * 12%), -18%) scale(1.14, 0.92) rotate(calc(var(--dir) * -5deg)); }
+  62% { transform: translate(calc(var(--dir) * 18%), -8%) scale(1.06, 0.98); }
+  82% { transform: translate(calc(var(--dir) * 8%), -12%) scale(1.04, 0.98); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-hit-flash {
+  0% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+  22% { filter: brightness(1.9) saturate(1.3) drop-shadow(0 0 18px #ff6f8e); }
+  100% { filter: brightness(1); }
+}
+
+@keyframes mod-wuyiba-entry-stomp {
+  0% { opacity: 0; transform: translateY(-260%) scale(0.82, 1.16); }
+  46% { opacity: 1; transform: translateY(8%) scale(1.12, 0.86); }
+  64% { transform: translateY(-16%) scale(0.96, 1.05); }
+  82% { transform: translateY(3%) scale(1.04, 0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-stomp-b {
+  0% { opacity: 0; transform: translate(calc(var(--dir) * -90%), -60%) scale(0.8, 1.2) rotate(calc(var(--dir) * -10deg)); }
+  50% { opacity: 1; transform: translate(10%, 4%) scale(1.1, 0.88) rotate(calc(var(--dir) * 4deg)); }
+  74% { transform: translate(-4%, -6%) scale(0.97, 1.04); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-flip {
+  0% { opacity: 0; transform: translateX(calc(var(--dir) * -150%)) rotate(calc(var(--dir) * -540deg)) scale(0.7); }
+  60% { opacity: 1; transform: translateX(calc(var(--dir) * 6%)) rotate(calc(var(--dir) * 12deg)) scale(1.06); }
+  82% { transform: translateX(0) rotate(calc(var(--dir) * -4deg)) scale(0.98); }
+  100% { opacity: 1; transform: translateX(0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-flip-b {
+  0% { opacity: 0; transform: translateY(-160%) rotate(calc(var(--dir) * 360deg)) scale(0.72); }
+  58% { opacity: 1; transform: translateY(6%) rotate(calc(var(--dir) * -14deg)) scale(1.07, 0.94); }
+  80% { transform: translateY(-4%) rotate(calc(var(--dir) * 5deg)) scale(0.98, 1.02); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-vanish {
+  0% { opacity: 0; transform: translateY(24%) scale(0.18) rotate(-18deg); filter: blur(6px); }
+  38% { opacity: 0.35; transform: translate(calc(var(--dir) * 10%), -6%) scale(0.82) rotate(8deg); filter: blur(2px); }
+  58% { opacity: 0; transform: translate(calc(var(--dir) * -12%), 0) scale(1.08) rotate(-4deg); filter: blur(0); }
+  76% { opacity: 1; transform: translate(0, 0) scale(0.94); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-vanish-b {
+  0% { opacity: 0; transform: scale(1.3); filter: brightness(2.2) blur(8px); }
+  40% { opacity: 0.6; transform: scale(0.86); filter: brightness(1.4) blur(1px); }
+  68% { opacity: 1; transform: translate(0, -8%) scale(1.05); filter: brightness(1); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-float {
+  0% { opacity: 0; transform: translateY(90%) scale(0.86) rotate(calc(var(--dir) * -8deg)); }
+  50% { opacity: 1; transform: translateY(-16%) scale(1.04) rotate(calc(var(--dir) * 4deg)); }
+  74% { transform: translateY(4%) scale(0.99, 1.02) rotate(calc(var(--dir) * -2deg)); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-entry-float-b {
+  0% { opacity: 0; transform: translate(calc(var(--dir) * -40%), 60%) scale(0.8); }
+  46% { opacity: 1; transform: translate(calc(var(--dir) * 8%), -20%) scale(1.06); }
+  72% { transform: translate(0, 4%) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-bounce {
+  0% { opacity: 0; transform: translateX(calc(var(--dir) * -130%)) scaleY(0.9); }
+  34% { opacity: 1; transform: translateX(calc(var(--dir) * 8%)) translateY(-36%) scale(0.94, 1.08); }
+  52% { transform: translateX(0) translateY(4%) scale(1.12, 0.88); }
+  68% { transform: translateY(-20%) scale(0.96, 1.05); }
+  84% { transform: translateY(3%) scale(1.04, 0.97); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-bounce-b {
+  0% { opacity: 0; transform: translateY(-180%) scale(0.8); }
+  30% { opacity: 1; transform: translateY(6%) scale(1.14, 0.84); }
+  48% { transform: translateY(-46%) scale(0.92, 1.08); }
+  64% { transform: translateY(4%) scale(1.08, 0.92); }
+  80% { transform: translateY(-16%) scale(0.97, 1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-roll {
+  0% { opacity: 0; transform: translateX(calc(var(--dir) * -150%)) rotate(calc(var(--dir) * -720deg)) scale(0.82); }
+  64% { opacity: 1; transform: translateX(calc(var(--dir) * 5%)) rotate(calc(var(--dir) * 20deg)) scale(1.05); }
+  84% { transform: translateX(0) rotate(calc(var(--dir) * -5deg)) scale(0.98); }
+  100% { opacity: 1; transform: translateX(0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-entry-roll-b {
+  0% { opacity: 0; transform: translate(calc(var(--dir) * -120%), -40%) rotate(calc(var(--dir) * 540deg)) scale(0.78); }
+  58% { opacity: 1; transform: translate(calc(var(--dir) * 6%), 4%) rotate(calc(var(--dir) * -14deg)) scale(1.08, 0.92); }
+  82% { transform: translate(0, -4%) rotate(calc(var(--dir) * 4deg)) scale(0.99, 1.02); }
+  100% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-cat-win {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-9%) scale(1.02, 0.98) rotate(calc(var(--dir) * 2deg)); }
+}
+
+@keyframes mod-wuyiba-cat-lose {
+  0% { transform: translateY(0) rotate(0) scale(1); }
+  30% { transform: translateY(2%) rotate(calc(var(--dir) * -7deg)) scale(1.02, 0.96); }
+  100% { transform: translateY(4%) rotate(calc(var(--dir) * 4deg)) scale(0.98, 0.94); opacity: 0.86; }
+}
+
+@keyframes mod-wuyiba-shadow-pulse {
+  0% { opacity: 0.4; transform: scale(0.92); }
+  100% { opacity: 0.95; transform: scale(1.12); }
+}
+
+@keyframes mod-wuyiba-fx-burst {
+  0% { opacity: 0; transform: scale(0.2) rotate(-30deg); }
+  34% { opacity: 1; transform: scale(1.1) rotate(8deg); }
+  100% { opacity: 0; transform: scale(1.55) rotate(28deg); }
+}
+
+@keyframes mod-wuyiba-fx-burst-inner {
+  0% { opacity: 0; transform: scale(0.3) rotate(20deg); }
+  44% { opacity: 1; transform: scale(1.05) rotate(-8deg); }
+  100% { opacity: 0; transform: scale(1.4) rotate(-24deg); }
+}
+
+@keyframes mod-wuyiba-fx-ring {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+@keyframes mod-wuyiba-fx-slash {
+  0% { opacity: 0; transform: rotate(-28deg) translateX(-30px) scaleX(0.2); }
+  32% { opacity: 1; transform: rotate(-28deg) translateX(0) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-28deg) translateX(26px) scaleX(1.1); }
+}
+
+@keyframes mod-wuyiba-fx-slash-b {
+  0% { opacity: 0; transform: rotate(24deg) translateX(28px) scaleX(0.25); }
+  36% { opacity: 1; transform: rotate(24deg) translateX(0) scaleX(1); }
+  100% { opacity: 0; transform: rotate(24deg) translateX(-22px) scaleX(1.1); }
+}
+
+@keyframes mod-wuyiba-fx-break {
+  0% { opacity: 1; transform: rotate(28deg) scaleX(0.2); }
+  42% { opacity: 1; transform: rotate(28deg) scaleX(1.15); }
+  100% { opacity: 0; transform: rotate(28deg) translateY(-18px) scaleX(1.35); }
+}
+
+@keyframes mod-wuyiba-fx-break-b {
+  0% { opacity: 1; transform: rotate(-34deg) scaleX(0.2); }
+  44% { opacity: 1; transform: rotate(-34deg) scaleX(1.1); }
+  100% { opacity: 0; transform: rotate(-34deg) translateY(18px) scaleX(1.35); }
+}
+
+@keyframes mod-wuyiba-fx-speed {
+  0% { opacity: 0; transform: translateX(-30px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateX(34px); }
+}
+
+@keyframes mod-wuyiba-fx-wind {
+  0% { opacity: 0.9; transform: scale(0.6) rotate(0); }
+  100% { opacity: 0; transform: scale(1.5) rotate(110deg); }
+}
+
+@keyframes mod-wuyiba-fx-aura {
+  0% { opacity: 0.32; transform: scale(0.92); }
+  100% { opacity: 0.68; transform: scale(1.12); }
+}
+
+@keyframes mod-wuyiba-fx-paw {
+  0% { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  36% { opacity: 0.95; transform: scale(1.12) rotate(-6deg); }
+  100% { opacity: 0; transform: scale(1.5) translateY(-10px) rotate(8deg); }
+}
+
+@keyframes mod-wuyiba-fx-hiss {
+  0% { opacity: 0; transform: scale(0.3); }
+  32% { opacity: 0.95; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.65) translate(calc(var(--i) * 8px), -14px); }
+}
+
+@keyframes mod-wuyiba-fx-star-spin {
+  0% { opacity: 0; transform: scale(0.3) rotate(0); }
+  36% { opacity: 1; transform: scale(1.18) rotate(80deg); }
+  100% { opacity: 0; transform: scale(1.4) translate(calc(var(--i) * 8px - 8px), -18px) rotate(200deg); }
+}
+
+@keyframes mod-wuyiba-fx-heal {
+  0% { opacity: 0; transform: translateY(14px) scale(0.6); }
+  36% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-46px) scale(0.9); }
+}
+
+@keyframes mod-wuyiba-fx-drain {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  24% { opacity: 1; transform: translate(0, 0) scale(1.05); }
+  100% { opacity: 0; transform: translate(calc(var(--i) * 12px - 110px), calc(var(--i) * 8px - 10px)) scale(0.7); }
+}
+
+@keyframes mod-wuyiba-vs-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes mod-wuyiba-vs-rays {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes mod-wuyiba-vs-kicker {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.94); letter-spacing: 0.4em; }
+  100% { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.16em; }
+}
+
+@keyframes mod-wuyiba-vs-left {
+  0% { opacity: 0; transform: translateX(-90px) skewX(-8deg); }
+  100% { opacity: 1; transform: translateX(0) skewX(0); }
+}
+
+@keyframes mod-wuyiba-vs-right {
+  0% { opacity: 0; transform: translateX(90px) skewX(8deg); }
+  100% { opacity: 1; transform: translateX(0) skewX(0); }
+}
+
+@keyframes mod-wuyiba-vs-burst {
+  0% { opacity: 0; transform: scale(2.4) rotate(-24deg); }
+  62% { opacity: 1; transform: scale(0.92) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-ult-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes mod-wuyiba-ult-bg {
+  0% { opacity: 0; transform: scale(1.4) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-ult-lines {
+  0% { opacity: 0.8; transform: translateX(-12%); }
+  100% { opacity: 0; transform: translateX(10%); }
+}
+
+@keyframes mod-wuyiba-ult-sweep {
+  0% { opacity: 0; transform: translateX(-90%) skewY(-10deg) scaleY(0.2); }
+  32% { opacity: 0.95; transform: translateX(0) skewY(-10deg) scaleY(1); }
+  100% { opacity: 0; transform: translateX(84%) skewY(-10deg) scaleY(0.35); }
+}
+
+@keyframes mod-wuyiba-ult-cutin {
+  0% { opacity: 0; transform: translateX(-58%) skewY(-6deg); }
+  100% { opacity: 1; transform: translateX(0) skewY(-6deg); }
+}
+
+@keyframes mod-wuyiba-ult-portrait {
+  0% { opacity: 0; transform: scale(1.5) translateX(-30px); }
+  100% { opacity: 1; transform: scale(1) translateX(0); }
+}
+
+@keyframes mod-wuyiba-ult-name {
+  0% { opacity: 0; transform: translateX(60px) skewX(-10deg) scale(1.2); }
+  100% { opacity: 1; transform: translateX(0) skewX(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-ult-shake {
+  0%, 100% { transform: translate(0, 0); }
+  16% { transform: translate(-10px, 5px); }
+  32% { transform: translate(9px, -5px); }
+  48% { transform: translate(-7px, 3px); }
+  64% { transform: translate(5px, -2px); }
+  80% { transform: translate(-3px, 1px); }
+}
+
+@keyframes mod-wuyiba-ult-target {
+  0% { opacity: 0; transform: translate(46%, -18%) scale(0.86); }
+  58% { opacity: 1; transform: translate(-2%, 2%) scale(1.03, 0.97); }
+  100% { opacity: 0.94; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mod-wuyiba-ult-target-hit {
+  0% { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px var(--uc)) brightness(1); }
+  16% { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 26px #fff) brightness(2.1) saturate(0.8); transform: scaleX(var(--face, -1)) translateX(6%); }
+  34% { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px var(--uc)) brightness(1.1); transform: scaleX(var(--face, -1)) translateX(-3%); }
+  56% { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 22px var(--uc)) brightness(1.8); transform: scaleX(var(--face, -1)) translateX(2%); }
+  100% { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px var(--uc)) brightness(1); transform: scaleX(var(--face, -1)); }
+}
+
+@keyframes mod-wuyiba-ult-ring {
+  0% { opacity: 0.95; transform: scale(0.2); }
+  70% { opacity: 0.8; transform: scale(2.4); }
+  100% { opacity: 0; transform: scale(3.1); }
+}
+
+@keyframes mod-wuyiba-ult-slash {
+  0% { opacity: 0; transform: rotate(calc(var(--i) * 90deg - 34deg)) scaleX(0.2); }
+  36% { opacity: 1; transform: rotate(calc(var(--i) * 90deg - 34deg)) scaleX(1.1); }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 90deg - 34deg)) translateX(70px) scaleX(1.25); }
+}
+
+@keyframes mod-wuyiba-ult-orb {
+  0% { opacity: 0; transform: translate(40vw, 0) scale(0.5); }
+  36% { opacity: 1; transform: translate(8vw, -12px) scale(1.15); }
+  100% { opacity: 0; transform: translate(-44vw, 8px) scale(0.75); }
+}
+
+@keyframes mod-wuyiba-ult-plus {
+  0% { opacity: 0; transform: translateY(50px) scale(0.4) rotate(0); }
+  34% { opacity: 1; transform: translateY(0) scale(1.15) rotate(40deg); }
+  100% { opacity: 0; transform: translateY(-90px) scale(0.9) rotate(120deg); }
+}
+
+@keyframes mod-wuyiba-ult-star {
+  0% { opacity: 0; transform: rotate(var(--ang)) translateY(0) scale(0.2) rotate(0); }
+  42% { opacity: 1; transform: rotate(var(--ang)) translateY(-96px) scale(1.25) rotate(140deg); }
+  100% { opacity: 0; transform: rotate(var(--ang)) translateY(-132px) scale(0.8) rotate(280deg); }
+}
+
+@keyframes mod-wuyiba-ult-meteor {
+  0% { opacity: 0; transform: translateX(46vw) scaleX(0.4); }
+  28% { opacity: 1; transform: translateX(12vw) scaleX(1.1); }
+  100% { opacity: 0; transform: translateX(-104vw) scaleX(1.3); }
+}
+
+@keyframes mod-wuyiba-ult-flash {
+  0% { opacity: 0; }
+  18% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+@keyframes mod-wuyiba-stage-shake {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-7px, 4px); }
+  36% { transform: translate(6px, -4px); }
+  54% { transform: translate(-5px, 2px); }
+  72% { transform: translate(3px, -2px); }
+}
+
+@keyframes mod-wuyiba-stamp-slam {
+  0% { opacity: 0; transform: scale(2.6) rotate(-16deg); filter: blur(4px); }
+  56% { opacity: 1; transform: scale(0.9) rotate(-5deg); filter: blur(0); }
+  74% { transform: scale(1.06) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-7deg); }
+}
+
+@keyframes mod-wuyiba-stamp-lose-slam {
+  0% { opacity: 0; transform: translateY(-30px) scale(1.5) rotate(-14deg); filter: grayscale(1) blur(3px); }
+  56% { opacity: 1; transform: translateY(4px) scale(0.94) rotate(-5deg); filter: grayscale(1) blur(0); }
+  78% { transform: translateY(-2px) scale(1.03) rotate(-9deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(-7deg); filter: grayscale(1); }
+}
+
+@keyframes mod-wuyiba-title-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.86); letter-spacing: 0.12em; }
+  64% { opacity: 1; transform: translateY(-3px) scale(1.05); }
+  100% { opacity: 1; transform: translateY(0) scale(1); letter-spacing: normal; }
+}
+
+@keyframes mod-wuyiba-star-pop {
+  0% { opacity: 0; transform: scale(0.2) rotate(-50deg) translateY(8px); }
+  62% { opacity: 1; transform: scale(1.4) rotate(8deg) translateY(0); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-star-dim {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 0.55; transform: scale(1); }
+}
+
+@keyframes mod-wuyiba-row-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mod-wuyiba-stat-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+  64% { opacity: 1; transform: translateY(-2px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-actions-up {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mod-wuyiba-result-sheen {
+  0% { left: -70%; opacity: 0; }
+  30% { opacity: 1; }
+  100% { left: 140%; opacity: 0; }
+}
+
+/* ==========================================================================
+   Round 2 responsive tuning
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  .mod-wuyiba-mode-switch { height: 28px; }
+  .mod-wuyiba-records { height: 28px; }
+  .mod-wuyiba-record { height: 28px; }
+  .mod-wuyiba-icon-btn { width: 28px; height: 28px; }
+
+  .mod-wuyiba-fighter {
+    width: 100%;
+    max-width: none;
+  }
+
+  .mod-wuyiba-fighters {
+    bottom: 204px;
+    width: min(352px, 94%);
+  }
+
+  .mod-wuyiba-catrig {
+    width: min(40vw, 146px);
+  }
+
+  .mod-wuyiba-vs {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .mod-wuyiba-vs__kicker {
+    padding: 4px 14px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .mod-wuyiba-vs__row {
+    gap: 10px;
+  }
+
+  .mod-wuyiba-vs__portrait {
+    width: clamp(68px, 20vw, 96px);
+    padding: 4px;
+  }
+
+  .mod-wuyiba-vs__meta b {
+    font-size: 16px;
+  }
+
+  .mod-wuyiba-vs__meta span {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-vs__burst {
+    width: 60px;
+    border-width: 2px;
+  }
+
+  .mod-wuyiba-vs__burst span {
+    font-size: 26px;
+  }
+
+  .mod-wuyiba-vs__arena {
+    padding: 4px 11px;
+    font-size: 10.5px;
+  }
+
+  .mod-wuyiba-vs__arena b {
+    font-size: 10.5px;
+  }
+
+  .mod-wuyiba-vs__skip {
+    font-size: 8px;
+  }
+
+  .mod-wuyiba-ultfx__cutin {
+    top: 14%;
+    height: 36%;
+    gap: 10px;
+    padding: 0 14px;
+  }
+
+  .mod-wuyiba-ultfx__portrait {
+    width: clamp(84px, 27vw, 130px);
+  }
+
+  .mod-wuyiba-ultfx__copy strong {
+    font-size: clamp(26px, 9vw, 42px);
+  }
+
+  .mod-wuyiba-ultfx__copy em {
+    font-size: 9px;
+  }
+
+  .mod-wuyiba-ultfx__target {
+    right: 2%;
+    bottom: 14%;
+    width: min(44vw, 180px);
+  }
+
+  .mod-wuyiba-ultfx__hit--ring { left: 78%; top: 64%; }
+  .mod-wuyiba-ultfx__hit--slash { left: 50%; top: 62%; width: 46%; }
+  .mod-wuyiba-ultfx__hit--star { left: 78%; top: 64%; }
+  .mod-wuyiba-ultfx__hit--orb { left: 48%; top: 68%; }
+  .mod-wuyiba-ultfx__hit--plus { left: 26%; top: 68%; }
+  .mod-wuyiba-ultfx__hit--meteor { left: 76%; top: 66%; width: 50%; }
+}
+
+@media (max-width: 760px) and (max-height: 720px) {
+  .mod-wuyiba-fighters {
+    bottom: 190px;
+    width: min(320px, 90%);
+  }
+
+  .mod-wuyiba-catrig {
+    width: min(37vw, 128px);
+  }
+}
+
+@media (max-width: 760px) and (max-height: 620px) {
+  .mod-wuyiba-fighters {
+    bottom: 180px;
+    width: min(300px, 88%);
+  }
+
+  .mod-wuyiba-catrig {
+    width: min(35vw, 118px);
+  }
+}
+
+@media (max-width: 360px) {
+  .mod-wuyiba-fighters {
+    bottom: 176px;
+    width: min(282px, 88%);
+  }
+
+  .mod-wuyiba-catrig {
+    width: min(34vw, 108px);
+  }
+
+  .mod-wuyiba-vs__row {
+    gap: 6px;
+  }
+
+  .mod-wuyiba-vs__portrait {
+    width: 64px;
+  }
+
+  .mod-wuyiba-vs__burst {
+    width: 50px;
+  }
+
+  .mod-wuyiba-vs__burst span {
+    font-size: 22px;
+  }
+
+  .mod-wuyiba-vs__meta b {
+    font-size: 14px;
+  }
+
+  .mod-wuyiba-ultfx__copy strong {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 520px) {
+  .mod-wuyiba-mode-switch { height: 26px; }
+  .mod-wuyiba-records { height: 26px; }
+  .mod-wuyiba-record { height: 26px; }
+  .mod-wuyiba-icon-btn { width: 26px; height: 26px; }
+
+  .mod-wuyiba-fighter {
+    max-width: 330px;
+  }
+
+  .mod-wuyiba-fighters {
+    bottom: 90px;
+    width: min(540px, 58vw);
+  }
+
+  .mod-wuyiba-catrig {
+    width: clamp(92px, 15vw, 136px);
+  }
+
+  .mod-wuyiba-vs {
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .mod-wuyiba-vs__kicker {
+    padding: 3px 12px;
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-vs__portrait {
+    width: 66px;
+    padding: 3px;
+  }
+
+  .mod-wuyiba-vs__meta b {
+    font-size: 15px;
+  }
+
+  .mod-wuyiba-vs__burst {
+    width: 56px;
+  }
+
+  .mod-wuyiba-vs__burst span {
+    font-size: 24px;
+  }
+
+  .mod-wuyiba-vs__arena {
+    padding: 3px 10px;
+    font-size: 10px;
+  }
+
+  .mod-wuyiba-vs__skip {
+    display: none;
+  }
+
+  .mod-wuyiba-ultfx__cutin {
+    top: 6%;
+    height: 50%;
+    padding: 0 28px;
+  }
+
+  .mod-wuyiba-ultfx__portrait {
+    width: clamp(84px, 13vw, 120px);
+  }
+
+  .mod-wuyiba-ultfx__copy strong {
+    font-size: clamp(26px, 5.2vw, 42px);
+  }
+
+  .mod-wuyiba-ultfx__target {
+    right: 7%;
+    bottom: 8%;
+    width: clamp(104px, 17vw, 150px);
+  }
+
+  .mod-wuyiba-ultfx__hit--ring { left: 78%; top: 58%; }
+  .mod-wuyiba-ultfx__hit--slash { left: 56%; top: 56%; width: 32%; }
+  .mod-wuyiba-ultfx__hit--star { left: 78%; top: 56%; }
+  .mod-wuyiba-ultfx__hit--orb { left: 50%; top: 60%; }
+  .mod-wuyiba-ultfx__hit--plus { left: 26%; top: 60%; }
+  .mod-wuyiba-ultfx__hit--meteor { left: 78%; top: 58%; width: 36%; }
+}
+
+/* ==========================================================================
+   Round 3 — expressive cat acting (plane ears / head tilt / chewing gum /
+   hiss breath / head-turn dodge) and a reworked ROUND badge
+   ========================================================================== */
+
+/* --- ROUND badge --- */
+.mod-wuyiba-round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 76px;
+  padding: 2px;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  clip-path: polygon(16% 0, 84% 0, 100% 18%, 100% 82%, 84% 100%, 16% 100%, 0 82%, 0 18%);
+  background: linear-gradient(180deg, #ffe3a3 0%, #ff9a48 32%, rgba(255, 138, 60, 0.42) 54%, #62c3ff 100%);
+  filter: drop-shadow(0 0 10px rgba(255, 154, 72, 0.32)) drop-shadow(0 5px 10px rgba(0, 0, 0, 0.5));
+}
+
+.mod-wuyiba-round::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  clip-path: polygon(15% 0, 85% 0, 100% 17%, 100% 83%, 85% 100%, 15% 100%, 0 83%, 0 17%);
+  background:
+    radial-gradient(120% 100% at 50% 0%, #273650 0%, #0d1628 54%, #050a15 100%);
+}
+
+.mod-wuyiba-round::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 12%;
+  right: 12%;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 232, 176, 0.95), transparent);
+}
+
+.mod-wuyiba-round b {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-top: 4px;
+  line-height: 1;
+  color: inherit;
+}
+
+.mod-wuyiba-round b em {
+  display: block;
+  font-style: normal;
+  font-family: var(--wy-mono);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: #ffd08c;
+  text-shadow: 0 0 8px rgba(255, 170, 90, 0.45);
+}
+
+.mod-wuyiba-round b strong {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--wy-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 0.9;
+  background: linear-gradient(180deg, #fffbea 0%, #ffd76c 44%, #ff8b3d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(110, 38, 0, 0.72)) drop-shadow(0 0 9px rgba(255, 154, 72, 0.5));
+}
+
+.mod-wuyiba-round > span {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin-top: 3px;
+  margin-bottom: 4px;
+  font-family: var(--wy-mono);
+  font-size: 5.8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: #8fa8c8;
+}
+
+.mod-wuyiba-round.is-pop {
+  animation: mod-wuyiba-round-pop 440ms var(--ease-emphasis, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes mod-wuyiba-round-pop {
+  0% { transform: scale(1); }
+  34% { transform: scale(1.13) rotate(-2deg); }
+  66% { transform: scale(0.97) rotate(1deg); }
+  100% { transform: scale(1); }
+}
+
+/* --- per-cat acting rig coordinates --- */
+.mod-wuyiba-catrig {
+  --hx: 50%;
+  --hy: 25%;
+  --hrx: 22%;
+  --hry: 18%;
+  --neck: 50% 34%;
+  --mx: 58%;
+  --my: 33%;
+  --mw: 8%;
+  --mh: 5%;
+  --tilt: 1;
+  --ear-holes: 0 0, 0 0, 0 0, 0 0;
+  --elx: 28%;
+  --ely: 12%;
+  --elr: -8deg;
+  --erx: 56%;
+  --ery: 11%;
+  --err: 8deg;
+  --ew: 17%;
+  --ear-fur: #e8892e;
+  --ear-fur2: #b85519;
+  --ear-inner: #f7c3a8;
+}
+
+.mod-wuyiba-catrig[data-cat="laowu"] {
+  --hx: 51%; --hy: 25%; --hrx: 24%; --hry: 19%; --neck: 52% 35%; --mx: 59%; --my: 33.5%; --mw: 8.6%; --mh: 5.4%; --tilt: 1;
+  --ear-holes: 27% 8%, 29% 26%, 43% 17%, 27% 8%, 57% 14%, 72% 25%, 72% 3%, 57% 14%;
+  --elx: 20%; --ely: 13%; --elr: -7deg; --erx: 55%; --ery: 11%; --err: 7deg; --ew: 17%;
+  --ear-fur: #ef9335; --ear-fur2: #b95418; --ear-inner: #ffc2a6;
+}
+
+.mod-wuyiba-catrig[data-cat="jimi"] {
+  --hx: 72%; --hy: 24%; --hrx: 19%; --hry: 17%; --neck: 71% 35%; --mx: 79%; --my: 33%; --mw: 7.2%; --mh: 4.6%; --tilt: -1;
+  --ear-holes: 60% 7%, 58% 21%, 69% 17%, 60% 7%, 80% 17%, 92% 28%, 95% 14%, 80% 17%;
+  --elx: 52%; --ely: 11%; --elr: -6deg; --erx: 78%; --ery: 12%; --err: 9deg; --ew: 15%;
+  --ear-fur: #8d7047; --ear-fur2: #4f3c28; --ear-inner: #d9a891;
+}
+
+.mod-wuyiba-catrig[data-cat="meiqiu"] {
+  --hx: 72%; --hy: 25%; --hrx: 17%; --hry: 16%; --neck: 71% 35%; --mx: 79%; --my: 32.5%; --mw: 7%; --mh: 4.4%; --tilt: 1;
+  --ear-holes: 58% 8%, 58% 20%, 68% 18%, 58% 8%, 68% 17%, 77% 23%, 77% 6%, 68% 17%;
+  --elx: 51%; --ely: 12%; --elr: -6deg; --erx: 68%; --ery: 10%; --err: 8deg; --ew: 14%;
+  --ear-fur: #3a2d52; --ear-fur2: #1b1329; --ear-inner: #b184c9;
+}
+
+.mod-wuyiba-catrig[data-cat="naigai"] {
+  --hx: 55%; --hy: 25%; --hrx: 23%; --hry: 19%; --neck: 56% 36%; --mx: 65%; --my: 34%; --mw: 7%; --mh: 4.4%; --tilt: -1;
+  --ear-holes: 39% 8%, 38% 22%, 52% 16%, 39% 8%, 63% 15%, 79% 24%, 78% 6%, 63% 15%;
+  --elx: 31%; --ely: 12%; --elr: -7deg; --erx: 62%; --ery: 11%; --err: 7deg; --ew: 16%;
+  --ear-fur: #fff3ea; --ear-fur2: #e3b7b0; --ear-inner: #f6b6bc;
+}
+
+.mod-wuyiba-catrig[data-cat="orion"] {
+  --hx: 50%; --hy: 26%; --hrx: 21%; --hry: 18%; --neck: 51% 36%; --mx: 58%; --my: 33.5%; --mw: 7.6%; --mh: 5%; --tilt: 1;
+  --ear-holes: 33% 15%, 32% 27%, 46% 21%, 33% 15%, 47% 19%, 61% 25%, 57% 9%, 47% 19%;
+  --elx: 25%; --ely: 16%; --elr: -8deg; --erx: 49%; --ery: 13%; --err: 7deg; --ew: 17%;
+  --ear-fur: #2b2b36; --ear-fur2: #13131c; --ear-inner: #f2a9b3;
+}
+
+.mod-wuyiba-catrig[data-cat="lanpang"] {
+  --hx: 51%; --hy: 21%; --hrx: 22%; --hry: 18%; --neck: 51% 33%; --mx: 58%; --my: 30%; --mw: 8.4%; --mh: 4.8%; --tilt: -1;
+  --ear-holes: 37% 3%, 36% 19%, 52% 12%, 37% 3%, 55% 12%, 72% 22%, 71% 5%, 55% 12%;
+  --elx: 27%; --ely: 8%; --elr: -6deg; --erx: 57%; --ery: 7%; --err: 7deg; --ew: 17%;
+  --ear-fur: #7186ac; --ear-fur2: #3e4d6e; --ear-inner: #c9a2b5;
+}
+
+.mod-wuyiba-catrig__actor {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--face, 1));
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+
+.mod-wuyiba-battle[data-arena="yard-day"] .mod-wuyiba-catrig__actor,
+.mod-wuyiba-battle[data-arena="concrete-day"] .mod-wuyiba-catrig__actor {
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 2px rgba(10, 8, 6, 0.85));
+}
+
+.mod-wuyiba-catrig__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none !important;
+  filter: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mod-wuyiba-catrig__base {
+  animation: none !important;
+  -webkit-mask-image: radial-gradient(ellipse var(--hrx) var(--hry) at var(--hx) var(--hy), transparent 74%, #000 91%);
+  mask-image: radial-gradient(ellipse var(--hrx) var(--hry) at var(--hx) var(--hy), transparent 74%, #000 91%);
+}
+
+.mod-wuyiba-catrig__head {
+  -webkit-mask-image: radial-gradient(ellipse var(--hrx) var(--hry) at var(--hx) var(--hy), #000 70%, transparent 94%);
+  mask-image: radial-gradient(ellipse var(--hrx) var(--hry) at var(--hx) var(--hy), #000 70%, transparent 94%);
+  transform-origin: var(--neck);
+  will-change: transform;
+}
+
+/* plane ears: hide original ear triangles on the actor, show folded decals above */
+.mod-wuyiba-catrig__body.is-plane-ears .mod-wuyiba-catrig__actor {
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--ear-holes));
+}
+
+.mod-wuyiba-catrig__ears {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  transform: scaleX(var(--face, 1));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__body.is-plane-ears .mod-wuyiba-catrig__ears {
+  opacity: 1;
+}
+
+.mod-wuyiba-catrig__ears i {
+  position: absolute;
+  width: var(--ew, 17%);
+  height: calc(var(--ew, 17%) * 0.46);
+  background: linear-gradient(180deg, var(--ear-fur), var(--ear-fur2));
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.75));
+  transform-origin: 78% 50%;
+}
+
+.mod-wuyiba-catrig__ears i::after {
+  content: '';
+  position: absolute;
+  inset: 18% 18% 24% 20%;
+  background: linear-gradient(180deg, var(--ear-inner), rgba(255, 255, 255, 0.25));
+  opacity: 0.9;
+}
+
+.mod-wuyiba-catrig__ears i:first-child {
+  left: var(--elx);
+  top: var(--ely);
+  clip-path: polygon(100% 50%, 56% 8%, 4% 22%, 12% 78%, 58% 100%);
+}
+
+.mod-wuyiba-catrig__ears i:first-child::after {
+  clip-path: polygon(92% 50%, 54% 24%, 18% 32%, 24% 72%, 56% 90%);
+}
+
+.mod-wuyiba-catrig__ears i:last-child {
+  left: var(--erx);
+  top: var(--ery);
+  clip-path: polygon(0 50%, 44% 8%, 96% 22%, 88% 78%, 42% 100%);
+}
+
+.mod-wuyiba-catrig__ears i:last-child::after {
+  clip-path: polygon(8% 50%, 46% 24%, 82% 32%, 76% 72%, 44% 90%);
+}
+
+.mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__ears i:first-child,
+.mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__ears i:first-child {
+  animation: mod-wuyiba-ear-plane-l 900ms cubic-bezier(0.18, 0.9, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__ears i:last-child,
+.mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__ears i:last-child {
+  animation: mod-wuyiba-ear-plane-r 900ms cubic-bezier(0.18, 0.9, 0.3, 1) both;
+}
+
+@keyframes mod-wuyiba-ear-plane-l {
+  0% { transform: translate(28%, -38%) rotate(calc(var(--elr) + 34deg)) scale(0.55); opacity: 0; }
+  22% { transform: translate(0, 0) rotate(calc(var(--elr) - 6deg)) scale(1.06, 0.94); opacity: 1; }
+  36% { transform: translate(-4%, 2%) rotate(var(--elr)) scale(1.08, 0.82); }
+  52% { transform: translate(-2%, 0) rotate(calc(var(--elr) + 3deg)) scale(0.98, 1.02); }
+  68% { transform: translate(-4%, 2%) rotate(var(--elr)) scale(1.06, 0.84); }
+  84% { transform: translate(-2%, 0) rotate(calc(var(--elr) + 2deg)) scale(1); }
+  100% { transform: translate(0, 0) rotate(var(--elr)) scale(0.96, 0.9); opacity: 0.95; }
+}
+
+@keyframes mod-wuyiba-ear-plane-r {
+  0% { transform: translate(-28%, -38%) rotate(calc(var(--err) - 34deg)) scale(0.55); opacity: 0; }
+  22% { transform: translate(0, 0) rotate(calc(var(--err) + 6deg)) scale(1.06, 0.94); opacity: 1; }
+  36% { transform: translate(4%, 2%) rotate(var(--err)) scale(1.08, 0.82); }
+  52% { transform: translate(2%, 0) rotate(calc(var(--err) - 3deg)) scale(0.98, 1.02); }
+  68% { transform: translate(4%, 2%) rotate(var(--err)) scale(1.06, 0.84); }
+  84% { transform: translate(2%, 0) rotate(calc(var(--err) - 2deg)) scale(1); }
+  100% { transform: translate(0, 0) rotate(var(--err)) scale(0.96, 0.9); opacity: 0.95; }
+}
+
+/* open maw / gum / breath / sound gag */
+.mod-wuyiba-catrig__maw {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  z-index: 6;
+  width: var(--mw, 8%);
+  height: var(--mh, 5%);
+  transform: translate(-50%, -50%) scale(0.3);
+  transform-origin: 50% 40%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #6c1726 0%, #340812 58%, #16030a 100%);
+  box-shadow: 0 0 0 1.5px rgba(18, 4, 8, 0.65), 0 0 8px rgba(255, 120, 120, 0.25);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__maw::before,
+.mod-wuyiba-catrig__maw::after {
+  content: '';
+  position: absolute;
+  top: -1%;
+  width: 18%;
+  height: 34%;
+  background: #fff8ec;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.mod-wuyiba-catrig__maw::before { left: 22%; }
+.mod-wuyiba-catrig__maw::after { right: 22%; }
+
+.mod-wuyiba-catrig__maw i {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 4%;
+  height: 48%;
+  border-radius: 50% 50% 45% 45%;
+  background: linear-gradient(180deg, #ff91ac, #dd4f78);
+}
+
+.mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__maw {
+  animation: mod-wuyiba-maw-roar 1080ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__maw {
+  animation: mod-wuyiba-maw-hiss 860ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-ultcast .mod-wuyiba-catrig__maw {
+  animation: mod-wuyiba-maw-ult 1080ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+@keyframes mod-wuyiba-maw-roar {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3, 0.2); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(0.7, 1.15); }
+  28% { opacity: 1; transform: translate(-50%, -50%) scale(1.05, 1.55); }
+  40% { transform: translate(-50%, -50%) scale(0.94, 1.3); }
+  52% { transform: translate(-50%, -50%) scale(1.08, 1.62); }
+  66% { transform: translate(-50%, -50%) scale(0.96, 1.36); }
+  82% { transform: translate(-50%, -50%) scale(1.02, 1.5); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.5, 0.4); }
+}
+
+@keyframes mod-wuyiba-maw-hiss {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4, 0.2); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(0.9, 0.75); }
+  38% { opacity: 1; transform: translate(-50%, -50%) scale(1.12, 1.25); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.0, 1.05); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.7, 0.4); }
+}
+
+@keyframes mod-wuyiba-maw-ult {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1, 1.5); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1.22, 1.72); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8, 0.8); }
+}
+
+.mod-wuyiba-catrig__gum {
+  position: absolute;
+  left: calc(var(--mx) + 2.2%);
+  top: calc(var(--my) - 0.6%);
+  z-index: 7;
+  width: 9.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0 8%, #ffd1e8 24%, #ff8fc4 58%, #e957a0 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset -3px -4px 6px rgba(190, 40, 120, 0.35), 0 0 8px rgba(255, 130, 190, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__gum::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  top: 15%;
+  width: 24%;
+  height: 18%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  transform: rotate(-28deg);
+}
+
+.mod-wuyiba-catrig__gumpop {
+  position: absolute;
+  left: calc(var(--mx) + 2.2%);
+  top: calc(var(--my) - 0.6%);
+  z-index: 7;
+  width: 11%;
+  aspect-ratio: 1;
+  margin-left: 0;
+  margin-top: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 170, 215, 0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gum {
+  animation: mod-wuyiba-gum-chew 1340ms linear both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gumpop {
+  animation: mod-wuyiba-gumpop-ring 360ms 1010ms ease-out both;
+}
+
+@keyframes mod-wuyiba-gum-chew {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.15, 0.1); }
+  6% { opacity: 1; transform: translate(-50%, -50%) scale(0.9, 0.72); }
+  14% { transform: translate(-50%, -50%) scale(0.42, 0.32); }
+  22% { transform: translate(-50%, -50%) scale(0.95, 0.76); }
+  30% { transform: translate(-50%, -50%) scale(0.44, 0.34); }
+  38% { transform: translate(-50%, -50%) scale(1.0, 0.8); }
+  46% { transform: translate(-50%, -50%) scale(0.46, 0.36); }
+  54% { transform: translate(-50%, -50%) scale(1.06, 0.86); }
+  62% { transform: translate(-50%, -50%) scale(0.5, 0.38); }
+  70% { transform: translate(-50%, -50%) translateY(-2%) scale(1.28, 1.2); }
+  78% { transform: translate(-50%, -50%) translateY(-3%) scale(1.62, 1.56); }
+  84% { transform: translate(-50%, -50%) translateY(-3%) scale(1.72, 1.66); }
+  88% { opacity: 1; transform: translate(-50%, -50%) scale(0.12, 0.12); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+}
+
+@keyframes mod-wuyiba-gumpop-ring {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.35); }
+}
+
+.mod-wuyiba-catrig__breath {
+  position: absolute;
+  left: calc(var(--mx) + 1%);
+  top: var(--my);
+  z-index: 5;
+  width: 40%;
+  height: 19%;
+  transform-origin: 0 50%;
+  transform: translateY(-50%) scale(0.05, 0.35);
+  clip-path: polygon(0 36%, 100% 2%, 90% 50%, 100% 98%, 0 64%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.86) 0 4%, rgba(150, 235, 255, 0.38) 4% 8%, transparent 8% 13%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.7), rgba(140, 230, 255, 0.08));
+  filter: drop-shadow(0 0 6px rgba(150, 232, 255, 0.55));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__breath {
+  animation: mod-wuyiba-breath-blast 880ms cubic-bezier(0.16, 0.86, 0.28, 1) both;
+}
+
+@keyframes mod-wuyiba-breath-blast {
+  0% { opacity: 0; transform: translateY(-50%) scale(0.05, 0.3); }
+  18% { opacity: 0.95; transform: translateY(-50%) scale(0.75, 0.85); }
+  34% { transform: translateY(-50%) scale(1.02, 1); }
+  62% { opacity: 0.85; transform: translateY(-50%) scale(1.08, 1.04); }
+  100% { opacity: 0; transform: translateY(-50%) scale(1.2, 1.12); }
+}
+
+.mod-wuyiba-catrig__gag {
+  position: absolute;
+  left: calc(var(--mx) + 2%);
+  top: calc(var(--my) - 13%);
+  z-index: 8;
+  font-family: var(--wy-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(11px, 1.5vw, 17px);
+  letter-spacing: 0.04em;
+  color: #fff7e2;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 10px var(--ac, #ffb35c);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gag {
+  animation: mod-wuyiba-gag-pop 1100ms ease-out both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-dodge .mod-wuyiba-catrig__gag {
+  left: calc(var(--hx) + 8%);
+  top: calc(var(--hy) - 15%);
+  color: #dff7ff;
+  animation: mod-wuyiba-gag-turn 900ms ease-out both;
+}
+
+@keyframes mod-wuyiba-gag-pop {
+  0% { opacity: 0; transform: translate(-40%, 40%) rotate(-10deg) scale(0.6); }
+  16% { opacity: 1; transform: translate(0, 0) rotate(-4deg) scale(1.05); }
+  34% { opacity: 0.9; transform: translate(14%, -30%) rotate(2deg) scale(0.96); }
+  54% { opacity: 0.85; transform: translate(26%, -58%) rotate(-3deg) scale(1.04); }
+  80% { opacity: 0.6; transform: translate(38%, -86%) rotate(2deg) scale(0.95); }
+  100% { opacity: 0; transform: translate(46%, -108%) rotate(0) scale(0.9); }
+}
+
+@keyframes mod-wuyiba-gag-turn {
+  0% { opacity: 0; transform: translate(0, 20%) rotate(12deg) scale(0.7); }
+  20% { opacity: 1; transform: translate(0, 0) rotate(6deg) scale(1.06); }
+  68% { opacity: 0.95; transform: translate(4%, -10%) rotate(8deg) scale(1); }
+  100% { opacity: 0; transform: translate(8%, -34%) rotate(10deg) scale(0.9); }
+}
+
+/* --- acting: body + head choreography --- */
+.mod-wuyiba-catrig__body.is-anim-roar { animation: mod-wuyiba-act-roar 1120ms cubic-bezier(0.2, 0.86, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-sass { animation: mod-wuyiba-act-sass 1320ms linear both; }
+.mod-wuyiba-catrig__body.is-anim-hiss { animation: mod-wuyiba-act-hiss 940ms cubic-bezier(0.2, 0.86, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-dodge { animation: mod-wuyiba-act-dodge 980ms cubic-bezier(0.2, 0.86, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-hit { animation: mod-wuyiba-anim-hit 560ms ease-out both; }
+.mod-wuyiba-catrig__body.is-anim-reel { animation: mod-wuyiba-anim-reel 700ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.mod-wuyiba-catrig__body.is-anim-charging { animation: mod-wuyiba-anim-charging 340ms ease-in-out infinite alternate; }
+.mod-wuyiba-catrig__body.is-anim-ultcast { animation: mod-wuyiba-anim-ultcast 1100ms cubic-bezier(0.18, 0.9, 0.28, 1) both; }
+
+.mod-wuyiba-catrig__body.is-anim-hit .mod-wuyiba-catrig__actor {
+  animation: mod-wuyiba-hit-flash 460ms ease-out both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-roar 1120ms cubic-bezier(0.2, 0.86, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-chew 148ms ease-in-out 9 alternate both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-hiss 940ms cubic-bezier(0.2, 0.86, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-dodge .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-turn 980ms cubic-bezier(0.2, 0.86, 0.3, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-ultcast .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-ult 1100ms cubic-bezier(0.18, 0.9, 0.28, 1) both;
+}
+
+.mod-wuyiba-catrig__body.is-anim-charging .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-charge 340ms ease-in-out infinite alternate;
+}
+
+.mod-wuyiba-catrig__body.is-anim-hit .mod-wuyiba-catrig__head {
+  animation: mod-wuyiba-head-hit 560ms ease-out both;
+}
+
+@keyframes mod-wuyiba-act-roar {
+  0% { transform: translate(0, 0) scale(1, 1) rotate(0); }
+  9% { transform: translate(calc(var(--dir) * -7%), 2%) scale(1.02, 0.96) rotate(calc(var(--dir) * -2deg)); }
+  20% { transform: translate(calc(var(--dir) * -11%), 4%) scale(0.95, 1.05) rotate(calc(var(--dir) * -4deg)); }
+  32% { transform: translate(calc(var(--dir) * 24%), -5%) scale(1.13, 0.93) rotate(calc(var(--dir) * 4deg)); }
+  44% { transform: translate(calc(var(--dir) * 22%), -3%) scale(1.07, 0.99) rotate(calc(var(--dir) * 2deg)); }
+  57% { transform: translate(calc(var(--dir) * 26%), -5%) scale(1.12, 0.94) rotate(calc(var(--dir) * 4deg)); }
+  70% { transform: translate(calc(var(--dir) * 21%), -2%) scale(1.05, 1) rotate(calc(var(--dir) * 1deg)); }
+  84% { transform: translate(calc(var(--dir) * 14%), 0) scale(1.02, 1) rotate(0); }
+  100% { transform: translate(0, 0) scale(1, 1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-act-sass {
+  0% { transform: translate(0, 0) rotate(0) scale(1); }
+  12% { transform: translate(calc(var(--dir) * 8%), -2%) rotate(calc(var(--dir) * 3deg)) scale(1.03, 0.97); }
+  25% { transform: translate(calc(var(--dir) * 12%), 2%) rotate(calc(var(--dir) * -2deg)) scale(0.98, 1.02); }
+  38% { transform: translate(calc(var(--dir) * 18%), -3%) rotate(calc(var(--dir) * 4deg)) scale(1.04, 0.96); }
+  51% { transform: translate(calc(var(--dir) * 22%), 2%) rotate(calc(var(--dir) * -3deg)) scale(0.98, 1.02); }
+  64% { transform: translate(calc(var(--dir) * 20%), -3%) rotate(calc(var(--dir) * 3deg)) scale(1.04, 0.96); }
+  78% { transform: translate(calc(var(--dir) * 14%), 1%) rotate(calc(var(--dir) * -1deg)) scale(0.99, 1.01); }
+  90% { transform: translate(calc(var(--dir) * 6%), -1%) rotate(0) scale(1.01); }
+  100% { transform: translate(0, 0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-act-hiss {
+  0% { transform: translate(0, 0) scale(1, 1) rotate(0); }
+  18% { transform: translate(calc(var(--dir) * -10%), 4%) scale(0.97, 1.06) rotate(calc(var(--dir) * -4deg)); }
+  32% { transform: translate(calc(var(--dir) * 22%), -3%) scale(1.11, 0.9) rotate(calc(var(--dir) * 3deg)); }
+  46% { transform: translate(calc(var(--dir) * 27%), -2%) scale(1.06, 0.95) rotate(calc(var(--dir) * 1deg)); }
+  62% { transform: translate(calc(var(--dir) * 24%), -3%) scale(1.08, 0.93) rotate(calc(var(--dir) * 2deg)); }
+  78% { transform: translate(calc(var(--dir) * 16%), -1%) scale(1.02, 1); }
+  100% { transform: translate(0, 0) scale(1, 1) rotate(0); }
+}
+
+@keyframes mod-wuyiba-act-dodge {
+  0% { transform: translate(0, 0) rotate(0) scale(1); }
+  18% { transform: translate(calc(var(--dir) * -26%), -8%) rotate(calc(var(--dir) * 8deg)) scale(0.94, 1.05); }
+  38% { transform: translate(calc(var(--dir) * -64%), -12%) rotate(calc(var(--dir) * 14deg)) scale(0.9, 1.08); }
+  58% { transform: translate(calc(var(--dir) * -58%), -6%) rotate(calc(var(--dir) * 10deg)) scale(0.96, 1.03); }
+  78% { transform: translate(calc(var(--dir) * -30%), -2%) rotate(calc(var(--dir) * 4deg)) scale(1.01); }
+  100% { transform: translate(0, 0) rotate(0) scale(1); }
+}
+
+@keyframes mod-wuyiba-head-roar {
+  0% { transform: rotate(0) translate(0, 0); }
+  10% { transform: rotate(calc(var(--tilt) * -7deg)) translateY(1.5%); }
+  22% { transform: rotate(calc(var(--tilt) * 16deg)) translate(1.5%, -2%); }
+  34% { transform: rotate(calc(var(--tilt) * 9deg)) translate(0, 0); }
+  46% { transform: rotate(calc(var(--tilt) * 18deg)) translate(1.6%, -2.2%); }
+  58% { transform: rotate(calc(var(--tilt) * 10deg)) translate(0.6%, -0.5%); }
+  70% { transform: rotate(calc(var(--tilt) * 17deg)) translate(1.4%, -2%); }
+  84% { transform: rotate(calc(var(--tilt) * 12deg)) translate(0.6%, 0); }
+  100% { transform: rotate(0) translate(0, 0); }
+}
+
+@keyframes mod-wuyiba-head-chew {
+  0% { transform: rotate(calc(var(--tilt) * -3deg)) translateY(-0.5%) scaleY(1); }
+  100% { transform: rotate(calc(var(--tilt) * 3deg)) translateY(1.8%) scaleY(0.97); }
+}
+
+@keyframes mod-wuyiba-head-hiss {
+  0% { transform: rotate(0) translate(0, 0); }
+  18% { transform: rotate(calc(var(--tilt) * -8deg)) translate(-3%, 2%); }
+  34% { transform: rotate(calc(var(--tilt) * 5deg)) translate(5%, 2.5%) scale(1.03); }
+  48% { transform: rotate(calc(var(--tilt) * 2deg)) translate(3.5%, 1.5%); }
+  62% { transform: rotate(calc(var(--tilt) * 6deg)) translate(4.5%, 2%) scale(1.02); }
+  100% { transform: rotate(0) translate(0, 0); }
+}
+
+@keyframes mod-wuyiba-head-turn {
+  0% { transform: rotate(0) translateX(0) scaleX(1); }
+  32% { transform: rotate(calc(var(--tilt) * -24deg)) translateX(-5%) scaleX(0.92); }
+  56% { transform: rotate(calc(var(--tilt) * -20deg)) translateX(-4%) scaleX(0.93); }
+  82% { transform: rotate(calc(var(--tilt) * -17deg)) translateX(-3%) scaleX(0.95); }
+  100% { transform: rotate(0) translateX(0) scaleX(1); }
+}
+
+@keyframes mod-wuyiba-head-ult {
+  0% { transform: rotate(0) translate(0, 0); }
+  16% { transform: rotate(calc(var(--tilt) * -10deg)) translateY(3%); }
+  36% { transform: rotate(calc(var(--tilt) * 13deg)) translate(1%, -3%); }
+  62% { transform: rotate(calc(var(--tilt) * 9deg)) translate(0.5%, -2%); }
+  82% { transform: rotate(calc(var(--tilt) * 12deg)) translate(1%, -2.5%); }
+  100% { transform: rotate(0) translate(0, 0); }
+}
+
+@keyframes mod-wuyiba-head-charge {
+  0% { transform: rotate(calc(var(--tilt) * -4deg)) translateY(1%); }
+  100% { transform: rotate(calc(var(--tilt) * 2deg)) translateY(-1%); }
+}
+
+@keyframes mod-wuyiba-head-hit {
+  0% { transform: rotate(0) translate(0, 0); }
+  20% { transform: rotate(calc(var(--tilt) * 18deg)) translate(3%, 2%); }
+  46% { transform: rotate(calc(var(--tilt) * -8deg)) translate(-1%, 1%); }
+  72% { transform: rotate(calc(var(--tilt) * 6deg)) translate(1%, 0); }
+  100% { transform: rotate(0) translate(0, 0); }
+}
+
+/* ROUND badge & acting responsive tuning */
+@media (max-width: 760px) {
+  .mod-wuyiba-round {
+    width: 66px;
+    height: 52px;
+    padding: 1.5px;
+  }
+
+  .mod-wuyiba-round::before {
+    inset: 1.5px;
+  }
+
+  .mod-wuyiba-round b {
+    margin-top: 3px;
+  }
+
+  .mod-wuyiba-round b em {
+    font-size: 6.4px;
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+  }
+
+  .mod-wuyiba-round b strong {
+    font-size: 22px;
+  }
+
+  .mod-wuyiba-round > span {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .mod-wuyiba-round {
+    width: 58px;
+    height: 42px;
+    padding: 1.5px;
+  }
+
+  .mod-wuyiba-round::before {
+    inset: 1.5px;
+  }
+
+  .mod-wuyiba-round b {
+    margin-top: 2px;
+  }
+
+  .mod-wuyiba-round b em {
+    font-size: 5.6px;
+  }
+
+  .mod-wuyiba-round b strong {
+    font-size: 18px;
+  }
+
+  .mod-wuyiba-round > span {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-wuyiba-root *,
+  .mod-wuyiba-root *::before,
+  .mod-wuyiba-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mod-wuyiba-mode-indicator {
+    transition: none !important;
+  }
+
+  /* Core combat acting stays readable even when decorative motion is off:
+     plane ears, head tilt, chewing bubble, hiss breath and hit reactions. */
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-roar { animation-duration: 1120ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-sass { animation-duration: 1320ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hiss { animation-duration: 940ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-dodge { animation-duration: 980ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hit { animation-duration: 560ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-reel { animation-duration: 700ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-charging {
+    animation-duration: 340ms !important;
+    animation-iteration-count: infinite !important;
+  }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-ultcast { animation-duration: 1100ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig.is-win .mod-wuyiba-catrig__body {
+    animation-duration: 620ms !important;
+    animation-iteration-count: infinite !important;
+  }
+  .mod-wuyiba-root .mod-wuyiba-catrig.is-lose .mod-wuyiba-catrig__body { animation-duration: 760ms !important; }
+
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hit .mod-wuyiba-catrig__actor { animation-duration: 460ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__head { animation-duration: 1120ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__head {
+    animation-duration: 148ms !important;
+    animation-iteration-count: 9 !important;
+  }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__head { animation-duration: 940ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-dodge .mod-wuyiba-catrig__head { animation-duration: 980ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-ultcast .mod-wuyiba-catrig__head { animation-duration: 1100ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-charging .mod-wuyiba-catrig__head {
+    animation-duration: 340ms !important;
+    animation-iteration-count: infinite !important;
+  }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hit .mod-wuyiba-catrig__head { animation-duration: 560ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__ears i,
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__ears i { animation-duration: 900ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-roar .mod-wuyiba-catrig__maw { animation-duration: 1080ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__maw { animation-duration: 860ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-ultcast .mod-wuyiba-catrig__maw { animation-duration: 1080ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gum { animation-duration: 1340ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gumpop { animation-duration: 360ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-hiss .mod-wuyiba-catrig__breath { animation-duration: 880ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-sass .mod-wuyiba-catrig__gag { animation-duration: 1100ms !important; }
+  .mod-wuyiba-root .mod-wuyiba-catrig__body.is-anim-dodge .mod-wuyiba-catrig__gag { animation-duration: 900ms !important; }
+}
+/* ============================================================
+   吴一把 · 静态多图角色表现层（覆盖旧骨骼/拼贴样式）
+   所有动作源图朝左；左侧玩家 --face:-1 镜像朝右，右侧对手 --face:1 朝左。
+   ============================================================ */
+.mod-wuyiba-catrig .mod-wuyiba-catrig__body {
+  animation: none;
+  transform-origin: 50% 92%;
+}
+.mod-wuyiba-catrig {
+  --face: -1;
+  --entry-x: -160%;
+  --entry-dur: 560ms;
+}
+.mod-wuyiba-catrig--enemy {
+  --face: 1;
+  --entry-x: 160%;
+}
+.mod-wuyiba-catstatic {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--face, 1));
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+.mod-wuyiba-catrig .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 90ms linear;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+.mod-wuyiba-battle[data-arena="yard-day"] .mod-wuyiba-catrig .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img,
+.mod-wuyiba-battle[data-arena="concrete-day"] .mod-wuyiba-catrig .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img {
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 2px rgba(10, 8, 6, 0.85));
+}
+.mod-wuyiba-catrig .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img.is-on {
+  opacity: 1;
+  z-index: 2;
+}
+
+/* 待机呼吸 */
+.mod-wuyiba-catrig[data-wystate="idle"] .mod-wuyiba-catstatic {
+  animation: wy-static-idle 3.2s ease-in-out infinite alternate;
+}
+@keyframes wy-static-idle {
+  from { transform: scaleX(var(--face, 1)) translateY(0) scale(1.004); }
+  to { transform: scaleX(var(--face, 1)) translateY(-1.4%) scale(1.016); }
+}
+
+/* 进场双帧：跑入 → 落地 */
+.mod-wuyiba-catrig.is-entering[data-wystate="entry_run"] .mod-wuyiba-catstatic {
+  animation: wy-static-runin var(--entry-dur, 560ms) cubic-bezier(0.2, 0.85, 0.32, 1) both;
+}
+@keyframes wy-static-runin {
+  0% { transform: scaleX(var(--face, 1)) translateX(var(--entry-x)) translateY(0) scale(1); }
+  62% { transform: scaleX(var(--face, 1)) translateX(0) translateY(-5%) scale(1.03); }
+  82% { transform: scaleX(var(--face, 1)) translateX(0) translateY(1.5%) scale(0.98, 0.96); }
+  100% { transform: scaleX(var(--face, 1)) translateX(0) translateY(0) scale(1); }
+}
+.mod-wuyiba-catrig.is-landing[data-wystate="entry_land"] .mod-wuyiba-catstatic {
+  animation: wy-static-land 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes wy-static-land {
+  0% { transform: scaleX(var(--face, 1)) translateY(-4%) scale(1.02); }
+  35% { transform: scaleX(var(--face, 1)) translateY(3%) scale(1.04, 0.93); }
+  70% { transform: scaleX(var(--face, 1)) translateY(-1%) scale(0.99, 1.02); }
+  100% { transform: scaleX(var(--face, 1)) translateY(0) scale(1); }
+}
+
+/* 老吴：下压蓄势 → 朝对手怒冲 */
+.mod-wuyiba-catrig[data-wystate="laowu"] .mod-wuyiba-catstatic {
+  animation: wy-static-laowu 1120ms cubic-bezier(0.2, 0.86, 0.3, 1) both;
+}
+@keyframes wy-static-laowu {
+  0% { transform: scaleX(var(--face, 1)) translateX(0) translateY(0) scale(1); }
+  14% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -4%)) translateY(4%) scale(0.97, 0.94); }
+  26% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 12%)) translateY(-3%) scale(1.07, 1.05); }
+  44% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 11%)) translateY(-1%) rotate(calc(var(--dir) * -1.5deg)) scale(1.05); }
+  68% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 12%)) translateY(-2%) scale(1.06); }
+  86% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 4%)) scale(1.02); }
+  100% { transform: scaleX(var(--face, 1)) translateX(0) translateY(0) scale(1); }
+}
+
+/* 内个内个：左右晃头嚼嚼嚼 */
+.mod-wuyiba-catrig[data-wystate="neige"] .mod-wuyiba-catstatic {
+  animation: wy-static-neige 1320ms ease-in-out both;
+}
+@keyframes wy-static-neige {
+  0%, 100% { transform: scaleX(var(--face, 1)) rotate(0deg) translateY(0) scale(1); }
+  12% { transform: scaleX(var(--face, 1)) rotate(calc(var(--dir) * -2.5deg)) translateY(-2%) scale(1.02); }
+  28% { transform: scaleX(var(--face, 1)) rotate(calc(var(--dir) * 2.5deg)) translateY(0) scale(1); }
+  44% { transform: scaleX(var(--face, 1)) rotate(calc(var(--dir) * -2deg)) translateY(-1.5%) scale(1.02); }
+  62% { transform: scaleX(var(--face, 1)) rotate(calc(var(--dir) * 2.2deg)) translateY(0) scale(1); }
+  80% { transform: scaleX(var(--face, 1)) rotate(calc(var(--dir) * -1.4deg)) translateY(-1%); }
+}
+
+/* 哈：后缩蓄气 → 朝对手喷出 */
+.mod-wuyiba-catrig[data-wystate="ha"] .mod-wuyiba-catstatic {
+  animation: wy-static-ha 940ms cubic-bezier(0.2, 0.86, 0.3, 1) both;
+}
+@keyframes wy-static-ha {
+  0% { transform: scaleX(var(--face, 1)) translateX(0) scale(1); }
+  16% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -5%)) translateY(2%) scale(0.97, 0.96); }
+  34% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 9%)) translateY(-2%) scale(1.07, 1.04); }
+  62% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 8%)) rotate(calc(var(--dir) * 1.2deg)) scale(1.05); }
+  84% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 2%)) scale(1.01); }
+  100% { transform: scaleX(var(--face, 1)) translateX(0) scale(1); }
+}
+
+/* 走位双帧：起跳 → 落地 */
+.mod-wuyiba-catrig[data-wystate="dodge_jump"] .mod-wuyiba-catstatic {
+  animation: wy-static-dodgejump 0.34s cubic-bezier(0.22, 0.85, 0.3, 1) both;
+}
+@keyframes wy-static-dodgejump {
+  0% { transform: scaleX(var(--face, 1)) translateX(0) translateY(0) rotate(0deg) scale(1); }
+  38% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -14%)) translateY(-15%) rotate(calc(var(--dir) * -6deg)) scale(0.97); }
+  100% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -20%)) translateY(-5%) rotate(calc(var(--dir) * -2deg)) scale(0.97); }
+}
+.mod-wuyiba-catrig[data-wystate="dodge_land"] .mod-wuyiba-catstatic {
+  animation: wy-static-dodgeland 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes wy-static-dodgeland {
+  0% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -18%)) translateY(-5%) scale(0.98); }
+  45% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -4%)) translateY(3%) scale(1.04, 0.93); }
+  100% { transform: scaleX(var(--face, 1)) translateX(0) translateY(0) scale(1); }
+}
+
+/* 受击：朝反方向后仰 + 抖动 */
+.mod-wuyiba-catrig[data-wystate="hit"] .mod-wuyiba-catstatic {
+  animation: wy-static-hit 560ms ease-out both;
+}
+@keyframes wy-static-hit {
+  0% { transform: scaleX(var(--face, 1)) translateX(0) rotate(0deg) scale(1); }
+  12% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -12%)) rotate(calc(var(--dir) * -3deg)) scale(0.96); }
+  30% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 4%)) rotate(calc(var(--dir) * 1.5deg)) scale(1); }
+  48% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -6%)) rotate(calc(var(--dir) * -1.5deg)) scale(0.985); }
+  70% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 2%)) rotate(0deg) scale(1); }
+  100% { transform: scaleX(var(--face, 1)) translateX(0) rotate(0deg) scale(1); }
+}
+
+/* 蓄力：高频抖动 + 外发光 */
+.mod-wuyiba-catrig[data-wystate="charge"] .mod-wuyiba-catstatic {
+  filter: drop-shadow(0 0 14px var(--ac));
+  animation: wy-static-charge 0.18s steps(2, end) infinite alternate;
+}
+@keyframes wy-static-charge {
+  from { transform: scaleX(var(--face, 1)) translate(-1%, 2%) scale(0.98); }
+  to { transform: scaleX(var(--face, 1)) translate(1%, -1%) scale(1.03); }
+}
+
+/* 大招：腾空放大 + 外发光 */
+.mod-wuyiba-catrig[data-wystate="ult"] .mod-wuyiba-catstatic {
+  filter: drop-shadow(0 0 18px var(--ac));
+  animation: wy-static-ult 1100ms cubic-bezier(0.18, 0.9, 0.28, 1) both;
+}
+@keyframes wy-static-ult {
+  0% { transform: scaleX(var(--face, 1)) translateY(0) rotate(0deg) scale(1); }
+  22% { transform: scaleX(var(--face, 1)) translateY(3%) scale(1.02, 0.95); }
+  46% { transform: scaleX(var(--face, 1)) translateY(-12%) scale(1.12); }
+  70% { transform: scaleX(var(--face, 1)) translateY(-9%) rotate(calc(var(--dir) * 2deg)) scale(1.1); }
+  100% { transform: scaleX(var(--face, 1)) translateY(0) rotate(0deg) scale(1.02); }
+}
+
+/* 胜利：欢呼蹦跳循环 */
+.mod-wuyiba-catrig[data-wystate="win"] .mod-wuyiba-catstatic {
+  animation: wy-static-win 0.62s ease-in-out infinite alternate;
+}
+@keyframes wy-static-win {
+  from { transform: scaleX(var(--face, 1)) translateY(0) scale(1); }
+  to { transform: scaleX(var(--face, 1)) translateY(-7%) scale(1.025, 0.975); }
+}
+
+/* 失败：下沉灰败 */
+.mod-wuyiba-catrig[data-wystate="lose"] .mod-wuyiba-catstatic {
+  animation: wy-static-lose 0.7s ease-out both;
+}
+@keyframes wy-static-lose {
+  from { transform: scaleX(var(--face, 1)) translateY(-2%) scale(1); }
+  to { transform: scaleX(var(--face, 1)) translateY(4%) scale(0.98, 0.94); }
+}
+.mod-wuyiba-catrig[data-wystate="lose"] .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img.is-on {
+  filter: grayscale(0.45) brightness(0.82) drop-shadow(0 12px 14px rgba(0, 0, 0, 0.62));
+}
+
+/* 专属嘲讽 */
+.mod-wuyiba-catrig[data-wystate="taunt"] .mod-wuyiba-catstatic {
+  animation: wy-static-taunt 0.9s ease-in-out both;
+}
+@keyframes wy-static-taunt {
+  0%, 100% { transform: scaleX(var(--face, 1)) translateX(0) rotate(0deg) scale(1); }
+  20% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -3%)) rotate(calc(var(--dir) * -2.5deg)) scale(1.02); }
+  45% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 3%)) rotate(calc(var(--dir) * 2.5deg)) scale(1.02); }
+  70% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * -2%)) rotate(calc(var(--dir) * -1.6deg)) scale(1.01); }
+  88% { transform: scaleX(var(--face, 1)) translateX(calc(var(--dir) * 1.5%)) rotate(calc(var(--dir) * 1.2deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-wuyiba-catrig .mod-wuyiba-catstatic {
+    animation: none !important;
+    transform: scaleX(var(--face, 1)) !important;
+    filter: none !important;
+  }
+  .mod-wuyiba-catrig .mod-wuyiba-catrig__body .mod-wuyiba-catstatic__img {
+    transition-duration: 1ms;
+  }
+}

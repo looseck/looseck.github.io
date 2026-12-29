@@ -12,18 +12,18 @@
 
 ## 0. 当前交接快照（开工前先读，完成后更新）
 
-- 更新日期：2026-12-28
-- 当前阶段：核心功能、移动端适配与回归体系稳定；下一步按确认顺序推进新功能。
+- 更新日期：2026-12-29
+- 当前阶段：核心功能、移动端适配与回归体系稳定；第四款小游戏「吴一把」已改为六猫静态多图版（84 张状态图接入正式对局），并修复终局结算遮挡胜负动作与弹窗闪现滚动条问题，回归全绿，待推送。
 - 快照核对：开工对照 `git status`、`git log -5` 与实际代码，不一致以仓库和用户最新指令为准并修正；不按日期机械过期，明显对不上标「待核对」；收工更新本快照，历史移入 [`docs/handoff.md`](docs/handoff.md)。
 - 最近完成（最多保留 5 条，每条 ≤100 字，详细见对应 docs / handoff）：
+  - 吴一把静态多图版（12-29）：六猫各 14 状态（84 张 WebP）接入对局，进场 / 走位双帧 + 其余单张配 CSS 动效，统一朝左源图、玩家镜像朝右、对手同步亮招；终局先展示胜负静态动作约 1.9s 再弹结算，面板裁切不再闪滚动条；`tests/wuyiba.test.mjs` 60 项全过，详见 `docs/games.md`。
+  - 吴一把上线与升级（12-29）：第四款小游戏 `#game/wuyiba` 上线，六猫各有被动 / 大招 / 打断键、双模式异变事件与结算称号；后续补齐真实猫叫采样、分层动作表演、回合徽章与移动端一屏布局；详见 `docs/games.md`。
   - 静态渐变背景重构（12-28）：外观开关改为只换背景——开启只隐藏流动背景并切为当前主题低饱和五色柔雾静态渐变壁纸，文案改「静态渐变背景」，保留预览条与减弱动效默认开启；清掉 10 个模块旧静态覆盖，小工具舱卡片补悬停上移；详见 `docs/site-experience.md`。
   - 空当接龙牌角与浮窗修复（12-28）：空当接龙牌角横排点数 + 花色，桌面叠牌不再遮住花色；小工具舱工具坞点击已显示窗口只置顶不重播入场，最大化按钮不再于 pointerdown 替换图标节点，从工具坞恢复不再二次重播默认入场；详见 `docs/games.md`、`docs/mini-bay.md`。
   - 小工具舱搜索与深链（12-28）：子工具纳入 `MINI_BAY_TOOLS` 单一元数据，命令面板直达 `#tool/mini-bay/<id>` 并自动开浮窗 / 抽屉，地址栏与标题同步；新增工具按元数据登记自动继承；详见 `docs/mini-bay.md`。
-  - 霓虹空当接龙（12-28）：第三款小游戏上线并改版（跳过扫雷），8 列 + 4 空槽 + 4 回收位、重开本牌 / 新牌局 / 撤销一步 / 自动收牌、手机模式栏今日牌局胶囊与激活态、换牌确认、异变「超频搬运」；详见 `docs/games.md`。
-  - 小工具舱第二批动效（12-28）：摘要卡 → 浮窗 FLIP 展开、天气刷新数字 / 指标 / 7 日条 / 徽标过渡、状态行 160ms 轻闪与减弱动效；详见 `docs/mini-bay.md`。
-- 下一步建议（候选，动手前先说明方案并等确认）：1. 空当接龙后续增强（每日牌局可解性校验 / 更多异变玩法，视用户需要）；2. 基地彩蛋 / 成就系统（依赖各模块里程碑数据）；番茄钟暂缓，扫雷此前被跳过。
-- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（24 套 567 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；当前无头环境基线有 8 项环境相关失败（`gallery-stage-nav` 2 项触摸短按、`title-entry` 6 项采样，均已在干净 HEAD 复现），其余全过。
-- 已知注意点（细节见 docs）：小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS`（标题 / 别名 / 标签 / 简介等唯一元数据）与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动获得筛选 / 命令面板搜索 / `#tool/mini-bay/<id>` 深链 / 浮窗 / 抽屉 / 按需加载，不改命令面板与路由），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；空当接龙手机一屏要点（挂载自动对齐吸顶导航 +4、短竖屏四按钮一行、320 收窄牌高、矮横屏左右并排、模式栏今日牌局胶囊与激活态）与每日同牌未接求解器见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；静态渐变背景（只换背景，文字 / 卡片 / 毛玻璃 / 动画原样）、减弱动效默认与手动优先见 `site-experience.md`，`gallery-stage-nav` 触摸短按与 `title-entry` 采样在当前无头环境有基线已复现失败；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
+- 下一步建议（候选，动手前先说明方案并等确认）：1. 吴一把体验打磨（音效 / 手感 / 更多猫或皮肤，视用户反馈）；2. 番茄钟暂缓，扫雷此前被跳过。
+- 环境与脚本：云主机仓库 `/home/user/.doubao/agent_mode/workspace/site-review`，线上 `https://looseck.github.io/`；Windows 本地仓库 `C:\Users\xgckx\Documents\deepseek\my-website`，同步用 `git pull --rebase origin main`。回归 `node tests/run-all.mjs`（25 套 619 项，Node 22+ + Chromium，可加 `--site` / `--chrome`），覆盖见 [`tests/README.md`](tests/README.md)；当前无头环境基线有 8 项环境相关失败（`gallery-stage-nav` 2 项触摸短按、`title-entry` 6 项采样，均已在干净 HEAD 复现），其余全过。
+- 已知注意点（细节见 docs）：吴一把为纯规则 + DOM 控制器（顶部导出 `createBattleState / resolveRound / castPlayerUlt / executeEnemyUlt / computeResult` 等），模块根按钮重置用 `:where(button)` 避免覆盖类按钮样式，战斗结果对象必须带 `hits: []`，对局阶段支持 `isInProgress / suspend / resume`（切游戏 / 模式确认暂停倒计时），记录与模式分别存 `mod-wuyiba-records-v1 / mode-v1 / cat-v1 / muted-v1`，详见 `games.md`；小工具舱新增工具只改 `data.js` 的 `MINI_BAY_TOOLS`（标题 / 别名 / 标签 / 简介等唯一元数据）与 `mini-bay.js` 的 `MINI_TOOL_ASSETS` + `mini-bay/<id>.js|css`（自动获得筛选 / 命令面板搜索 / `#tool/mini-bay/<id>` 深链 / 浮窗 / 抽屉 / 按需加载，不改命令面板与路由），天气请求统一走 `shared/weather.js`（按访客 IP 自动定位、定位失败回退杭州、按位置缓存），鲸语鲸言解码只读密文首尾词表（`mini-bay.md`）；立绘长名内层省略、角色中文 3D 标题按属性色、弹窗内层滚动、共享滑块见 `gallery.md` / `typography.md` / `development.md`；贪吃蛇手机竖屏一屏要诀与小米17 视口见 `games.md`；空当接龙手机一屏要点（挂载自动对齐吸顶导航 +4、短竖屏四按钮一行、320 收窄牌高、矮横屏左右并排、模式栏今日牌局胶囊与激活态）与每日同牌未接求解器见 `games.md`；推送后 `?x=时间戳` 校验并等缓存，提交前 `git pull --rebase origin main`（远端有 `data.json` 自动提交）；`style.css` 暂不拆，外站 CDN 偶发 503 / 帧采样波动先确认环境；静态渐变背景（只换背景，文字 / 卡片 / 毛玻璃 / 动画原样）、减弱动效默认与手动优先见 `site-experience.md`，`gallery-stage-nav` 触摸短按与 `title-entry` 采样在当前无头环境有基线已复现失败；全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
 
 ## 1. 项目底线
 
