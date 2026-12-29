@@ -53,6 +53,18 @@ export const GAMES = [
     cover: "assets/covers/wuyiba.png",
     coverAlt: "吴一把猫猫嘴炮对决封面：霓虹巷口的橘猫与狸花猫",
   },
+  {
+    id: "reflex-lab",
+    title: "神经反应实验室",
+    summary: "双项目反应力实验室：5 轮视觉亮灯测平均反应，或挑战 5×5 舒尔特方格；经典按 1→25 顺序点击，异变随机弹出目标数字，纪录本地分开保存。",
+    tags: ["反应测试", "舒尔特方格", "双项目", "本地最佳"],
+    status: "available",
+    featured: true,
+    order: 5,
+    accent: "#7dff9b",
+    cover: "assets/covers/reflex-lab.svg",
+    coverAlt: "神经反应实验室封面：霓虹绿反应测试面板与舒尔特方格",
+  },
 ];
 
 export const TOOLS = [

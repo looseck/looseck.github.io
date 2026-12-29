@@ -49,16 +49,16 @@ try {
   await openAbout();
   const initial = await readState();
   check(
-    '建造日志共 40 条，正文全部为不超过 70 字的短摘要',
-    initial.total === 40 && initial.emptyCount === 0 && initial.maxChars <= 70,
+    '建造日志共 41 条，正文全部为不超过 70 字的短摘要',
+    initial.total === 41 && initial.emptyCount === 0 && initial.maxChars <= 70,
     JSON.stringify(initial)
   );
   check(
-    '默认只展示最近 8 条，折叠 32 条且按钮文案与 ARIA 正确',
+    '默认只展示最近 8 条，折叠 33 条且按钮文案与 ARIA 正确',
     initial.visible === 8
-      && initial.hidden === 32
+      && initial.hidden === 33
       && initial.buttonVisible !== false
-      && initial.buttonText === '展开更早的 32 条'
+      && initial.buttonText === '展开更早的 33 条'
       && initial.expanded === 'false'
       && initial.controls === 'build-log-list'
       && initial.buttonHidden === false,
@@ -69,8 +69,8 @@ try {
   await sleep(160);
   const expanded = await readState();
   check(
-    '点击「展开更早的 32 条」后显示全部 40 条，按钮切换为「收起早期日志」',
-    expanded.visible === 40
+    '点击「展开更早的 33 条」后显示全部 41 条，按钮切换为「收起早期日志」',
+    expanded.visible === 41
       && expanded.hidden === 0
       && expanded.buttonText === '收起早期日志'
       && expanded.expanded === 'true',
@@ -83,8 +83,8 @@ try {
   check(
     '再次点击「收起早期日志」后恢复只展示 8 条',
     collapsed.visible === 8
-      && collapsed.hidden === 32
-      && collapsed.buttonText === '展开更早的 32 条'
+      && collapsed.hidden === 33
+      && collapsed.buttonText === '展开更早的 33 条'
       && collapsed.expanded === 'false',
     JSON.stringify(collapsed)
   );
@@ -106,7 +106,7 @@ try {
   check(
     '390 手机端默认折叠、按钮触控高度 44px 且无横向溢出',
     mobile.visible === 8
-      && mobile.hidden === 32
+      && mobile.hidden === 33
       && mobile.buttonHeight >= 44
       && mobile.overflow <= 0,
     JSON.stringify(mobile)
@@ -117,7 +117,7 @@ try {
   const mobileExpanded = await readState();
   check(
     '390 手机端展开全部日志后无横向溢出',
-    mobileExpanded.visible === 40 && mobileExpanded.overflow <= 0,
+    mobileExpanded.visible === 41 && mobileExpanded.overflow <= 0,
     JSON.stringify({ visible: mobileExpanded.visible, overflow: mobileExpanded.overflow })
   );
 

@@ -26,7 +26,8 @@ const GAME_MODULES = Object.freeze({
   snake: () => import('./modules/games/snake.js'),
   'number-merge': () => import('./modules/games/number-merge.js'),
   freecell: () => import('./modules/games/freecell.js'),
-  wuyiba: () => import('./modules/games/wuyiba.js')
+  wuyiba: () => import('./modules/games/wuyiba.js'),
+  'reflex-lab': () => import('./modules/games/reflex-lab.js')
 });
 
 const TOOL_MODULES = Object.freeze({
@@ -47,7 +48,8 @@ const MODULE_STYLES = Object.freeze({
     snake: 'modules/games/snake.css',
     'number-merge': 'modules/games/number-merge.css',
     freecell: 'modules/games/freecell.css',
-    wuyiba: 'modules/games/wuyiba.css'
+    wuyiba: 'modules/games/wuyiba.css',
+    'reflex-lab': 'modules/games/reflex-lab.css'
   },
   tool: {
     electricity: 'modules/tools/electricity.css',

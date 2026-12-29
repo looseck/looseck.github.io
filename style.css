@@ -4702,6 +4702,14 @@ html.is-command-open {
   white-space: nowrap;
 }
 
+/* 5 款游戏后横屏窄宽下标签行也需要完整收进切换条：隐藏装饰性 eyebrow，把宽度留给标签与滑块 */
+@media (max-width: 900px) {
+  .detail-game-switch > .detail-game-switch__label,
+  .detail-game-switch__item > .detail-game-switch__code {
+    display: none;
+  }
+}
+
 .detail-game-switch__list {
   position: relative;
   display: flex;
@@ -6790,7 +6798,7 @@ html.ui-select-open {
     display: flex;
     flex-direction: column;
     gap: 0;
-    margin-top: 18px;
+    margin-top: 13px;
     overflow: hidden;
     background:
       radial-gradient(110% 70% at 0% 0%, rgba(255, 255, 255, 0.055), transparent 46%),
@@ -6802,7 +6810,7 @@ html.ui-select-open {
 
   .module-grid[data-view-mode="list"] > .module-card {
     height: auto;
-    min-height: 80px;
+    min-height: 76px;
     overflow: visible;
     background: transparent;
     border: 0;
@@ -6837,8 +6845,8 @@ html.ui-select-open {
     grid-template-areas: "media body status";
     align-items: center;
     column-gap: 10px;
-    min-height: 80px;
-    padding: 10px 12px;
+    min-height: 76px;
+    padding: 8px 12px;
     border-radius: 0;
   }
 
@@ -6876,10 +6884,10 @@ html.ui-select-open {
   }
 
   .module-grid[data-view-mode="list"] .module-card__summary {
-    margin: 4px 0 0;
+    margin: 3px 0 0;
     color: #95a6bc;
     font-size: calc(0.72rem * var(--reading-scale));
-    line-height: 1.5;
+    line-height: 1.4;
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
