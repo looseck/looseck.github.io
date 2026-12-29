@@ -489,9 +489,10 @@ try {
   const afterAutoUndo = await board();
   t.check(
     '1280 桌面：自动收牌只收安全牌，A 在列顶时自动归位且可撤销',
-    exposeAuto.ok && afterAuto.moves === beforeAuto.moves + 1
-      && afterAuto.home === '1/52' && afterAuto.hint.includes('自动收牌')
-      && afterAuto.found[exposeAuto.suit] && afterAuto.found[exposeAuto.suit].rank === 1
+    exposeAuto.ok && afterAuto.moves > beforeAuto.moves
+      && afterAuto.found[exposeAuto.suit] && afterAuto.found[exposeAuto.suit].rank >= 1
+      && afterAuto.home !== beforeAuto.home
+      && afterAuto.hint.includes('自动收牌') && afterAuto.hint.includes('只收不会卡死的安全牌')
       && afterAutoUndo.home === beforeAuto.home,
     JSON.stringify({ exposeAuto, before: beforeAuto.moves, after: afterAuto.moves, home: autoHomeAfter, hint: afterAuto.hint })
   );

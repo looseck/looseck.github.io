@@ -65,6 +65,18 @@ export const GAMES = [
     cover: "assets/covers/reflex-lab.svg",
     coverAlt: "神经反应实验室封面：霓虹绿反应测试面板与舒尔特方格",
   },
+  {
+    id: "sudoku",
+    title: "霓虹数独",
+    summary: "经典 9×9 逻辑数独与异变「对角线数独」：四档难度、唯一解生成器，支持笔记、撤销、提示与暂停；每模式每难度最佳纪录本地分开保存。",
+    tags: ["逻辑解谜", "对角线数独", "四档难度", "本地最佳"],
+    status: "available",
+    featured: true,
+    order: 6,
+    accent: "#64e7ff",
+    cover: "assets/covers/sudoku.svg",
+    coverAlt: "霓虹数独封面：青蓝霓虹 9×9 数独棋盘与对角线异变光轨",
+  },
 ];
 
 export const TOOLS = [
