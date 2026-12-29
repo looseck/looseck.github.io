@@ -109,7 +109,7 @@ try {
   // ---------- 1. 工具箱入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 550);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 3`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 4`, 6000);
   const listCard = await js(`(() => {
     const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/mini-bay"]'));
     if (!card) return { found: false };
@@ -124,8 +124,8 @@ try {
       cover: img?.getAttribute('src') || ''
     };
   })()`);
-  check('工具箱第三张卡片：小工具舱标题、识别色与入口路由不变',
-    listCard.found && listCard.count === 3 && listCard.title === '小工具舱'
+  check('工具箱卡片：小工具舱标题、识别色与入口路由不变（乱数游艺厅加入后共 4 张）',
+    listCard.found && listCard.count === 4 && listCard.title === '小工具舱'
     && listCard.href === '#tool/mini-bay' && listCard.accent === '#74ffd0'
     && listCard.index === 'TOOL_03' && listCard.cover === 'assets/covers/mini-bay.svg',
     JSON.stringify(listCard));

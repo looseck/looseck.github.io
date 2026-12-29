@@ -1,0 +1,285 @@
+/* ==========================================================================
+   Cabinet: 机选一注 (LUCKY_PICK.EXE) — prefix .mod-lp-
+   ========================================================================== */
+
+.mod-lp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  color: var(--rng-text);
+}
+
+.mod-lp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.mod-lp-modes {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.22rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--rng-line);
+  border-radius: 999px;
+}
+
+.mod-lp-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 0.95rem;
+  color: var(--rng-soft);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-lp-mode:hover {
+  color: var(--rng-text);
+}
+
+.mod-lp-mode:active {
+  transform: scale(0.96);
+}
+
+.mod-lp-mode[aria-pressed="true"] {
+  color: #150b22;
+  font-weight: 700;
+  background: transparent;
+}
+
+.mod-lp-rule {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mod-lp-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 520px;
+  padding: 1rem 0.85rem;
+  background:
+    radial-gradient(80% 90% at 50% 15%, rgba(197, 139, 255, 0.12), transparent 62%),
+    linear-gradient(180deg, rgba(14, 16, 36, 0.84), rgba(6, 8, 18, 0.92));
+  border: 1px solid rgba(197, 139, 255, 0.2);
+  border-radius: 16px;
+}
+
+.mod-lp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.46rem;
+  min-width: 0;
+}
+
+.mod-lp-row--sub {
+  padding-top: 0.62rem;
+  border-top: 1px dashed var(--rng-line);
+  width: 100%;
+  justify-content: center;
+}
+
+.mod-lp-ball {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  color: #fff;
+  font-family: var(--rng-mono);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  user-select: none;
+}
+
+.mod-lp-ball--red {
+  background: radial-gradient(circle at 34% 28%, #ff8a9b, #e2334f 62%, #9c1632);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.26), 0 6px 14px rgba(226, 51, 79, 0.32);
+}
+
+.mod-lp-ball--blue {
+  background: radial-gradient(circle at 34% 28%, #8fd0ff, #3b7bff 62%, #1a3fa8);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.26), 0 6px 14px rgba(59, 123, 255, 0.32);
+}
+
+.mod-lp-ball.is-empty {
+  color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px dashed rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.mod-lp-board.is-dropping .mod-lp-ball {
+  animation: lp-drop 260ms var(--ease-standard) backwards;
+  animation-delay: calc(var(--lp-i, 0) * 30ms);
+}
+
+@keyframes lp-drop {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.78); }
+  62% { opacity: 1; transform: translateY(2px) scale(1.05); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mod-lp-result {
+  min-height: 1.5em;
+  max-width: 100%;
+  margin: 0;
+  color: var(--rng-text);
+  font-family: var(--rng-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mod-lp-result[data-state="idle"] {
+  color: var(--rng-soft);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mod-lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.mod-lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.05rem;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--rng-line);
+  border-radius: 12px;
+  transition: transform var(--motion-press) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-lp-btn:hover:not(:disabled) {
+  border-color: rgba(197, 139, 255, 0.45);
+}
+
+.mod-lp-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-lp-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-lp-btn--primary {
+  min-width: 128px;
+  color: #150b22;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--rng-accent), var(--rng-accent-2));
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(197, 139, 255, 0.22);
+}
+
+.mod-lp-disclaimer {
+  max-width: 520px;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  color: var(--rng-muted);
+  font-size: 0.66rem;
+  line-height: 1.6;
+  text-align: center;
+  background: rgba(255, 212, 121, 0.05);
+  border: 1px dashed rgba(255, 212, 121, 0.24);
+  border-radius: 10px;
+}
+
+@container rng-host (max-width: 460px) {
+  .mod-lp-board {
+    padding: 0.85rem 0.55rem;
+  }
+
+  .mod-lp-ball {
+    width: 37px;
+    height: 37px;
+    font-size: 0.8rem;
+  }
+
+  .mod-lp-row {
+    gap: 0.34rem;
+  }
+
+  .mod-lp-mode {
+    min-height: 36px;
+  }
+
+  .mod-lp-btn {
+    min-height: 44px;
+    padding: 0 0.9rem;
+  }
+
+  .mod-lp-actions .mod-lp-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mod-lp-result {
+    font-size: 0.78rem;
+  }
+}
+
+@container rng-host (max-width: 340px) {
+  .mod-lp-ball {
+    width: 32px;
+    height: 32px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-lp-board.is-dropping .mod-lp-ball,
+  .mod-lp-mode,
+  .mod-lp-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

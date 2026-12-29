@@ -1,0 +1,553 @@
+/* ==========================================================================
+   Cabinet: 随机分组抽签 (TEAM_SHUF.EXE) — prefix .mod-ts-
+   ========================================================================== */
+
+.mod-ts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  color: var(--rng-text);
+}
+
+.mod-ts-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.mod-ts-modes {
+  display: inline-flex;
+  gap: 0.28rem;
+  padding: 0.22rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--rng-line);
+  border-radius: 999px;
+}
+
+.mod-ts-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 0.86rem;
+  color: var(--rng-soft);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-ts-mode:hover {
+  color: var(--rng-text);
+}
+
+.mod-ts-mode:active {
+  transform: scale(0.96);
+}
+
+.mod-ts-mode[aria-pressed="true"] {
+  color: #150b22;
+  font-weight: 700;
+  background: transparent;
+}
+
+.mod-ts-opts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.mod-ts-opt {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.mod-ts-opt[hidden] {
+  display: none;
+}
+
+.mod-ts-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  color: var(--rng-soft);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mod-ts-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--rng-accent);
+  cursor: pointer;
+}
+
+.mod-ts-reset {
+  min-height: 30px;
+  padding: 0 0.6rem;
+  color: var(--rng-accent);
+  font-family: inherit;
+  font-size: 0.68rem;
+  line-height: 1;
+  cursor: pointer;
+  background: rgba(197, 139, 255, 0.08);
+  border: 1px solid rgba(197, 139, 255, 0.26);
+  border-radius: 8px;
+  transition: background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-ts-reset:hover {
+  background: rgba(197, 139, 255, 0.16);
+}
+
+.mod-ts-reset:active {
+  transform: scale(0.96);
+}
+
+.mod-ts-opt__label {
+  color: var(--rng-muted);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.mod-ts-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--rng-accent);
+  font-family: var(--rng-mono);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  background: rgba(197, 139, 255, 0.1);
+  border: 1px solid rgba(197, 139, 255, 0.24);
+  border-radius: 50%;
+  transition: background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
+}
+
+.mod-ts-step:hover:not(:disabled) {
+  background: rgba(197, 139, 255, 0.2);
+}
+
+.mod-ts-step:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.mod-ts-step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mod-ts-teams-label {
+  min-width: 2.6em;
+  color: var(--rng-text);
+  font-family: var(--rng-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Names input ------------------------------------------------------------ */
+
+.mod-ts-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.75rem 0.8rem 0.7rem;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--rng-line);
+  border-radius: 14px;
+}
+
+.mod-ts-input-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+}
+
+.mod-ts-label {
+  color: var(--rng-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mod-ts-input-tools {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.mod-ts-tool {
+  min-height: 28px;
+  padding: 0 0.56rem;
+  color: var(--rng-accent);
+  font-family: inherit;
+  font-size: 0.66rem;
+  line-height: 1;
+  cursor: pointer;
+  background: rgba(197, 139, 255, 0.07);
+  border: 1px solid rgba(197, 139, 255, 0.22);
+  border-radius: 7px;
+  transition: background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-ts-tool:hover {
+  background: rgba(197, 139, 255, 0.15);
+}
+
+.mod-ts-tool:active {
+  transform: scale(0.96);
+}
+
+.mod-ts-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 0.58rem 0.68rem;
+  resize: vertical;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  background: rgba(3, 6, 14, 0.7);
+  border: 1px solid var(--rng-line);
+  border-radius: 11px;
+}
+
+.mod-ts-textarea:focus {
+  outline: none;
+  border-color: rgba(197, 139, 255, 0.55);
+}
+
+.mod-ts-hint {
+  margin: 0;
+  color: var(--rng-muted);
+  font-size: 0.67rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mod-ts-hint[data-state="warn"] {
+  color: var(--rng-warn);
+}
+
+/* Actions ---------------------------------------------------------------- */
+
+.mod-ts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mod-ts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.05rem;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--rng-line);
+  border-radius: 12px;
+  transition: transform var(--motion-press) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-ts-btn:hover:not(:disabled) {
+  border-color: rgba(197, 139, 255, 0.45);
+}
+
+.mod-ts-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-ts-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-ts-btn--primary {
+  flex: 1 1 auto;
+  min-width: 128px;
+  color: #150b22;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--rng-accent), var(--rng-accent-2));
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(197, 139, 255, 0.22);
+}
+
+/* Output ----------------------------------------------------------------- */
+
+.mod-ts-output {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0.7rem 0.85rem;
+  color: var(--rng-accent);
+  font-family: var(--rng-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(80% 90% at 50% 20%, rgba(197, 139, 255, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(14, 16, 36, 0.86), rgba(6, 8, 18, 0.94));
+  border: 1px solid rgba(197, 139, 255, 0.24);
+  border-radius: 14px;
+}
+
+.mod-ts-output[hidden],
+.mod-ts-result[hidden] {
+  display: none;
+}
+
+.mod-ts-result {
+  min-width: 0;
+  padding: 0.85rem 0.85rem 0.9rem;
+  background:
+    radial-gradient(90% 80% at 15% 0%, rgba(197, 139, 255, 0.1), transparent 56%),
+    rgba(9, 12, 26, 0.82);
+  border: 1px solid rgba(197, 139, 255, 0.22);
+  border-radius: 14px;
+}
+
+.mod-ts-anim {
+  animation: ts-in 220ms var(--ease-standard) backwards;
+  animation-delay: calc(var(--ts-i, 0) * 30ms);
+}
+
+@keyframes ts-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Pick result ------------------------------------------------------------ */
+
+.mod-ts-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.15rem 0 0.1rem;
+  text-align: center;
+}
+
+.mod-ts-pick__label {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+}
+
+.mod-ts-pick__name {
+  max-width: 100%;
+  color: #f4e9ff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 18px rgba(197, 139, 255, 0.45);
+}
+
+/* Team result ------------------------------------------------------------ */
+
+.mod-ts-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.mod-ts-team {
+  min-width: 0;
+  padding: 0.55rem 0.6rem 0.6rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rng-line);
+  border-radius: 11px;
+}
+
+.mod-ts-team__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0 0 0.42rem;
+  padding-bottom: 0.4rem;
+  color: var(--rng-accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  border-bottom: 1px solid var(--rng-line);
+}
+
+.mod-ts-team__head em {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.mod-ts-team__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mod-ts-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0 0.54rem;
+  color: var(--rng-text);
+  font-size: 0.7rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  background: rgba(197, 139, 255, 0.1);
+  border: 1px solid rgba(197, 139, 255, 0.26);
+  border-radius: 8px;
+}
+
+/* Order result ----------------------------------------------------------- */
+
+.mod-ts-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mod-ts-order__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rng-line);
+  border-radius: 9px;
+}
+
+.mod-ts-rank {
+  flex: 0 0 auto;
+  min-width: 1.9em;
+  color: var(--rng-accent);
+  font-family: var(--rng-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mod-ts-order__item:first-child .mod-ts-rank {
+  color: #ffe066;
+}
+
+.mod-ts-order__name {
+  min-width: 0;
+  color: var(--rng-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mod-ts-note {
+  margin: 0;
+  color: var(--rng-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@container rng-host (max-width: 460px) {
+  .mod-ts-mode {
+    min-height: 36px;
+    padding: 0 0.72rem;
+  }
+
+  .mod-ts-step {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mod-ts-check {
+    min-height: 40px;
+  }
+
+  .mod-ts-tool {
+    min-height: 34px;
+  }
+
+  .mod-ts-textarea {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+
+  .mod-ts-btn {
+    min-height: 44px;
+    padding: 0 0.9rem;
+  }
+
+  .mod-ts-actions .mod-ts-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mod-ts-pick__name {
+    font-size: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-ts-anim,
+  .mod-ts-mode,
+  .mod-ts-btn,
+  .mod-ts-step,
+  .mod-ts-tool,
+  .mod-ts-reset {
+    animation: none !important;
+    transition: none !important;
+  }
+}

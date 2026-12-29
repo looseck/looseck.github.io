@@ -1,0 +1,418 @@
+/* ==========================================================================
+   Cabinet: 黑暗料理 (DARK_KITCHEN.EXE) — prefix .mod-dk-
+   ========================================================================== */
+
+.mod-dk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  color: var(--rng-text);
+}
+
+.mod-dk-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.95rem 0.85rem 0.9rem;
+  background:
+    radial-gradient(85% 80% at 50% 0%, rgba(197, 139, 255, 0.12), transparent 62%),
+    linear-gradient(180deg, rgba(15, 17, 36, 0.84), rgba(7, 9, 20, 0.92));
+  border: 1px solid rgba(197, 139, 255, 0.2);
+  border-radius: 16px;
+}
+
+.mod-dk-belt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.mod-dk-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 78px;
+  padding: 0.5rem 0.4rem;
+  overflow: hidden;
+  text-align: center;
+  background: rgba(4, 6, 14, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+.mod-dk-slot em {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.56rem;
+  font-style: normal;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.mod-dk-slot strong {
+  max-width: 100%;
+  min-height: 1.3em;
+  color: var(--rng-text);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mod-dk-slot[data-slot="ingredient"] strong {
+  color: #ffd9f4;
+}
+
+.mod-dk-slot.is-rolling {
+  border-color: rgba(197, 139, 255, 0.36);
+  animation: dk-roll 90ms linear infinite alternate;
+}
+
+.mod-dk-slot.is-landed {
+  border-color: rgba(197, 139, 255, 0.55);
+  animation: dk-pop 220ms cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+@keyframes dk-roll {
+  from { transform: translateY(-1.5px); opacity: 0.78; }
+  to { transform: translateY(1.5px); opacity: 1; }
+}
+
+@keyframes dk-pop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.mod-dk-op {
+  flex: 0 0 auto;
+  color: var(--rng-accent);
+  font-family: var(--rng-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mod-dk-dish {
+  min-height: 1.5em;
+  max-width: 100%;
+  margin: 0;
+  color: #f4e9ff;
+  font-size: 1.06rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mod-dk-dish[data-state="idle"],
+.mod-dk-dish[data-state="rolling"] {
+  color: var(--rng-soft);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mod-dk-danger {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 30px;
+  padding: 0.2rem 0.72rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--rng-line);
+  border-radius: 999px;
+}
+
+.mod-dk-danger__label {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.mod-dk-stars {
+  color: var(--rng-accent-2);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-dk-danger[data-level="1"] .mod-dk-stars,
+.mod-dk-danger[data-level="2"] .mod-dk-stars {
+  color: var(--rng-ok);
+}
+
+.mod-dk-danger[data-level="3"] .mod-dk-stars {
+  color: var(--rng-warn);
+}
+
+.mod-dk-danger[data-level="4"] .mod-dk-stars,
+.mod-dk-danger[data-level="5"] .mod-dk-stars {
+  color: #ff7a9a;
+}
+
+.mod-dk-danger__value {
+  color: var(--rng-soft);
+  font-family: var(--rng-mono);
+  font-size: 0.62rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-dk-comment {
+  max-width: 440px;
+  margin: 0;
+  color: var(--rng-soft);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mod-dk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mod-dk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.05rem;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--rng-line);
+  border-radius: 12px;
+  transition: transform var(--motion-press) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-dk-btn:hover:not(:disabled) {
+  border-color: rgba(197, 139, 255, 0.45);
+}
+
+.mod-dk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-dk-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-dk-btn--primary {
+  flex: 1 1 auto;
+  min-width: 128px;
+  color: #150b22;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--rng-accent), var(--rng-accent-2));
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(197, 139, 255, 0.22);
+}
+
+.mod-dk-btn--small {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  font-size: 0.72rem;
+  border-radius: 10px;
+}
+
+/* Custom banks ----------------------------------------------------------- */
+
+.mod-dk-banks {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--rng-line);
+  border-radius: 14px;
+}
+
+.mod-dk-banks__summary {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 0.85rem;
+  color: var(--rng-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.mod-dk-banks__summary::-webkit-details-marker {
+  display: none;
+}
+
+.mod-dk-banks__summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 0.45rem;
+  color: var(--rng-accent);
+  font-family: var(--rng-mono);
+  font-size: 0.85rem;
+  line-height: 1;
+  border: 1px solid var(--rng-accent-line);
+  border-radius: 6px;
+  transition: transform var(--motion-fast) var(--ease-fast);
+}
+
+.mod-dk-banks[open] .mod-dk-banks__summary::before {
+  transform: rotate(45deg);
+}
+
+.mod-dk-banks__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0 0.85rem 0.85rem;
+}
+
+.mod-dk-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.mod-dk-bank__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--rng-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mod-dk-bank__head em {
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.mod-dk-bank__head em[data-state="warn"] {
+  color: var(--rng-warn);
+}
+
+.mod-dk-textarea {
+  width: 100%;
+  min-height: 66px;
+  padding: 0.5rem 0.62rem;
+  resize: vertical;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.74rem;
+  line-height: 1.65;
+  background: rgba(3, 6, 14, 0.7);
+  border: 1px solid var(--rng-line);
+  border-radius: 10px;
+}
+
+.mod-dk-textarea:focus {
+  outline: none;
+  border-color: rgba(197, 139, 255, 0.55);
+}
+
+.mod-dk-banks__hint {
+  margin: 0;
+  color: var(--rng-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mod-dk-banks__hint[data-state="warn"] {
+  color: var(--rng-warn);
+}
+
+.mod-dk-banks__hint[data-state="ok"] {
+  color: var(--rng-ok);
+}
+
+.mod-dk-banks__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+@container rng-host (max-width: 460px) {
+  .mod-dk-stage {
+    padding: 0.85rem 0.6rem 0.8rem;
+  }
+
+  .mod-dk-belt {
+    gap: 0.24rem;
+  }
+
+  .mod-dk-slot {
+    min-height: 72px;
+    padding: 0.42rem 0.24rem;
+  }
+
+  .mod-dk-slot strong {
+    font-size: 0.78rem;
+  }
+
+  .mod-dk-slot[data-slot="method"] strong {
+    font-size: 0.72rem;
+  }
+
+  .mod-dk-dish {
+    font-size: 0.96rem;
+  }
+
+  .mod-dk-btn {
+    min-height: 44px;
+    padding: 0 0.9rem;
+  }
+
+  .mod-dk-actions .mod-dk-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mod-dk-textarea {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-dk-slot,
+  .mod-dk-btn,
+  .mod-dk-banks__summary::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

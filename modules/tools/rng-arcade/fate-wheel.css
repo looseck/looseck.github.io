@@ -1,0 +1,301 @@
+/* ==========================================================================
+   Cabinet: 万能命运转盘 (FATE_WHEEL.EXE) — prefix .mod-fw-
+   ========================================================================== */
+
+.mod-fw {
+  min-width: 0;
+  color: var(--rng-text);
+}
+
+.mod-fw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.92fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+/* Wheel stage ------------------------------------------------------------ */
+
+.mod-fw-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.95rem 0.8rem 0.85rem;
+  background:
+    radial-gradient(80% 70% at 50% 10%, rgba(197, 139, 255, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(15, 17, 36, 0.82), rgba(7, 9, 20, 0.9));
+  border: 1px solid rgba(197, 139, 255, 0.2);
+  border-radius: 16px;
+}
+
+.mod-fw-wheel-wrap {
+  position: relative;
+  width: min(100%, 280px);
+  aspect-ratio: 1 / 1;
+  margin-top: 8px;
+  padding-top: 0;
+}
+
+.mod-fw-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  margin-left: -9px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 16px solid var(--rng-accent-2);
+  filter: drop-shadow(0 0 6px rgba(255, 107, 214, 0.7));
+  pointer-events: none;
+}
+
+.mod-fw-wheel {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.mod-fw-wheel.is-settling {
+  animation: fw-settle 260ms cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+@keyframes fw-settle {
+  0% { transform-origin: 50% 50%; }
+}
+
+.mod-fw-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.45));
+}
+
+.mod-fw-svg text {
+  font-family: inherit;
+}
+
+.mod-fw-result {
+  min-height: 1.5em;
+  max-width: 100%;
+  margin: 0;
+  color: var(--rng-text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mod-fw-result[data-state="idle"],
+.mod-fw-result[data-state="rolling"] {
+  color: var(--rng-soft);
+  font-weight: 600;
+}
+
+.mod-fw-result[data-state="done"] {
+  color: #f4e9ff;
+}
+
+.mod-fw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.mod-fw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.05rem;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--rng-line);
+  border-radius: 12px;
+  transition: transform var(--motion-press) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-fw-btn:hover:not(:disabled) {
+  border-color: rgba(197, 139, 255, 0.45);
+}
+
+.mod-fw-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-fw-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-fw-btn--primary {
+  min-width: 128px;
+  color: #150b22;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--rng-accent), var(--rng-accent-2));
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(197, 139, 255, 0.22);
+}
+
+/* Options side ----------------------------------------------------------- */
+
+.mod-fw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.85rem 0.85rem 0.9rem;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--rng-line);
+  border-radius: 16px;
+}
+
+.mod-fw-side__title {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+}
+
+.mod-fw-templates__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.36rem;
+}
+
+.mod-fw-tpl {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 0.72rem;
+  color: var(--rng-soft);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(197, 139, 255, 0.08);
+  border: 1px solid rgba(197, 139, 255, 0.24);
+  border-radius: 999px;
+  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-fw-tpl:hover {
+  color: var(--rng-text);
+  border-color: rgba(197, 139, 255, 0.5);
+}
+
+.mod-fw-tpl:active {
+  transform: scale(0.96);
+}
+
+.mod-fw-label {
+  margin-top: 0.2rem;
+  color: var(--rng-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mod-fw-textarea {
+  width: 100%;
+  min-height: 138px;
+  padding: 0.6rem 0.7rem;
+  resize: vertical;
+  color: var(--rng-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  background: rgba(3, 6, 14, 0.7);
+  border: 1px solid var(--rng-line);
+  border-radius: 12px;
+}
+
+.mod-fw-textarea:focus {
+  outline: none;
+  border-color: rgba(197, 139, 255, 0.55);
+}
+
+.mod-fw-hint {
+  margin: 0;
+  color: var(--rng-muted);
+  font-family: var(--rng-mono);
+  font-size: 0.62rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mod-fw-hint[data-state="warn"] {
+  color: var(--rng-warn);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@container rng-host (max-width: 640px) {
+  .mod-fw-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mod-fw-side {
+    order: -1;
+  }
+}
+
+@container rng-host (max-width: 460px) {
+  .mod-fw-stage {
+    padding: 0.85rem 0.65rem 0.8rem;
+  }
+
+  .mod-fw-wheel-wrap {
+    width: min(100%, 236px);
+  }
+
+  .mod-fw-btn {
+    min-height: 44px;
+    padding: 0 0.9rem;
+  }
+
+  .mod-fw-btn--primary {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .mod-fw-actions .mod-fw-btn:not(.mod-fw-btn--primary) {
+    flex: 1 1 auto;
+  }
+
+  .mod-fw-tpl {
+    min-height: 36px;
+  }
+
+  .mod-fw-textarea {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-fw-wheel,
+  .mod-fw-btn,
+  .mod-fw-tpl {
+    animation: none !important;
+    transition: none !important;
+  }
+}

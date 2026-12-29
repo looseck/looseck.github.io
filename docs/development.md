@@ -43,7 +43,7 @@ shared/
   mobile-nav.js                手机左侧抽屉导航：开关、遮罩 / ESC / 路由关闭、滚动锁、焦点循环与快捷操作
   site-flow.js                 流动背景：纯 WebGL 霓虹等高线流场（主题调色、60fps、游戏路由常驻）、指针波纹、降级与减弱动效
   base-terminal.js             关于页基地终端：时钟、问候、建站天数、模块统计、时间进度与本地每日一言
-  command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 小工具舱子工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
+  command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 小工具舱与乱数游艺厅子工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
 modules/
   games/
     snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
@@ -55,6 +55,9 @@ modules/
     cooling.js / .css          基地冷却核心：实时天气、冷雾气流、温控旋钮、功耗电费估算与控制台指令
     mini-bay.js / .css         小工具舱工作台：筛选、摘要卡、浮窗 / 工具坞 / 手机抽屉、按需加载与清理
     mini-bay/                  小工具目录：weather.js / .css 天气观测站；text-cleaner.js / .css 文本净化器；whale-talk.js / .css 鲸语鲸言（隐式词表编解码、自定义单字符词表）
+    rng-arcade.js / .css       乱数游艺厅外壳：霓虹机台墙、分类筛选、舞台单开 / 返回、深链与标题同步、顶栏音效开关、按需加载与清理
+    rng-arcade/sfx.js          乱数游艺厅共享音效引擎：Web Audio 实时合成、静音持久化、停止与销毁
+    rng-arcade/                7 台纯本地随机机台：util.js 共享随机 / 计时 / 复制工具；what-to-eat 老虎机、fate-wheel 命运转盘、daily-fortune 每日运势、neon-dice 骰子硬币、lucky-pick 机选一注、team-shuffle 分组抽签、dark-kitchen 黑暗料理（各自 .js / .css，独立前缀）
 shared/weather.js              共享天气层：按访客 IP 自动定位（失败回退杭州）、Open-Meteo、按位置 15 分钟缓存与模拟兜底（冷却核心 + 天气观测站共用）
   gallery/
     gallery-data.js            173 角色 / 328 套立绘元数据与 CDN 基址（自动生成）
@@ -67,9 +70,10 @@ assets/covers/wuyiba.png       吴一把封面图（assets/wuyiba/arenas 4 张�
 assets/covers/electricity.svg  电费管家封面图
 assets/covers/cooling.svg      基地冷却核心封面图
 assets/covers/mini-bay.svg     小工具舱封面图
+assets/covers/rng-arcade.svg   乱数游艺厅封面图（霓虹街机机台墙）
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、26 套 *.test.mjs、run-all.mjs、README.md
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、27 套 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -99,10 +103,11 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。
 4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
 5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
-6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、吴一把 PNG，2048、空当接龙、电费、冷却核心与小工具舱 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、吴一把 PNG，2048、空当接龙、电费、冷却核心、小工具舱与乱数游艺厅 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
 7. **小工具舱的二级扩展**：`mini-bay` 仍是单页浮窗 / 抽屉工作台，不新增顶级视图或独立详情页，但子工具支持 `#tool/mini-bay/<id>` 深链。新增工具的统一流程：① 在 `data.js` 的 `MINI_BAY_TOOLS` 追加纯元数据（`id` / `title` / `code` / `desc` / `summary` / `paletteSubtitle` / `tags` / `aliases` / 来源等）；② 在 `modules/tools/mini-bay.js` 的 `MINI_TOOL_ASSETS` 按同一 `id` 登记 `icon` / `style` / `load`；③ 在 `modules/tools/mini-bay/` 添加 `<id>.js`（导出 `mount(container, ctx)`，可返回 cleanup）与 `<id>.css`。**不要改 `shared/command-palette.js` 或 `app.js` 路由**：命令面板索引、别名搜索、深链自动打开、地址栏 / 标题同步都由 `MINI_BAY_TOOLS` 自动继承；`tests/command-palette.test.mjs` 会逐项遍历元数据校验搜索与深链。子工具样式按需注入并带作用域前缀，离开路由由小工具舱统一清理；详见 [`mini-bay.md`](mini-bay.md)。
-8. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
-9. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
+8. **乱数游艺厅的二级扩展**：`rng-arcade` 是与小工具舱平级的工具合集，桌面为机台墙 + 舞台单开、手机为单列列表 + 舞台，支持 `#tool/rng-arcade/<id>` 深链。新增机台：① 在 `data.js` 的 `RNG_TOOLS` 追加元数据（`id` / `title` / `code` / `category`（`food` / `decision` / `luck`）/ `desc` / `summary` / `paletteSubtitle` / `source: 'local'` / `sourceBadge` / `sourceLabel` / `tags` / `aliases`）；② 在 `modules/tools/rng-arcade.js` 的 `ICONS` 与 `RNG_TOOL_ASSETS` 按同一 `id` 登记 `icon` / `style` / `load`；③ 在 `modules/tools/rng-arcade/` 添加 `<id>.js`（导出 `mount(host, ctx)` 并返回 cleanup，从 `ctx.sfx` 取共享音效实例，建议复用 `util.js` 与 `sfx.js` 的 `play(cue)`）与 `<id>.css`（独立 `.mod-<short>-*` 前缀 + `@container rng-host` + 减弱动效兜底）。`app.js` 已把 `rng-arcade` 加入 `SUB_TOOL_COLLECTIONS`，命令面板索引、深链、标题与测试遍历自动覆盖，无需再改路由；详见 [`random-arcade.md`](random-arcade.md)。
+9. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。
+10. **立绘馆例外**：立绘馆不走 `GAMES` / `TOOLS`，由 `app.js` 的 `GALLERY_MODULE` / `GALLERY_STYLES` 单独注册，`mount(container, { heroId })` 同时承载列表与详情；`modules/gallery/gallery-data.js` 是自动生成的 173 角色 / 328 套立绘元数据，不要手改单条数据，更新来源数据后重新生成即可。
 
 ### 数据、主题与视觉规范
 

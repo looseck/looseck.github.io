@@ -91,6 +91,18 @@ export const TOOLS = [
     cover: "assets/covers/mini-bay.svg",
     coverAlt: "小工具舱卡片墙封面",
   },
+  {
+    id: "rng-arcade",
+    title: "乱数游艺厅",
+    summary: "全是随机小工具的赛博游艺厅：老虎机决定今天吃什么、命运转盘、每日赛博运势、骰子硬币、机选一注、随机分组抽签与黑暗料理，七台机台全部本地运行。",
+    tags: ["随机合集", "今天吃什么", "命运转盘", "赛博骰子", "每日运势"],
+    status: "available",
+    featured: true,
+    order: 4,
+    accent: "#c58bff",
+    cover: "assets/covers/rng-arcade.svg",
+    coverAlt: "乱数游艺厅霓虹街机机台封面",
+  },
 ];
 
 // 小工具舱（#tool/mini-bay/<id>）的单一元数据源：
@@ -136,6 +148,112 @@ export const MINI_BAY_TOOLS = Object.freeze([
     sourceLabel: "本地处理",
     tags: ["鲸语", "加密", "解密", "密文", "词表", "编码", "本地"],
     aliases: ["加密", "解密", "密文", "翻译", "密语", "词表", "编码", "鲸语", "文字加密", "whale"]
+  }
+]);
+
+// 乱数游艺厅（#tool/rng-arcade/<id>）的单一元数据源：
+// 机台墙卡片、分类筛选、全局命令面板搜索、子工具直达路由与页面标题全部从这里读取。
+// 新增机台时只需在这里追加元数据，并在 rng-arcade.js 的 RNG_TOOL_ASSETS 补上图标/样式/加载函数。
+// category：food（吃喝）/ decision（决策）/ luck（运气）。
+export const RNG_TOOLS = Object.freeze([
+  {
+    id: "what-to-eat",
+    title: "今天吃什么",
+    code: "MEAL_SLOT.EXE",
+    category: "food",
+    desc: "三只霓虹滚轮从菜单里随机抽一道菜：内置常见菜谱，可按口味分类筛选，能自定义菜单并自动避开最近吃过的。",
+    summary: "拉下老虎机，随机决定这顿吃什么。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 老虎机随机抽今天的饭",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    featured: true,
+    tags: ["吃什么", "今天吃什么", "随机", "老虎机", "午餐", "晚餐", "夜宵", "菜单"],
+    aliases: ["吃什么", "今天吃什么", "午饭吃什么", "晚饭吃什么", "吃啥", "随机吃饭", "选菜", "老虎机", "food", "eat", "meal", "lunch", "dinner"]
+  },
+  {
+    id: "fate-wheel",
+    title: "万能命运转盘",
+    code: "FATE_WHEEL.EXE",
+    category: "decision",
+    desc: "把任意选项写成转盘，指针停在哪里就听天由命；内置去哪玩、周末做什么、今晚喝什么等模板，最多 12 个选项。",
+    summary: "输入选项转一把，让转盘替你做决定。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 自定义选项的命运转盘",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["转盘", "决定", "选择困难", "随机选择", "模板", "抽签"],
+    aliases: ["转盘", "命运转盘", "决定", "选择困难", "随机选择", "抽签", "选哪个", "wheel", "decide", "spin"]
+  },
+  {
+    id: "daily-fortune",
+    title: "今日赛博运势",
+    code: "DAILY_FORTUNE.EXE",
+    category: "luck",
+    desc: "每天抽一张赛博签文：整体运势、签诗、幸运色、幸运数字与今日宜忌；一天只解锁一次，明天再来。",
+    summary: "一日一签，看看今天的赛博运势和幸运色。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 一日一签的赛博运势",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["运势", "抽签", "每日一签", "幸运色", "幸运数字"],
+    aliases: ["运势", "今日运势", "抽签", "每日一签", "幸运色", "幸运数字", "赛博运势", "fortune", "luck", "daily"]
+  },
+  {
+    id: "neon-dice",
+    title: "赛博骰子",
+    code: "NEON_DICE.EXE",
+    category: "decision",
+    desc: "1–6 颗霓虹骰子加一枚硬币：摇一次看点数、总和、正反面与连摇记录，随你调骰子数量。",
+    summary: "摇骰子或抛硬币，看看今天的运气点数。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 霓虹骰子与硬币",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["骰子", "硬币", "摇点", "正反面", "随机"],
+    aliases: ["骰子", "色子", "硬币", "抛硬币", "摇骰子", "掷骰子", "dice", "coin", "roll"]
+  },
+  {
+    id: "lucky-pick",
+    title: "机选一注",
+    code: "LUCKY_PICK.EXE",
+    category: "luck",
+    desc: "随机生成一注双色球或大乐透号码：红球蓝球分区落位，可一键复制，仅供娱乐，理性购彩。",
+    summary: "双色球 / 大乐透随机一注，图个乐子。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 双色球 / 大乐透机选",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["双色球", "大乐透", "彩票", "机选", "号码"],
+    aliases: ["机选", "彩票", "双色球", "大乐透", "号码", "选号", "lotto", "lottery", "pick"]
+  },
+  {
+    id: "team-shuffle",
+    title: "随机分组抽签",
+    code: "TEAM_SHUF.EXE",
+    category: "decision",
+    desc: "把名单随机打乱：抽一个人、按数量分成 N 队或直接排出顺序，支持抽过不重复。",
+    summary: "名单洗牌，随机抽人或分成小组。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 名单抽签 / 分组 / 排序",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["分组", "抽签", "名单", "点名", "随机"],
+    aliases: ["分组", "抽签", "点名", "抽人", "名单", "组队", "洗牌", "排顺序", "team", "shuffle", "group"]
+  },
+  {
+    id: "dark-kitchen",
+    title: "黑暗料理",
+    code: "DARK_KITCHEN.EXE",
+    category: "food",
+    desc: "把食材、做法和形容词随机拼成一道离谱料理：自带危险指数与厨师评语，词库可以自定义，一键复制菜名整活。",
+    summary: "随机拼一道黑暗料理，看看今天能有多离谱。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 随机黑暗料理菜名",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["黑暗料理", "整活", "随机", "菜名", "梗"],
+    aliases: ["黑暗料理", "怪菜", "料理", "整活", "菜名", "做菜", "kitchen", "cook", "recipe"]
   }
 ]);
 

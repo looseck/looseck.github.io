@@ -1,4 +1,4 @@
-import { GAMES, TOOLS, MINI_BAY_TOOLS } from './data.js';
+import { GAMES, TOOLS, MINI_BAY_TOOLS, RNG_TOOLS } from './data.js';
 import { MOTION } from './shared/motion.js';
 import { escapeHTML } from './shared/dom.js';
 import { initClickFx } from './shared/click-fx.js';
@@ -32,7 +32,8 @@ const GAME_MODULES = Object.freeze({
 const TOOL_MODULES = Object.freeze({
   electricity: () => import('./modules/tools/electricity.js'),
   cooling: () => import('./modules/tools/cooling.js'),
-  'mini-bay': () => import('./modules/tools/mini-bay.js')
+  'mini-bay': () => import('./modules/tools/mini-bay.js'),
+  'rng-arcade': () => import('./modules/tools/rng-arcade.js')
 });
 
 // 立绘馆：一份数据文件 + 一个路由模块，同时承载列表（#gallery）与详情（#gallery/{heroId}）。
@@ -51,9 +52,13 @@ const MODULE_STYLES = Object.freeze({
   tool: {
     electricity: 'modules/tools/electricity.css',
     cooling: 'modules/tools/cooling.css',
-    'mini-bay': 'modules/tools/mini-bay.css'
+    'mini-bay': 'modules/tools/mini-bay.css',
+    'rng-arcade': 'modules/tools/rng-arcade.css'
   }
 });
+
+// 工具详情下允许 #tool/<collection>/<subId> 子路径的合集型模块。
+const SUB_TOOL_COLLECTIONS = new Set(['mini-bay', 'rng-arcade']);
 
 const pendingStyles = new Map();
 
@@ -927,7 +932,7 @@ export function parseHash(hashValue = window.location.hash) {
 
   const toolMatch = rawHash.match(/^tool\/([a-z][a-z-]*)(?:\/([a-z][a-z-]*))?$/);
   if (toolMatch) {
-    if (toolMatch[2] && toolMatch[1] !== 'mini-bay') {
+    if (toolMatch[2] && !SUB_TOOL_COLLECTIONS.has(toolMatch[1])) {
       return { view: 'portals', id: null, invalid: true };
     }
     return { view: 'tool', id: toolMatch[1], subId: toolMatch[2] || null, invalid: false };
@@ -952,10 +957,10 @@ export function setDocumentTitle(view, slug, subId = null) {
   if (view === 'tool') {
     const item = TOOLS.find((entry) => entry.id === slug);
     if (item) {
-      const miniTool = item.id === 'mini-bay' && subId
-        ? MINI_BAY_TOOLS.find((entry) => entry.id === subId)
-        : null;
-      title = miniTool ? `${miniTool.title} · ${item.title} · looseck` : `${item.title} · looseck`;
+      let subTool = null;
+      if (subId && item.id === 'mini-bay') subTool = MINI_BAY_TOOLS.find((entry) => entry.id === subId) || null;
+      if (subId && item.id === 'rng-arcade') subTool = RNG_TOOLS.find((entry) => entry.id === subId) || null;
+      title = subTool ? `${subTool.title} · ${item.title} · looseck` : `${item.title} · looseck`;
     } else {
       title = '模块不存在 · looseck';
     }

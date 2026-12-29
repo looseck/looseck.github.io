@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="100%" height="100%">
+  <defs>
+    <radialGradient id="rngGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c58bff" stop-opacity="0.5" />
+      <stop offset="60%" stop-color="#ff6bd6" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#c58bff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rngBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1a1630" />
+      <stop offset="100%" stop-color="#090b18" />
+    </linearGradient>
+    <linearGradient id="rngScreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a1b4d" />
+      <stop offset="100%" stop-color="#0c1024" />
+    </linearGradient>
+    <linearGradient id="rngMarquee" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c58bff" />
+      <stop offset="100%" stop-color="#ff6bd6" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="400" fill="#070a14" />
+
+  <g stroke="rgba(255,255,255,0.035)" stroke-width="1">
+    <path d="M0 100 H800 M0 200 H800 M0 300 H800" />
+    <path d="M100 0 V400 M200 0 V400 M300 0 V400 M400 0 V400 M500 0 V400 M600 0 V400 M700 0 V400" />
+  </g>
+
+  <ellipse cx="400" cy="200" rx="330" ry="180" fill="url(#rngGlow)" opacity="0.5" />
+
+  <!-- 街机机台 -->
+  <g>
+    <rect x="242" y="62" width="316" height="292" rx="26" fill="url(#rngBody)" stroke="#c58bff" stroke-opacity="0.45" stroke-width="2" />
+    <!-- 灯牌 -->
+    <rect x="264" y="80" width="272" height="44" rx="12" fill="#0b0d1c" stroke="url(#rngMarquee)" stroke-opacity="0.8" stroke-width="1.6" />
+    <circle cx="284" cy="102" r="5" fill="#ff6bd6" />
+    <circle cx="302" cy="102" r="5" fill="#c58bff" />
+    <circle cx="518" cy="102" r="5" fill="#c58bff" />
+    <circle cx="500" cy="102" r="5" fill="#ff6bd6" />
+    <text x="400" y="109" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="4" fill="#f4e9ff">RNG ARCADE</text>
+
+    <!-- 屏幕 -->
+    <rect x="264" y="140" width="272" height="126" rx="14" fill="url(#rngScreen)" stroke="#c58bff" stroke-opacity="0.34" stroke-width="1.4" />
+    <!-- 屏幕里的骰子与问号 -->
+    <g transform="translate(300 172)">
+      <rect x="0" y="0" width="52" height="52" rx="12" fill="#120e2a" stroke="#c58bff" stroke-width="2" />
+      <circle cx="14" cy="14" r="4" fill="#c58bff" />
+      <circle cx="38" cy="14" r="4" fill="#c58bff" />
+      <circle cx="26" cy="26" r="4" fill="#ff6bd6" />
+      <circle cx="14" cy="38" r="4" fill="#c58bff" />
+      <circle cx="38" cy="38" r="4" fill="#c58bff" />
+    </g>
+    <text x="400" y="226" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="800" fill="#ff6bd6" fill-opacity="0.9">?</text>
+    <g transform="translate(448 172)">
+      <circle cx="26" cy="26" r="26" fill="#120e2a" stroke="#ff6bd6" stroke-width="2" />
+      <path d="M26 26 26 6 M26 26 43 35 M26 26 9 35" stroke="#ffb3ec" stroke-width="2.4" stroke-linecap="round" />
+      <circle cx="26" cy="26" r="4.5" fill="#ffb3ec" />
+    </g>
+
+    <!-- 面板按钮 -->
+    <rect x="264" y="282" width="272" height="52" rx="12" fill="#0b0e1c" stroke="#c58bff" stroke-opacity="0.24" />
+    <circle cx="300" cy="308" r="11" fill="#ff6bd6" />
+    <circle cx="336" cy="308" r="11" fill="#c58bff" />
+    <circle cx="372" cy="308" r="11" fill="#64e7ff" opacity="0.8" />
+    <rect x="420" y="296" width="94" height="24" rx="12" fill="#c58bff" fill-opacity="0.16" stroke="#c58bff" stroke-opacity="0.55" />
+    <text x="467" y="313" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#e9d7ff">INSERT</text>
+  </g>
+
+  <!-- 侧边小机台剪影 -->
+  <g opacity="0.75">
+    <rect x="120" y="150" width="88" height="204" rx="16" fill="#0d1022" stroke="#ff6bd6" stroke-opacity="0.35" />
+    <rect x="134" y="168" width="60" height="18" rx="6" fill="#ff6bd6" fill-opacity="0.35" />
+    <rect x="134" y="198" width="60" height="70" rx="8" fill="#14102c" stroke="#ff6bd6" stroke-opacity="0.3" />
+    <circle cx="164" cy="233" r="14" fill="none" stroke="#ff9fe0" stroke-width="2" />
+    <circle cx="164" cy="233" r="3" fill="#ff9fe0" />
+    <rect x="134" y="282" width="26" height="12" rx="4" fill="#ff6bd6" fill-opacity="0.5" />
+    <rect x="168" y="282" width="26" height="12" rx="4" fill="#c58bff" fill-opacity="0.5" />
+
+    <rect x="592" y="150" width="88" height="204" rx="16" fill="#0d1022" stroke="#c58bff" stroke-opacity="0.35" />
+    <rect x="606" y="168" width="60" height="18" rx="6" fill="#c58bff" fill-opacity="0.35" />
+    <rect x="606" y="198" width="60" height="70" rx="8" fill="#14102c" stroke="#c58bff" stroke-opacity="0.3" />
+    <rect x="620" y="220" width="32" height="32" rx="8" fill="none" stroke="#cba6ff" stroke-width="2" />
+    <circle cx="629" cy="229" r="2.6" fill="#cba6ff" />
+    <circle cx="643" cy="229" r="2.6" fill="#cba6ff" />
+    <circle cx="636" cy="243" r="2.6" fill="#cba6ff" />
+    <rect x="606" y="282" width="26" height="12" rx="4" fill="#c58bff" fill-opacity="0.5" />
+    <rect x="640" y="282" width="26" height="12" rx="4" fill="#ff6bd6" fill-opacity="0.5" />
+  </g>
+
+  <!-- 标题 -->
+  <text x="400" y="386" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="6" fill="#e9d7ff" fill-opacity="0.86">乱数游艺厅 · 七台随机机台</text>
+</svg>

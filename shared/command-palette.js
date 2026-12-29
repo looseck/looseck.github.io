@@ -6,7 +6,7 @@
    landing page pays no extra network or parse cost.
    ========================================================================== */
 
-import { GAMES, TOOLS, MINI_BAY_TOOLS } from '../data.js';
+import { GAMES, TOOLS, MINI_BAY_TOOLS, RNG_TOOLS } from '../data.js';
 import { escapeHTML, prefersReducedMotion } from './dom.js';
 
 const SYSTEM_ITEMS = Object.freeze([
@@ -117,8 +117,37 @@ function buildStaticItems() {
     accent: '#74ffd0'
   }));
 
-  return [...SYSTEM_ITEMS, ...NAV_ITEMS, ...games, ...tools, ...miniTools];
+  const rngTools = RNG_TOOLS.map((item) => ({
+    type: 'mini-tool',
+    badge: 'TOOL',
+    id: item.id,
+    parentId: 'rng-arcade',
+    title: item.title,
+    subtitle: item.paletteSubtitle || `乱数游艺厅 · ${item.sourceLabel || '小工具'} · ${item.summary || item.desc || ''}`,
+    hash: `#tool/rng-arcade/${item.id}`,
+    keywords: [
+      item.id,
+      item.title,
+      item.code,
+      item.desc,
+      item.summary,
+      ...(item.tags || []),
+      ...(item.aliases || []),
+      '乱数游艺厅 随机 游艺厅 rng-arcade 工具'
+    ].filter(Boolean).join(' '),
+    aliases: item.aliases || [],
+    accent: '#c58bff'
+  }));
+
+  return [...SYSTEM_ITEMS, ...NAV_ITEMS, ...games, ...tools, ...miniTools, ...rngTools];
 }
+
+// 命中某个合集的子工具时，抑制对应父级工具卡片，避免「骰子」同时出现机台和父级入口；
+// 只有当查询本身指向合集 / 工具总称时才保留父级入口。
+const SUB_TOOL_PARENT_HINTS = Object.freeze({
+  'mini-bay': /小工具舱|工具舱|mini[-\s]?bay|工作台|合集|工具箱|小工具/,
+  'rng-arcade': /乱数|游艺厅|随机|rng[-\s]?arcade|arcade|合集/
+});
 
 function normalize(value) {
   return String(value || '')
@@ -236,11 +265,16 @@ export function initCommandPalette() {
     const matched = allItems()
       .map((item) => ({ item, score: scoreItem(item, query) }))
       .filter((entry) => entry.score > 0);
-    const hasMiniMatch = matched.some((entry) => entry.item.type === 'mini-tool');
-    const wantsContainer = /小工具舱|工具舱|mini[-\s]?bay|工作台|合集|工具箱|小工具/.test(query) || query === '工具';
-    const visible = hasMiniMatch && !wantsContainer
-      ? matched.filter((entry) => !(entry.item.type === 'tool' && entry.item.id === 'mini-bay'))
-      : matched;
+    const matchedSubParents = new Set(
+      matched
+        .filter((entry) => entry.item.type === 'mini-tool' && entry.item.parentId)
+        .map((entry) => entry.item.parentId)
+    );
+    const visible = matched.filter((entry) => {
+      if (entry.item.type !== 'tool' || !matchedSubParents.has(entry.item.id)) return true;
+      const hint = SUB_TOOL_PARENT_HINTS[entry.item.id];
+      return query === '工具' || (hint ? hint.test(query) : false);
+    });
     return visible
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
