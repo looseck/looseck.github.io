@@ -6806,6 +6806,9 @@ html.ui-select-open {
     overflow: visible;
     background: transparent;
     border: 0;
+    /* 不能只写 border: 0，否则 border-color 会回落成 currentColor 的近白文字色；
+       切回卡片时 border-width 立即变为 1px，会把近白边框色一起带出来。 */
+    border-color: transparent;
     border-radius: 0;
     box-shadow: none;
     animation: none;
@@ -6927,6 +6930,10 @@ html.ui-select-open {
   .module-grid.is-view-switching > .module-card {
     animation: module-view-row-in 160ms var(--ease-standard) backwards;
     animation-delay: calc(min(var(--i, 0), 5) * 22ms);
+    /* 布局切换时暂停卡片自身的边框 / 阴影过渡：基础卡片有 border-color 与
+       box-shadow 的 220ms transition，列表态 border-width 为 0，切回卡片时
+       border-width 会先跳到 1px，若边框色仍过渡就会闪出近白描边。 */
+    transition: none;
   }
 
   /* 切换期间封面从 72px 小图放大到整卡封面，暂时关闭图片滤镜与回退光晕，

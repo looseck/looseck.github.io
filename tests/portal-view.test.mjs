@@ -285,6 +285,7 @@ try {
     const cards = [...root.querySelectorAll('.module-card')];
     const firstImg = cards[0].querySelector('.module-card__img');
     const firstFallback = cards[0].querySelector('.module-card__fallback');
+    const listBorderColor = getComputedStyle(cards[0]).borderTopColor;
     const flushStates = [];
     const origOffset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
@@ -314,7 +315,10 @@ try {
       switching: root.classList.contains('is-view-switching'),
       anim: cards.map((c) => getComputedStyle(c).animationName),
       imgFilter: getComputedStyle(firstImg).filter,
-      glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2)
+      glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2),
+      borderColor: getComputedStyle(cards[0]).borderTopColor,
+      shadow: getComputedStyle(cards[0]).boxShadow,
+      transitionDuration: getComputedStyle(cards[0]).transitionDuration
     };
     const frame = () => {
       const now = performance.now() - started;
@@ -327,7 +331,9 @@ try {
         imgOpacity: cards.map((c) => +Number(getComputedStyle(c.querySelector('.module-card__img')).opacity).toFixed(3)),
         imgLoaded: cards.every((c) => c.querySelector('.module-card__img').classList.contains('is-loaded')),
         imgFilter: getComputedStyle(firstImg).filter,
-        glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2)
+        glow: +Number(getComputedStyle(firstFallback, '::before').opacity).toFixed(2),
+        borderColor: getComputedStyle(cards[0]).borderTopColor,
+        shadow: getComputedStyle(cards[0]).boxShadow
       });
       if (now < 780) requestAnimationFrame(frame);
     };
@@ -335,6 +341,7 @@ try {
     return {
       mode: root.getAttribute('data-view-mode'),
       grid: getComputedStyle(root).display,
+      listBorderColor,
       flushStates,
       immediate
     };
@@ -359,14 +366,21 @@ try {
   const switchingSamples = samples.filter((s) => s.switching);
   const cardReturn = await readState('arcade', 'game-list');
   const returnLayer = await js(`(() => {
-    const img = document.querySelector('#game-list .module-card__img');
-    const fallback = document.querySelector('#game-list .module-card__fallback');
+    const card = document.querySelector('#game-list .module-card');
+    const img = card.querySelector('.module-card__img');
+    const fallback = card.querySelector('.module-card__fallback');
     return {
       filter: getComputedStyle(img).filter,
       glow: +Number(getComputedStyle(fallback, '::before').opacity).toFixed(2),
-      opacity: +Number(getComputedStyle(img).opacity).toFixed(3)
+      opacity: +Number(getComputedStyle(img).opacity).toFixed(3),
+      borderColor: getComputedStyle(card).borderTopColor,
+      shadow: getComputedStyle(card).boxShadow
     };
   })()`);
+  const colorAlpha = (color) => {
+    const nums = (color.match(/[\d.]+/g) || []).map(Number);
+    return nums.length >= 4 ? nums[3] : 1;
+  };
   const allAnimNames = [...new Set(samples.flatMap((s) => s.anim))];
   check(
     '列表切回卡片无二次闪烁：300ms 落定后所有卡片 animation-name 保持 none、opacity 稳定为 1，全程未重播 module-card-in',
@@ -391,6 +405,17 @@ try {
         && s.imgOpacity.every((o) => o >= 0.99) && s.imgLoaded)
       && returnLayer.filter !== 'none' && returnLayer.glow >= 0.2 && returnLayer.opacity >= 0.99,
     JSON.stringify({ flush: returnStart.flushStates, immediate: returnStart.immediate, swFirst: switchingSamples[0], swLast: switchingSamples.at(-1), late: lateSamples.at(-1), returnLayer })
+  );
+  check(
+    '列表切回卡片边框不经过近白 currentColor：列表态透明、切换首帧与全程直接为最终半透明暗边，阴影同步为最终值',
+    returnStart.listBorderColor === 'rgba(0, 0, 0, 0)'
+      && returnStart.immediate.borderColor === returnLayer.borderColor
+      && returnStart.immediate.shadow === returnLayer.shadow
+      && returnStart.immediate.transitionDuration === '0s'
+      && colorAlpha(returnLayer.borderColor) > 0 && colorAlpha(returnLayer.borderColor) <= 0.15
+      && switchingSamples.length >= 2
+      && switchingSamples.every((s) => s.borderColor === returnLayer.borderColor && s.shadow === returnLayer.shadow),
+    JSON.stringify({ listBorderColor: returnStart.listBorderColor, immediate: returnStart.immediate, returnLayer, swFirst: switchingSamples[0], swLast: switchingSamples.at(-1) })
   );
   check(
     '切回卡片落定：滑块对齐卡片按钮，宽高贴合，根节点保留落定态',
