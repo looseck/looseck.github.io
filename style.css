@@ -6671,3 +6671,316 @@ html.ui-select-open {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   25. Catalog view switch (mobile card / compact list)
+   Desktop keeps the existing card grid; ≤600px can switch game and tool
+   catalogs to dense single-line rows with thumbnail, title, 2-line summary,
+   status and arrow. The same DOM is reused so links and state stay in sync.
+   ========================================================================== */
+
+.module-view-switch {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .catalog-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .catalog-toolbar .view-subtitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .module-view-switch {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(6, 12, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 13px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .module-view-switch__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--mode-indicator-w, 0px);
+    height: var(--mode-indicator-h, 0px);
+    background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 74%, #fff));
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 9px;
+    box-shadow: 0 4px 14px rgba(var(--cyan-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
+    transition:
+      transform var(--motion-indicator) var(--ease-standard),
+      width var(--motion-indicator) var(--ease-standard),
+      height var(--motion-indicator) var(--ease-standard),
+      opacity var(--motion-standard) var(--ease-standard),
+      border-color var(--motion-standard) var(--ease-standard),
+      box-shadow var(--motion-standard) var(--ease-standard);
+    will-change: transform;
+  }
+
+  .module-view-switch__indicator.is-ready {
+    opacity: 1;
+  }
+
+  .module-view-switch__indicator.is-instant {
+    transition: none;
+  }
+
+  .module-view-switch__btn {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 52px;
+    min-height: 44px;
+    padding: 0 9px;
+    color: #8fa1b8;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
+  }
+
+  .module-view-switch__btn svg {
+    flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+  }
+
+  .module-view-switch__btn[aria-pressed="true"] {
+    color: #04121c;
+  }
+
+  .module-view-switch__btn:active {
+    transform: scale(0.97);
+  }
+
+  .module-view-switch__btn:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .module-grid[data-view-mode="list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 18px;
+    overflow: hidden;
+    background:
+      radial-gradient(110% 70% at 0% 0%, rgba(255, 255, 255, 0.055), transparent 46%),
+      linear-gradient(180deg, rgba(14, 23, 40, 0.68), rgba(5, 9, 17, 0.84));
+    border: 1px solid rgba(255, 255, 255, 0.105);
+    border-radius: 16px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .module-grid[data-view-mode="list"] > .module-card {
+    height: auto;
+    min-height: 80px;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+    transition: background-color var(--motion-fast) var(--ease-fast);
+  }
+
+  .module-grid[data-view-mode="list"] > .module-card::before {
+    opacity: 0;
+  }
+
+  .module-grid[data-view-mode="list"] > .module-card + .module-card {
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
+  }
+
+  .module-grid[data-view-mode="list"] > .module-card:not(.module-card--wip):hover,
+  .module-grid[data-view-mode="list"] > .module-card:not(.module-card--wip):active {
+    background-color: rgba(255, 255, 255, 0.035);
+    border-color: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__link {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-areas: "media body status";
+    align-items: center;
+    column-gap: 10px;
+    min-height: 80px;
+    padding: 10px 12px;
+    border-radius: 0;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__media {
+    grid-area: media;
+    width: 72px;
+    aspect-ratio: 16 / 9;
+    background: #050a12;
+    border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+    border-radius: 9px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__media::after,
+  .module-grid[data-view-mode="list"] .module-card__media-grid,
+  .module-grid[data-view-mode="list"] .module-card__index {
+    display: none;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__body {
+    display: block;
+    grid-area: body;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__title {
+    overflow: hidden;
+    margin: 0;
+    font-size: calc(0.98rem * var(--reading-scale));
+    font-weight: 720;
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__summary {
+    margin: 4px 0 0;
+    color: #95a6bc;
+    font-size: calc(0.72rem * var(--reading-scale));
+    line-height: 1.5;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__tags {
+    display: none;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__status {
+    display: inline-flex;
+    grid-area: status;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    color: #8ea0b6;
+    border: 0;
+    font-size: 0.625rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__status-text {
+    gap: 4px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__status-text::before {
+    width: 5px;
+    height: 5px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__arrow {
+    font-size: 1rem;
+  }
+
+  @keyframes module-view-row-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .module-grid.is-view-switching > .module-card {
+    animation: module-view-row-in 160ms var(--ease-standard) backwards;
+    animation-delay: calc(min(var(--i, 0), 5) * 22ms);
+  }
+}
+
+/* 切换落定后保持抑制基础入场动画，避免移除临时类时 animation-name 变回
+   module-card-in 而二次淡入；离开再进入时由 app.js 移除该类恢复首次入场。 */
+.module-grid.has-settled-view > .module-card {
+  animation: none;
+}
+
+@media (max-width: 600px) and (hover: hover) and (pointer: fine) {
+  .module-view-switch__btn:hover:not([aria-pressed="true"]) {
+    color: #d9e8f7;
+    background: rgba(255, 255, 255, 0.055);
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__link:hover .module-card__arrow {
+    transform: translateX(2px);
+  }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+  .module-view-switch__btn,
+  .module-view-switch__indicator,
+  .module-grid[data-view-mode="list"] .module-card__arrow {
+    transition: none;
+  }
+
+  .module-grid.is-view-switching > .module-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .module-view-switch__btn {
+    min-width: 46px;
+    padding: 0 7px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__link {
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    min-height: 76px;
+    padding: 9px 10px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__media {
+    width: 60px;
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__title {
+    font-size: calc(0.92rem * var(--reading-scale));
+  }
+
+  .module-grid[data-view-mode="list"] .module-card__summary {
+    font-size: calc(0.67rem * var(--reading-scale));
+  }
+}

@@ -3,7 +3,8 @@
  * - 纯规则：6 猫被动 / 克制循环 / 完美拆招 / 连击炸毛 / 六猫大招 / 敌方大招打断 /
  *   异变三事件 / 残血贴脸三连 / 称号与星级
  * - 浏览器：选猫 / 换对手 / 模式切换确认 / 对局中切游戏暂停恢复 / 键盘与按钮出招 /
- *   走位冷却 / 胜利结算与本地记录 / 再吴一把 / 389 / 380 / 320 / 844×390 一屏与无溢出 /
+ *   走位冷却 / 胜利结算与本地记录 / 再吴一把 / 手机竖屏自然流式布局、触摸滚动与
+ *   380×682 真机可用视口 / 390×844 / 360×640 / 320×568 / 844×390 无溢出 /
  *   路由清理
  */
 import assert from 'node:assert/strict';
@@ -606,6 +607,17 @@ async function battleState() {
   })()`);
 }
 
+async function swipeUp(x, yStart, yEnd, steps = 6) {
+  await t.touch('touchStart', [{ x, y: yStart }]);
+  for (let i = 1; i <= steps; i += 1) {
+    await sleep(18);
+    await t.touch('touchMove', [{ x, y: Math.round(yStart + ((yEnd - yStart) * i) / steps) }]);
+  }
+  await sleep(30);
+  await t.touch('touchEnd', []);
+  await sleep(350);
+}
+
 function pickMove(s) {
   if (s.bubbleClasses.includes('is-ult')) {
     const label = s.tag.match(/【(.+?)】/)?.[1] || '';
@@ -990,40 +1002,85 @@ try {
     s4After.bubbleClasses.includes('is-perfect') === s4.bubbleClasses.includes('is-perfect') && s4After.round === s4.round && s4After.callout === s4.callout && s4After.disabled === false,
     JSON.stringify({ before: { round: s4.round, callout: s4.callout }, after: { round: s4After.round, callout: s4After.callout, disabled: s4After.disabled } }));
 
-  /* ---------- 2.5 mobile layout matrix ---------- */
-  for (const [w, h] of [[390, 844], [380, 682], [320, 568]]) {
+  /* ---------- 2.5 mobile portrait flow (real usable viewport) ---------- */
+  for (const [w, h] of [[390, 844], [380, 682], [360, 640], [320, 568]]) {
     t.setViewport(w, h, { mobile: true, touch: true, dpr: 2 });
     await t.setReducedMotion(true);
     await gotoWuyiba(700);
+    await t.js(`window.scrollTo(0, 0); true`);
+    await sleep(240);
     const sel = await t.js(`(() => {
+      const cab = document.querySelector('.mod-wuyiba-cabinet').getBoundingClientRect();
       const stage = document.querySelector('.mod-wuyiba-stage').getBoundingClientRect();
       const layout = document.querySelector('.mod-wuyiba-select-layout');
-      const start = document.querySelector('[data-start]').getBoundingClientRect();
-      const cards = [...document.querySelectorAll('.mod-wuyiba-cat-card')].map(c => c.getBoundingClientRect());
-      const cab = document.querySelector('.mod-wuyiba-cabinet').getBoundingClientRect();
+      const layoutStyle = getComputedStyle(layout);
+      const cards = [...document.querySelectorAll('.mod-wuyiba-cat-card')].map(c => {
+        const cr = c.getBoundingClientRect();
+        const name = c.querySelector('.mod-wuyiba-cat-card__name').getBoundingClientRect();
+        const img = c.querySelector('.mod-wuyiba-cat-card__img img').getBoundingClientRect();
+        return {
+          name: c.querySelector('.mod-wuyiba-cat-card__name')?.textContent.trim() || '',
+          cardH: Math.round(cr.height),
+          cardScroll: c.scrollHeight - c.clientHeight,
+          nameInside: name.height >= 12 && name.top >= cr.top - 0.5 && name.bottom <= cr.bottom + 0.5,
+          imgH: Math.round(img.height)
+        };
+      });
       return {
-        scrollW: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight,
-        cabTop: Math.round(cab.top), cabBottom: Math.round(cab.bottom),
-        startVisible: start.top >= stage.top - 1 && start.bottom <= stage.bottom + 1,
-        startH: Math.round(start.height),
-        cardsInStageCols: cards.every(r => r.left >= stage.left - 1 && r.right <= stage.right + 1),
-        layoutOverflowY: layout.scrollHeight - layout.clientHeight,
-        overflowX: document.documentElement.scrollWidth - innerWidth
+        scrollW: document.documentElement.scrollWidth,
+        docH: document.documentElement.scrollHeight,
+        maxScroll: document.documentElement.scrollHeight - innerHeight,
+        scrollY: window.scrollY,
+        cabH: Math.round(cab.height),
+        stageH: Math.round(stage.height),
+        layoutOverflowY: layoutStyle.overflowY,
+        layoutOverscroll: layoutStyle.overscrollBehaviorY,
+        layoutScrollable: layout.scrollHeight > layout.clientHeight + 1 && ['auto', 'scroll'].includes(layoutStyle.overflowY),
+        cardH: cards[0]?.cardH || 0,
+        cards
       };
     })()`);
-    t.check(`${w}×${h} 选猫：柜体落在视口内、开吴按钮无需滚动可见、6 猫无横向溢出`,
-      sel.overflowX <= 0 && sel.cabBottom <= h + 1 && sel.startVisible && sel.startH >= 40 && sel.cardsInStageCols,
-      JSON.stringify(sel));
+    await t.js(`window.scrollTo(0, 0); true`);
+    await sleep(80);
+    const swipeBefore = await t.js(`window.scrollY`);
+    await swipeUp(Math.round(w / 2), Math.round(h * 0.76), Math.round(h * 0.42));
+    const swipeAfter = await t.js(`window.scrollY`);
+    await t.js(`document.querySelector('[data-start]').scrollIntoView({ block: 'center' }); true`);
+    await sleep(140);
+    const start = await t.js(`(() => { const r = document.querySelector('[data-start]').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), visible: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; })()`);
+    t.check(`${w}×${h} 选猫：自然流式页面可滚动，触摸上滑生效，6 张猫卡完整无裁切、开吴按钮可滚到`,
+      sel.scrollW <= w + 1 && sel.maxScroll > 20 && sel.scrollY === 0
+      && swipeAfter > swipeBefore + 20
+      && sel.layoutOverflowY === 'visible' && !sel.layoutScrollable && sel.layoutOverscroll !== 'contain'
+      && sel.stageH > 300 && sel.cabH >= sel.stageH
+      && sel.cardH >= 136 && sel.cards.length === 6
+      && sel.cards.every(c => c.cardScroll <= 1 && c.nameInside && c.name.length >= 2 && c.imgH >= 70)
+      && start.visible && start.h >= 40 && start.w >= 100,
+      JSON.stringify({ ...sel, swipeBefore, swipeAfter, start }));
 
     await t.js(`document.querySelector('[data-start]').click(); true`);
     await t.waitFor(`!document.querySelector('.mod-wuyiba-action').disabled`, 5000);
     await sleep(160);
+    await t.js(`document.querySelector('.mod-wuyiba-dock').scrollIntoView({ block: 'end' }); true`);
+    await sleep(140);
     const bs = await battleState();
+    const reach = await t.js(`(() => {
+      const stage = document.querySelector('.mod-wuyiba-stage').getBoundingClientRect();
+      const dock = document.querySelector('.mod-wuyiba-dock').getBoundingClientRect();
+      const actions = [...document.querySelectorAll('.mod-wuyiba-action')];
+      return {
+        dockVisible: dock.top >= -1 && dock.bottom <= innerHeight + 1,
+        actionsVisible: actions.every(a => { const r = a.getBoundingClientRect(); return r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth; }),
+        actionsInStage: actions.every(a => { const r = a.getBoundingClientRect(); return r.bottom <= stage.bottom + 1 && r.left >= stage.left - 1 && r.right <= stage.right + 1; }),
+        stageH: Math.round(stage.height)
+      };
+    })()`);
     const actionsOk = bs.actions.every((a) => a && a.w >= 96 && a.h >= 42 && a.x >= bs.stage.x - 1 && a.r <= bs.stage.r + 1 && a.b <= bs.stage.b + 1);
     const bubbleOk = bs.bubble && bs.bubble.y >= bs.stage.y && bs.bubble.b <= bs.stage.b && bs.bubble.x >= bs.stage.x - 1 && bs.bubble.r <= bs.stage.r + 1 && bs.timerRect && bs.timerRect.w >= 26;
-    t.check(`${w}×${h} 对局：一屏柜体、4 个动作键 ≥96×42 均在舞台内、气泡与倒计时可见、无横向溢出`,
-      bs.scrollW <= w + 1 && bs.cab.b <= h + 1 && bs.dock.b <= bs.stage.b + 1 && actionsOk && bubbleOk,
-      JSON.stringify({ scrollW: bs.scrollW, cab: bs.cab, stage: bs.stage, dock: bs.dock, bubble: bs.bubble, timer: bs.timerRect, actions: bs.actions }));
+    t.check(`${w}×${h} 对局：舞台按可用高度自适应且随整页滚动兜底，4 个动作键 ≥96×42 均在舞台内且可滚动到达`,
+      bs.scrollW <= w + 1 && reach.stageH >= 460 && bs.dock.b <= bs.stage.b + 1 && actionsOk && bubbleOk
+      && reach.dockVisible && reach.actionsVisible && reach.actionsInStage,
+      JSON.stringify({ scrollW: bs.scrollW, stage: bs.stage, dock: bs.dock, bubble: bs.bubble, timer: bs.timerRect, actions: bs.actions, reach }));
   }
 
   // landscape 844x390

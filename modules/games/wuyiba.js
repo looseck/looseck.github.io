@@ -3255,10 +3255,12 @@ export function mount(container) {
     }
   }
 
-  /* ---------- alignment on phones ---------- */
+  /* ---------- alignment on short landscape phones only ---------- */
   function alignCabinet() {
     if (disposed) return;
-    if (!window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) return;
+    // 手机竖屏改为自然文档流：不自动把页面滚到机柜顶部，避免柜体占满可视区
+    // 后外层页面无法滑动。仅矮横屏保留一屏对齐。
+    if (!window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches) return;
     const header = document.querySelector('.site-header');
     const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
     const rect = elements.cabinet.getBoundingClientRect();

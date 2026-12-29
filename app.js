@@ -12,6 +12,8 @@ import { initAppearance } from './shared/appearance.js';
 import { initEdgeRail } from './shared/edge-rail.js';
 import { initMobileNav } from './shared/mobile-nav.js';
 import { enhanceSelect } from './shared/select.js';
+import { readJSON, writeJSON } from './shared/storage.js';
+import { initModeIndicator } from './shared/mode-indicator.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -107,6 +109,10 @@ const sections = new Map(
 
 const gameList = document.getElementById('game-list');
 const toolList = document.getElementById('tool-list');
+const CATALOG_VIEW_KEY = 'looseck-catalog-view-v1';
+const catalogViewState = { game: 'card', tool: 'card' };
+const catalogViewTimers = new WeakMap();
+const catalogViewControls = new Map();
 const gameViewRoot = document.getElementById('game-view-root');
 const toolViewRoot = document.getElementById('tool-view-root');
 const galleryViewRoot = document.getElementById('gallery-view-root');
@@ -1084,10 +1090,16 @@ export function route() {
   }
 
   if (activeView === 'arcade') {
+    resetCatalogViewMotion(gameList);
     renderCardList(gameList, GAMES, 'game');
+    applyCatalogView('game', catalogViewState.game);
+    catalogViewControls.get('game')?.refresh();
   }
   if (activeView === 'tools') {
+    resetCatalogViewMotion(toolList);
     renderCardList(toolList, TOOLS, 'tool');
+    applyCatalogView('tool', catalogViewState.tool);
+    catalogViewControls.get('tool')?.refresh();
   }
   if (activeView === 'game' || activeView === 'tool') {
     renderModule(activeView, parsed.id, parsed.subId || null);
@@ -1149,6 +1161,103 @@ function handleCardImageLoad(event) {
     return;
   }
   image.classList.add('is-loaded');
+}
+
+function normalizeCatalogView(value) {
+  return value === 'list' ? 'list' : 'card';
+}
+
+function readCatalogViewState() {
+  const saved = readJSON(CATALOG_VIEW_KEY, null);
+  if (!saved || typeof saved !== 'object') return;
+  catalogViewState.game = normalizeCatalogView(saved.game);
+  catalogViewState.tool = normalizeCatalogView(saved.tool);
+}
+
+function resetCatalogViewMotion(root) {
+  if (!root) return;
+  const timer = catalogViewTimers.get(root);
+  if (timer) {
+    window.clearTimeout(timer);
+    catalogViewTimers.delete(root);
+  }
+  root.classList.remove('is-view-switching', 'has-settled-view');
+}
+
+function applyCatalogView(kind, view, options = {}) {
+  const root = kind === 'game' ? gameList : kind === 'tool' ? toolList : null;
+  const section = root?.closest('section[data-view]');
+  if (!root || !section) return;
+
+  const mode = normalizeCatalogView(view);
+  catalogViewState[kind] = mode;
+  root.dataset.viewMode = mode;
+  section.dataset.catalogView = mode;
+
+  section.querySelectorAll('.module-view-switch__btn').forEach((button) => {
+    if (button.dataset.moduleViewKind !== kind) return;
+    const active = button.dataset.moduleView === mode;
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('is-active', active);
+  });
+
+  if (!options.animate) return;
+
+  const previousTimer = catalogViewTimers.get(root);
+  if (previousTimer) window.clearTimeout(previousTimer);
+  root.classList.remove('is-view-switching', 'has-settled-view');
+  void root.offsetWidth;
+  root.classList.add('is-view-switching');
+  catalogViewControls.get(kind)?.move(true);
+
+  // 切换动画结束后保留落定态，避免移除临时类时卡片基础入场动画重新开始造成二次闪烁。
+  catalogViewTimers.set(root, window.setTimeout(() => {
+    root.classList.remove('is-view-switching');
+    root.classList.add('has-settled-view');
+    catalogViewTimers.delete(root);
+  }, 300));
+}
+
+function initCatalogViews() {
+  readCatalogViewState();
+
+  ['game', 'tool'].forEach((kind) => {
+    applyCatalogView(kind, catalogViewState[kind]);
+    const root = kind === 'game' ? gameList : toolList;
+    const section = root?.closest('section[data-view]');
+    const switcher = section?.querySelector('.module-view-switch');
+    const indicator = switcher?.querySelector('[data-module-view-indicator]');
+    const buttons = switcher ? Array.from(switcher.querySelectorAll('.module-view-switch__btn')) : [];
+    if (!switcher || !indicator || !buttons.length) return;
+    catalogViewControls.set(kind, initModeIndicator({
+      container: switcher,
+      indicator,
+      buttons,
+      activeAttribute: 'aria-pressed'
+    }));
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest('.module-view-switch__btn')
+      : null;
+    if (!(button instanceof HTMLButtonElement)) return;
+
+    const kind = button.dataset.moduleViewKind;
+    const mode = normalizeCatalogView(button.dataset.moduleView);
+    if ((kind !== 'game' && kind !== 'tool') || catalogViewState[kind] === mode) return;
+
+    // 切换布局会改变列表高度，但只换呈现方式，不把用户甩回页面顶部。
+    const scrollY = window.scrollY;
+    applyCatalogView(kind, mode, { animate: true });
+    writeJSON(CATALOG_VIEW_KEY, { ...catalogViewState });
+
+    const rootStyle = document.documentElement.style;
+    const previousBehavior = rootStyle.scrollBehavior;
+    rootStyle.scrollBehavior = 'auto';
+    window.scrollTo(0, scrollY);
+    rootStyle.scrollBehavior = previousBehavior;
+  });
 }
 
 function syncHeaderScroll() {
@@ -1362,6 +1471,7 @@ function init() {
   initCommandPalette();
   initGameSwitcher();
   initBuildLog();
+  initCatalogViews();
   navIndicator = initNavIndicator();
   initMobileNav();
   gameList?.addEventListener('error', handleCardImageError, true);

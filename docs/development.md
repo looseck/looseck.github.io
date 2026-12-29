@@ -69,7 +69,7 @@ assets/covers/cooling.svg      基地冷却核心封面图
 assets/covers/mini-bay.svg     小工具舱封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、25 套 *.test.mjs、run-all.mjs、README.md
+tests/                         无头 Chromium 回归测试：helpers/browser.mjs、26 套 *.test.mjs、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范

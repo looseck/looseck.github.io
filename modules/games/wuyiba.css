@@ -6396,3 +6396,90 @@
     transition-duration: 1ms;
   }
 }
+
+/* ==========================================================================
+   手机竖屏：自然文档流（Round 4）
+   真机浏览器可用高度会被状态栏 / 标题栏 / 底部工具栏压缩（如 380×682），
+   不再把柜体锁成 calc(100dvh - 76px) 的一屏盒子：
+   - 选猫页：柜体 / 舞台 / 选猫场景按内容自然撑开，整页纵向滚动，取消内层
+     滚动隔离，猫卡按 144px 行高完整显示（>720px 高视口保持原 180px 基线），
+     不再按短屏把名字裁掉。
+   - 对局页：保留一屏优先的舞台高度（随 dvh 自适应，下限 460px），可用高度
+     不足时由外层页面滚动兜底，操作区始终可达。
+   - 仅作用于手机竖屏；桌面与矮横屏布局不变。
+   ========================================================================== */
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .mod-wuyiba-cabinet {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-stage {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-select {
+    position: relative;
+    inset: auto;
+    overflow: visible;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-select-layout {
+    height: auto;
+    overflow: visible;
+    overscroll-behavior: auto;
+    scrollbar-width: auto;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-grid {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    grid-template-rows: repeat(2, var(--wy-card-h, 144px));
+    gap: 6px;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-card {
+    height: var(--wy-card-h, 144px);
+    min-height: 0;
+    padding: 6px 7px 7px;
+    border-radius: 12px;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-card__img {
+    min-height: 0;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-card__img img {
+    height: 100%;
+    max-height: var(--wy-card-img-max, 100px);
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-card__name {
+    font-size: 14px;
+  }
+
+  .mod-wuyiba-root[data-phase="select"] .mod-wuyiba-cat-card__name small {
+    font-size: 7.5px;
+  }
+
+  .mod-wuyiba-root[data-phase="battle"] .mod-wuyiba-stage,
+  .mod-wuyiba-root[data-phase="result"] .mod-wuyiba-stage {
+    flex: 0 0 auto;
+    height: clamp(460px, calc(100dvh - 118px), 718px);
+    min-height: 0;
+  }
+}
+
+/* 高竖屏手机（>720px，如 390×844）保持原 180px 大猫卡基线 */
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 721px) {
+  .mod-wuyiba-root[data-phase="select"] {
+    --wy-card-h: 180px;
+    --wy-card-img-max: 102px;
+  }
+}

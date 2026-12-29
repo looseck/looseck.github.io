@@ -684,8 +684,21 @@
       <div class="container view-shell">
         <a class="view-back" href="#portals">← 返回基地</a>
         <h2 class="view-title" id="arcade-title" tabindex="-1">游戏<span>大厅</span></h2>
-        <p class="view-subtitle">小游戏与实验场</p>
-        <ul class="module-grid" id="game-list" aria-label="游戏列表"></ul>
+        <div class="catalog-toolbar">
+          <p class="view-subtitle">小游戏与实验场</p>
+          <div class="module-view-switch" role="group" aria-label="游戏列表视图">
+            <span class="module-view-switch__indicator" data-module-view-indicator aria-hidden="true"></span>
+            <button type="button" class="module-view-switch__btn" data-module-view="card" data-module-view-kind="game" aria-pressed="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+              <span>卡片</span>
+            </button>
+            <button type="button" class="module-view-switch__btn" data-module-view="list" data-module-view-kind="game" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="2" rx="1"/><rect x="2" y="7" width="12" height="2" rx="1"/><rect x="2" y="12" width="12" height="2" rx="1"/></svg>
+              <span>列表</span>
+            </button>
+          </div>
+        </div>
+        <ul class="module-grid" id="game-list" aria-label="游戏列表" data-view-mode="card"></ul>
       </div>
     </section>
 
@@ -699,8 +712,21 @@
       <div class="container view-shell">
         <a class="view-back" href="#portals">← 返回基地</a>
         <h2 class="view-title" id="tools-title" tabindex="-1">工具<span>箱</span></h2>
-        <p class="view-subtitle">实用工具与数据小玩意</p>
-        <ul class="module-grid" id="tool-list" aria-label="工具列表"></ul>
+        <div class="catalog-toolbar">
+          <p class="view-subtitle">实用工具与数据小玩意</p>
+          <div class="module-view-switch" role="group" aria-label="工具列表视图">
+            <span class="module-view-switch__indicator" data-module-view-indicator aria-hidden="true"></span>
+            <button type="button" class="module-view-switch__btn" data-module-view="card" data-module-view-kind="tool" aria-pressed="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+              <span>卡片</span>
+            </button>
+            <button type="button" class="module-view-switch__btn" data-module-view="list" data-module-view-kind="tool" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="2" rx="1"/><rect x="2" y="7" width="12" height="2" rx="1"/><rect x="2" y="12" width="12" height="2" rx="1"/></svg>
+              <span>列表</span>
+            </button>
+          </div>
+        </div>
+        <ul class="module-grid" id="tool-list" aria-label="工具列表" data-view-mode="card"></ul>
       </div>
     </section>
 
