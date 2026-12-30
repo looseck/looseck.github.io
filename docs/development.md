@@ -79,7 +79,7 @@ assets/covers/garden.svg        微光花园封面图（霓虹夜色花朵）
 assets/covers/cyber-muyu.svg    电子木鱼封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         无头 Chromium 回归测试：helpers/browser.mjs、30 套 *.test.mjs、run-all.mjs、README.md
+tests/                         回归测试：helpers/browser.mjs、38 套 *.test.mjs（含纯 Node 静态校验）、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -152,7 +152,7 @@ tests/                         无头 Chromium 回归测试：helpers/browser.mj
 ### 测试、发布与文档
 
 - 提交前本地启动 `python -m http.server`，至少手测：桌面 1280px、手机 390px、320px 小屏、844×390 横屏，检查无横向溢出、无控制台报错、触摸点击可用；涉及外观时切换 5 套主题（检查底色 / 导航 / 按钮 / 共享控件与流动背景同步，立绘馆元素色不变）+ 三档字号 + 静态渐变背景（只换背景、壁纸预览条随主题一致、减弱动效默认 / 手动优先），涉及动画时测试 `prefers-reduced-motion`。
-- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前套数、总项数与逐套覆盖统一以 [`tests/README.md`](../tests/README.md) 为准；站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`。
+- 关键交互回归已迁入仓库 `tests/`（Node 22+ + Chromium，无 npm 依赖）：`node tests/run-all.mjs` 运行全部，或单独运行 `node tests/gallery-enhance.test.mjs`；支持 `--site` / `--chrome` / `--shots` 参数和 `SITE_ROOT` / `CHROME_BIN` / `TEST_SHOTS_DIR` 环境变量。当前套数、总项数与逐套覆盖统一以 [`tests/README.md`](../tests/README.md) 为准；站点与 CDP 都使用随机空闲端口，截图默认写系统临时目录，不入库。新增模块时至少验证进入/离开路由后没有残留监听器和定时器，并把稳定回归补进 `tests/`；新增或调整游戏 / 工具后先跑 `node tests/module-registry.test.mjs`（纯 Node，校验 `data.js`、`app.js` 注册表、`MODULE_STYLES`、模块导出与封面是否一致，漏注册直接失败）。
 - 发布流程：`git add` → `git commit`（沿用 `feat:` / `fix:` / `docs:` / `refactor:` 前缀）→ `git pull --rebase origin main` → `git push origin main` → 等 GitHub Pages 构建约 30–60 秒，用带时间戳参数的 `curl` 检查关键文件；CSS 可能有约 10 分钟缓存，必要时强制刷新。
 - 用户可见的改动要同步更新：`README.md` / `docs/` 对应章节 / 文件结构、`index.html` 关于页「建造日志」与 `NOW.md` 状态；如果改了游戏 / 工具数量，检查 `shared/base-terminal.js`、命令面板和大肥鱼助手的显示是否一致。旧版多余的动态助手脚本、运行时与模型资源已全部移除，不再保留回滚副本；新功能不要重新引入大型运行时。
 - **建造日志写法**：`index.html` 的 `.build-log__item` 每条正文保持 1–2 句短摘要、不超过 70 字，只写「改了什么 + 用户能感知到的变化」；不写测试项数、CSS 选择器、文件路径和实现细节（这些留在 `docs/` 与 `AGENTS.md`）。默认只展示最近 8 条，更早条目由 `app.js` 的 `initBuildLog()` 折叠，按钮数量自动按实际条数计算；新增条目后确保 HTML 中第 9 条起带 `hidden`、按钮初始文案与条数一致。
