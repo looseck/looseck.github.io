@@ -28,7 +28,8 @@ const GAME_MODULES = Object.freeze({
   freecell: () => import('./modules/games/freecell.js'),
   wuyiba: () => import('./modules/games/wuyiba.js'),
   'reflex-lab': () => import('./modules/games/reflex-lab.js'),
-  sudoku: () => import('./modules/games/sudoku.js')
+  sudoku: () => import('./modules/games/sudoku.js'),
+  'cat-command': () => import('./modules/games/cat-command.js')
 });
 
 const TOOL_MODULES = Object.freeze({
@@ -52,7 +53,8 @@ const MODULE_STYLES = Object.freeze({
     freecell: 'modules/games/freecell.css',
     wuyiba: 'modules/games/wuyiba.css',
     'reflex-lab': 'modules/games/reflex-lab.css',
-    sudoku: 'modules/games/sudoku.css'
+    sudoku: 'modules/games/sudoku.css',
+    'cat-command': 'modules/games/cat-command.css'
   },
   tool: {
     electricity: 'modules/tools/electricity.css',
@@ -500,7 +502,7 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
 }
 
 const GAME_SWITCH_COMPACT_LIMIT = 4;
-const GAME_SWITCH_WIDE_LIMIT = 6;
+const GAME_SWITCH_WIDE_LIMIT = 7;
 
 function renderGameSwitcher(activeId) {
   const games = sortItems(GAMES).filter((item) => item && item.status === 'available');

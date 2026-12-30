@@ -1,0 +1,1352 @@
+/* ==========================================================================
+   CAT_COMMAND.EXE — 猫令如山
+   暖色奶油厨房 + 深蓝赛博外壳。桌面左舞台右指挥台；手机竖屏一屏：
+   标题行 + 紧凑 HUD + 自适应舞台 + 底部双排指令坞。
+   ========================================================================== */
+
+.mod-catcmd-root {
+  --catcmd-accent: #ffb052;
+  --catcmd-accent-strong: #ff8e4f;
+  --catcmd-accent-rgb: 255, 176, 82;
+  --catcmd-ink: #fff4e4;
+  --catcmd-soft: #d9c9b7;
+  --catcmd-muted: #9f9285;
+  --catcmd-dim: #83786e;
+  --catcmd-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --catcmd-display: "Bahnschrift", "Avenir Next Condensed", "Arial Narrow", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --catcmd-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  width: 100%;
+  color: var(--catcmd-ink);
+  font-family: var(--catcmd-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mod-catcmd-root *,
+.mod-catcmd-root *::before,
+.mod-catcmd-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-catcmd-root [hidden] {
+  display: none !important;
+}
+
+.mod-catcmd-root button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mod-catcmd-root button:disabled {
+  cursor: not-allowed;
+}
+
+.mod-catcmd-root button:focus-visible {
+  outline: 2px solid #ffe0ae;
+  outline-offset: 2px;
+}
+
+.mod-catcmd-kicker {
+  margin: 0;
+  font-family: var(--catcmd-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  color: var(--catcmd-accent);
+}
+
+.mod-catcmd-block-title {
+  margin: 0 0 7px;
+  font-family: var(--catcmd-mono);
+  font-size: 9px;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  color: var(--catcmd-dim);
+}
+
+/* --------------------------------------------------------------------------
+   Home / level select
+   -------------------------------------------------------------------------- */
+.mod-catcmd-home {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.mod-catcmd-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 22px;
+  align-items: center;
+  padding: 22px 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 190, 120, 0.22);
+  background:
+    radial-gradient(120% 130% at 0% 0%, rgba(var(--catcmd-accent-rgb), 0.17), transparent 50%),
+    radial-gradient(90% 100% at 100% 100%, rgba(255, 114, 94, 0.12), transparent 55%),
+    linear-gradient(145deg, rgba(25, 22, 27, 0.9), rgba(11, 12, 19, 0.92));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mod-catcmd-hero__copy {
+  min-width: 0;
+}
+
+.mod-catcmd-hero__title {
+  margin: 7px 0 9px;
+  font-family: var(--catcmd-display);
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: #fff5e3;
+  text-shadow: 0 2px 0 rgba(85, 52, 36, 0.4);
+}
+
+.mod-catcmd-hero__desc {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--catcmd-soft);
+}
+
+.mod-catcmd-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.mod-catcmd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 220, 175, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--catcmd-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    transform var(--motion-press) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    color var(--motion-fast) var(--ease-fast);
+}
+
+.mod-catcmd-btn:hover {
+  border-color: rgba(var(--catcmd-accent-rgb), 0.5);
+  background: rgba(var(--catcmd-accent-rgb), 0.11);
+}
+
+.mod-catcmd-btn:active {
+  transform: scale(0.97);
+}
+
+.mod-catcmd-btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffd07a, #ff9a55);
+  color: #3a210f;
+  box-shadow: 0 8px 22px rgba(var(--catcmd-accent-rgb), 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.mod-catcmd-btn--primary:hover {
+  background: linear-gradient(135deg, #ffdb93, #ffa563);
+  color: #321b0c;
+}
+
+.mod-catcmd-btn--ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--catcmd-soft);
+}
+
+.mod-catcmd-progress {
+  font-size: 12px;
+  color: var(--catcmd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-catcmd-hero__art {
+  min-width: 0;
+}
+
+.mod-catcmd-hero__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 210, 150, 0.3);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28), 0 0 0 4px rgba(255, 240, 214, 0.06);
+  transform: rotate(1deg);
+}
+
+.mod-catcmd-home__grid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.mod-catcmd-guide {
+  padding: 15px 15px 13px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(160deg, rgba(18, 20, 30, 0.78), rgba(9, 10, 17, 0.88));
+}
+
+.mod-catcmd-guide__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.mod-catcmd-guide__list li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--catcmd-soft);
+}
+
+.mod-catcmd-guide__list b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(var(--catcmd-accent-rgb), 0.15);
+  border: 1px solid rgba(var(--catcmd-accent-rgb), 0.28);
+  color: #ffd69b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mod-catcmd-guide__foot {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--catcmd-dim);
+}
+
+.mod-catcmd-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+
+.mod-catcmd-level {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+  min-height: 86px;
+  padding: 10px 11px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 15px;
+  background: linear-gradient(155deg, rgba(21, 23, 34, 0.8), rgba(10, 11, 18, 0.9));
+  transition:
+    transform var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-catcmd-level:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(var(--catcmd-accent-rgb), 0.46);
+  background: linear-gradient(155deg, rgba(34, 28, 30, 0.88), rgba(13, 12, 18, 0.94));
+}
+
+.mod-catcmd-level:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.mod-catcmd-level.is-next {
+  border-color: rgba(var(--catcmd-accent-rgb), 0.62);
+  box-shadow: 0 0 0 1px rgba(var(--catcmd-accent-rgb), 0.16), 0 10px 22px rgba(0, 0, 0, 0.22);
+  background:
+    radial-gradient(100% 110% at 0% 0%, rgba(var(--catcmd-accent-rgb), 0.2), transparent 62%),
+    linear-gradient(155deg, rgba(36, 26, 22, 0.92), rgba(14, 12, 16, 0.95));
+}
+
+.mod-catcmd-level.is-locked {
+  opacity: 0.44;
+  filter: saturate(0.6);
+}
+
+.mod-catcmd-level:disabled {
+  cursor: not-allowed;
+}
+
+.mod-catcmd-level__no {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(var(--catcmd-accent-rgb), 0.14);
+  border: 1px solid rgba(var(--catcmd-accent-rgb), 0.26);
+  color: #ffd496;
+  font-family: var(--catcmd-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mod-catcmd-level__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mod-catcmd-level__chapter {
+  font-family: var(--catcmd-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--catcmd-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-catcmd-level__name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--catcmd-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-catcmd-level__meta {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--catcmd-muted);
+  white-space: nowrap;
+}
+
+.mod-catcmd-level__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.mod-catcmd-level__stars {
+  display: inline-flex;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.mod-catcmd-star {
+  color: #4e433a;
+  transition: color var(--motion-fast) var(--ease-fast);
+}
+
+.mod-catcmd-star.is-on {
+  color: #ffcb62;
+  text-shadow: 0 0 10px rgba(255, 190, 90, 0.45);
+}
+
+.mod-catcmd-level__lock {
+  font-size: 9px;
+  color: var(--catcmd-dim);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Play view — desktop baseline
+   -------------------------------------------------------------------------- */
+.mod-catcmd-play {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.mod-catcmd-playhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.mod-catcmd-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(9, 12, 21, 0.66);
+  color: var(--catcmd-soft);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-color var(--motion-fast) var(--ease-fast),
+    color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    transform var(--motion-press) var(--ease-fast);
+}
+
+.mod-catcmd-iconbtn:hover {
+  border-color: rgba(var(--catcmd-accent-rgb), 0.42);
+  color: #ffd69b;
+}
+
+.mod-catcmd-iconbtn:active {
+  transform: scale(0.95);
+}
+
+.mod-catcmd-sound[aria-pressed="false"] {
+  color: #7f776f;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.mod-catcmd-playhead__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  text-align: center;
+}
+
+.mod-catcmd-playhead__title strong {
+  font-family: var(--catcmd-display);
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: var(--catcmd-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mod-catcmd-playhead__title span {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--catcmd-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mod-catcmd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 324px;
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.mod-catcmd-main {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mod-catcmd-hud {
+  display: grid;
+  grid-template-columns: 0.72fr 0.86fr 1.45fr 1.45fr 0.68fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 11px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  background: linear-gradient(150deg, rgba(15, 20, 34, 0.82), rgba(7, 10, 18, 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.mod-catcmd-hud__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mod-catcmd-hud__item span {
+  font-family: var(--catcmd-mono);
+  font-size: 8.5px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--catcmd-dim);
+  white-space: nowrap;
+}
+
+.mod-catcmd-hud__item b {
+  font-family: var(--catcmd-display);
+  font-size: 15px;
+  line-height: 1.15;
+  color: var(--catcmd-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mod-catcmd-hud__item b.is-low {
+  color: #ff8e7c;
+}
+
+.mod-catcmd-hud__item--bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "label bar value";
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-catcmd-hud__item--bar span {
+  grid-area: label;
+}
+
+.mod-catcmd-hud__item--bar b {
+  grid-area: value;
+  font-size: 13px;
+}
+
+.mod-catcmd-bar {
+  grid-area: bar;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.mod-catcmd-bar i {
+  display: block;
+  height: 100%;
+  width: 50%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb45c, #ffd584);
+  transition: width var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
+}
+
+.mod-catcmd-bar[data-tone="low"] i {
+  background: linear-gradient(90deg, #ff6c62, #ff9b7d);
+}
+
+.mod-catcmd-bar[data-tone="high"] i {
+  background: linear-gradient(90deg, #ffc765, #ffe49a);
+}
+
+.mod-catcmd-bar--focus i {
+  background: linear-gradient(90deg, #62c7c2, #97ece0);
+}
+
+.mod-catcmd-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, calc(100dvh - 360px), 610px);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 196, 126, 0.34);
+  background: #f4c189;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.mod-catcmd-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.mod-catcmd-stage[data-mode="carry"] .mod-catcmd-canvas {
+  cursor: grab;
+}
+
+.mod-catcmd-stage[data-mode="carry"] .mod-catcmd-canvas:active {
+  cursor: grabbing;
+}
+
+.mod-catcmd-stage[data-mode="throw"] .mod-catcmd-canvas {
+  cursor: cell;
+}
+
+.mod-catcmd-stage[data-mode="pat"] .mod-catcmd-canvas {
+  cursor: pointer;
+}
+
+.mod-catcmd-toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 4;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 210, 150, 0.42);
+  background: rgba(36, 23, 18, 0.9);
+  color: #fff3df;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity var(--motion-fast) var(--ease-fast), transform var(--motion-fast) var(--ease-fast);
+  pointer-events: none;
+}
+
+.mod-catcmd-toast.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* overlay + card */
+.mod-catcmd-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: auto;
+  background: rgba(31, 19, 14, 0.58);
+}
+
+.mod-catcmd-card {
+  width: min(430px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 18px 15px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 206, 144, 0.38);
+  background:
+    radial-gradient(100% 80% at 50% 0%, rgba(var(--catcmd-accent-rgb), 0.16), transparent 60%),
+    linear-gradient(160deg, rgba(35, 24, 20, 0.97), rgba(14, 12, 14, 0.98));
+  color: var(--catcmd-ink);
+  text-align: center;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mod-catcmd-card h3 {
+  margin: 6px 0 7px;
+  font-family: var(--catcmd-display);
+  font-size: 21px;
+  line-height: 1.25;
+  color: #fff3dd;
+}
+
+.mod-catcmd-card__copy {
+  margin: 0 auto 11px;
+  max-width: 36ch;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--catcmd-soft);
+}
+
+.mod-catcmd-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.mod-catcmd-stars .mod-catcmd-star.is-on {
+  text-shadow: 0 0 16px rgba(255, 190, 90, 0.6);
+}
+
+.mod-catcmd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 13px;
+}
+
+.mod-catcmd-stats div {
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mod-catcmd-stats dt {
+  margin: 0 0 3px;
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: var(--catcmd-muted);
+  white-space: nowrap;
+}
+
+.mod-catcmd-stats dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff1dc;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mod-catcmd-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mod-catcmd-card__actions .mod-catcmd-btn {
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+/* console (right column) */
+.mod-catcmd-console {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mod-catcmd-status,
+.mod-catcmd-dock,
+.mod-catcmd-log {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  background:
+    radial-gradient(110% 90% at 8% -10%, rgba(var(--catcmd-accent-rgb), 0.1), transparent 46%),
+    linear-gradient(152deg, rgba(14, 19, 32, 0.82), rgba(6, 9, 16, 0.9));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.mod-catcmd-status {
+  padding: 12px 13px;
+}
+
+.mod-catcmd-status__name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffe7c6;
+}
+
+.mod-catcmd-status__hint {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--catcmd-muted);
+}
+
+.mod-catcmd-dock {
+  padding: 12px 12px 13px;
+}
+
+.mod-catcmd-dock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--catcmd-mono);
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  color: var(--catcmd-dim);
+}
+
+.mod-catcmd-dock__head + .mod-catcmd-dock__row {
+  margin-bottom: 10px;
+}
+
+.mod-catcmd-dock__head em {
+  font-style: normal;
+  color: var(--catcmd-accent);
+  letter-spacing: 0;
+  font-family: var(--catcmd-sans);
+  font-size: 10px;
+}
+
+.mod-catcmd-dock__row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mod-catcmd-dock__row--cat {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mod-catcmd-dock__row--object {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mod-catcmd-dock__row button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 50px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--catcmd-soft);
+  transition:
+    transform var(--motion-press) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    color var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-catcmd-dock__row button:hover {
+  border-color: rgba(var(--catcmd-accent-rgb), 0.42);
+  color: #ffe6c0;
+  background: rgba(var(--catcmd-accent-rgb), 0.09);
+}
+
+.mod-catcmd-dock__row button:active {
+  transform: scale(0.955);
+}
+
+.mod-catcmd-dock__row button b {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mod-catcmd-dock__row button > i {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-family: var(--catcmd-mono);
+  font-style: normal;
+  font-size: 8.5px;
+  line-height: 1;
+  color: rgba(255, 244, 228, 0.36);
+}
+
+.mod-catcmd-cmd__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 7px;
+  background: rgba(var(--catcmd-accent-rgb), 0.16);
+  color: #ffd698;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  font-family: var(--catcmd-sans);
+}
+
+.mod-catcmd-dock__row button em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffcf84;
+  white-space: nowrap;
+}
+
+.mod-catcmd-dock__row button.is-empty {
+  opacity: 0.55;
+}
+
+.mod-catcmd-dock__row button.is-empty em {
+  color: #ff9f8d;
+}
+
+.mod-catcmd-dock__row button[aria-pressed="true"] {
+  border-color: rgba(var(--catcmd-accent-rgb), 0.72);
+  background: linear-gradient(135deg, rgba(var(--catcmd-accent-rgb), 0.32), rgba(255, 142, 79, 0.18));
+  color: #fff0d6;
+  box-shadow: 0 0 0 1px rgba(var(--catcmd-accent-rgb), 0.16), 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.mod-catcmd-dock__row button[aria-pressed="true"] .mod-catcmd-cmd__ico {
+  background: rgba(255, 240, 214, 0.25);
+  color: #fff6e8;
+}
+
+.mod-catcmd-log {
+  flex: 1 1 auto;
+  min-height: 96px;
+  padding: 12px 13px;
+}
+
+.mod-catcmd-log ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-height: 118px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.mod-catcmd-log li {
+  position: relative;
+  padding-left: 11px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #b9ab9c;
+}
+
+.mod-catcmd-log li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(var(--catcmd-accent-rgb), 0.72);
+}
+
+.mod-catcmd-log li:first-child {
+  color: #ffe9cd;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive — tablet / mobile
+   -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .mod-catcmd-home__grid {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .mod-catcmd-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .mod-catcmd-home {
+    max-width: none;
+  }
+
+  .mod-catcmd-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px 14px 14px;
+    border-radius: 18px;
+  }
+
+  .mod-catcmd-hero__art {
+    order: -1;
+  }
+
+  .mod-catcmd-hero__art img {
+    aspect-ratio: 16 / 9;
+    border-radius: 13px;
+    transform: none;
+  }
+
+  .mod-catcmd-hero__title {
+    margin: 5px 0 6px;
+    font-size: 23px;
+  }
+
+  .mod-catcmd-hero__desc {
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .mod-catcmd-hero__actions {
+    margin-top: 11px;
+    gap: 10px;
+  }
+
+  .mod-catcmd-btn {
+    min-height: 44px;
+    padding: 0 15px;
+  }
+
+  .mod-catcmd-home__grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 11px;
+    gap: 0;
+  }
+
+  .mod-catcmd-guide {
+    display: none;
+  }
+
+  .mod-catcmd-levels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mod-catcmd-level {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-height: 96px;
+    padding: 9px 9px 8px;
+    border-radius: 14px;
+  }
+
+  .mod-catcmd-level__no {
+    width: 24px;
+    height: 22px;
+    border-radius: 7px;
+    font-size: 9.5px;
+  }
+
+  .mod-catcmd-level__body {
+    width: 100%;
+    gap: 1px;
+  }
+
+  .mod-catcmd-level__chapter {
+    font-size: 8px;
+  }
+
+  .mod-catcmd-level__name {
+    font-size: 12.5px;
+    max-width: 100%;
+  }
+
+  .mod-catcmd-level__meta {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+
+  .mod-catcmd-level__side {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .mod-catcmd-level {
+    position: relative;
+  }
+
+  .mod-catcmd-level__stars {
+    font-size: 9.5px;
+  }
+
+  .mod-catcmd-level__lock {
+    font-size: 8px;
+  }
+
+  /* Play view: one-screen layout */
+  .mod-catcmd-play {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 84px);
+    min-height: 440px;
+    max-width: none;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .mod-catcmd-playhead {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    min-height: 34px;
+  }
+
+  .mod-catcmd-iconbtn {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .mod-catcmd-playhead__title strong {
+    font-size: 13px;
+  }
+
+  .mod-catcmd-playhead__title span {
+    font-size: 9.5px;
+  }
+
+  .mod-catcmd-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mod-catcmd-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  .mod-catcmd-hud {
+    flex: 0 0 auto;
+    grid-template-columns: 0.78fr 0.86fr 1.35fr 1.35fr 0.7fr;
+    gap: 5px;
+    padding: 6px 9px;
+    border-radius: 13px;
+  }
+
+  .mod-catcmd-hud__item {
+    gap: 1px;
+  }
+
+  .mod-catcmd-hud__item span {
+    font-size: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .mod-catcmd-hud__item b {
+    font-size: 12.5px;
+  }
+
+  .mod-catcmd-hud__item--bar {
+    gap: 4px;
+  }
+
+  .mod-catcmd-hud__item--bar b {
+    font-size: 11px;
+  }
+
+  .mod-catcmd-bar {
+    height: 6px;
+  }
+
+  .mod-catcmd-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 190px;
+    border-radius: 16px;
+  }
+
+  .mod-catcmd-console {
+    flex: 0 0 auto;
+    display: block;
+  }
+
+  .mod-catcmd-status,
+  .mod-catcmd-log {
+    display: none;
+  }
+
+  .mod-catcmd-dock {
+    padding: 6px 7px 7px;
+    border-radius: 15px;
+  }
+
+  .mod-catcmd-dock__head {
+    display: none;
+  }
+
+  .mod-catcmd-dock__head + .mod-catcmd-dock__row {
+    margin-bottom: 5px;
+  }
+
+  .mod-catcmd-dock__row {
+    gap: 5px;
+  }
+
+  .mod-catcmd-dock__row + .mod-catcmd-dock__row {
+    margin-top: 5px;
+  }
+
+  .mod-catcmd-dock__row button {
+    height: 44px;
+    padding: 0 4px;
+    gap: 4px;
+    border-radius: 11px;
+  }
+
+  .mod-catcmd-dock__row button b {
+    font-size: 12.5px;
+  }
+
+  .mod-catcmd-dock__row button > i {
+    display: none;
+  }
+
+  .mod-catcmd-cmd__ico {
+    width: 16px;
+    height: 16px;
+    border-radius: 6px;
+    font-size: 9px;
+  }
+
+  .mod-catcmd-dock__row button em {
+    font-size: 9.5px;
+  }
+
+  .mod-catcmd-toast {
+    top: 8px;
+    bottom: auto;
+    max-width: calc(100% - 16px);
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+
+  .mod-catcmd-overlay {
+    padding: 9px;
+  }
+
+  .mod-catcmd-card {
+    padding: 12px 11px 11px;
+    border-radius: 16px;
+  }
+
+  .mod-catcmd-card h3 {
+    margin: 4px 0 5px;
+    font-size: 17.5px;
+  }
+
+  .mod-catcmd-card__copy {
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .mod-catcmd-stars {
+    margin: 0 0 5px;
+    font-size: 23px;
+  }
+
+  .mod-catcmd-stats {
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+
+  .mod-catcmd-stats div {
+    padding: 5px 2px;
+    border-radius: 8px;
+  }
+
+  .mod-catcmd-stats dt {
+    margin-bottom: 2px;
+    font-size: 8.5px;
+  }
+
+  .mod-catcmd-stats dd {
+    font-size: 11.5px;
+  }
+
+  .mod-catcmd-card__actions {
+    gap: 6px;
+  }
+
+  .mod-catcmd-card__actions .mod-catcmd-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 350px) {
+  .mod-catcmd-hud {
+    gap: 4px;
+    padding: 5px 7px;
+  }
+
+  .mod-catcmd-hud__item b {
+    font-size: 11.5px;
+  }
+
+  .mod-catcmd-dock__row button b {
+    font-size: 11.5px;
+  }
+
+  .mod-catcmd-dock__row button {
+    gap: 3px;
+  }
+
+  .mod-catcmd-cmd__ico {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+  }
+}
+
+/* short landscape phones (e.g. 844x390): keep usable stage + scroll page if needed */
+@media (max-height: 520px) and (max-width: 900px) {
+  .mod-catcmd-play {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .mod-catcmd-stage {
+    height: 300px;
+    min-height: 260px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion / accessibility
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .mod-catcmd-root {
+    scroll-behavior: auto;
+  }
+
+  .mod-catcmd-root *,
+  .mod-catcmd-root *::before,
+  .mod-catcmd-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .mod-catcmd-level:hover:not(:disabled),
+  .mod-catcmd-btn:active,
+  .mod-catcmd-iconbtn:active,
+  .mod-catcmd-dock__row button:active {
+    transform: none;
+  }
+
+  .mod-catcmd-hero__art img {
+    transform: none;
+  }
+}

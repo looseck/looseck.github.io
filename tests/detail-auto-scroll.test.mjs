@@ -21,8 +21,10 @@ try {
     ['snake', '.mod-snake-root'],
     ['number-merge', '.mod-number-merge-root'],
     ['freecell', '.mod-freecell-root'],
+    ['sudoku', '.mod-sudoku-root'],
+    ['reflex-lab', '.mod-reflex-shell'],
     ['wuyiba', '.mod-wuyiba-mount'],
-    ['reflex-lab', '.mod-reflex-shell']
+    ['cat-command', '.mod-catcmd-root']
   ];
   const TOOL_TARGETS = [
     ['electricity', '.mod-electricity-root'],

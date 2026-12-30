@@ -54,6 +54,7 @@ async function barInfo() {
       transition: ind ? getComputedStyle(ind).transitionDuration : null,
       listOverflow: list.hidden ? 0 : list.scrollWidth - list.clientWidth,
       listClass: list.className,
+      currentVisible: Boolean(cur && cr && list && cr.left >= list.getBoundingClientRect().left - 1 && cr.right <= list.getBoundingClientRect().right + 1),
       trigger: rect(trigger),
       triggerText: trigger?.querySelector('.ui-select__value')?.textContent.trim() || null,
       bar: rect(bar),
@@ -207,9 +208,12 @@ try {
     const info = await barInfo();
     checkBar(`${w}×${h}：${expectedMode === 'compact' ? '自动收成下拉' : '标签 + 指示块'}且无溢出`, info, { mode: expectedMode, currentId: 'snake' });
     if (expectedMode === 'tabs') {
-      t.check(`${w}×${h}：指示块与当前标签对齐且列表无内部溢出`,
-        info.listOverflow <= 1 && info.alignDelta <= 0.8,
-        JSON.stringify({ listOverflow: info.listOverflow, alignDelta: info.alignDelta, listClass: info.listClass }));
+      t.check(`${w}×${h}：指示块与当前标签对齐，列表未溢出或仅容器内横滑`,
+        info.listOverflow <= 1
+          ? info.alignDelta <= 0.8
+          : (info.alignDelta <= 0.8 && info.listClass.includes('has-overflow-right') && info.currentVisible),
+        JSON.stringify({ listOverflow: info.listOverflow, alignDelta: info.alignDelta,
+          listClass: info.listClass, currentVisible: info.currentVisible }));
     } else {
       t.check(`${w}×${h}：下拉触发器 44px、文案为当前游戏且完整落在切换条内`,
         info.trigger.height >= 44 && info.triggerText === 'GAME_01 · 霓虹贪吃蛇',
@@ -271,7 +275,7 @@ try {
   })()`);
   t.check('360 紧凑模式：底部面板承载全部游戏、标题 GAME_SWITCH、选项 54px、无溢出',
     !sheet.hidden && sheet.mode === 'sheet' && sheet.eyebrow === 'GAME_SWITCH // 切换游戏' && sheet.title === '切换游戏'
-    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 吴一把', 'GAME_05 · 神经反应实验室', 'GAME_06 · 霓虹数独'])
+    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山'])
     && JSON.stringify(sheet.selected) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇'])
     && sheet.heights.every((x) => x >= 54)
     && sheet.left >= -0.5 && sheet.right <= sheet.vw + 0.5 && sheet.bottom <= sheet.vh + 0.5

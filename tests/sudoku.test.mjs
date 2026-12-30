@@ -1,7 +1,7 @@
 /**
  * 霓虹数独（Sudoku）回归：
  * - 纯规则：唯一解生成器（经典 / 对角线）、求解器计数、对角线校验、存档校验；
- * - 桌面交互：双栏布局、键盘方向键 / 数字 / N / Z、六款游戏切换条；
+ * - 桌面交互：双栏布局、键盘方向键 / 数字 / N / Z、七款游戏切换条；
  * - 手机端：390×844 与 380×682 一屏、320×568 无横向溢出，5×2 键盘 + 4 操作；
  * - 玩法：正确填数、错误标红计错、笔记、擦除、撤销、3 次提示、暂停 / 继续、计时；
  * - 流程：进度本地保存与恢复、模式 / 难度切换确认、切模式生成对角线新题、通关结算与新纪录、再来 / 查看棋盘；
@@ -52,14 +52,14 @@ try {
      1. 静态契约
      ======================================================================== */
   const game = GAMES.find((item) => item.id === 'sudoku');
-  check('GAMES 收录第六款游戏 sudoku，且游戏总数同步为 6', GAMES.length === 6 && Boolean(game), JSON.stringify({ count: GAMES.length, game: game?.id }));
+  check('GAMES 收录第 4 位游戏 sudoku，且游戏总数同步为 7', GAMES.length === 7 && Boolean(game), JSON.stringify({ count: GAMES.length, game: game?.id }));
   check(
-    'sudoku 元数据完整：标题、可玩状态、第 6 位、封面与标签与当前实现一致',
+    'sudoku 元数据完整：标题、可玩状态、第 4 位、封面与标签与当前实现一致',
     Boolean(game)
       && game.title === '霓虹数独'
       && game.status === 'available'
       && game.featured === true
-      && game.order === 6
+      && game.order === 4
       && game.accent === '#64e7ff'
       && typeof game.summary === 'string' && game.summary.includes('对角线') && game.summary.includes('唯一解')
       && Array.isArray(game.tags) && game.tags.includes('逻辑解谜') && game.tags.includes('对角线数独')
@@ -83,10 +83,10 @@ try {
     /sudoku:\s*\(\)\s*=>\s*import\('\.\/modules\/games\/sudoku\.js'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
       && /sudoku:\s*'modules\/games\/sudoku\.css'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
   );
-  check('工具箱数据未受影响（仍为 5 件工具），首页文案更新为六款游戏与 06 GAMES',
+  check('工具箱数据未受影响（仍为 5 件工具），首页文案更新为七款游戏与 07 GAMES',
     TOOLS.length === 5
-      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('06 GAMES')
-      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('六款小游戏')
+      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('07 GAMES')
+      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('七款小游戏')
   );
 
   /* ========================================================================
@@ -456,7 +456,7 @@ try {
   /* ------------------------------ 本地保存与恢复 ------------------------------ */
   const beforeLeave = await readSaved();
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 6`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 7`, 6000);
   await mountSudoku('game/sudoku', 700);
   await sleep(200);
   const afterReturn = await readSaved();
@@ -620,7 +620,7 @@ try {
   await t.shot('sudoku-mobile-320.png');
 
   /* ========================================================================
-     5. 桌面 1280×900：双栏布局、6 款切换器与键盘操作
+     5. 桌面 1280×900：双栏布局、7 款切换器与键盘操作
      ======================================================================== */
   await t.setViewport(1280, 900, { mobile: false });
   await t.goto('portals', 350);
@@ -670,8 +670,8 @@ try {
       && !desktop.overflowX && !desktop.docOverflowX,
     JSON.stringify(desktop)
   );
-  check('桌面游戏切换条完整收录 6 款游戏并包含霓虹数独当前项',
-    desktop.switchCount === 6
+  check('桌面游戏切换条完整收录 7 款游戏并包含霓虹数独当前项',
+    desktop.switchCount === 7
       && desktop.switchLabels.some((label) => label.includes('霓虹数独') && label.includes('当前'))
       && desktop.switchLabels.some((label) => label.includes('神经反应实验室')),
     JSON.stringify({ count: desktop.switchCount, labels: desktop.switchLabels })

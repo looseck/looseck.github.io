@@ -196,7 +196,7 @@ try {
   })()`);
   check('桌面挂载：标题/切换条/双列布局/5 个圆点/25 个舒尔特格就绪',
     Boolean(desktop.title) && desktop.title.startsWith('神经反应实验室')
-      && desktop.switcher.length === 6 && desktop.switcher.includes('reflex-lab')
+      && desktop.switcher.length === 7 && desktop.switcher.includes('reflex-lab')
       && desktop.tabs.length === 2 && desktop.tabs[0].pressed === 'true' && desktop.tabs[1].pressed === 'false'
       && desktop.dots === 5
       && desktop.viewReactionHidden === false && desktop.viewSchulteHidden === true

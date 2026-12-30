@@ -4723,10 +4723,15 @@ html.is-command-open {
   white-space: nowrap;
 }
 
-/* 5 款游戏后横屏窄宽下标签行也需要完整收进切换条：隐藏装饰性 eyebrow，把宽度留给标签与滑块 */
+/* 7 款游戏起标签行更紧凑：隐藏编号与“当前”占位，只保留游戏名，保证 1280 桌面与手机横屏都完整放下 */
+.detail-game-switch__item > .detail-game-switch__code,
+.detail-game-switch__item > .detail-game-switch__state {
+  display: none;
+}
+
+/* 横屏窄宽下标签行也需要完整收进切换条：隐藏装饰性 eyebrow，把宽度留给标签与滑块 */
 @media (max-width: 900px) {
-  .detail-game-switch > .detail-game-switch__label,
-  .detail-game-switch__item > .detail-game-switch__code {
+  .detail-game-switch > .detail-game-switch__label {
     display: none;
   }
 }
@@ -4839,7 +4844,7 @@ html.is-command-open {
   flex: 0 0 auto;
   gap: 7px;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 11px;
   color: #9fb0c6;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(154, 199, 255, 0.13);

@@ -412,7 +412,7 @@ function template() {
     <div class="mod-sudoku-layout">
       <section class="mod-sudoku-control" aria-label="玩法与难度">
         <div class="mod-sudoku-control-head">
-          <span class="mod-sudoku-kicker"><span class="mod-sudoku-only-m">GAME_06 // LOGIC_CORE</span><span class="mod-sudoku-only-d">GAME MODE // 玩法</span></span>
+          <span class="mod-sudoku-kicker"><span class="mod-sudoku-only-m">GAME_04 // LOGIC_CORE</span><span class="mod-sudoku-only-d">GAME MODE // 玩法</span></span>
           <div class="mod-sudoku-tools">
             <button class="mod-sudoku-tool" type="button" data-action="sound" aria-pressed="true" aria-label="关闭游戏提示音" title="关闭游戏提示音">
               <span class="mod-sudoku-tool-icon mod-sudoku-sound-on">${ICONS.soundOn}</span>
