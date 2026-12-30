@@ -1528,6 +1528,26 @@ try {
       && mPlay.btns.length === 3 && mPlay.btns.every((b) => b.w >= 44 && b.h >= 44)
       && mPlay.sw <= mPlay.iw && mPlay.rootH <= mPlay.vh,
     JSON.stringify(mPlay));
+  await hook(`maxCharge()`);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'card'`, 2500);
+  await sleep(360);
+  const mCardPick = await js(`(() => {
+    const root = document.querySelector('.mod-toybox-root');
+    const modal = document.querySelector('[data-card-modal]');
+    const panel = modal.querySelector('.mod-toybox-panel-card').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('[data-card-list] .mod-toybox-card')];
+    const rows = new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    const first = cards[0].getBoundingClientRect();
+    const hit = document.elementFromPoint(first.left + first.width / 2, first.top + first.height / 2);
+    return { open: !modal.hidden, inRoot: root.contains(modal), cards: cards.length, rows, panelW: Math.round(panel.width), panelTop: Math.round(panel.top), panelBottom: Math.round(panel.bottom), vh: window.innerHeight, hitCard: Boolean(hit && hit.closest('[data-card-list] .mod-toybox-card')), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
+  })()`);
+  check('手机 390×844 竖屏抽卡弹层：挂载在 root 内、单列三张卡可点、面板不超出屏幕、无横向溢出',
+    mCardPick.open && mCardPick.inRoot && mCardPick.cards === 3 && mCardPick.rows === 3
+      && mCardPick.panelW <= 390 && mCardPick.panelTop >= 0 && mCardPick.panelBottom <= mCardPick.vh + 1 && mCardPick.hitCard
+      && mCardPick.sw <= mCardPick.iw,
+    JSON.stringify(mCardPick));
+  await js(`document.querySelector('[data-card-list] .mod-toybox-card').click()`);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 2500);
   await hook(`killAll()`);
   const lowHpBefore = (await snap()).player.hp;
   await hook(`damagePlayer(${Math.floor(lowHpBefore - 10)}, true)`);
@@ -1581,6 +1601,65 @@ try {
       && lPlay.btns.length === 3 && lPlay.btns.every((b) => b.h >= 44 && b.w >= 44)
       && lPlay.sw <= lPlay.iw && lPlay.rootH <= lPlay.vh,
     JSON.stringify(lPlay));
+  const lFs = await t.send('Runtime.evaluate', {
+    expression: `(async () => {
+      document.querySelector('[data-fullscreen]')?.click();
+      await new Promise((r) => setTimeout(r, 650));
+      const root = document.querySelector('.mod-toybox-root');
+      const portal = document.querySelector('.mod-toybox-portal');
+      return { fullscreen: Boolean(document.fullscreenElement), fsIsRoot: document.fullscreenElement === root, portalInRoot: root.contains(portal) };
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true
+  });
+  const lFsInfo = (lFs && lFs.result && lFs.result.value) || {};
+  await sleep(220);
+  check('手机横屏放大真实全屏：全屏元素是 root 且弹窗层随 root 一起进入全屏子树',
+    lFsInfo.fullscreen === true && lFsInfo.fsIsRoot === true && lFsInfo.portalInRoot === true,
+    JSON.stringify(lFsInfo));
+  await hook(`maxCharge()`);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'card'`, 2500);
+  await sleep(360);
+  const lCardPick = await js(`(() => {
+    const root = document.querySelector('.mod-toybox-root');
+    const portal = document.querySelector('.mod-toybox-portal');
+    const modal = document.querySelector('[data-card-modal]');
+    const panel = modal.querySelector('.mod-toybox-panel-card').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('[data-card-list] .mod-toybox-card')];
+    const tops = cards.map((c) => Math.round(c.getBoundingClientRect().top));
+    const rows = new Set(tops).size;
+    const hits = cards.map((c) => { const r = c.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(h && h.closest('[data-card-list] .mod-toybox-card')); });
+    const reroll = document.querySelector('[data-card-reroll]').getBoundingClientRect();
+    return { open: !modal.hidden, inRoot: root.contains(portal) && root.contains(modal), cards: cards.length, rows, panel: [Math.round(panel.left), Math.round(panel.top), Math.round(panel.width), Math.round(panel.height)], vh: window.innerHeight, vw: window.innerWidth, cardW: Math.round(cards[0].getBoundingClientRect().width), hits, rerollBottom: Math.round(reroll.bottom), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
+  })()`);
+  check('手机 844×390 横屏抽卡弹层：挂载在 root 内、三张卡同一行且整卡可点、重抽按钮在屏内、面板不超出屏幕',
+    lCardPick.open && lCardPick.inRoot && lCardPick.cards === 3 && lCardPick.rows === 1 && lCardPick.cardW >= 170
+      && lCardPick.panel[1] >= 0 && lCardPick.panel[1] + lCardPick.panel[3] <= lCardPick.vh + 1 && lCardPick.panel[2] <= lCardPick.vw
+      && lCardPick.hits.every(Boolean) && lCardPick.rerollBottom <= lCardPick.vh + 1 && lCardPick.sw <= lCardPick.iw,
+    JSON.stringify(lCardPick));
+  await js(`document.querySelector('[data-card-list] .mod-toybox-card').click()`);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 2500);
+  await click('[data-pause-btn]');
+  await sleep(120);
+  const lPauseHit = await js(`(() => {
+    const panel = document.querySelector('.mod-toybox-panel-pause');
+    const r = panel.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
+    return { open: !document.querySelector('[data-pause-modal]').hidden, inPanel: Boolean(hit && hit.closest('.mod-toybox-panel-pause')), panel: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], vh: window.innerHeight };
+  })()`);
+  check('手机 844×390 横屏暂停弹层：同样挂在 root 内、位于舞台层之上可点击、不超出屏幕',
+    lPauseHit.open && lPauseHit.inPanel && lPauseHit.panel[1] >= 0 && lPauseHit.panel[1] + lPauseHit.panel[3] <= lPauseHit.vh + 1,
+    JSON.stringify(lPauseHit));
+  await click('[data-resume]');
+  await sleep(80);
+  await t.send('Runtime.evaluate', {
+    expression: `(async () => { if (document.fullscreenElement) { await document.exitFullscreen(); await new Promise((r) => setTimeout(r, 260)); } return !document.fullscreenElement; })()`,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true
+  });
+  await sleep(120);
 
   /* ===================== 7. 减弱动效 / 切游戏清理 ===================== */
   await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });

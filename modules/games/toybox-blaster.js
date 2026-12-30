@@ -404,7 +404,8 @@ export function mount(root, options = {}) {
   const portal = document.createElement('div');
   portal.className = 'mod-toybox-portal';
   portal.innerHTML = portalHtml();
-  document.body.appendChild(portal);
+  // 弹窗必须挂在 rootEl 内部，才能跟随「横屏放大」一起进入浏览器全屏（全屏只渲染 fullscreenElement 子树）
+  rootEl.appendChild(portal);
 
   const $ = (sel, base = rootEl) => base.querySelector(sel);
   const $$ = (sel, base = rootEl) => Array.from(base.querySelectorAll(sel));
@@ -4334,6 +4335,9 @@ function codexSummaryHtml() {
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
+        try {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        } catch (error) { /* 忽略方向锁释放失败 */ }
       } else if (rootEl.requestFullscreen) {
         await rootEl.requestFullscreen();
         try {
