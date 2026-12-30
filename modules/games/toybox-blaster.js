@@ -90,7 +90,7 @@ function loadRecords() {
   const defaults = {
     bestScore: 0, bestWave: 0, bestTime: 0, shakeLevel: 1, lowHpGlow: true, music: true, sfx: true,
     musicVol: 0.8, sfxVol: 0.9, damageDisplay: 'full', autoFire: false, aimAssist: true,
-    stickScale: 1, controlOpacity: 0.9, contract: 'none'
+    stickScale: 1, controlOpacity: 0.9, contract: 'none', fsFallback: false
   };
   try {
     const raw = window.localStorage.getItem(RECORDS_KEY);
@@ -114,7 +114,8 @@ function loadRecords() {
       aimAssist: saved.aimAssist !== false,
       stickScale: Math.min(1.3, Math.max(0.75, Number(saved.stickScale) || 1)),
       controlOpacity: Math.min(1, Math.max(0.35, Number.isFinite(Number(saved.controlOpacity)) ? Number(saved.controlOpacity) : 0.9)),
-      contract: CONTRACTS[saved.contract] ? saved.contract : 'none'
+      contract: CONTRACTS[saved.contract] ? saved.contract : 'none',
+      fsFallback: Boolean(saved.fsFallback)
     };
   } catch (error) {
     return defaults;
@@ -172,7 +173,7 @@ function pointSegClosest(px, py, x1, y1, x2, y2) {
 
 function templateHtml() {
   return `
-  <div class="mod-toybox-root" data-touch="0" data-orientation="portrait">
+  <div class="mod-toybox-root" data-touch="0" data-orientation="portrait" data-css-landscape="0" data-css-rotate="0">
     <div class="mod-toybox-shell" data-shell>
       <div class="mod-toybox-topbar">
         <div class="mod-toybox-wavebox">
@@ -342,6 +343,7 @@ function portalHtml() {
         <button type="button" class="mod-toybox-toggles" data-setting-aim-assist aria-pressed="true">瞄准吸附：开</button>
         <button type="button" class="mod-toybox-toggles" data-setting-damage aria-pressed="true">伤害数字：完整</button>
         <button type="button" class="mod-toybox-toggles" data-setting-lowhp aria-pressed="true">低血量红光：开</button>
+        <button type="button" class="mod-toybox-toggles" data-setting-fs-fallback aria-pressed="false">放大兼容模式：关</button>
       </div>
       <div class="mod-toybox-panel-actions">
         <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-resume>继续闯关</button>
@@ -397,6 +399,7 @@ export function mount(root, options = {}) {
   let selectedContractId = CONTRACTS[records.contract] ? records.contract : 'none';
   let codexTab = 'cards';
   let cardLockTimerId = 0;
+  let cssLandscape = false;
   audio.setSettings({ music: records.music, sfx: records.sfx, musicVol: records.musicVol, sfxVol: records.sfxVol });
 
   root.innerHTML = templateHtml();
@@ -493,6 +496,7 @@ export function mount(root, options = {}) {
     settingAimAssist: qp('[data-setting-aim-assist]'),
     settingDamage: qp('[data-setting-damage]'),
     settingLowHp: qp('[data-setting-lowhp]'),
+    settingFsFallback: qp('[data-setting-fs-fallback]'),
     musicVolLabel: qp('[data-music-vol-label]'),
     sfxVolLabel: qp('[data-sfx-vol-label]'),
     stickScaleLabel: qp('[data-stick-scale-label]'),
@@ -3490,6 +3494,12 @@ function updateEnemies(dt) {
       el.settingLowHp.textContent = `低血量红光：${records.lowHpGlow ? '开' : '关'}`;
       el.settingLowHp.setAttribute('aria-label', `低血量红光：${records.lowHpGlow ? '开' : '关'}`);
     }
+    if (el.settingFsFallback) {
+      el.settingFsFallback.setAttribute('aria-pressed', records.fsFallback ? 'true' : 'false');
+      el.settingFsFallback.classList.toggle('is-off', !records.fsFallback);
+      el.settingFsFallback.textContent = `放大兼容模式：${records.fsFallback ? '开' : '关'}`;
+      el.settingFsFallback.setAttribute('aria-label', `放大兼容模式：${records.fsFallback ? '开' : '关'}`);
+    }
     if (el.settingAutoFire) el.settingAutoFire.textContent = `手机自动开火：${records.autoFire ? '开' : '关'}`;
     if (el.settingAimAssist) el.settingAimAssist.textContent = `瞄准吸附：${records.aimAssist ? '开' : '关'}`;
     if (el.settingDamage) el.settingDamage.textContent = `伤害数字：${records.damageDisplay === 'full' ? '完整' : (records.damageDisplay === 'simple' ? '简化' : '关闭')}`;
@@ -4274,13 +4284,24 @@ function codexSummaryHtml() {
     el.settingSfx.addEventListener('click', toggleSfx, opts);
     el.settingShake.addEventListener('click', toggleShake, opts);
     if (el.settingLowHp) el.settingLowHp.addEventListener('click', toggleLowHp, opts);
+    if (el.settingFsFallback) el.settingFsFallback.addEventListener('click', () => {
+      records.fsFallback = !records.fsFallback;
+      saveRecords(records);
+      cssLandscape = false;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (error) { /* optional */ }
+      }
+      syncFullscreenUi();
+      updateHud();
+      applyStageScale();
+    }, opts);
     if (el.fullscreenBtn) {
       el.fullscreenBtn.hidden = !detectTouch();
       el.fullscreenBtn.addEventListener('click', () => { toggleFullscreen(); }, opts);
     }
     document.addEventListener('fullscreenchange', () => {
-      if (el.fullscreenBtn) el.fullscreenBtn.textContent = document.fullscreenElement ? '退出放大' : '横屏放大';
-      rootEl.dataset.fullscreen = document.fullscreenElement ? '1' : '0';
+      syncFullscreenUi();
       requestAnimationFrame(applyStageScale);
     }, opts);
     const applyControlStyle = () => {
@@ -4331,7 +4352,22 @@ function codexSummaryHtml() {
     if (g) g.reducedMotion = reducedMotion;
   }
 
+  function syncFullscreenUi() {
+    const active = Boolean(document.fullscreenElement) || cssLandscape;
+    if (el.fullscreenBtn) el.fullscreenBtn.textContent = active ? '退出放大' : '横屏放大';
+    if (active) rootEl.dataset.fullscreen = '1';
+    else delete rootEl.dataset.fullscreen;
+    rootEl.dataset.cssLandscape = cssLandscape ? '1' : '0';
+    rootEl.dataset.cssRotate = cssLandscape && window.innerWidth < window.innerHeight ? '1' : '0';
+  }
+
   async function toggleFullscreen() {
+    if (records.fsFallback) {
+      cssLandscape = !cssLandscape;
+      syncFullscreenUi();
+      applyStageScale();
+      return;
+    }
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
@@ -4345,34 +4381,39 @@ function codexSummaryHtml() {
         } catch (error) { /* 浏览器不支持方向锁定则保持当前方向 */ }
       }
     } catch (error) { /* 忽略全屏被拒绝 */ }
+    syncFullscreenUi();
     requestAnimationFrame(applyStageScale);
   }
 
   function applyStageScale() {
     if (!g) return;
     const touch = detectTouch();
-    const landscape = touch && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+    syncFullscreenUi();
+    const rotated = rootEl.dataset.cssRotate === '1';
+    const viewW = rotated ? window.innerHeight : window.innerWidth;
+    const viewH = rotated ? window.innerWidth : window.innerHeight;
+    const landscape = touch && (cssLandscape || (window.innerWidth > window.innerHeight && window.innerHeight <= 560));
     rootEl.dataset.touch = touch ? '1' : '0';
     rootEl.dataset.orientation = landscape ? 'landscape' : 'portrait';
     const shellWidth = el.shell.clientWidth || rootEl.clientWidth || WORLD_W;
     let k;
     if (touch) {
       if (landscape) {
-        // 横屏：左右为摇杆和按钮留出安全边距，舞台按可用高度/宽度等比放大
-        const railWidth = rootEl.clientWidth || shellWidth;
-        const maxW = Math.max(280, railWidth - 356);
-        const maxH = Math.max(180, window.innerHeight - 104);
+        // 横屏：左右为摇杆和按钮留出安全边距（内缩避开系统边缘手势），舞台按可用高度/宽度等比放大
+        const railWidth = rootEl.clientWidth || shellWidth || viewW;
+        const maxW = Math.max(280, railWidth - 384);
+        const maxH = Math.max(180, viewH - 104);
         k = Math.min(2.2, maxW / WORLD_W, maxH / WORLD_H);
         k = Math.max(0.75, k);
       } else {
         // 竖屏：手机端舞台几乎满宽，只留 4px 边距
-        const avail = Math.max(260, Math.min(window.innerWidth - 8, shellWidth - 4));
-        k = Math.min(document.fullscreenElement ? 2.2 : 2, avail / WORLD_W);
+        const avail = Math.max(260, Math.min(viewW - 8, shellWidth - 4));
+        k = Math.min(document.fullscreenElement || cssLandscape ? 2.2 : 2, avail / WORLD_W);
         k = Math.max(0.75, k);
       }
     } else {
       const maxW = shellWidth;
-      const maxH = Math.max(300, window.innerHeight - 180);
+      const maxH = Math.max(300, viewH - 180);
       k = Math.min(3, Math.floor(Math.min(maxW / WORLD_W, maxH / WORLD_H)));
       if (k < 1) k = 1;
     }

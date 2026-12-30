@@ -672,8 +672,11 @@ body:has(.mod-toybox-modal:not([hidden])) .site-main {
 }
 
 /* Landscape touch layout: rails on left/right of the centered stage */
-body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) .site-header {
+body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) :is(.site-header, .site-footer, .edge-rail, .assistant-edge) {
   visibility: hidden;
+}
+body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) :is(.edge-rail, .assistant-edge) {
+  display: none;
 }
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] {
   position: fixed;
@@ -684,10 +687,26 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) .site-h
   height: 100vh;
   margin: 0;
   padding: 4px 8px;
-  overflow: auto;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
   background:
     radial-gradient(circle at 50% 0%, rgba(110, 203, 255, 0.12), transparent 55%),
     #121826;
+}
+/* 「放大兼容模式」：不进系统全屏，改为 CSS 旋转铺满屏幕，避开浏览器全屏亮度/音量手势 */
+.mod-toybox-root[data-touch="1"][data-css-rotate="1"] {
+  inset: auto;
+  top: 0;
+  left: 100dvw;
+  width: 100dvh;
+  height: 100dvw;
+  padding: 0;
+  transform: rotate(90deg);
+  transform-origin: top left;
+  overflow: hidden;
 }
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-topbar {
   padding: 4px 8px;
@@ -764,28 +783,30 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) .site-h
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-stick {
   position: absolute;
-  bottom: 8px;
-  width: 96px;
-  height: 96px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  width: 90px;
+  height: 90px;
   pointer-events: auto;
+  touch-action: none;
 }
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-stick-move {
-  left: 8px;
+  left: calc(30px + env(safe-area-inset-left, 0px));
 }
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-stick-aim {
-  right: 8px;
+  right: calc(30px + env(safe-area-inset-right, 0px));
 }
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-buttons {
   position: absolute;
-  right: 114px;
-  bottom: 8px;
-  width: 60px;
+  right: calc(130px + env(safe-area-inset-right, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  width: 54px;
   grid-template-columns: 1fr;
   gap: 5px;
   pointer-events: auto;
+  touch-action: none;
 }
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-skill {
@@ -794,6 +815,7 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) .site-h
 }
 
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-action {
+  width: 54px;
   min-height: 44px;
   font-size: 11px;
   padding: 2px;
@@ -1670,7 +1692,7 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) .site-h
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-buttons {
   grid-template-columns: 1fr;
   justify-content: stretch;
-  width: 60px;
+  width: 54px;
   gap: 5px;
 }
 .mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-action {

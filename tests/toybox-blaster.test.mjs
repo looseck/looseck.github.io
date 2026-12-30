@@ -1601,6 +1601,27 @@ try {
       && lPlay.btns.length === 3 && lPlay.btns.every((b) => b.h >= 44 && b.w >= 44)
       && lPlay.sw <= lPlay.iw && lPlay.rootH <= lPlay.vh,
     JSON.stringify(lPlay));
+  const lSafe = await js(`(() => {
+    const stickL = document.querySelector('.mod-toybox-stick-move').getBoundingClientRect();
+    const stickR = document.querySelector('.mod-toybox-stick-aim').getBoundingClientRect();
+    const actions = [...document.querySelectorAll('.mod-toybox-controls .mod-toybox-action')].map((b) => b.getBoundingClientRect());
+    const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
+    const root = document.querySelector('.mod-toybox-root');
+    const rs = getComputedStyle(root);
+    return {
+      stickLeftInset: Math.round(stickL.left),
+      stickRightInset: Math.round(window.innerWidth - stickR.right),
+      actionRightInset: Math.round(window.innerWidth - Math.max(...actions.map((r) => r.right))),
+      actionStageGap: Math.round(Math.min(...actions.map((r) => r.left)) - stage.right),
+      rootTouch: rs.touchAction,
+      rootOverscroll: rs.overscrollBehaviorY,
+      rootOverflow: rs.overflow
+    };
+  })()`);
+  check('横屏防系统手势安全区：左右摇杆内缩 ≥28px、动作按钮列内缩 ≥120px 且与舞台留有空隙、根节点禁用触控手势与滚动链',
+    lSafe.stickLeftInset >= 28 && lSafe.stickRightInset >= 28 && lSafe.actionRightInset >= 120
+      && lSafe.actionStageGap >= 1 && lSafe.rootTouch === 'none' && lSafe.rootOverscroll === 'none' && lSafe.rootOverflow === 'hidden',
+    JSON.stringify(lSafe));
   const lFs = await t.send('Runtime.evaluate', {
     expression: `(async () => {
       document.querySelector('[data-fullscreen]')?.click();
@@ -1659,6 +1680,67 @@ try {
     returnByValue: true,
     userGesture: true
   });
+  await sleep(120);
+
+  /* ---------- 横屏放大兼容模式：不请求系统全屏，用 CSS 旋转铺满避开全屏手势 ---------- */
+  await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  await goto('game/toybox-blaster', 800);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
+  await click('[data-start]');
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
+  await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
+  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
+  await sleep(200);
+  await click('[data-pause-btn]');
+  await sleep(100);
+  const fbToggle = await js(`(() => {
+    const b = document.querySelector('[data-setting-fs-fallback]');
+    const before = { text: b.textContent, pressed: b.getAttribute('aria-pressed') };
+    b.click();
+    const after = { text: b.textContent, pressed: b.getAttribute('aria-pressed') };
+    return { before, after };
+  })()`);
+  await sleep(120);
+  await click('[data-resume]');
+  await sleep(120);
+  const fb = await t.send('Runtime.evaluate', {
+    expression: `(async () => {
+      document.querySelector('.mod-toybox-mini-fs')?.click();
+      await new Promise((r) => setTimeout(r, 320));
+      const root = document.querySelector('.mod-toybox-root');
+      const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
+      const btn = document.querySelector('.mod-toybox-mini-fs');
+      return {
+        fullscreen: Boolean(document.fullscreenElement),
+        cssLandscape: root.dataset.cssLandscape,
+        cssRotate: root.dataset.cssRotate,
+        orientation: root.dataset.orientation,
+        rootRect: [Math.round(root.getBoundingClientRect().width), Math.round(root.getBoundingClientRect().height)],
+        rootClient: [root.clientWidth, root.clientHeight],
+        stageVisual: [Math.round(stage.width), Math.round(stage.height)],
+        btnText: btn.textContent,
+        sw: document.documentElement.scrollWidth,
+        iw: window.innerWidth
+      };
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true
+  });
+  const fbInfo = (fb && fb.result && fb.result.value) || {};
+  check('横屏放大兼容模式：设置开关可开启，点击后不进入系统全屏，改为 CSS 旋转铺满并保持横屏舞台比例',
+    fbToggle.before.text === '放大兼容模式：关' && fbToggle.before.pressed === 'false'
+      && fbToggle.after.text === '放大兼容模式：开' && fbToggle.after.pressed === 'true'
+      && fbInfo.fullscreen === false && fbInfo.cssLandscape === '1' && fbInfo.cssRotate === '1'
+      && fbInfo.orientation === 'landscape' && fbInfo.rootClient[0] >= 844 && fbInfo.rootClient[1] >= 390
+      && fbInfo.rootRect[0] <= 390 && fbInfo.rootRect[1] <= 844
+      && fbInfo.stageVisual[0] >= 245 && fbInfo.stageVisual[1] >= 440
+      && fbInfo.btnText === '退出放大' && fbInfo.sw <= fbInfo.iw,
+    JSON.stringify({ fbToggle, fbInfo }));
+  await js(`(() => {
+    const b = document.querySelector('[data-setting-fs-fallback]');
+    if (b && b.getAttribute('aria-pressed') === 'true') b.click();
+  })()`);
   await sleep(120);
 
   /* ===================== 7. 减弱动效 / 切游戏清理 ===================== */
