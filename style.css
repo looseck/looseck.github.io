@@ -4723,7 +4723,7 @@ html.is-command-open {
   white-space: nowrap;
 }
 
-/* 7 款游戏起标签行更紧凑：隐藏编号与“当前”占位，只保留游戏名，保证 1280 桌面与手机横屏都完整放下 */
+/* 多款游戏（≥7 款）起标签行更紧凑：隐藏编号与“当前”占位，只保留游戏名，保证 1280 桌面与手机横屏都完整放下 */
 .detail-game-switch__item > .detail-game-switch__code,
 .detail-game-switch__item > .detail-game-switch__state {
   display: none;

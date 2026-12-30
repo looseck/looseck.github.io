@@ -24,7 +24,8 @@ try {
     ['sudoku', '.mod-sudoku-root'],
     ['reflex-lab', '.mod-reflex-shell'],
     ['wuyiba', '.mod-wuyiba-mount'],
-    ['cat-command', '.mod-catcmd-root']
+    ['cat-command', '.mod-catcmd-root'],
+    ['toybox-blaster', '.mod-toybox-root']
   ];
   const TOOL_TARGETS = [
     ['electricity', '.mod-electricity-root'],

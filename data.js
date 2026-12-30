@@ -89,6 +89,18 @@ export const GAMES = [
     cover: "assets/covers/cat-command.svg",
     coverAlt: "猫令如山封面：暖色夜晚厨房里的大橘猫与偷奶酪的小老鼠",
   },
+  {
+    id: "toybox-blaster",
+    title: "糖豆玩具枪",
+    summary: "桌面玩具盒 2D 俯视角像素射击：8 把玩具枪随机开局三选一，4 个大招、49 张补给卡（含 7 张元素与配套卡，带爆燃 / 脆化感电 / 融化反应与内置冷却）与 5 条羁绊、7 页签图鉴收集（卡 / 枪 / 大招 / 羁绊 / 元素 / 19 敌 / 6 改造 Boss + 8 词缀）；泡泡糖枪直击+范围爆炸并支持穿透/反弹出卡；充能布丁满条弹卡，满 12 张后恢复补给按 32→72 递增封顶；无限波次每 5 波暴走、每 10 波带词缀 Boss，30 波后加混沌暴走波与开局挑战契约；天使恶魔卡上限 3 可跳过；8bit 动态强度 BGM 与独立音量，手机满宽舞台、横屏放大与低血量红光。",
+    tags: ["轻量射击", "像素风", "肉鸽卡片", "双摇杆", "无限波次", "8bit 音效"],
+    status: "available",
+    featured: true,
+    order: 8,
+    accent: "#ffb05c",
+    cover: "assets/covers/toybox-blaster.svg",
+    coverAlt: "糖豆玩具枪封面：像素风奶油色小熊机修师在格纹桌布上举着焦糖橙玩具枪",
+  },
 ];
 
 export const TOOLS = [
