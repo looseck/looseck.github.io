@@ -88,8 +88,8 @@ try {
 
   /* ===================== 1. 静态契约 / 纯规则 ===================== */
   const game = GAMES.find((item) => item.id === 'toybox-blaster');
-  check('GAMES 收录第 8 款游戏 toybox-blaster，游戏总数 8（工具 5）',
-    GAMES.length === 8 && TOOLS.length === 5 && Boolean(game) && game.order === 8,
+  check('GAMES 收录第 8 款游戏 toybox-blaster，游戏总数 8（工具 6）',
+    GAMES.length === 8 && TOOLS.length === 6 && Boolean(game) && game.order === 8,
     JSON.stringify({ games: GAMES.length, tools: TOOLS.length, game: game?.id }));
 
   const requiredFiles = [

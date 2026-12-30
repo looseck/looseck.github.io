@@ -1,0 +1,316 @@
+/* ==========================================================================
+   Cabinet: praise-roast (赛博夸夸 / 吐槽机)
+   Scoped under .mod-pr-* inside the 乱数游艺厅 stage.
+   ========================================================================== */
+
+.mod-pr {
+  --pr-accent: var(--rng-accent, #c58bff);
+  --pr-accent-2: var(--rng-accent-2, #ff6bd6);
+  --pr-text: var(--rng-text, #f2f8fb);
+  --pr-soft: var(--rng-soft, #b9c7d6);
+  --pr-muted: var(--rng-muted, #8194a9);
+  --pr-line: var(--rng-line, rgba(255, 255, 255, 0.09));
+  --pr-panel: rgba(6, 11, 22, 0.64);
+  --pr-mono: var(--rng-mono, "Cascadia Code", Consolas, "Microsoft YaHei", monospace);
+  --pr-tone: var(--pr-accent);
+  --pr-tone-2: var(--pr-accent-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+  min-width: 0;
+  color: var(--pr-text);
+}
+
+.mod-pr *,
+.mod-pr *::before,
+.mod-pr *::after {
+  box-sizing: border-box;
+}
+
+.mod-pr button,
+.mod-pr input {
+  font: inherit;
+}
+
+.mod-pr :focus-visible {
+  outline: 2px solid var(--pr-accent);
+  outline-offset: 2px;
+}
+
+.mod-pr-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.mod-pr-modes {
+  display: inline-flex;
+  gap: 0.24rem;
+  padding: 0.22rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--pr-line);
+  border-radius: 12px;
+}
+
+.mod-pr-mode {
+  position: relative;
+  z-index: 1;
+  min-height: 36px;
+  padding: 0 1rem;
+  color: var(--pr-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast, 160ms) var(--ease-fast, ease), transform var(--motion-press, 120ms) var(--ease-fast, ease);
+}
+
+.mod-pr-mode:hover {
+  color: var(--pr-text);
+}
+
+.mod-pr-mode:active {
+  transform: scale(0.96);
+}
+
+.mod-pr-mode[aria-pressed="true"] {
+  color: #150b22;
+  font-weight: 700;
+}
+
+.mod-pr-modes.mod-rng-seg .mod-rng-seg__indicator {
+  border-radius: 9px;
+}
+
+.mod-pr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.mod-pr-field > span {
+  color: var(--pr-soft);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mod-pr-field input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 0.72rem;
+  color: var(--pr-text);
+  background: var(--pr-panel);
+  border: 1px solid var(--pr-line);
+  border-radius: 11px;
+  font-size: 0.82rem;
+  transition: border-color var(--motion-fast, 160ms) var(--ease-fast, ease), box-shadow var(--motion-fast, 160ms) var(--ease-fast, ease);
+}
+
+.mod-pr-field input:focus {
+  outline: none;
+  border-color: var(--pr-accent);
+  box-shadow: 0 0 0 3px var(--rng-accent-soft, rgba(197, 139, 255, 0.12));
+}
+
+.mod-pr-stage {
+  min-width: 0;
+}
+
+.mod-pr-stage[data-tone="roast"] {
+  --pr-tone: #ff9d7e;
+  --pr-tone-2: #ff6b8b;
+}
+
+.mod-pr-quote {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  min-height: 178px;
+  padding: 0.9rem 0.95rem 0.8rem;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 110% at 100% 0%, color-mix(in srgb, var(--pr-tone) 16%, transparent), transparent 62%),
+    linear-gradient(160deg, rgba(14, 20, 38, 0.9), rgba(6, 9, 19, 0.94));
+  border: 1px solid color-mix(in srgb, var(--pr-tone) 36%, transparent);
+  border-radius: 18px;
+}
+
+.mod-pr-quote::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--pr-tone), transparent);
+  opacity: 0.9;
+}
+
+.mod-pr-quote__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.mod-pr-kicker {
+  color: var(--pr-tone);
+  font-family: var(--pr-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.mod-pr-stamp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 0.6rem;
+  color: var(--pr-tone);
+  border: 1.5px solid currentColor;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: rotate(-2deg);
+  opacity: 0.9;
+}
+
+.mod-pr-result {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--pr-text);
+  font-size: clamp(1.02rem, 2.4vw, 1.24rem);
+  font-weight: 700;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+
+.mod-pr-quote__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: var(--pr-muted);
+  font-family: var(--pr-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+}
+
+.mod-pr-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.mod-pr-btn {
+  min-height: 40px;
+  padding: 0 1rem;
+  color: var(--pr-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--pr-line);
+  border-radius: 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast, 160ms) var(--ease-fast, ease), border-color var(--motion-fast, 160ms) var(--ease-fast, ease), transform var(--motion-press, 120ms) var(--ease-fast, ease), filter var(--motion-fast, 160ms) var(--ease-fast, ease);
+}
+
+.mod-pr-btn:hover {
+  color: var(--pr-text);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.mod-pr-btn:active {
+  transform: scale(0.985);
+}
+
+.mod-pr-btn--primary {
+  flex: 1 1 140px;
+  color: #150b22;
+  background: linear-gradient(135deg, var(--pr-accent), var(--pr-accent-2));
+  border-color: transparent;
+}
+
+.mod-pr-btn--primary:hover {
+  color: #150b22;
+  filter: brightness(1.07);
+}
+
+.mod-pr-btn[data-copied="true"] {
+  color: var(--rng-accent, #c58bff);
+  border-color: var(--rng-accent-line, rgba(197, 139, 255, 0.36));
+}
+
+.mod-pr-status {
+  margin: 0;
+  min-height: 1.2rem;
+  color: var(--pr-soft);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mod-pr-status[data-tone="error"] {
+  color: #ff8e9c;
+}
+
+.mod-pr-status[data-tone="ok"] {
+  color: var(--pr-accent);
+}
+
+.mod-pr-note {
+  margin: 0;
+  color: var(--pr-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@container (max-width: 440px) {
+  .mod-pr-bar {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .mod-pr-modes {
+    width: 100%;
+  }
+
+  .mod-pr-mode {
+    flex: 1 1 0;
+    min-height: 38px;
+  }
+
+  .mod-pr-quote {
+    min-height: 164px;
+    padding: 0.8rem 0.82rem 0.72rem;
+    border-radius: 16px;
+  }
+
+  .mod-pr-result {
+    font-size: 1rem;
+  }
+
+  .mod-pr-btn {
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-pr *,
+  .mod-pr *::before,
+  .mod-pr *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

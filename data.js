@@ -130,8 +130,8 @@ export const TOOLS = [
   {
     id: "mini-bay",
     title: "小工具舱",
-    summary: "随开随用的工具工作台：天气、文本净化、鲸语加密与码图生成。",
-    tags: ["小工具合集", "天气观测站", "文本净化", "鲸语鲸言", "二维码", "条形码", "本地处理", "联网天气"],
+    summary: "本地工具工作台：天气、文本处理、码图、哈希校验与文本对比。",
+    tags: ["小工具合集", "天气观测站", "文本净化", "鲸语鲸言", "二维码", "条形码", "哈希校验", "文本对比", "本地处理", "联网天气"],
     status: "available",
     featured: true,
     order: 3,
@@ -142,8 +142,8 @@ export const TOOLS = [
   {
     id: "rng-arcade",
     title: "乱数游艺厅",
-    summary: "七台随机街机：今天吃什么、转盘、运势、骰子、机选、分组与黑暗料理。",
-    tags: ["随机合集", "今天吃什么", "命运转盘", "赛博骰子", "每日运势"],
+    summary: "十三台本地游艺机：今天吃什么、命运转盘、刮刮乐、赛博名片和整活机台。",
+    tags: ["随机合集", "今天吃什么", "命运转盘", "赛博骰子", "刮刮乐", "赛博名片", "赛博夸夸", "能量换算", "电子垃圾", "抽象词条"],
     status: "available",
     featured: true,
     order: 4,
@@ -162,6 +162,18 @@ export const TOOLS = [
     accent: "#7dffe0",
     cover: "assets/covers/garden.svg",
     coverAlt: "微光花园赛博夜色霓虹花朵封面",
+  },
+  {
+    id: "cyber-muyu",
+    title: "电子木鱼",
+    summary: "敲木鱼或大肥鱼攒今日功德，连击求签，支持摸鱼模式。",
+    tags: ["点击解压", "今日功德", "随机签文", "Web Audio"],
+    status: "available",
+    featured: true,
+    order: 6,
+    accent: "#ffcf7a",
+    cover: "assets/covers/cyber-muyu.svg",
+    coverAlt: "电子木鱼功德舱封面：暗色功德台上暖金色木鱼与敲击槌",
   },
 ];
 
@@ -221,13 +233,39 @@ export const MINI_BAY_TOOLS = Object.freeze([
     sourceLabel: "本地处理",
     tags: ["码图", "二维码", "条形码", "条码", "生成器", "大肥鱼", "qrcode", "barcode", "wifi", "名片", "ean13", "code128", "本地"],
     aliases: ["码图", "码图生成器", "二维码", "条形码", "条码", "生成二维码", "收款码", "wifi二维码", "名片二维码", "大肥鱼", "barcode", "qrcode", "code128", "ean13", "upc"]
+  },
+  {
+    id: "hash-check",
+    title: "哈希校验",
+    code: "HASH_CHECK.EXE",
+    desc: "本地计算文本或文件的 SHA-256，可与预期哈希自动比对。",
+    summary: "输入文本或选择文件，实时计算 SHA-256 指纹并核对是否一致。",
+    paletteSubtitle: "小工具舱 · 本地处理 · 文本 / 文件 SHA-256 校验",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["哈希", "SHA-256", "sha256", "校验", "指纹", "文件", "文本", "完整性", "本地"],
+    aliases: ["哈希", "哈希校验", "SHA256", "SHA-256", "校验", "文件哈希", "文本哈希", "摘要", "hash", "checksum", "digest"]
+  },
+  {
+    id: "text-diff",
+    title: "文本对比器",
+    code: "TEXT_DIFF.EXE",
+    desc: "逐行或逐词高亮两段文本的差异，支持忽略大小写与空白。",
+    summary: "粘贴原文与修改稿，逐行或逐词查看新增、删除与统计。",
+    paletteSubtitle: "小工具舱 · 本地处理 · 逐行 / 逐词文本差异对比",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["文本", "对比", "差异", "diff", "逐行", "逐词", "高亮", "本地"],
+    aliases: ["文本对比", "对比", "差异", "diff", "比较文本", "文本差异", "逐行对比", "逐词对比", "text diff", "compare"]
   }
 ]);
 
 // 乱数游艺厅（#tool/rng-arcade/<id>）的单一元数据源：
 // 机台墙卡片、分类筛选、全局命令面板搜索、子工具直达路由与页面标题全部从这里读取。
 // 新增机台时只需在这里追加元数据，并在 rng-arcade.js 的 RNG_TOOL_ASSETS 补上图标/样式/加载函数。
-// category：food（吃喝）/ decision（决策）/ luck（运气）。
+// category：food（吃喝）/ decision（决策）/ luck（运气）/ create（整活）。
 export const RNG_TOOLS = Object.freeze([
   {
     id: "what-to-eat",
@@ -270,7 +308,7 @@ export const RNG_TOOLS = Object.freeze([
     sourceBadge: "LOCAL",
     sourceLabel: "本地处理",
     tags: ["运势", "抽签", "每日一签", "幸运色", "幸运数字"],
-    aliases: ["运势", "今日运势", "抽签", "每日一签", "幸运色", "幸运数字", "赛博运势", "fortune", "luck", "daily"]
+    aliases: ["运势", "今日运势", "抽签", "每日一签", "幸运色", "幸运数字", "赛博运势", "fortune", "luck", "daily", "随机"]
   },
   {
     id: "neon-dice",
@@ -284,7 +322,7 @@ export const RNG_TOOLS = Object.freeze([
     sourceBadge: "LOCAL",
     sourceLabel: "本地处理",
     tags: ["骰子", "硬币", "摇点", "正反面", "随机"],
-    aliases: ["骰子", "色子", "硬币", "抛硬币", "摇骰子", "掷骰子", "dice", "coin", "roll"]
+    aliases: ["骰子", "色子", "硬币", "抛硬币", "摇骰子", "掷骰子", "dice", "coin", "roll", "随机"]
   },
   {
     id: "lucky-pick",
@@ -298,7 +336,7 @@ export const RNG_TOOLS = Object.freeze([
     sourceBadge: "LOCAL",
     sourceLabel: "本地处理",
     tags: ["双色球", "大乐透", "彩票", "机选", "号码"],
-    aliases: ["机选", "彩票", "双色球", "大乐透", "号码", "选号", "lotto", "lottery", "pick"]
+    aliases: ["机选", "彩票", "双色球", "大乐透", "号码", "选号", "lotto", "lottery", "pick", "随机"]
   },
   {
     id: "team-shuffle",
@@ -326,7 +364,91 @@ export const RNG_TOOLS = Object.freeze([
     sourceBadge: "LOCAL",
     sourceLabel: "本地处理",
     tags: ["黑暗料理", "整活", "随机", "菜名", "梗"],
-    aliases: ["黑暗料理", "怪菜", "料理", "整活", "菜名", "做菜", "kitchen", "cook", "recipe"]
+    aliases: ["黑暗料理", "怪菜", "料理", "整活", "菜名", "做菜", "kitchen", "cook", "recipe", "随机"]
+  },
+  {
+    id: "scratch-card",
+    title: "电子刮刮乐",
+    code: "SCRATCH_CARD.EXE",
+    category: "luck",
+    desc: "手指刮开 Canvas 涂层，随机开出中奖、谢谢参与或大肥鱼彩蛋，纯娱乐。",
+    summary: "刮开涂层，看看今天的手气如何。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · Canvas 刮刮乐与随机彩蛋",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["刮刮乐", "刮奖", "涂层", "解压", "彩蛋", "大肥鱼", "随机", "娱乐", "canvas"],
+    aliases: ["刮刮乐", "电子刮刮乐", "刮奖", "刮一刮", "涂层", "解压", "抽奖", "中奖", "大肥鱼彩蛋", "scratch", "scratchcard", "scratch card", "随机"]
+  },
+  {
+    id: "card-forge",
+    title: "赛博名片",
+    code: "CARD_FORGE.EXE",
+    category: "create",
+    desc: "输入昵称、状态、标签与颜文字，选终端 / 票根 / 工牌 / 立绘框模板导出 PNG。",
+    summary: "填充资料或随机整活，生成专属赛博名片。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 四套模板的赛博名片 / 签名档",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["名片", "签名档", "生成器", "海报", "PNG", "模板", "头像", "立绘", "颜文字", "整活", "分享"],
+    aliases: ["赛博名片", "名片", "签名档", "名片生成器", "签名生成器", "赛博签名", "工牌", "票根", "立绘框", "终端卡", "card", "profile", "signature", "poster", "随机"]
+  },
+  {
+    id: "praise-roast",
+    title: "赛博夸夸 / 吐槽机",
+    code: "PEP_TALK.EXE",
+    category: "create",
+    desc: "本地词库随机拼接夸夸或吐槽文案，可选称呼，一键复制摸鱼嘴替。",
+    summary: "夸夸还是吐槽？随机拼一句赛博嘴替文案。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 夸夸 / 吐槽文案拼接",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["夸夸", "吐槽", "嘴替", "文案", "摸鱼", "整活"],
+    aliases: ["夸夸", "吐槽", "夸夸机", "吐槽机", "赛博夸夸", "赛博吐槽", "嘴替", "文案", "彩虹屁", "pep", "praise", "roast", "随机"]
+  },
+  {
+    id: "energy-convert",
+    title: "打工人能量换算器",
+    code: "ENERGY_CALC.EXE",
+    category: "create",
+    desc: "把任何东西换算成搬砖小时、奶茶杯数、摸鱼指数和离发疯秒数，可导出梗图。",
+    summary: "把任何东西换算成搬砖时长和奶茶，顺便确诊赛博牛马。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 娱乐向打工人能量换算",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["换算", "打工人", "摸鱼", "梗图", "娱乐", "整活"],
+    aliases: ["能量换算", "打工人", "换算器", "搬砖", "奶茶", "摸鱼指数", "发疯", "牛马", "energy", "convert", "calc", "随机"]
+  },
+  {
+    id: "e-waste-id",
+    title: "今天你是什么电子垃圾",
+    code: "E_WASTE_ID.EXE",
+    category: "luck",
+    desc: "按本地日期抽今日电子垃圾身份，可切换工牌 / 通缉令 / 机密档案卡并导出 PNG。",
+    summary: "一天一张电子垃圾身份卡，看看今天是什么故障型号。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 每日电子垃圾身份",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["身份", "电子垃圾", "每日一抽", "工牌", "通缉令", "分享"],
+    aliases: ["电子垃圾", "今日身份", "身份卡", "通缉令", "工牌", "咸鱼", "过期缓存", "上古接口", "cpu", "waste", "trash", "identity", "随机"]
+  },
+  {
+    id: "buzzword",
+    title: "抽象词条生成器",
+    code: "BUZZ_WORD.EXE",
+    category: "create",
+    desc: "随机拼出前沿热词标题与三条要点，配假 PPT 封面，一键复制去群里装专家。",
+    summary: "一键生成一本正经的假行业黑话，配张假 PPT 封面。",
+    paletteSubtitle: "乱数游艺厅 · 本地处理 · 抽象热词与假 PPT 封面",
+    source: "local",
+    sourceBadge: "LOCAL",
+    sourceLabel: "本地处理",
+    tags: ["热词", "黑话", "词条", "PPT", "整活", "复制"],
+    aliases: ["抽象词条", "热词", "黑话", "赋能", "闭环", "抓手", "颗粒度", "ppt", "buzzword", "jargon", "随机"]
   }
 ]);
 

@@ -32,7 +32,8 @@ try {
     ['cooling', '.mod-cooling-root'],
     ['mini-bay', '.mod-mini-bay-root'],
     ['rng-arcade', '.mod-rng-root'],
-    ['garden', '.mod-garden-shell']
+    ['garden', '.mod-garden-shell'],
+    ['cyber-muyu', '.mod-cm-root']
   ];
 
   async function measure(selector) {

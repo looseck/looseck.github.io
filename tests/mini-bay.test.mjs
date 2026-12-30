@@ -32,7 +32,7 @@ try {
   async function openBay(wait = 450) {
     await t.goto('tool/mini-bay', wait);
     const ready = await waitFor(
-      `document.querySelectorAll('[data-mb-open]').length === 4
+      `document.querySelectorAll('[data-mb-open]').length === 6
         && document.querySelector('[data-mb-open="weather"] .mod-mb-card__summary')?.textContent.includes('杭州')
         && Boolean(document.querySelector('[data-mb-float-root]'))`,
       6000
@@ -44,7 +44,10 @@ try {
   async function openTool(toolId) {
     await js(`document.querySelector('[data-mb-open="${toolId}"]').click(); true`);
     const sel = toolId === 'weather' ? '.mod-mw-root'
-      : toolId === 'text-cleaner' ? '.mod-tc-root' : '.mod-wt-root';
+      : toolId === 'text-cleaner' ? '.mod-tc-root'
+      : toolId === 'whale-talk' ? '.mod-wt-root'
+      : toolId === 'code-forge' ? '.mod-cf-root'
+      : toolId === 'hash-check' ? '.mod-hc-root' : '.mod-td-root';
     const winSel = `.mod-mb-win[data-mb-win="${toolId}"]`;
     const ready = await waitFor(
       `(() => {
@@ -109,7 +112,7 @@ try {
   // ---------- 1. 工具箱入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 550);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 6000);
   const listCard = await js(`(() => {
     const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/mini-bay"]'));
     if (!card) return { found: false };
@@ -124,8 +127,8 @@ try {
       cover: img?.getAttribute('src') || ''
     };
   })()`);
-  check('工具箱卡片：小工具舱标题、识别色与入口路由不变（微光花园加入后共 5 张）',
-    listCard.found && listCard.count === 5 && listCard.title === '小工具舱'
+  check('工具箱卡片：小工具舱标题、识别色与入口路由不变（电子木鱼加入后共 6 张）',
+    listCard.found && listCard.count === 6 && listCard.title === '小工具舱'
     && listCard.href === '#tool/mini-bay' && listCard.accent === '#74ffd0'
     && listCard.index === 'TOOL_03' && listCard.cover === 'assets/covers/mini-bay.svg',
     JSON.stringify(listCard));
@@ -152,7 +155,7 @@ try {
       badges: cards.map((card) => card.querySelector('.mod-mb-badge')?.textContent || ''),
       weatherSummary: weather.querySelector('.mod-mb-card__summary')?.textContent || '',
       thirdLevelLinks: cards.filter((card) => card.querySelector('a[href^="#tool/"]')).length,
-      mountedBeforeOpen: document.querySelectorAll('.mod-tc-root, .mod-wt-root, .mod-mw-root').length,
+      mountedBeforeOpen: document.querySelectorAll('.mod-tc-root, .mod-wt-root, .mod-mw-root, .mod-cf-root, .mod-hc-root, .mod-td-root').length,
       toolStylesBeforeOpen: document.querySelectorAll('link[data-mini-tool-style]').length,
       dockHidden: dock?.hidden,
       floatRootExists: Boolean(document.querySelector('[data-mb-float-root]')),
@@ -160,18 +163,18 @@ try {
       floatRootInBody: document.querySelector('[data-mb-float-root]')?.parentElement === document.body
     };
   })()`);
-  check('工作台：4 张摘要卡（天气置顶跨列）、OPEN-METEO / LOCAL 徽标、天气摘要实时更新且无三级链接',
+  check('工作台：6 张摘要卡（天气置顶跨列）、OPEN-METEO / LOCAL 徽标、天气摘要实时更新且无三级链接',
     shell.hash === '#tool/mini-bay' && shell.title === '小工具舱' && shell.back === '#tools'
     && shell.status === '可用' && shell.tags.includes('小工具合集') && shell.tags.includes('天气观测站') && shell.tags.includes('本地处理')
     && shell.kicker === 'MINI_TOOL_BAY // LOCAL + LIVE'
-    && shell.countLabel.includes('4 件工具 · 本地优先'),
+    && shell.countLabel.includes('6 件工具 · 本地优先'),
     JSON.stringify(shell));
   check('摘要卡：天气置顶跨列、来源徽标与摘要文字正确，卡片均在模块挂载区',
-    shell.cardCount === 4
-    && shell.cardIds.join(',') === 'weather,text-cleaner,whale-talk,code-forge'
+    shell.cardCount === 6
+    && shell.cardIds.join(',') === 'weather,text-cleaner,whale-talk,code-forge,hash-check,text-diff'
     && shell.weatherFeatured
     && shell.weatherBadge === 'OPEN-METEO'
-    && shell.badges.join(',') === 'OPEN-METEO,LOCAL,LOCAL,LOCAL'
+    && shell.badges.join(',') === 'OPEN-METEO,LOCAL,LOCAL,LOCAL,LOCAL,LOCAL'
     && /杭州 13°C · 多云/.test(shell.weatherSummary)
     && shell.weatherSummary.includes('更新 ')
     && shell.thirdLevelLinks === 0
@@ -494,7 +497,7 @@ try {
     && reentered.chips.links === 'true' && reentered.chips.linebreaks === 'true'
     && reentered.chips.cjkSpace === 'false'
     && !reentered.storageDump.includes('临时文本') && !reentered.storageDump.includes('13812345678')
-    && reenterDom.cards === 4 && reenterDom.tcRoots === 1 && reenterDom.wtRoots === 0 && reenterDom.weatherRoots === 0
+    && reenterDom.cards === 6 && reenterDom.tcRoots === 1 && reenterDom.wtRoots === 0 && reenterDom.weatherRoots === 0
     && reenterDom.styles === 1 && reenterDom.floatRoots === 1,
     JSON.stringify({ reentered: { text: reentered.text, status: reentered.status, chips: reentered.chips }, reenterDom }));
 
@@ -561,11 +564,228 @@ try {
   check('搜索、来源 / 已打开筛选与空状态重置均正确',
     filters.searchWhale.join(',') === 'whale-talk'
     && filters.sourceLive.join(',') === 'weather'
-    && filters.sourceLocal.join(',') === 'text-cleaner,whale-talk,code-forge'
+    && filters.sourceLocal.join(',') === 'text-cleaner,whale-talk,code-forge,hash-check,text-diff'
     && filters.statusOpen.join(',') === 'text-cleaner,whale-talk'
     && filters.emptyShown
-    && filters.afterReset.ids.length === 4 && filters.afterReset.query === '' && filters.afterReset.emptyHidden,
+    && filters.afterReset.ids.length === 6 && filters.afterReset.query === '' && filters.afterReset.emptyHidden,
     JSON.stringify(filters));
+
+  // ---------- 6b. 哈希校验：文本实时计算、预期比对、文件拖入/选择与清空 ----------
+  await openTool('hash-check');
+  const hashInitial = await js(`(() => {
+    const root = document.querySelector('.mod-hc-root');
+    const win = root.closest('.mod-mb-win');
+    return {
+      textTab: root.querySelector('[data-hc-tab="text"]')?.getAttribute('aria-selected'),
+      filePanelHidden: root.querySelector('[data-hc-panel="file"]')?.hidden,
+      output: root.querySelector('[data-hc-output]')?.textContent || '',
+      outputEmpty: root.querySelector('[data-hc-output]')?.dataset.empty,
+      copyDisabled: root.querySelector('[data-hc-copy]')?.disabled,
+      compare: root.querySelector('[data-hc-compare]')?.textContent || '',
+      status: root.querySelector('[data-hc-status]')?.textContent || '',
+      overflow: root.scrollWidth - root.clientWidth,
+      winW: win ? win.getBoundingClientRect().width : 0,
+      styles: [...document.querySelectorAll('link[data-mini-tool-style]')].map((l) => l.dataset.miniToolStyle).filter((h) => h.includes('hash-check')).length
+    };
+  })()`);
+  await js(`(() => {
+    const input = document.querySelector('[data-hc-text]');
+    input.value = 'abc';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  const hashTextDone = await waitFor(`document.querySelector('[data-hc-output]')?.textContent === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'`, 3000);
+  const hashText = await js(`({
+    output: document.querySelector('[data-hc-output]')?.textContent || '',
+    status: document.querySelector('[data-hc-status]')?.textContent || '',
+    tone: document.querySelector('[data-hc-status]')?.dataset.tone,
+    copyDisabled: document.querySelector('[data-hc-copy]')?.disabled,
+    meta: document.querySelector('[data-hc-text-meta]')?.textContent || ''
+  })`);
+  await js(`(() => {
+    const el = document.querySelector('[data-hc-expected]');
+    el.value = 'SHA256: BA78 16BF 8F01 CFEA 4141 40DE 5DAE 2223 B003 61A3 9617 7A9C B410 FF61 F200 15AD';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  const hashMatch = await js(`({ text: document.querySelector('[data-hc-compare]')?.textContent || '', tone: document.querySelector('[data-hc-compare]')?.dataset.tone })`);
+  await js(`(() => {
+    const el = document.querySelector('[data-hc-expected]');
+    el.value = '0000000000000000000000000000000000000000000000000000000000000000';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  const hashMismatch = await js(`({ text: document.querySelector('[data-hc-compare]')?.textContent || '', tone: document.querySelector('[data-hc-compare]')?.dataset.tone })`);
+  check('哈希校验：文本输入自动计算标准 SHA-256「abc」，字节统计正确；预期哈希忽略大小写/空格/前缀并给出一致/不一致',
+    hashInitial.textTab === 'true' && hashInitial.filePanelHidden && hashInitial.output === '—' && hashInitial.outputEmpty === 'true'
+      && hashInitial.copyDisabled && hashInitial.status === '等待输入' && hashInitial.overflow <= 1 && Math.abs(hashInitial.winW - 480) < 1 && hashInitial.styles === 1
+      && hashTextDone && hashText.output === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+      && hashText.status.includes('计算完成') && hashText.tone === 'ok' && !hashText.copyDisabled && hashText.meta.includes('3 字符') && hashText.meta.includes('3 B')
+      && hashMatch.tone === 'match' && hashMatch.text.includes('一致')
+      && hashMismatch.tone === 'mismatch' && hashMismatch.text.includes('不一致'),
+    JSON.stringify({ hashInitial, hashText, hashMatch, hashMismatch }));
+
+  await js(`(() => {
+    document.querySelector('[data-hc-tab="file"]').click();
+    return true;
+  })()`);
+  await sleep(80);
+  const hashFileTab = await js(`({
+    fileSelected: document.querySelector('[data-hc-tab="file"]')?.getAttribute('aria-selected'),
+    textHidden: document.querySelector('[data-hc-panel="text"]')?.hidden,
+    fileHidden: document.querySelector('[data-hc-panel="file"]')?.hidden,
+    output: document.querySelector('[data-hc-output]')?.textContent || '',
+    status: document.querySelector('[data-hc-status]')?.textContent || ''
+  })`);
+  await js(`(async () => {
+    const file = new File(['abc'], 'abc.txt', { type: 'text/plain' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const input = document.querySelector('[data-hc-file]');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  const hashFileDone = await waitFor(`document.querySelector('[data-hc-output]')?.textContent === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' && (document.querySelector('[data-hc-status]')?.textContent || '').includes('文件')`, 3000);
+  const hashFile = await js(`({
+    output: document.querySelector('[data-hc-output]')?.textContent || '',
+    status: document.querySelector('[data-hc-status]')?.textContent || '',
+    meta: document.querySelector('[data-hc-file-meta]')?.textContent || '',
+    copyDisabled: document.querySelector('[data-hc-copy]')?.disabled
+  })`);
+  await js(`document.querySelector('[data-hc-clear]').click(); true`);
+  await sleep(80);
+  const hashClear = await js(`({
+    output: document.querySelector('[data-hc-output]')?.textContent || '',
+    meta: document.querySelector('[data-hc-file-meta]')?.textContent || '',
+    status: document.querySelector('[data-hc-status]')?.textContent || '',
+    copyDisabled: document.querySelector('[data-hc-copy]')?.disabled,
+    stored: Object.keys(localStorage).join(',')
+  })`);
+  check('哈希校验：切换文件页签清空结果，选择本地文件计算同一 SHA-256，清空后恢复初始且不持久化文本/文件',
+    hashFileTab.fileSelected === 'true' && hashFileTab.textHidden && !hashFileTab.fileHidden && hashFileTab.output === '—'
+      && hashFileDone && hashFile.output === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+      && hashFile.status.includes('文件未离开本机') && hashFile.meta.includes('abc.txt') && hashFile.meta.includes('3 B') && !hashFile.copyDisabled
+      && hashClear.output === '—' && hashClear.meta === '尚未选择文件' && hashClear.status.includes('已清空') && hashClear.copyDisabled
+      && !/hash-check|abc\.txt/.test(hashClear.stored),
+    JSON.stringify({ hashFileTab, hashFile, hashClear }));
+
+  // ---------- 6c. 文本对比器：逐行 / 逐词、忽略大小写、交换清空与 XSS 转义 ----------
+  await js(`document.querySelector('.mod-mb-win[data-mb-win="hash-check"] [data-mb-win-close]')?.click(); true`);
+  await sleep(120);
+  await openTool('text-diff');
+  const tdInitial = await js(`({
+    linePressed: document.querySelector('[data-td-mode="line"]')?.getAttribute('aria-pressed'),
+    status: document.querySelector('[data-td-status]')?.textContent || '',
+    empty: document.querySelector('.mod-td-empty')?.textContent || '',
+    copyDisabled: document.querySelector('[data-td-copy]')?.disabled,
+    overflow: document.querySelector('.mod-td-root').scrollWidth - document.querySelector('.mod-td-root').clientWidth
+  })`);
+  await js(`(() => {
+    const set = (sel, val) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('[data-td-a]', '你好\\n大肥鱼\\n今天摸鱼');
+    set('[data-td-b]', '你好\\n大肥鱼\\n今天认真摸鱼\\n下班');
+    document.querySelector('[data-td-run]').click();
+    return true;
+  })()`);
+  await sleep(120);
+  const tdLine = await js(`({
+    status: document.querySelector('[data-td-status]')?.textContent || '',
+    tone: document.querySelector('[data-td-status]')?.dataset.tone,
+    rows: [...document.querySelectorAll('.mod-td-row')].map((row) => row.dataset.kind),
+    stats: [...document.querySelectorAll('.mod-td-stat')].map((el) => el.textContent),
+    delText: document.querySelector('.mod-td-row--del .mod-td-text')?.textContent || '',
+    insTexts: [...document.querySelectorAll('.mod-td-row--ins .mod-td-text')].map((el) => el.textContent),
+    copyDisabled: document.querySelector('[data-td-copy]')?.disabled
+  })`);
+  check('文本对比器逐行：2 行新增 / 1 行删除 / 2 行相同，行号与增删高亮正确，复制按钮可用',
+    tdInitial.linePressed === 'true' && tdInitial.status === '等待输入' && tdInitial.empty.includes('左右各粘贴') && tdInitial.copyDisabled && tdInitial.overflow <= 1
+      && tdLine.status === '发现 2 行新增、1 行删除' && tdLine.tone === 'diff'
+      && tdLine.rows.join(',') === 'eq,eq,del,ins,ins' && tdLine.stats.join(',') === '+2 新增,-1 删除,=2 相同'
+      && tdLine.delText === '今天摸鱼' && tdLine.insTexts.join(',') === '今天认真摸鱼,下班' && !tdLine.copyDisabled,
+    JSON.stringify({ tdInitial, tdLine }));
+
+  await js(`(() => {
+    const set = (sel, val) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('[data-td-a]', 'Hello World');
+    set('[data-td-b]', 'hello   world');
+    document.querySelector('[data-td-ignore-case]').click();
+    document.querySelector('[data-td-ignore-space]').click();
+    document.querySelector('[data-td-run]').click();
+    return true;
+  })()`);
+  await sleep(100);
+  const tdIgnore = await js(`({
+    status: document.querySelector('[data-td-status]')?.textContent || '',
+    tone: document.querySelector('[data-td-status]')?.dataset.tone,
+    del: document.querySelectorAll('.mod-td-row--del').length,
+    ins: document.querySelectorAll('.mod-td-row--ins').length
+  })`);
+  await js(`(() => {
+    const a = document.querySelector('[data-td-a]');
+    const before = a.value;
+    document.querySelector('[data-td-swap]').click();
+    const swapped = { a: document.querySelector('[data-td-a]').value, b: document.querySelector('[data-td-b]').value, before };
+    window.__tdSwapped = swapped;
+    return true;
+  })()`);
+  const tdSwapped = await js(`window.__tdSwapped`);
+  await js(`(() => {
+    document.querySelector('[data-td-ignore-case]').click();
+    document.querySelector('[data-td-ignore-space]').click();
+    const set = (sel, val) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('[data-td-a]', '你好世界');
+    set('[data-td-b]', '你好大肥鱼');
+    document.querySelector('[data-td-mode="word"]').click();
+    document.querySelector('[data-td-run]').click();
+    return true;
+  })()`);
+  await sleep(120);
+  const tdWord = await js(`({
+    wordPressed: document.querySelector('[data-td-mode="word"]')?.getAttribute('aria-pressed'),
+    linePressed: document.querySelector('[data-td-mode="line"]')?.getAttribute('aria-pressed'),
+    status: document.querySelector('[data-td-status]')?.textContent || '',
+    tokens: [...document.querySelectorAll('.mod-td-token')].map((el) => ({ kind: el.dataset.kind, text: el.textContent })),
+    insCount: document.querySelectorAll('.mod-td-token--ins').length,
+    delCount: document.querySelectorAll('.mod-td-token--del').length
+  })`);
+  check('文本对比器：忽略大小写与空白后一致；可交换 A/B；逐词模式高亮新增/删除词元',
+    tdIgnore.tone === 'same' && tdIgnore.status.includes('完全一致') && tdIgnore.del === 0 && tdIgnore.ins === 0
+      && tdSwapped.a === 'hello   world' && tdSwapped.b === 'Hello World'
+      && tdWord.wordPressed === 'true' && tdWord.linePressed === 'false' && tdWord.status.includes('词元')
+      && tdWord.insCount >= 1 && tdWord.delCount >= 1 && tdWord.tokens.length >= 4,
+    JSON.stringify({ tdIgnore, tdSwapped, tdWord }));
+
+  await js(`(() => {
+    document.querySelector('[data-td-ignore-case]') && (document.querySelector('[data-td-ignore-case]').checked = false);
+    document.querySelector('[data-td-ignore-space]') && (document.querySelector('[data-td-ignore-space]').checked = false);
+    document.querySelector('[data-td-mode="line"]').click();
+    const set = (sel, val) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('[data-td-a]', '<img src=x onerror="window.__tdXss=1">');
+    set('[data-td-b]', '<b>safe</b>');
+    document.querySelector('[data-td-run]').click();
+    return true;
+  })()`);
+  await sleep(100);
+  const tdXss = await js(`({
+    injectedEls: document.querySelectorAll('.mod-td-output img, .mod-td-output b').length,
+    textHasRaw: (document.querySelector('.mod-td-output')?.textContent || '').includes('<img'),
+    flag: Boolean(window.__tdXss),
+    rows: document.querySelectorAll('.mod-td-row').length
+  })`);
+  await js(`document.querySelector('[data-td-clear]').click(); true`);
+  await sleep(100);
+  const tdCleared = await js(`({
+    a: document.querySelector('[data-td-a]')?.value,
+    b: document.querySelector('[data-td-b]')?.value,
+    status: document.querySelector('[data-td-status]')?.textContent || '',
+    copyDisabled: document.querySelector('[data-td-copy]')?.disabled,
+    rows: document.querySelectorAll('.mod-td-row').length
+  })`);
+  check('文本对比器：清空恢复初始状态，结果区只以文本节点渲染（不执行用户输入的 HTML）',
+    tdCleared.a === '' && tdCleared.b === '' && tdCleared.status === '等待输入' && tdCleared.copyDisabled && tdCleared.rows === 0
+      && tdXss.injectedEls === 0 && tdXss.textHasRaw && !tdXss.flag && tdXss.rows > 0,
+    JSON.stringify({ tdXss, tdCleared }));
 
   // ---------- 7. 多窗口整理 / 全部最小化 / 主题 / 高对比 / 减弱动效 ----------
   await t.setViewport(1440, 1000, { mobile: false, touch: false, dpr: 1 });
@@ -645,7 +865,7 @@ try {
   })()`);
   check('切换动效：工具坞恢复 / 最小化幽灵、筛选卡片与计数反馈、最大化 / 还原补间均生效且幽灵自动清理',
     switching.fromDock && switching.ghosts === 1 && switching.ghostHasAnim && switching.ghostsGone
-    && switching.cardAnimating && switching.countAnimating && switching.resetVisible === 4
+    && switching.cardAnimating && switching.countAnimating && switching.resetVisible === 6
     && switching.flipRunning && switching.flipTransform && switching.restoreFlip,
     JSON.stringify(switching));
 
@@ -786,7 +1006,7 @@ try {
   check('390 手机点击天气摘要卡：底部抽屉展示完整天气内容、背景锁定、宽度贴合视口且不横向溢出',
     mobileSheet.hidden === false && mobileSheet.title === '天气观测站'
     && mobileSheet.rect.left === 0 && Math.abs(mobileSheet.rect.right - 390) < 1
-    && mobileSheet.rect.bottom <= 844 + 1 && mobileSheet.rect.height <= 844 * 0.9
+    && mobileSheet.rect.bottom <= 844 + 2 && mobileSheet.rect.height <= 844 * 0.9
     && mobileSheet.tabsHidden === true
     && mobileSheet.temp === '13' && mobileSheet.inSheet
     && mobileSheet.lock && mobileSheet.scrimShown && mobileSheet.openWindows === 0

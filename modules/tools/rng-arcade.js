@@ -1,6 +1,6 @@
 /* --------------------------------------------------------------------------
    Module: rng-arcade (乱数游艺厅)
-   A lightweight arcade hall for seven local-only random mini tools:
+   A lightweight arcade hall for thirteen local-only random mini tools:
    a neon cabinet wall with category filters, and a single-open stage that
    lazy-loads each cabinet's JS/CSS on first open. Deep link:
    #tool/rng-arcade/<toolId> opens that cabinet directly.
@@ -29,6 +29,12 @@ const ICONS = Object.freeze({
   'lucky-pick': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="9" r="5.2" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.2v5.6M9.6 9h4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.2 15.8h7.6l1.4 4.2H6.8l1.4-4.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   'team-shuffle': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="16.6" cy="8.6" r="2.2" stroke="currentColor" stroke-width="1.5"/><path d="M3.4 18.2c.5-2.8 2.2-4.3 4.6-4.3s4.1 1.5 4.6 4.3M13.8 17.6c.4-1.9 1.5-3 3.1-3 1.3 0 2.4.7 2.9 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 4.2h3.2l2.4 2.2M20 14.2h-3.2l-2.2-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>',
   'dark-kitchen': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 10.5h14v2.2a5.5 5.5 0 0 1-5.5 5.5h-3A5.5 5.5 0 0 1 5 12.7v-2.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.6 10.5h16.8M8.2 7.4c-.8-1.2.8-1.8 0-3.2M12 7.4c-.8-1.2.8-1.8 0-3.2M15.8 7.4c-.8-1.2.8-1.8 0-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9.4 14.8c.7.9 1.5 1.3 2.6 1.3s1.9-.4 2.6-1.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".55"/></svg>',
+  'scratch-card': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M6 15.2c1.4-2.2 3.2-3.6 5.6-4.2M5.8 9.2h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="m14.2 9.4 1 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3 1-1.9Z" fill="currentColor" opacity=".8"/></svg>',
+  'card-forge': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="8.8" cy="10" r="2.1" stroke="currentColor" stroke-width="1.5"/><path d="M5.8 15.8c.4-1.7 1.5-2.6 3-2.6s2.6.9 3 2.6M13.6 9.2h4.4M13.6 12.4h3.2M13.6 15.6h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  'praise-roast': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.6h16v10.2h-7.4L8 19.4v-3.6H4V5.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 14.3c-2.2-1.5-3.4-2.7-3.4-4.2 0-1.2.9-2 2-2 .7 0 1.2.3 1.4.9.2-.6.7-.9 1.4-.9 1.1 0 2 .8 2 2 0 1.5-1.2 2.7-3.4 4.2Z" fill="currentColor" opacity=".82"/><path d="M18.2 3.2l.4 1.2 1.2.4-1.2.4-.4 1.2-.4-1.2-1.2-.4 1.2-.4.4-1.2Z" fill="currentColor"/></svg>',
+  'energy-convert': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="6.6" width="17.2" height="10.8" rx="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M20.6 10.2v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m12.6 8.2-3 4.4h2.4l-.6 3.2 3-4.4h-2.4l.6-3.2Z" fill="currentColor" opacity=".86"/><path d="M5.8 12.2h1.6M7.4 10.6v3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>',
+  'e-waste-id': '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="10.2" r="2.1" stroke="currentColor" stroke-width="1.5"/><path d="M5.6 16c.4-1.6 1.4-2.5 3-2.5s2.6.9 3 2.5M13.8 9.2h4.2M13.8 12.2h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="m16.6 14.4 2 2m0-2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".68"/></svg>',
+  buzzword: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="4.2" width="17.2" height="11.2" rx="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M12 15.4v3.2M8.4 20h7.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6.8 12.4 9.4 9.8l2 1.8 3-3 2.6 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="7.4" r="1" fill="currentColor"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H6M11 6.5 5.5 12 11 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   soundOn: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9.5v5h3.6l4.4 3.5V6L7.6 9.5H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
@@ -70,6 +76,36 @@ const RNG_TOOL_ASSETS = Object.freeze({
     icon: ICONS['dark-kitchen'],
     style: './rng-arcade/dark-kitchen.css',
     load: () => import('./rng-arcade/dark-kitchen.js')
+  },
+  'scratch-card': {
+    icon: ICONS['scratch-card'],
+    style: './rng-arcade/scratch-card.css',
+    load: () => import('./rng-arcade/scratch-card.js')
+  },
+  'card-forge': {
+    icon: ICONS['card-forge'],
+    style: './rng-arcade/card-forge.css',
+    load: () => import('./rng-arcade/card-forge.js')
+  },
+  'praise-roast': {
+    icon: ICONS['praise-roast'],
+    style: './rng-arcade/praise-roast.css',
+    load: () => import('./rng-arcade/praise-roast.js')
+  },
+  'energy-convert': {
+    icon: ICONS['energy-convert'],
+    style: './rng-arcade/energy-convert.css',
+    load: () => import('./rng-arcade/energy-convert.js')
+  },
+  'e-waste-id': {
+    icon: ICONS['e-waste-id'],
+    style: './rng-arcade/e-waste-id.css',
+    load: () => import('./rng-arcade/e-waste-id.js')
+  },
+  buzzword: {
+    icon: ICONS.buzzword,
+    style: './rng-arcade/buzzword.css',
+    load: () => import('./rng-arcade/buzzword.js')
   }
 });
 
@@ -92,7 +128,8 @@ const CATEGORY_LABELS = Object.freeze({
   all: '全部',
   food: '吃喝',
   decision: '决策',
-  luck: '运气'
+  luck: '运气',
+  create: '整活'
 });
 
 const TEMPLATE = `
@@ -100,7 +137,7 @@ const TEMPLATE = `
     <header class="mod-rng-head">
       <div class="mod-rng-head__copy">
         <p class="mod-rng-kicker">RNG_ARCADE // RANDOM CABINETS · LOCAL ONLY</p>
-        <p class="mod-rng-sub">七台随机机台全部在本机运行，不联网、不上传；抽中什么纯属娱乐。</p>
+        <p class="mod-rng-sub">${RNG_ARCADE_TOOLS.length} 台本地机台全部在本机运行，不联网、不上传；抽中什么纯属娱乐。</p>
       </div>
       <div class="mod-rng-head__meta">
         <span class="mod-rng-count">
@@ -121,6 +158,7 @@ const TEMPLATE = `
           <button type="button" class="mod-rng-filter" data-rng-filter="food" aria-pressed="false">吃喝</button>
           <button type="button" class="mod-rng-filter" data-rng-filter="decision" aria-pressed="false">决策</button>
           <button type="button" class="mod-rng-filter" data-rng-filter="luck" aria-pressed="false">运气</button>
+          <button type="button" class="mod-rng-filter" data-rng-filter="create" aria-pressed="false">整活</button>
         </div>
         <p class="mod-rng-wall__count" aria-live="polite"><span data-rng-count>${RNG_ARCADE_TOOLS.length}</span> / ${RNG_ARCADE_TOOLS.length} 台机台</p>
       </div>
@@ -247,7 +285,7 @@ export function mount(container, context = {}) {
     const target = event.target instanceof Element ? event.target : null;
     const button = target?.closest('button');
     if (!button || button.disabled) return;
-    if (button.matches('[data-rng-sound], [data-spin], [data-roll], [data-gen], [data-cook], [data-draw], [data-run]')) return;
+    if (button.matches('[data-rng-sound], [data-spin], [data-roll], [data-gen], [data-cook], [data-draw], [data-run], [data-sc-new], [data-sc-reveal], [data-sc-save], [data-sc-share], [data-cf-random], [data-cf-export], [data-cf-copy], [data-pr-mode], [data-pr-go], [data-pr-copy], [data-ec-go], [data-ec-export], [data-ec-copy], [data-et-template], [data-et-draw], [data-et-export], [data-et-copy], [data-bz-go], [data-bz-copy]')) return;
     if (button.matches('.mod-rng-cabinet')) {
       sfx.play('open');
       return;

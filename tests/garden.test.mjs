@@ -98,7 +98,7 @@ try {
      --------------------------------------------------------------------- */
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 6000);
   const toolCard = await js(`(() => {
     const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/garden"]'));
     if (!card) return null;
@@ -110,7 +110,7 @@ try {
       cover: card.querySelector('.module-card__img')?.getAttribute('src') || ''
     };
   })()`);
-  check('工具箱新增第五张「微光花园」卡片（路由、强调色与封面正确）',
+  check('工具箱第五张「微光花园」卡片（路由、强调色与封面正确，后续新增工具顺延）',
     toolCard && toolCard.title === '微光花园' && toolCard.href === '#tool/garden'
       && toolCard.accent === '#7dffe0' && toolCard.index === 'TOOL_05'
       && toolCard.cover === 'assets/covers/garden.svg',

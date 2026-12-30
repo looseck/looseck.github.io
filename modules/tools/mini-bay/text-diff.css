@@ -1,0 +1,482 @@
+/* ==========================================================================
+   Mini tool: text-diff (文本对比器)
+   Scoped under .mod-td-* and inherits the hub's --mb-* tokens with fallbacks.
+   ========================================================================== */
+
+.mod-td-root {
+  --td-accent: var(--mb-accent, #74ffd0);
+  --td-accent-soft: var(--mb-accent-soft, rgba(116, 255, 208, 0.11));
+  --td-accent-line: var(--mb-accent-line, rgba(116, 255, 208, 0.34));
+  --td-text: var(--mb-text, #f2f8fb);
+  --td-soft: var(--mb-soft, #b9c7d6);
+  --td-muted: var(--mb-muted, #8194a9);
+  --td-line: var(--mb-line, rgba(255, 255, 255, 0.09));
+  --td-add: #74ffd0;
+  --td-add-bg: rgba(116, 255, 208, 0.1);
+  --td-del: #ff8e9c;
+  --td-del-bg: rgba(255, 142, 156, 0.11);
+  --td-warn: #ffcf7a;
+  --td-mono: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", "Consolas",
+    "Microsoft YaHei", "PingFang SC", monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+  min-width: 0;
+  color: var(--td-text);
+}
+
+.mod-td-root *,
+.mod-td-root *::before,
+.mod-td-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-td-root [hidden] {
+  display: none;
+}
+
+.mod-td-root button,
+.mod-td-root textarea,
+.mod-td-root input {
+  font: inherit;
+}
+
+.mod-td-root :focus-visible {
+  outline: 2px solid var(--td-accent);
+  outline-offset: 2px;
+}
+
+.mod-td-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.7rem;
+  min-width: 0;
+}
+
+.mod-td-modes {
+  position: relative;
+  display: inline-flex;
+  gap: 0.24rem;
+  padding: 0.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--td-line);
+  border-radius: 10px;
+}
+
+.mod-td-mode {
+  position: relative;
+  z-index: 1;
+  min-height: 32px;
+  padding: 0 0.8rem;
+  color: var(--td-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--motion-fast, 160ms) var(--ease-fast, ease), transform var(--motion-press, 120ms) var(--ease-fast, ease);
+}
+
+.mod-td-mode:hover {
+  color: var(--td-text);
+}
+
+.mod-td-mode:active {
+  transform: scale(0.96);
+}
+
+.mod-td-mode[aria-pressed="true"] {
+  color: var(--td-accent);
+  background: transparent;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.mod-td-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: var(--mode-indicator-w, 0px);
+  height: var(--mode-indicator-h, 0px);
+  border: 1px solid var(--td-accent-line);
+  border-radius: 7px;
+  background: var(--td-accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(116, 255, 208, 0.06);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
+  transition:
+    transform var(--motion-indicator, 420ms) var(--ease-standard, cubic-bezier(0.22, 0.8, 0.2, 1)),
+    width var(--motion-indicator, 420ms) var(--ease-standard, cubic-bezier(0.22, 0.8, 0.2, 1)),
+    height var(--motion-indicator, 420ms) var(--ease-standard, cubic-bezier(0.22, 0.8, 0.2, 1)),
+    opacity var(--motion-standard, 220ms) var(--ease-standard, ease);
+  will-change: transform;
+}
+
+.mod-td-indicator.is-ready {
+  opacity: 1;
+}
+
+.mod-td-indicator.is-instant {
+  transition: none;
+}
+
+.mod-td-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  min-width: 0;
+}
+
+.mod-td-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--td-soft);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mod-td-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--td-accent);
+}
+
+.mod-td-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.mod-td-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.mod-td-field__label {
+  color: var(--td-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mod-td-textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 104px;
+  padding: 0.58rem 0.65rem;
+  color: var(--td-text);
+  background: rgba(4, 10, 20, 0.62);
+  border: 1px solid var(--td-line);
+  border-radius: 11px;
+  font-family: var(--td-mono);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border-color var(--motion-fast, 160ms) var(--ease-fast, ease), box-shadow var(--motion-fast, 160ms) var(--ease-fast, ease);
+}
+
+.mod-td-textarea::placeholder {
+  color: var(--td-muted);
+  opacity: 0.85;
+}
+
+.mod-td-textarea:focus {
+  outline: none;
+  border-color: var(--td-accent-line);
+  box-shadow: 0 0 0 3px var(--td-accent-soft);
+}
+
+.mod-td-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.mod-td-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.78rem;
+  color: var(--td-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--td-line);
+  border-radius: 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast, 160ms) var(--ease-fast, ease), background var(--motion-fast, 160ms) var(--ease-fast, ease), border-color var(--motion-fast, 160ms) var(--ease-fast, ease), transform var(--motion-press, 120ms) var(--ease-fast, ease);
+}
+
+.mod-td-btn:hover:not(:disabled) {
+  color: var(--td-text);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.mod-td-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-td-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-td-btn--primary {
+  color: #06151a;
+  background: var(--td-accent);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.mod-td-btn--primary:hover:not(:disabled) {
+  color: #06151a;
+  filter: brightness(1.06);
+}
+
+.mod-td-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.68rem 0.72rem;
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--td-accent-soft), transparent 56%),
+    rgba(5, 12, 22, 0.68);
+  border: 1px solid var(--td-line);
+  border-radius: 13px;
+}
+
+.mod-td-result__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  min-width: 0;
+}
+
+.mod-td-result__title {
+  color: var(--td-soft);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.mod-td-result__title[data-tone="diff"] {
+  color: var(--td-text);
+}
+
+.mod-td-result__title[data-tone="same"] {
+  color: var(--td-accent);
+}
+
+.mod-td-result__title[data-tone="warn"] {
+  color: var(--td-warn);
+}
+
+.mod-td-stats {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.mod-td-stat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 0.42rem;
+  border: 1px solid var(--td-line);
+  border-radius: 6px;
+  font-family: var(--td-mono);
+  font-size: 0.6rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-td-stat--add {
+  color: var(--td-add);
+  background: var(--td-add-bg);
+  border-color: rgba(116, 255, 208, 0.28);
+}
+
+.mod-td-stat--del {
+  color: var(--td-del);
+  background: var(--td-del-bg);
+  border-color: rgba(255, 142, 156, 0.28);
+}
+
+.mod-td-stat--eq {
+  color: var(--td-muted);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.mod-td-output {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--td-line);
+  border-radius: 10px;
+  padding: 0.25rem;
+  font-family: var(--td-mono);
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.mod-td-empty {
+  margin: 0;
+  padding: 0.85rem 0.6rem;
+  color: var(--td-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.mod-td-row {
+  display: grid;
+  grid-template-columns: 14px 46px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.32rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 5px;
+  min-width: 0;
+}
+
+.mod-td-row--ins {
+  background: var(--td-add-bg);
+}
+
+.mod-td-row--del {
+  background: var(--td-del-bg);
+}
+
+.mod-td-sign {
+  color: var(--td-muted);
+  text-align: center;
+  user-select: none;
+}
+
+.mod-td-row--ins .mod-td-sign {
+  color: var(--td-add);
+  font-weight: 700;
+}
+
+.mod-td-row--del .mod-td-sign {
+  color: var(--td-del);
+  font-weight: 700;
+}
+
+.mod-td-gutter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  color: var(--td-muted);
+  font-size: 0.58rem;
+  line-height: 1.85;
+  text-align: right;
+  user-select: none;
+  opacity: 0.75;
+}
+
+.mod-td-gutter span {
+  overflow: hidden;
+}
+
+.mod-td-text {
+  min-width: 0;
+  color: var(--td-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mod-td-row--eq .mod-td-text {
+  color: var(--td-soft);
+}
+
+.mod-td-row--ins .mod-td-text {
+  color: #bdfcec;
+}
+
+.mod-td-row--del .mod-td-text {
+  color: #ffc5cc;
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 142, 156, 0.55);
+}
+
+.mod-td-word-stream {
+  padding: 0.55rem 0.6rem;
+  color: var(--td-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mod-td-token--ins {
+  color: #bdfcec;
+  background: var(--td-add-bg);
+  border-bottom: 1px solid rgba(116, 255, 208, 0.5);
+  border-radius: 2px;
+}
+
+.mod-td-token--del {
+  color: #ffc5cc;
+  background: var(--td-del-bg);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 142, 156, 0.55);
+  border-radius: 2px;
+}
+
+.mod-td-note {
+  margin: 0;
+  color: var(--td-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@container (max-width: 420px) {
+  .mod-td-mode {
+    min-height: 36px;
+  }
+
+  .mod-td-btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+
+  .mod-td-output {
+    max-height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-td-root *,
+  .mod-td-root *::before,
+  .mod-td-root *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

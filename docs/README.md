@@ -13,8 +13,9 @@
 | [gallery.md](gallery.md) | 立绘馆：列表、详情、素材加载、收藏、随机漫游、分页与壁纸导出 |
 | [electricity.md](electricity.md) | 电费管家：腾讯云函数采集、部署维护、性能容错、移动端分层与用量口径 |
 | [cooling.md](cooling.md) | 基地冷却核心：气流、温控、功耗、天气、控制台指令与清理适配 |
-| [mini-bay.md](mini-bay.md) | 小工具舱（含 `#tool/mini-bay/<id>` 深链与子工具统一元数据流程）：浮窗工作台与工具坞、手机抽屉、天气观测站与共享天气层、文本净化器五条规则、鲸语鲸言隐式词表编解码、码图生成器（二维码 / 5 种条形码离线生成、中心大肥鱼矢量徽章、PNG / SVG / 复制）、本地隐私、扩展方式与回归说明 |
-| [random-arcade.md](random-arcade.md) | 乱数游艺厅（含 `#tool/rng-arcade/<id>` 深链与 `RNG_TOOLS` 单一元数据）：机台墙 + 舞台单开、7 台纯本地随机机台、Web Audio 实时合成音效与全局静音、动效清单、扩展方式与回归说明 |
+| [mini-bay.md](mini-bay.md) | 小工具舱（含 `#tool/mini-bay/<id>` 深链与子工具统一元数据流程）：浮窗工作台与工具坞、手机抽屉、天气观测站与共享天气层、文本净化器五条规则、鲸语鲸言隐式词表编解码、码图生成器（二维码 / 5 种条形码离线生成、中心大肥鱼矢量徽章、PNG / SVG / 复制）、哈希校验（SHA-256 文本 / 文件与期望比对）、文本对比器（逐行 / 逐词 Diff）、本地隐私、扩展方式与回归说明 |
+| [random-arcade.md](random-arcade.md) | 乱数游艺厅（含 `#tool/rng-arcade/<id>` 深链与 `RNG_TOOLS` 单一元数据）：机台墙 + 舞台单开、13 台纯本地游艺机（电子刮刮乐、赛博名片、夸夸 / 吐槽机、能量换算器、电子垃圾身份、抽象词条生成器，分类 2/3/4/4）、Web Audio 实时合成音效与全局静音、动效清单、扩展方式与回归说明 |
+| [cyber-muyu.md](cyber-muyu.md) | 电子木鱼 / 功德舱（`#tool/cyber-muyu`）：木鱼 / 大肥鱼切换、功德连击与每 10 下自动求签、摸鱼模式、Web Audio 合成音效、本地日期存储与手机适配 |
 | [garden.md](garden.md) | 微光花园（`#tool/garden`）：Canvas 2D 轻量互动种花，点击种植、按住拖动调高与弯曲、双击三连种、长按超级绽放、清空与减弱动效、手机一屏适配、动效清单与回归说明 |
 | [assistant.md](assistant.md) | 大肥鱼本地助手：入口、面板、本地 FAQ 与回归说明 |
 | [development.md](development.md) | 完整文件结构、路由与模块规范、数据/主题/移动端/资源预算/测试/发布规范、样式约定（回归测试入口见 [tests/README.md](../tests/README.md)） |

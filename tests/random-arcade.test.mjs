@@ -1,12 +1,12 @@
 /**
  * 乱数游艺厅（rng-arcade）回归：
- * 1. 元数据单一数据源（RNG_TOOLS）字段完整，7 台机台 JS/CSS 与封面文件齐全；
+ * 1. 元数据单一数据源（RNG_TOOLS）字段完整，9 台机台 JS/CSS 与封面文件齐全；
  * 2. 工具箱列表出现第 4 张卡片「乱数游艺厅」并保留 TOOL_03 小工具舱；
- * 3. 桌面机台墙：7 台机台、分类筛选、懒加载舞台单开/返回、地址栏与标题同步；
- * 4. 7 台机台深链 #tool/rng-arcade/<id> 逐一挂载，只加载自身样式；
- * 5. 每台核心玩法交互出结果（老虎机、转盘、运势翻牌、骰子硬币、机选一注、分组抽签、黑暗料理）；
+ * 3. 桌面机台墙：9 台机台、分类筛选、懒加载舞台单开/返回、地址栏与标题同步；
+ * 4. 9 台机台深链 #tool/rng-arcade/<id> 逐一挂载，只加载自身样式；
+ * 5. 每台核心玩法交互出结果（老虎机、转盘、运势翻牌、骰子硬币、机选一注、分组抽签、黑暗料理、电子刮刮乐、赛博名片）；
  * 6. 非法子路径回退机台墙；
- * 7. 命令面板索引 7 台机台并能直达；
+ * 7. 命令面板索引 9 台机台并能直达；
  * 8. 手机 390 / 320 视口无横向溢出，桌面减弱动效直接出结果。
  * 运行：node tests/random-arcade.test.mjs --chrome <path>
  */
@@ -15,6 +15,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchTestSite, sleep } from './helpers/browser.mjs';
 import { RNG_TOOLS, TOOLS } from '../data.js';
+import {
+  PRIZES, AUTO_REVEAL_COVERAGE, pickPrizeIndex, createScratchMask,
+  markScratchCircle, markScratchLine, scratchCoverage
+} from '../modules/tools/rng-arcade/scratch-card.js';
+import { parseTags, buildSignature, cardSerial, TEMPLATES } from '../modules/tools/rng-arcade/card-forge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const t = await launchTestSite({ name: 'random-arcade' });
@@ -28,7 +33,13 @@ const TOOL_ROOTS = {
   'neon-dice': '.mod-nd',
   'lucky-pick': '.mod-lp',
   'team-shuffle': '.mod-ts',
-  'dark-kitchen': '.mod-dk'
+  'dark-kitchen': '.mod-dk',
+  'scratch-card': '.mod-sc',
+  'card-forge': '.mod-cf',
+  'praise-roast': '.mod-pr',
+  'energy-convert': '.mod-ec',
+  'e-waste-id': '.mod-et',
+  buzzword: '.mod-bz'
 };
 
 const click = (selector) => js(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true; })()`);
@@ -79,7 +90,7 @@ try {
     if (!Array.isArray(item.tags) || !item.tags.length) metaProblems.push(`${item.id}.tags`);
     if (!Array.isArray(item.aliases) || !item.aliases.length) metaProblems.push(`${item.id}.aliases`);
     if (item.source !== 'local') metaProblems.push(`${item.id}.source`);
-    if (!['food', 'decision', 'luck'].includes(item.category)) metaProblems.push(`${item.id}.category`);
+    if (!['food', 'decision', 'luck', 'create'].includes(item.category)) metaProblems.push(`${item.id}.category`);
     if (!TOOL_ROOTS[item.id]) metaProblems.push(`${item.id}.rootSelector`);
     if (seenIds.has(item.id)) metaProblems.push(`${item.id}.duplicate`);
     seenIds.add(item.id);
@@ -90,16 +101,44 @@ try {
   const singleSource = /RNG_TOOLS\.map/.test(shellSource) && /RNG_TOOL_ASSETS/.test(shellSource)
     && !/Object\.freeze\(\[\s*\{\s*id:\s*'what-to-eat'/.test(shellSource);
   const toolEntry = TOOLS.find((item) => item.id === 'rng-arcade');
-  check('元数据单一数据源：RNG_TOOLS 7 项字段完整，JS/CSS 与封面文件齐全',
-    RNG_TOOLS.length === 7 && metaProblems.length === 0 && singleSource
+  check('元数据单一数据源：RNG_TOOLS 13 项字段完整，JS/CSS 与封面文件齐全',
+    RNG_TOOLS.length === 13 && metaProblems.length === 0 && singleSource
       && toolEntry && toolEntry.status === 'available' && toolEntry.accent === '#c58bff'
       && fs.existsSync(path.join(ROOT, toolEntry.cover)),
     JSON.stringify({ problems: metaProblems, singleSource, count: RNG_TOOLS.length }));
 
+  // ---------- 1b. 新机台纯函数契约 ----------
+  const totalWeight = PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
+  let cursor = 0;
+  let prizeBoundsOk = true;
+  for (const prize of PRIZES) {
+    for (const roll of [cursor, cursor + prize.weight - 1]) {
+      if (PRIZES[pickPrizeIndex(roll)].id !== prize.id) prizeBoundsOk = false;
+    }
+    cursor += prize.weight;
+  }
+  const mask = createScratchMask();
+  const maskEmpty = scratchCoverage(mask) === 0;
+  markScratchCircle(mask, 100, 60, 400, 250, 24);
+  const afterDot = scratchCoverage(mask);
+  for (let row = 0; row < 10; row += 1) markScratchLine(mask, 12, 18 + row * 23, 388, 18 + row * 23, 400, 250, 24);
+  const afterLines = scratchCoverage(mask);
+  const scratchPureOk = totalWeight === 100 && prizeBoundsOk && PRIZES.some((p) => p.id === 'whale')
+    && AUTO_REVEAL_COVERAGE === 0.55 && maskEmpty && afterDot > 0 && afterDot < 0.2 && afterLines >= AUTO_REVEAL_COVERAGE && afterLines <= 1;
+  const parsedTags = parseTags('赛博, 摸鱼、糖果 #隐藏款 第五个');
+  const signature = buildSignature({ nickname: '大肥鱼', status: '摸鱼中', tags: '赛博, 摸鱼', kaomoji: '(˘ω˘)' });
+  const forgePureOk = TEMPLATES.map((item) => item.id).join(',') === 'terminal,ticket,badge,portrait'
+    && parsedTags.length === 4 && parsedTags[3] === '隐藏款'
+    && signature === '大肥鱼\n摸鱼中\n#赛博 #摸鱼\n(˘ω˘)'
+    && /^[0-9A-F]{6}$/.test(cardSerial('大肥鱼')) && cardSerial('大肥鱼') === cardSerial('大肥鱼');
+  check('新机台纯函数：刮刮乐权重 100、奖项边界、涂层覆盖率与自动揭晓阈值正确；名片标签/签名/编号解析正确',
+    scratchPureOk && forgePureOk,
+    JSON.stringify({ totalWeight, prizeBoundsOk, maskEmpty, afterDot, afterLines, parsedTags, signature, forgePureOk }));
+
   // ---------- 2. 工具箱列表入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 5`, 7000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 7000);
   const listState = await js(`(() => {
     const cards = [...document.querySelectorAll('#tool-list .module-card')];
     const card = cards.find((item) => item.querySelector('a[href="#tool/rng-arcade"]'));
@@ -118,14 +157,14 @@ try {
     };
   })()`);
   check('工具箱第 4 张卡片：乱数游艺厅标题、强调色、封面与入口路由正确',
-    listState.found && listState.count === 5 && listState.title === '乱数游艺厅'
+    listState.found && listState.count === 6 && listState.title === '乱数游艺厅'
       && listState.href === '#tool/rng-arcade' && listState.accent === '#c58bff'
       && listState.cover === 'assets/covers/rng-arcade.svg' && listState.coverOk && listState.hasMiniBay,
     JSON.stringify(listState));
 
   // ---------- 3. 桌面机台墙与筛选 ----------
   await t.goto('tool/rng-arcade', 600);
-  const wallReady = await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 7
+  const wallReady = await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 13
     && Boolean(document.querySelector('link[href*="rng-arcade.css"]'))`, 8000);
   const wall = await js(`(() => {
     const root = document.querySelector('.mod-rng-root');
@@ -145,26 +184,27 @@ try {
       error: Boolean(root.querySelector('.mod-rng-error'))
     };
   })()`);
-  check('桌面机台墙：7 台机台、今天吃什么跨列主推、筛选齐备且舞台默认收起',
+  check('桌面机台墙：13 台机台、今天吃什么跨列主推、筛选齐备且舞台默认收起',
     wallReady && wall.hash === '#tool/rng-arcade' && wall.title === '乱数游艺厅 · looseck'
-      && wall.count === 7 && wall.ids.join(',') === RNG_TOOLS.map((item) => item.id).join(',')
-      && wall.featured.join(',') === 'what-to-eat' && wall.categories.join(',') === 'all,food,decision,luck'
-      && wall.countLabel === '7' && !wall.wallHidden && wall.stageHidden && !wall.error,
+      && wall.count === 13 && wall.ids.join(',') === RNG_TOOLS.map((item) => item.id).join(',')
+      && wall.featured.join(',') === 'what-to-eat' && wall.categories.join(',') === 'all,food,decision,luck,create'
+      && wall.countLabel === '13' && !wall.wallHidden && wall.stageHidden && !wall.error,
     JSON.stringify(wall));
 
   const visibleIds = () => js(`(() => [...document.querySelectorAll('.mod-rng-cabinet')].filter((card) => !card.hidden).map((card) => card.dataset.rngOpen))()`);
   const filterCount = () => js(`document.querySelector('[data-rng-count]')?.textContent || ''`);
   const filters = {};
-  for (const cat of ['food', 'decision', 'luck', 'all']) {
+  for (const cat of ['food', 'decision', 'luck', 'create', 'all']) {
     await click(`[data-rng-filter="${cat}"]`);
     await sleep(140);
     filters[cat] = { ids: await visibleIds(), count: await filterCount() };
   }
-  check('分类筛选：吃喝 2 台、决策 3 台、运气 2 台，恢复全部 7 台',
+  check('分类筛选：吃喝 2 台、决策 3 台、运气 4 台、整活 4 台，恢复全部 13 台',
     filters.food.ids.join(',') === 'what-to-eat,dark-kitchen' && filters.food.count === '2'
       && filters.decision.ids.join(',') === 'fate-wheel,neon-dice,team-shuffle' && filters.decision.count === '3'
-      && filters.luck.ids.join(',') === 'daily-fortune,lucky-pick' && filters.luck.count === '2'
-      && filters.all.ids.length === 7 && filters.all.count === '7',
+      && filters.luck.ids.join(',') === 'daily-fortune,lucky-pick,scratch-card,e-waste-id' && filters.luck.count === '4'
+      && filters.create.ids.join(',') === 'card-forge,praise-roast,energy-convert,buzzword' && filters.create.count === '4'
+      && filters.all.ids.length === 13 && filters.all.count === '13',
     JSON.stringify(filters));
 
   // ---------- 4. 点击机台 → 懒加载舞台单开 ----------
@@ -266,7 +306,7 @@ try {
     backToWall && backState.expanded === 'false' && backState.focusOnCard && backState.hostChildren === 0,
     JSON.stringify(backState));
 
-  // ---------- 7. 7 台机台深链逐一挂载 ----------
+  // ---------- 7. 9 台机台深链逐一挂载 ----------
   for (const item of RNG_TOOLS) {
     await t.goto(`tool/rng-arcade/${item.id}`, 600);
     const rootSelector = TOOL_ROOTS[item.id];
@@ -514,11 +554,249 @@ try {
       && !dkResult.commentHidden && dkResult.comment.length > 4 && !dkResult.copyDisabled,
     JSON.stringify({ dkCooking, dkResult }));
 
+  // 8.7 电子刮刮乐：真实按住拖动刮开 → 自动揭晓 → 换一张
+  await t.goto('tools', 450);
+  await js(`localStorage.removeItem('mod-rng-scratch-stats-v1'); true`);
+  await t.goto('tool/rng-arcade/scratch-card', 600);
+  await waitFor(`document.querySelector('[data-rng-host]')?.dataset.state === 'ready' && Boolean(document.querySelector('.mod-sc'))`, 8000);
+  await sleep(260);
+  const scratchInitial = await js(`(() => {
+    const root = document.querySelector('.mod-sc');
+    const canvas = root.querySelector('[data-sc-canvas]');
+    const r = canvas.getBoundingClientRect();
+    return {
+      revealed: root.dataset.revealed,
+      title: root.querySelector('[data-sc-title]')?.textContent || '',
+      saveDisabled: root.querySelector('[data-sc-save]')?.disabled,
+      shareDisabled: root.querySelector('[data-sc-share]')?.disabled,
+      revealDisabled: root.querySelector('[data-sc-reveal]')?.disabled,
+      canvasW: canvas.width, canvasH: canvas.height, cssW: r.width, cssH: r.height,
+      stats: root.querySelector('[data-sc-stats]')?.textContent || '',
+      status: root.querySelector('[data-sc-status]')?.textContent || '',
+      progress: root.querySelector('[data-sc-progress]')?.textContent || ''
+    };
+  })()`);
+  check('电子刮刮乐初始：涂层 Canvas 按 DPR 就绪、未揭晓、保存与分享禁用、统计为 0',
+    scratchInitial.revealed === '0' && scratchInitial.title === '刮开看看'
+      && scratchInitial.saveDisabled && scratchInitial.shareDisabled && !scratchInitial.revealDisabled
+      && scratchInitial.canvasW >= Math.floor(scratchInitial.cssW) && scratchInitial.cssW > 150 && scratchInitial.cssH > 100
+      && scratchInitial.stats === '已刮 0 张 · 彩蛋 0 次' && scratchInitial.status.includes('按住涂层') && scratchInitial.progress === '0%',
+    JSON.stringify(scratchInitial));
+
+  const scRect = await js(`(() => { const r = document.querySelector('[data-sc-canvas]').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+  for (let row = 0; row < 10; row += 1) {
+    const y = scRect.y + scRect.h * (0.07 + row * 0.095);
+    const x0 = scRect.x + 10;
+    const x1 = scRect.x + scRect.w - 10;
+    await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y, button: 'none', buttons: 0 });
+    await t.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let step = 1; step <= 9; step += 1) {
+      await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + (x1 - x0) * step / 9, y, button: 'left', buttons: 1 });
+    }
+    await t.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y, button: 'left', buttons: 0, clickCount: 1 });
+  }
+  const scratchRevealed = await waitFor(`document.querySelector('.mod-sc')?.dataset.revealed === '1'`, 3000);
+  await sleep(200);
+  const scratchAfter = await js(`(() => {
+    const root = document.querySelector('.mod-sc');
+    const labels = ${JSON.stringify(PRIZES.map((p) => p.label))};
+    return {
+      revealed: root.dataset.revealed,
+      title: root.querySelector('[data-sc-title]')?.textContent || '',
+      validPrize: labels.includes(root.querySelector('[data-sc-title]')?.textContent || ''),
+      saveDisabled: root.querySelector('[data-sc-save]')?.disabled,
+      shareDisabled: root.querySelector('[data-sc-share]')?.disabled,
+      revealDisabled: root.querySelector('[data-sc-reveal]')?.disabled,
+      stats: root.querySelector('[data-sc-stats]')?.textContent || '',
+      progress: root.querySelector('[data-sc-progress]')?.textContent || '',
+      canvasCleared: root.querySelector('[data-sc-canvas]')?.classList.contains('is-cleared'),
+      stored: JSON.parse(localStorage.getItem('mod-rng-scratch-stats-v1') || '{}'),
+      status: root.querySelector('[data-sc-status]')?.textContent || ''
+    };
+  })()`);
+  const expectedEgg = scratchAfter.title === '大肥鱼彩蛋' ? 1 : 0;
+  check('电子刮刮乐：手指/鼠标刮开超过 55% 自动揭晓、涂层淡出、统计与本地存储写入、操作按钮状态同步',
+    scratchRevealed && scratchAfter.revealed === '1' && scratchAfter.validPrize
+      && !scratchAfter.saveDisabled && !scratchAfter.shareDisabled && scratchAfter.revealDisabled
+      && scratchAfter.stats === `已刮 1 张 · 彩蛋 ${expectedEgg} 次` && scratchAfter.progress === '100%'
+      && scratchAfter.canvasCleared && scratchAfter.stored.played === 1 && scratchAfter.stored.egg === expectedEgg
+      && scratchAfter.status.includes('自动揭晓'),
+    JSON.stringify(scratchAfter));
+
+  await click('[data-sc-save]');
+  const scratchSaved = await waitFor(`(document.querySelector('[data-sc-status]')?.textContent || '').includes('已保存卡片 PNG')`, 3000);
+  await click('[data-sc-share]');
+  const scratchShared = await waitFor(`(document.querySelector('[data-sc-status]')?.textContent || '').includes('文案') || (document.querySelector('[data-sc-status]')?.textContent || '').includes('复制失败')`, 2500);
+  await click('[data-sc-new]');
+  await sleep(180);
+  const scratchReset = await js(`({
+    revealed: document.querySelector('.mod-sc')?.dataset.revealed,
+    title: document.querySelector('[data-sc-title]')?.textContent || '',
+    saveDisabled: document.querySelector('[data-sc-save]')?.disabled,
+    revealDisabled: document.querySelector('[data-sc-reveal]')?.disabled,
+    progress: document.querySelector('[data-sc-progress]')?.textContent || '',
+    stats: document.querySelector('[data-sc-stats]')?.textContent || ''
+  })`);
+  check('电子刮刮乐：可保存卡片 PNG、复制分享文案；换一张重置涂层与按钮但保留累计统计',
+    scratchSaved && scratchShared && scratchReset.revealed === '0' && scratchReset.title === '刮开看看'
+      && scratchReset.saveDisabled && !scratchReset.revealDisabled && scratchReset.progress === '0%'
+      && scratchReset.stats === scratchAfter.stats,
+    JSON.stringify({ scratchSaved, scratchShared, scratchReset }));
+
+  // 8.8 赛博名片：四模板画布、实时编辑、随机整活、头像上传/移除与 PNG 导出
+  await t.goto('tool/rng-arcade/card-forge', 600);
+  await waitFor(`document.querySelector('[data-rng-host]')?.dataset.state === 'ready' && Boolean(document.querySelector('.mod-cf'))`, 8000);
+  await sleep(120);
+  const cfSignature = () => js(`(() => {
+    const c = document.querySelector('[data-cf-canvas]');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4003) sum = (sum + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7) % 1000000007;
+    return sum;
+  })()`);
+  const cfInit = await js(`({
+    template: document.querySelector('.mod-cf')?.dataset.template,
+    w: document.querySelector('[data-cf-canvas]')?.width,
+    h: document.querySelector('[data-cf-canvas]')?.height,
+    nickname: document.querySelector('[data-cf-nickname]')?.value,
+    status: document.querySelector('[data-cf-status-input]')?.value,
+    tags: document.querySelector('[data-cf-tags]')?.value,
+    kaomoji: document.querySelector('[data-cf-kaomoji]')?.value,
+    avatarClearDisabled: document.querySelector('[data-cf-avatar-clear]')?.disabled,
+    statusText: document.querySelector('[data-cf-status]')?.textContent || '',
+    tplCount: document.querySelectorAll('[data-cf-template]').length
+  })`);
+  const sig0 = await cfSignature();
+  const cfTplSigs = {};
+  for (const item of TEMPLATES) {
+    await click(`[data-cf-template="${item.id}"]`);
+    await sleep(90);
+    cfTplSigs[item.id] = { sig: await cfSignature(), dataset: await js(`document.querySelector('.mod-cf')?.dataset.template`), pressed: await js(`document.querySelector('[data-cf-template="${item.id}"]')?.getAttribute('aria-pressed')`) };
+  }
+  const distinctSigs = new Set(Object.values(cfTplSigs).map((x) => x.sig)).size;
+  check('赛博名片初始与四模板：900×1200 画布非空白，终端 / 票根 / 工牌 / 立绘框切换后画面各不相同且按钮状态同步',
+    cfInit.template === 'terminal' && cfInit.w === 900 && cfInit.h === 1200 && cfInit.tplCount === 4
+      && cfInit.nickname === '大肥鱼' && cfInit.status.includes('摸鱼') && cfInit.tags.includes('赛博') && cfInit.kaomoji.length > 3
+      && cfInit.avatarClearDisabled && cfInit.statusText.includes('选模板')
+      && sig0 > 0 && distinctSigs === 4
+      && TEMPLATES.every((item) => cfTplSigs[item.id].dataset === item.id && cfTplSigs[item.id].pressed === 'true'),
+    JSON.stringify({ cfInit, sig0, cfTplSigs, distinctSigs }));
+
+  await click('[data-cf-template="terminal"]');
+  await sleep(80);
+  const sigTerminal = await cfSignature();
+  await js(`(() => {
+    const set = (sel, val) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('[data-cf-nickname]', '夜行猫猫头');
+    set('[data-cf-status-input]', '正在测试新名片');
+    set('[data-cf-tags]', '赛博, 霓虹, 整活');
+    set('[data-cf-kaomoji]', '(￣▽￣)~*');
+    return true;
+  })()`);
+  await sleep(120);
+  const sigEdited = await cfSignature();
+  const cfEdited = await js(`({
+    nickname: document.querySelector('[data-cf-nickname]')?.value,
+    status: document.querySelector('[data-cf-status-input]')?.value,
+    statusText: document.querySelector('[data-cf-status]')?.textContent || ''
+  })`);
+  check('赛博名片：修改昵称 / 状态 / 标签 / 颜文字后画布实时重绘且内容变化',
+    cfEdited.nickname === '夜行猫猫头' && cfEdited.status === '正在测试新名片' && sigEdited !== sigTerminal,
+    JSON.stringify({ sigTerminal, sigEdited, cfEdited }));
+
+  const cfBeforeRandom = await js(`({
+    nickname: document.querySelector('[data-cf-nickname]').value,
+    status: document.querySelector('[data-cf-status-input]').value,
+    tags: document.querySelector('[data-cf-tags]').value,
+    kaomoji: document.querySelector('[data-cf-kaomoji]').value,
+    template: document.querySelector('.mod-cf').dataset.template
+  })`);
+  await click('[data-cf-random]');
+  await sleep(140);
+  const cfRandom = await js(`({
+    nickname: document.querySelector('[data-cf-nickname]').value,
+    status: document.querySelector('[data-cf-status-input]').value,
+    tags: document.querySelector('[data-cf-tags]').value,
+    kaomoji: document.querySelector('[data-cf-kaomoji]').value,
+    template: document.querySelector('.mod-cf').dataset.template,
+    statusText: document.querySelector('[data-cf-status]').textContent,
+    tone: document.querySelector('[data-cf-status]').dataset.tone
+  })`);
+  const randomChanged = ['nickname', 'status', 'tags', 'kaomoji', 'template'].some((key) => cfRandom[key] !== cfBeforeRandom[key]);
+  check('赛博名片：随机整活会装入随机昵称、状态、标签、颜文字与模板，并提示可继续微调',
+    randomChanged && cfRandom.statusText.includes('随机灵感已装填') && cfRandom.tone === 'ok',
+    JSON.stringify({ cfBeforeRandom, cfRandom, randomChanged }));
+
+  // 头像上传：页内生成一张 32×32 红色 PNG 并塞进 file input
+  await click('[data-cf-template="portrait"]');
+  await sleep(80);
+  const sigNoAvatar = await cfSignature();
+  const avatarDataUrl = await js(`(() => {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 32, 32); g.addColorStop(0, '#ff3b6b'); g.addColorStop(1, '#ffd166');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    x.fillStyle = '#0a1a33'; x.beginPath(); x.arc(16, 16, 9, 0, Math.PI * 2); x.fill();
+    return c.toDataURL('image/png');
+  })()`);
+  await js(`(async () => {
+    const data = ${JSON.stringify(avatarDataUrl)};
+    const blob = await (await fetch(data)).blob();
+    const file = new File([blob], 'test-avatar.png', { type: 'image/png' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const input = document.querySelector('[data-cf-avatar]');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  const avatarLoaded = await waitFor(`(document.querySelector('[data-cf-avatar-name]')?.textContent || '').includes('test-avatar.png')`, 3000);
+  await sleep(160);
+  const sigAvatar = await cfSignature();
+  const cfAvatar = await js(`({
+    name: document.querySelector('[data-cf-avatar-name]')?.textContent || '',
+    clearDisabled: document.querySelector('[data-cf-avatar-clear]')?.disabled,
+    statusText: document.querySelector('[data-cf-status]')?.textContent || '',
+    tone: document.querySelector('[data-cf-status]')?.dataset.tone
+  })`);
+  await click('[data-cf-avatar-clear]');
+  await sleep(120);
+  const cfAvatarCleared = await js(`({
+    name: document.querySelector('[data-cf-avatar-name]')?.textContent || '',
+    clearDisabled: document.querySelector('[data-cf-avatar-clear]')?.disabled,
+    sig: (() => { const c = document.querySelector('[data-cf-canvas]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4003) s = (s + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7) % 1000000007; return s; })()
+  })`);
+  check('赛博名片：本地上传头像后立绘框画布变化、移除后恢复默认大肥鱼且画布复原',
+    avatarLoaded && cfAvatar.clearDisabled === false && cfAvatar.statusText.includes('头像已载入') && cfAvatar.tone === 'ok'
+      && sigAvatar !== sigNoAvatar && cfAvatarCleared.clearDisabled && cfAvatarCleared.name.includes('大肥鱼立绘')
+      && cfAvatarCleared.sig === sigNoAvatar,
+    JSON.stringify({ avatarLoaded, cfAvatar, sigNoAvatar, sigAvatar, cfAvatarCleared }));
+
+  // PNG 导出：拦截 <a download> 点击，避免测试真的下载文件
+  await js(`(() => {
+    window.__dl = [];
+    const orig = HTMLAnchorElement.prototype.click;
+    if (!window.__dlHooked) {
+      window.__dlHooked = true;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download) { window.__dl.push({ download: this.download, href: this.href.slice(0, 5) }); return; }
+        return orig.call(this);
+      };
+    }
+    return true;
+  })()`);
+  await click('[data-cf-export]');
+  const cfExported = await waitFor(`(document.querySelector('[data-cf-status]')?.textContent || '').includes('已导出 PNG')`, 3000);
+  const cfDownload = await js(`window.__dl[window.__dl.length - 1] || null`);
+  check('赛博名片：导出 PNG 生成 blob 并触发带模板名的下载，状态提示成功',
+    cfExported && cfDownload && /^looseck-card-(terminal|ticket|badge|portrait)-\d+\.png$/.test(cfDownload.download) && cfDownload.href === 'blob:',
+    JSON.stringify({ cfExported, cfDownload }));
+
   // ---------- 9. 非法子路径回退 ----------
   await t.goto('tool/rng-arcade/not-a-real-cabinet', 650);
   const invalidFallback = await waitFor(`location.hash === '#tool/rng-arcade'
     && document.title === '乱数游艺厅 · looseck'
-    && document.querySelectorAll('.mod-rng-cabinet').length === 7
+    && document.querySelectorAll('.mod-rng-cabinet').length === 13
     && !document.querySelector('[data-rng-wall]').hidden`, 8000);
   const invalidState = await js(`({
     hash: location.hash,
@@ -561,7 +839,7 @@ try {
     && document.title === '赛博骰子 · 乱数游艺厅 · looseck'
     && document.querySelector('[data-rng-host]')?.dataset.state === 'ready'
     && Boolean(document.querySelector('.mod-nd'))`, 9000);
-  check('命令面板：搜「骰子」直达赛博骰子并抑制父级；搜合集名列出父级与 7 台机台；选中后直达深链',
+  check('命令面板：搜「骰子」直达赛博骰子并抑制父级；搜合集名列出父级与 13 台机台；选中后直达深链',
     paletteOpened && diceHits[0] === '赛博骰子' && !diceHits.includes('乱数游艺厅')
       && rngHits.includes('乱数游艺厅') && RNG_TOOLS.every((item) => rngHits.includes(item.title))
       && arcadeHits[0] === '乱数游艺厅' && RNG_TOOLS.every((item) => arcadeHits.includes(item.title))
@@ -572,7 +850,7 @@ try {
   for (const [width, height] of [[390, 844], [320, 568]]) {
     await t.setViewport(width, height, { mobile: true, touch: true, dpr: 2 });
     await t.goto('tool/rng-arcade', 650);
-    const wallReadyM = await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 7`, 8000);
+    const wallReadyM = await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 13`, 8000);
     const mobileWall = await js(`(() => {
       const root = document.querySelector('.mod-rng-root');
       const grid = root.querySelector('[data-rng-grid]');
@@ -622,7 +900,7 @@ try {
         overflows.push({ id: item.id, ...metrics });
       }
     }
-    check(`手机 ${width}px 七台机台：舞台与子工具无横向溢出，返回按钮 ≥44px`,
+    check(`手机 ${width}px 十三台机台：舞台与子工具无横向溢出，返回按钮 ≥44px`,
       overflows.length === 0, JSON.stringify(overflows));
   }
 
@@ -630,7 +908,7 @@ try {
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.setReducedMotion(true);
   await t.goto('tool/rng-arcade', 650);
-  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 7`, 8000);
+  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 13`, 8000);
   const reducedWall = await js(`({
     animation: getComputedStyle(document.querySelector('.mod-rng-cabinet')).animationName,
     stageHidden: document.querySelector('[data-rng-stage]').hidden
@@ -662,7 +940,7 @@ try {
   // ---------- 13. 入台自动滚动 / 转盘长文案 / 分段切换滑块 ----------
   await t.setViewport(1280, 700, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tool/rng-arcade', 650);
-  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 7`, 8000);
+  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 13`, 8000);
   await js(`window.scrollTo(0, 320); true`);
   await sleep(160);
   const wallBefore = await js(`window.scrollY`);
@@ -687,7 +965,7 @@ try {
 
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await t.goto('tool/rng-arcade', 650);
-  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 7`, 8000);
+  await waitFor(`document.querySelectorAll('.mod-rng-cabinet').length === 9`, 8000);
   await js(`window.scrollTo(0, 480); true`);
   await sleep(160);
   await click('[data-rng-open="fate-wheel"]');
@@ -868,7 +1146,7 @@ try {
       && unmutedRoll.state === 'done' && (unmutedRoll.probe.osc + unmutedRoll.probe.buf) >= 2,
     JSON.stringify({ mutedState, mutedRoll, persistedMuted, unmuted, unmutedRoll }));
 
-  // 七台机台逐一触发玩法，确认都真正创建了振荡器 / 噪声源。
+  // 十三台机台逐一触发玩法，确认都真正创建了振荡器 / 噪声源。
   const sfxRoutes = [
     { route: 'what-to-eat', action: async () => click('[data-spin]'), wait: 950 },
     { route: 'fate-wheel', action: async () => click('[data-spin]'), wait: 1550 },
@@ -879,7 +1157,13 @@ try {
       await click('[data-fill-sample]');
       await click('[data-run]');
     }, wait: 720 },
-    { route: 'dark-kitchen', action: async () => click('[data-cook]'), wait: 800 }
+    { route: 'dark-kitchen', action: async () => click('[data-cook]'), wait: 800 },
+    { route: 'scratch-card', action: async () => click('[data-sc-reveal]'), wait: 420 },
+    { route: 'card-forge', action: async () => click('[data-cf-random]'), wait: 320 },
+    { route: 'praise-roast', action: async () => click('[data-pr-go]'), wait: 300 },
+    { route: 'energy-convert', action: async () => click('[data-ec-go]'), wait: 420 },
+    { route: 'e-waste-id', action: async () => click('[data-et-template="wanted"]'), wait: 320 },
+    { route: 'buzzword', action: async () => click('[data-bz-go]'), wait: 280 }
   ];
   const sfxResults = [];
   for (const item of sfxRoutes) {
@@ -891,7 +1175,7 @@ try {
     await item.action();
     await sleep(item.wait);
     const after = await js(`window.__sfxProbe`);
-    const done = await js(`Boolean(document.querySelector('[data-result][data-state="done"], [data-dish][data-state="done"], .mod-df-card[data-state="revealed"], .mod-ts-pick, .mod-ts-order, .mod-ts-teams'))`);
+    const done = await js(`Boolean(document.querySelector('[data-result][data-state="done"], [data-dish][data-state="done"], .mod-df-card[data-state="revealed"], .mod-ts-pick, .mod-ts-order, .mod-ts-teams, .mod-sc[data-revealed="1"], .mod-cf-status[data-tone="ok"], .mod-pr-status[data-tone="ok"], .mod-ec-stage[data-state="ready"], .mod-et-status[data-tone="ok"], .mod-bz-status[data-tone="ok"]'))`);
     sfxResults.push({
       route: item.route,
       before,
@@ -900,7 +1184,7 @@ try {
       ok: before.ctx === 0 && before.osc === 0 && before.buf === 0 && after.ctx >= 1 && (after.osc + after.buf) >= 2 && done
     });
   }
-  check('七台机台玩法均触发 Web Audio 实时合成音效（器乐 + 噪声源），且首次点击前零上下文',
+  check('十三台机台玩法均触发 Web Audio 实时合成音效（器乐 + 噪声源），且首次点击前零上下文',
     sfxRoutes.every((_, index) => sfxResults[index].ok),
     JSON.stringify(sfxResults.filter((item) => !item.ok)));
 

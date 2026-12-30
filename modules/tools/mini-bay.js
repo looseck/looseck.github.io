@@ -25,6 +25,8 @@ const ICONS = Object.freeze({
   filter: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 15.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="currentColor" opacity=".8"/></svg>',
   whale: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.2 13.6c1.2-3.4 4.2-5.4 7.8-5.4 3 0 5.3 1.3 6.6 3.6.8-1 1.9-1.7 3.4-2.2-.1 1.7-.7 3.2-1.8 4.3.9.7 1.6 1.6 2 2.7-1.8.2-3.3-.2-4.5-1.2-1.6 1.5-3.8 2.4-6.6 2.4-3.8 0-6.5-1.7-7.6-4.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.2" cy="11.7" r=".9" fill="currentColor"/><path d="M4.9 9.7c.4-1.4.5-2.5.2-3.6M7.3 8.8c.7-1.1 1-2 .9-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   qr: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1" stroke="currentColor" stroke-width="1.6"/><path d="M14 14h2.6v2.6H14zM17.9 14h2.6v2.6h-2.6zM14 17.9h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6z" fill="currentColor"/></svg>',
+  hash: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2 5.2 6v5.4c0 4.2 2.7 7.4 6.8 9.4 4.1-2 6.8-5.2 6.8-9.4V6L12 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 9.2h6.2M8.6 12.6h6.2M9.2 16h6.2M11 7.8 10.2 17M14 7.8l-.8 9.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  diff: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="4" width="7.2" height="16" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="13.6" y="4" width="7.2" height="16" rx="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 8h3.2M5.2 11.2h3.2M14.8 15.8h4.4M17 13.6v4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.9 12h1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   min: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
@@ -53,6 +55,16 @@ const MINI_TOOL_ASSETS = Object.freeze({
     icon: ICONS.qr,
     style: './mini-bay/code-forge.css',
     load: () => import('./mini-bay/code-forge.js')
+  },
+  'hash-check': {
+    icon: ICONS.hash,
+    style: './mini-bay/hash-check.css',
+    load: () => import('./mini-bay/hash-check.js')
+  },
+  'text-diff': {
+    icon: ICONS.diff,
+    style: './mini-bay/text-diff.css',
+    load: () => import('./mini-bay/text-diff.js')
   }
 });
 

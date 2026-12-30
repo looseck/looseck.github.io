@@ -361,6 +361,20 @@ export function createSfx() {
         break;
       }
 
+      /* ---- Worker energy converter ---- */
+      case 'alarm':
+        for (let i = 0; i < 3; i += 1) {
+          const at = delay + i * 0.18;
+          tone({ freq: (i % 2 === 0 ? 784 : 622) * pitch, type: 'square', dur: 0.1, gain: 0.032 * level, delay: at });
+          tone({ freq: (i % 2 === 0 ? 988 : 740) * pitch, type: 'triangle', dur: 0.09, gain: 0.045 * level, delay: at + 0.005 });
+        }
+        break;
+      case 'stamp':
+        tone({ freq: 150 * pitch, endFreq: 64 * pitch, type: 'triangle', dur: 0.16, gain: 0.14 * level, delay });
+        noise({ dur: 0.09, gain: 0.075 * level, filter: 'lowpass', freq: 520, q: 0.8, delay: delay + 0.01 });
+        tone({ freq: 320 * pitch, type: 'sine', dur: 0.05, gain: 0.03 * level, delay: delay + 0.02 });
+        break;
+
       default:
         break;
     }

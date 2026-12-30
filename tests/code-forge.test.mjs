@@ -234,7 +234,7 @@ try {
   // ---------- 1. 第 4 张卡片与初始状态 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tool/mini-bay', 500);
-  await waitFor(`document.querySelectorAll('[data-mb-open]').length === 4`, 7000);
+  await waitFor(`document.querySelectorAll('[data-mb-open]').length === 6`, 7000);
   const card = await js(`(() => {
     const el = document.querySelector('[data-mb-open="code-forge"]');
     const weather = document.querySelector('[data-mb-open="weather"]');
@@ -251,7 +251,7 @@ try {
   })()`);
   check('小工具舱第 4 张摘要卡「码图生成器 / CODE_FORGE.EXE」带二维码图标与 LOCAL 徽标',
     card.title === '码图生成器' && card.code === 'CODE_FORGE.EXE'
-    && card.badge === 'LOCAL' && card.icon && card.afterWeather && card.count === 4,
+    && card.badge === 'LOCAL' && card.icon && card.afterWeather && card.count === 6,
     JSON.stringify(card));
 
   await openCodeForge();

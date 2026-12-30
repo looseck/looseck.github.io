@@ -1,0 +1,394 @@
+/* ==========================================================================
+   Cabinet: scratch-card (电子刮刮乐)
+   Scoped under .mod-sc-* inside the 乱数游艺厅 stage.
+   ========================================================================== */
+
+.mod-sc {
+  --sc-accent: var(--rng-accent, #c58bff);
+  --sc-accent-2: var(--rng-accent-2, #ff6bd6);
+  --sc-text: var(--rng-text, #f2f8fb);
+  --sc-soft: var(--rng-soft, #b9c7d6);
+  --sc-muted: var(--rng-muted, #8194a9);
+  --sc-line: var(--rng-line, rgba(255, 255, 255, 0.09));
+  --sc-mono: var(--rng-mono, "Cascadia Code", Consolas, "Microsoft YaHei", monospace);
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  min-width: 0;
+  color: var(--sc-text);
+}
+
+.mod-sc *,
+.mod-sc *::before,
+.mod-sc *::after {
+  box-sizing: border-box;
+}
+
+.mod-sc [hidden] {
+  display: none;
+}
+
+.mod-sc button {
+  font: inherit;
+}
+
+.mod-sc :focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+.mod-sc-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  min-width: 0;
+}
+
+.mod-sc-status {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  color: var(--sc-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.mod-sc-status[data-tone="win"],
+.mod-sc-status[data-tone="egg"],
+.mod-sc-status[data-tone="ok"] {
+  color: #74ffd0;
+}
+
+.mod-sc-status[data-tone="again"] {
+  color: var(--sc-accent);
+}
+
+.mod-sc-status[data-tone="error"] {
+  color: #ff8e9c;
+}
+
+.mod-sc-stats {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 0.56rem;
+  color: var(--sc-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--sc-line);
+  border-radius: 999px;
+  font-family: var(--sc-mono);
+  font-size: 0.62rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-sc-stage {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+
+.mod-sc-card {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 8 / 5;
+  min-height: 190px;
+  overflow: hidden;
+  border: 1px solid rgba(197, 139, 255, 0.36);
+  border-radius: 18px;
+  background:
+    radial-gradient(110% 130% at 0% 0%, rgba(197, 139, 255, 0.24), transparent 54%),
+    radial-gradient(100% 130% at 100% 100%, rgba(116, 255, 208, 0.15), transparent 58%),
+    linear-gradient(150deg, #0d1226, #12122e 55%, #1a1030);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.mod-sc-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mod-sc-prize {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 1rem 1.2rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mod-sc-prize__kicker {
+  color: rgba(197, 139, 255, 0.86);
+  font-family: var(--sc-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+}
+
+.mod-sc-prize__fish {
+  display: inline-flex;
+  width: 108px;
+  height: 62px;
+  margin: 0.1rem 0;
+  color: var(--sc-accent);
+  filter: drop-shadow(0 0 12px rgba(197, 139, 255, 0.4));
+  transition: color var(--motion-standard, 280ms) var(--ease-standard, ease), transform var(--motion-standard, 280ms) var(--ease-standard, ease);
+}
+
+.mod-sc-prize__fish svg {
+  width: 100%;
+  height: 100%;
+}
+
+.mod-sc-prize[data-tone="egg"] .mod-sc-prize__fish {
+  color: #74ffd0;
+  filter: drop-shadow(0 0 14px rgba(116, 255, 208, 0.55));
+}
+
+.mod-sc-prize[data-tone="win"] .mod-sc-prize__fish {
+  color: #ffd86b;
+  filter: drop-shadow(0 0 14px rgba(255, 216, 107, 0.5));
+}
+
+.mod-sc-prize[data-tone="again"] .mod-sc-prize__fish {
+  color: var(--sc-accent-2);
+}
+
+.mod-sc-prize__title {
+  color: var(--sc-text);
+  font-size: clamp(1.4rem, 4.8vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-shadow: 0 0 22px rgba(197, 139, 255, 0.42);
+}
+
+.mod-sc-prize[data-tone="egg"] .mod-sc-prize__title {
+  color: #a9ffe7;
+  text-shadow: 0 0 24px rgba(116, 255, 208, 0.55);
+}
+
+.mod-sc-prize[data-tone="win"] .mod-sc-prize__title {
+  color: #ffe38c;
+  text-shadow: 0 0 24px rgba(255, 216, 107, 0.5);
+}
+
+.mod-sc-prize__sub {
+  color: var(--sc-soft);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 34ch;
+}
+
+.mod-sc-prize__serial {
+  margin-top: 0.12rem;
+  color: var(--sc-muted);
+  font-family: var(--sc-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.mod-sc-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 260ms var(--ease-standard, ease);
+}
+
+.mod-sc-canvas.is-cleared {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mod-sc-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mod-sc-spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 2px;
+  background: var(--sc-accent);
+  box-shadow: 0 0 10px rgba(197, 139, 255, 0.8);
+  opacity: 0;
+  animation: mod-sc-spark 820ms var(--ease-fast, cubic-bezier(0.2, 0.8, 0.2, 1)) forwards;
+}
+
+.mod-sc-spark.is-fish {
+  background: #74ffd0;
+  box-shadow: 0 0 12px rgba(116, 255, 208, 0.9);
+}
+
+@keyframes mod-sc-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.75) rotate(var(--rot)); }
+}
+
+.mod-sc-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 540px;
+  width: 100%;
+  margin: 0 auto;
+  color: var(--sc-muted);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.mod-sc-meter {
+  flex: 1 1 auto;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--sc-line);
+  border-radius: 999px;
+}
+
+.mod-sc-meter i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--sc-accent), #74ffd0);
+  border-radius: inherit;
+  transition: width 120ms linear;
+}
+
+.mod-sc-progress__num {
+  flex: 0 0 auto;
+  min-width: 36px;
+  text-align: right;
+  color: var(--sc-soft);
+  font-family: var(--sc-mono);
+  font-size: 0.64rem;
+}
+
+.mod-sc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.44rem;
+}
+
+.mod-sc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 0.95rem;
+  color: var(--sc-soft);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--sc-line);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast, 160ms) var(--ease-fast, ease), background var(--motion-fast, 160ms) var(--ease-fast, ease), border-color var(--motion-fast, 160ms) var(--ease-fast, ease), transform var(--motion-press, 120ms) var(--ease-fast, ease);
+}
+
+.mod-sc-btn:hover:not(:disabled) {
+  color: var(--sc-text);
+  border-color: rgba(197, 139, 255, 0.5);
+}
+
+.mod-sc-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mod-sc-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mod-sc-btn--primary {
+  color: #160b22;
+  background: linear-gradient(135deg, #d8a8ff, #ff86dd);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.mod-sc-btn--primary:hover:not(:disabled) {
+  color: #160b22;
+  filter: brightness(1.06);
+}
+
+.mod-sc-note {
+  margin: 0;
+  color: var(--sc-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .mod-sc-card {
+    min-height: 170px;
+    border-radius: 15px;
+  }
+
+  .mod-sc-prize__fish {
+    width: 84px;
+    height: 48px;
+  }
+
+  .mod-sc-prize__sub {
+    font-size: 0.68rem;
+  }
+
+  .mod-sc-btn {
+    flex: 1 1 44%;
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-sc *,
+  .mod-sc *::before,
+  .mod-sc *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
