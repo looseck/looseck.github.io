@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="雨窗解压封面：雨夜霓虹窗景与擦拭水痕">
+  <defs>
+    <linearGradient id="rwSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#040914"/>
+      <stop offset="0.55" stop-color="#0b2036"/>
+      <stop offset="1" stop-color="#051019"/>
+    </linearGradient>
+    <radialGradient id="rwPink" cx="76%" cy="28%" r="48%">
+      <stop offset="0" stop-color="#ff4fc0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ff4fc0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rwCyan" cx="18%" cy="56%" r="46%">
+      <stop offset="0" stop-color="#35d9ff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#35d9ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rwMist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8cbe8" stop-opacity=".34"/>
+      <stop offset="0.6" stop-color="#a8cbe8" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#a8cbe8" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="rwWipe" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f7ff" stop-opacity=".05"/>
+      <stop offset="0.5" stop-color="#e8f7ff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#e8f7ff" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="rwFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1828"/>
+      <stop offset="1" stop-color="#040a12"/>
+    </linearGradient>
+    <filter id="rwBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="360" rx="28" fill="url(#rwSky)"/>
+  <rect width="640" height="360" rx="28" fill="url(#rwPink)"/>
+  <rect width="640" height="360" rx="28" fill="url(#rwCyan)"/>
+
+  <g filter="url(#rwBlur)" opacity=".85">
+    <circle cx="96" cy="232" r="26" fill="#5fe7ff" fill-opacity=".26"/>
+    <circle cx="468" cy="196" r="34" fill="#ff5fc9" fill-opacity=".24"/>
+    <circle cx="548" cy="242" r="22" fill="#ffc46b" fill-opacity=".3"/>
+    <circle cx="346" cy="258" r="24" fill="#75b8ff" fill-opacity=".22"/>
+  </g>
+
+  <g fill="#050c16">
+    <rect x="50" y="176" width="48" height="138"/>
+    <rect x="104" y="142" width="58" height="172"/>
+    <rect x="170" y="192" width="40" height="122"/>
+    <rect x="224" y="160" width="66" height="154"/>
+    <rect x="302" y="186" width="50" height="128"/>
+    <rect x="364" y="132" width="62" height="182"/>
+    <rect x="438" y="170" width="44" height="144"/>
+    <rect x="492" y="150" width="64" height="164"/>
+    <rect x="566" y="188" width="38" height="126"/>
+  </g>
+  <g fill="#7fe8ff" fill-opacity=".55">
+    <rect x="116" y="156" width="6" height="8"/><rect x="132" y="156" width="6" height="8"/>
+    <rect x="116" y="178" width="6" height="8"/><rect x="148" y="198" width="6" height="8"/>
+    <rect x="238" y="176" width="6" height="8"/><rect x="258" y="194" width="6" height="8"/>
+    <rect x="378" y="150" width="6" height="8"/><rect x="398" y="170" width="6" height="8"/>
+  </g>
+  <g fill="#ff7ed5" fill-opacity=".55">
+    <rect x="72" y="194" width="6" height="8"/><rect x="188" y="210" width="6" height="8"/>
+    <rect x="274" y="180" width="6" height="8"/><rect x="322" y="204" width="6" height="8"/>
+    <rect x="508" y="170" width="6" height="8"/><rect x="530" y="196" width="6" height="8"/>
+  </g>
+  <g fill="#ffc46b" fill-opacity=".5">
+    <rect x="462" y="188" width="6" height="8"/><rect x="578" y="204" width="6" height="8"/>
+    <rect x="142" y="214" width="6" height="8"/>
+  </g>
+
+  <rect x="0" y="300" width="640" height="60" fill="#030912" fill-opacity=".82"/>
+  <g opacity=".7">
+    <rect x="98" y="304" width="5" height="48" fill="#5fe7ff" fill-opacity=".28"/>
+    <rect x="468" y="304" width="7" height="48" fill="#ff5fc9" fill-opacity=".26"/>
+    <rect x="548" y="304" width="4" height="48" fill="#ffc46b" fill-opacity=".3"/>
+  </g>
+
+  <!-- condensation on the glass, with a clear wiped streak through it -->
+  <rect x="18" y="18" width="604" height="324" rx="20" fill="url(#rwMist)"/>
+  <path d="M120 274c58-82 128-118 220-116 72 2 132 34 186 98" fill="none" stroke="#06101a" stroke-opacity=".52" stroke-width="44" stroke-linecap="round"/>
+  <path d="M120 274c58-82 128-118 220-116 72 2 132 34 186 98" fill="none" stroke="url(#rwWipe)" stroke-width="26" stroke-linecap="round"/>
+  <path d="M132 266c52-68 118-98 202-98" fill="none" stroke="#effaff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- glass droplets -->
+  <g>
+    <g transform="translate(210 96)">
+      <path d="M0-14v26" stroke="#dff6ff" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="16" rx="7" ry="9" fill="#9dd8ff" fill-opacity=".36" stroke="#d9f4ff" stroke-opacity=".72" stroke-width="1.5"/>
+      <circle cx="-2" cy="13" r="2" fill="#fff" fill-opacity=".85"/>
+    </g>
+    <g transform="translate(448 84) scale(1.15)">
+      <path d="M0-18v24" stroke="#dff6ff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="12" rx="6.5" ry="8.5" fill="#ffd8b0" fill-opacity=".3" stroke="#fff0df" stroke-opacity=".68" stroke-width="1.4"/>
+      <circle cx="-2" cy="9" r="1.9" fill="#fff" fill-opacity=".85"/>
+    </g>
+    <g transform="translate(520 176) scale(.9)">
+      <path d="M0-24v32" stroke="#dff6ff" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="14" rx="7" ry="9" fill="#9dd8ff" fill-opacity=".34" stroke="#d9f4ff" stroke-opacity=".65" stroke-width="1.4"/>
+      <circle cx="-2" cy="11" r="2" fill="#fff" fill-opacity=".8"/>
+    </g>
+    <g transform="translate(82 112) scale(.8)">
+      <path d="M0-18v22" stroke="#dff6ff" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="10" rx="6" ry="8" fill="#9dd8ff" fill-opacity=".32" stroke="#d9f4ff" stroke-opacity=".62" stroke-width="1.4"/>
+      <circle cx="-2" cy="7" r="1.8" fill="#fff" fill-opacity=".8"/>
+    </g>
+    <g transform="translate(356 68) scale(.75)">
+      <ellipse cx="0" cy="0" rx="6" ry="7.5" fill="#9dd8ff" fill-opacity=".32" stroke="#d9f4ff" stroke-opacity=".6" stroke-width="1.4"/>
+      <circle cx="-2" cy="-2" r="1.8" fill="#fff" fill-opacity=".8"/>
+    </g>
+  </g>
+
+  <!-- knock ripple -->
+  <g fill="none" stroke="#e7f7ff" stroke-opacity=".42">
+    <circle cx="344" cy="188" r="22" stroke-width="1.6"/>
+    <circle cx="344" cy="188" r="38" stroke-opacity=".22" stroke-width="1.2"/>
+  </g>
+
+  <!-- window frame -->
+  <rect x="10" y="10" width="620" height="340" rx="22" fill="none" stroke="url(#rwFrame)" stroke-width="20"/>
+  <rect x="21" y="21" width="598" height="318" rx="15" fill="none" stroke="#7ee4ff" stroke-opacity=".2" stroke-width="1.5"/>
+
+  <!-- small fat-fish sticker in the corner -->
+  <g transform="translate(536 286) rotate(-8)">
+    <path d="M0 18c10-14 30-16 44-4 8-2 16-8 22-16 2 10 1 20-5 28 6 8 7 18 5 28-8-8-16-12-24-10-12 12-32 8-42-6-4-6-4-14 0-20Z" fill="#0b2033" fill-opacity=".82" stroke="#8fd3ff" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="14" cy="18" r="2.6" fill="#8fd3ff"/>
+    <path d="M10 13c4-3 9-3 13 0" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <text x="40" y="42" fill="#8fd3ff" font-family="Consolas, monospace" font-size="14" letter-spacing="3">RAIN_WINDOW.EXE</text>
+  <text x="40" y="332" fill="#f4fbff" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="700">雨窗解压 · 听一会儿雨</text>
+  <text x="600" y="332" fill="#8fd3ff" font-family="Consolas, monospace" font-size="13" text-anchor="end" letter-spacing="2">HOLD &amp; WIPE</text>
+</svg>

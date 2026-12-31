@@ -151,10 +151,12 @@ try {
       && /GAME_SWITCH_WIDE_LIMIT\s*=\s*9/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')));
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  check('首页与工具箱口径同步：9 款游戏 / 6 件工具、09 GAMES、猫令如山与糖豆玩具枪、霓虹钓手、建造日志含第九款首条',
-    TOOLS.length === 6
+  check('首页与工具箱口径同步：9 款游戏 / 7 件工具、09 GAMES、猫令如山与糖豆玩具枪、霓虹钓手、雨窗解压、建造日志含第九款记录',
+    TOOLS.length === 7
       && indexHtml.includes('09 GAMES')
       && indexHtml.includes('九款小游戏')
+      && indexHtml.includes('七件工具')
+      && indexHtml.includes('雨窗解压')
       && indexHtml.includes('猫令如山')
       && indexHtml.includes('糖豆玩具枪')
       && indexHtml.includes('霓虹钓手')

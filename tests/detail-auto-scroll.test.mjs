@@ -33,7 +33,8 @@ try {
     ['mini-bay', '.mod-mini-bay-root'],
     ['rng-arcade', '.mod-rng-root'],
     ['garden', '.mod-garden-shell'],
-    ['cyber-muyu', '.mod-cm-root']
+    ['cyber-muyu', '.mod-cm-root'],
+    ['rain-window', '.mod-rw-root']
   ];
 
   async function measure(selector) {

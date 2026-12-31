@@ -129,7 +129,7 @@ try {
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
   await resetStorage();
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 6000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 7`, 6000);
   const toolCard = await js(`(() => {
     const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/garden"]'));
     if (!card) return null;

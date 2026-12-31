@@ -60,6 +60,7 @@ modules/
     rng-arcade.js / .css       乱数游艺厅外壳：霓虹机台墙、分类筛选、舞台单开 / 返回、深链与标题同步、顶栏音效开关、按需加载与清理
     garden.js / .css           微光花园 v2：Canvas 2D 纵深夜景 + 六种霓虹花卉、萤火虫与偶发蝴蝶 / 鲸鱼彩蛋；静态背景与每朵花离屏缓存、弹性拖动调高与弯曲、点花风铃、双击三连种、长按 600ms 超级绽放、清空二次确认与渐隐撤销、本地存档 `glow-garden:v2`、1200×800 明信片导出、单条底部 HUD 与减弱动效
     cyber-muyu.js / .css       电子木鱼 / 赛博功德舱 v2.1：霓虹插画风内联 SVG 圆润木鱼 / 对称圆胖鲸鱼 / 金青像素槌、接触点按 SVG 几何与槌头锚点校准、等宽模式切换与三枚状态胶囊、木槌弧线落点 + 挤压涟漪粒子、连击暴击 10×（10% + 10 次保底、可关震动）、大肥鱼连击水花与暴击金柱 / 彩虹（硬上限 clamp）、1.6s 连击窗 / 摸鱼暂停 / 10·20·50 里程碑 / 360ms 扫描求签、Web Audio 合成音效与 `mod-cyber-muyu-v1` 本地存储
+    rain-window.js / .css      雨窗解压（RAIN_WINDOW.EXE）：Canvas 2D + Web Audio 全本地程序化起雾玻璃窗；霓虹夜雨 / 暖灯房间 / 山雨木窗三场景与三档雨量、80 列雾气网格 + 离屏背景 + 雨滴对象池、擦雾 / 轻点敲窗 / 550ms 长按哈气互斥手势、专注模式自动收起控制条、合成雨声 / 雨滴 / 敲窗 / 远雷、`mod-rain-window-v1` 仅存 scene / rain / sound、弱动效静态雨滴与离开清理
     rng-arcade/sfx.js          乱数游艺厅共享音效引擎：Web Audio 实时合成、静音持久化、停止与销毁
     rng-arcade/                13 台纯本地随机机台：util.js 共享随机 / 计时 / 复制工具；what-to-eat 老虎机、fate-wheel 命运转盘、daily-fortune 每日运势、neon-dice 骰子硬币、lucky-pick 机选一注、team-shuffle 分组抽签、dark-kitchen 黑暗料理、scratch-card 电子刮刮乐、card-forge 赛博名片、praise-roast 夸夸吐槽机、energy-convert 能量换算器、e-waste-id 电子垃圾身份、buzzword 抽象词条生成器（各自 .js / .css，独立前缀）
 shared/weather.js              共享天气层：按访客 IP 自动定位（失败回退杭州）、Open-Meteo、按位置 15 分钟缓存与模拟兜底（冷却核心 + 天气观测站共用）
@@ -78,9 +79,10 @@ assets/covers/mini-bay.svg     小工具舱封面图
 assets/covers/rng-arcade.svg   乱数游艺厅封面图（霓虹街机机台墙）
 assets/covers/garden.svg        微光花园封面图（霓虹夜色花朵）
 assets/covers/cyber-muyu.svg    电子木鱼封面图
+assets/covers/rain-window.svg   雨窗解压封面图（640×360 雨夜霓虹窗景、擦痕与玻璃雨滴）
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         回归测试：helpers/browser.mjs、39 套 *.test.mjs（含纯 Node 静态校验）、run-all.mjs、README.md
+tests/                         回归测试：helpers/browser.mjs、45 套 *.test.mjs（含纯 Node 静态校验）、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范
@@ -110,7 +112,7 @@ tests/                         回归测试：helpers/browser.mjs、39 套 *.tes
 3. **模块文件**：新建 `modules/{games|tools}/{id}.js`，导出 `id`、`title`、`status`、`mount(container)`；`mount` 可以返回清理函数，而且**必须返回函数**，否则 `app.js` 会报错。`id` / `title` / `status` 必须与 `data.js` 一致。手机紧凑视口（`(max-width: 900px), (max-height: 520px)`）下，模块挂载后 `app.js` 会自动把模块根元素（`[data-module-mount]` 首个子元素）对齐到吸顶导航底部 `+4px`；如果模块内有更合适的主交互区（例如乱数游艺厅只在子路由显示的舞台），给该元素加 `data-detail-scroll-target`，模块自身做贴顶定位时用 `offsetTop` 累加而不是 `getBoundingClientRect`，避免路由入场 `translateY` 动画导致落点偏移；桌面端不自动滚动。新模块无需再单独写挂载贴顶逻辑。
 4. **清理函数**：释放所有 `window` / `document` 事件监听、`ResizeObserver` / `MutationObserver`、`setInterval` / `setTimeout`、`requestAnimationFrame`，并用 `AbortController` 取消未完成的 `fetch`。切页后不能继续改 DOM 或跑循环。
 5. **样式隔离**：模块样式全部使用 `.mod-{module}-*` 前缀（例如 `.mod-snake-*`），不要写裸的 `button`、`canvas`、`img` 等全局选择器；避免覆盖 `style.css` 的全局变量。模块内持久化数据通过 `shared/storage.js` 的 `readJSON` / `writeJSON` 读写，key 使用 `mod-{id}-...` 前缀并带版本号。
-6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、吴一把 PNG，2048、空当接龙、神经反应实验室、电费、冷却核心、小工具舱、乱数游艺厅、微光花园与电子木鱼 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
+6. **封面资源**：在 `assets/covers/{id}.webp|svg` 放置 16:9 封面（建议 400×225；已有贪吃蛇 WebP、吴一把 PNG，2048、空当接龙、神经反应实验室、电费、冷却核心、小工具舱、乱数游艺厅、微光花园、电子木鱼与雨窗解压 SVG），卡片封面使用 `loading="lazy"`。没有封面时会显示渐变占位，但正式模块应补齐。
 7. **小工具舱的二级扩展**：`mini-bay` 仍是单页浮窗 / 抽屉工作台，不新增顶级视图或独立详情页，但子工具支持 `#tool/mini-bay/<id>` 深链。新增工具的统一流程：① 在 `data.js` 的 `MINI_BAY_TOOLS` 追加纯元数据（`id` / `title` / `code` / `desc` / `summary` / `paletteSubtitle` / `tags` / `aliases` / 来源等）；② 在 `modules/tools/mini-bay.js` 的 `MINI_TOOL_ASSETS` 按同一 `id` 登记 `icon` / `style` / `load`；③ 在 `modules/tools/mini-bay/` 添加 `<id>.js`（导出 `mount(container, ctx)`，可返回 cleanup）与 `<id>.css`。**不要改 `shared/command-palette.js` 或 `app.js` 路由**：命令面板索引、别名搜索、深链自动打开、地址栏 / 标题同步都由 `MINI_BAY_TOOLS` 自动继承；`tests/command-palette.test.mjs` 会逐项遍历元数据校验搜索与深链。子工具样式按需注入并带作用域前缀，离开路由由小工具舱统一清理；详见 [`mini-bay.md`](mini-bay.md)。
 8. **乱数游艺厅的二级扩展**：`rng-arcade` 是与小工具舱平级的工具合集，桌面为机台墙 + 舞台单开、手机为单列列表 + 舞台，支持 `#tool/rng-arcade/<id>` 深链。新增机台：① 在 `data.js` 的 `RNG_TOOLS` 追加元数据（`id` / `title` / `code` / `category`（`food` / `decision` / `luck` / `create`）/ `desc` / `summary` / `paletteSubtitle` / `source: 'local'` / `sourceBadge` / `sourceLabel` / `tags` / `aliases`）；② 在 `modules/tools/rng-arcade.js` 的 `ICONS` 与 `RNG_TOOL_ASSETS` 按同一 `id` 登记 `icon` / `style` / `load`；③ 在 `modules/tools/rng-arcade/` 添加 `<id>.js`（导出 `mount(host, ctx)` 并返回 cleanup，从 `ctx.sfx` 取共享音效实例，建议复用 `util.js` 与 `sfx.js` 的 `play(cue)`）与 `<id>.css`（独立 `.mod-<short>-*` 前缀 + `@container rng-host` + 减弱动效兜底）。`app.js` 已把 `rng-arcade` 加入 `SUB_TOOL_COLLECTIONS`，命令面板索引、深链、标题与测试遍历自动覆盖，无需再改路由；详见 [`random-arcade.md`](random-arcade.md)。
 9. **同步维护入口**：新模块会自动出现在游戏大厅 / 工具箱、命令面板和基地终端的模块统计中；还需要手动在 `modules/assistant/assistant.js` 的 `ALIASES`、`DETAILS` 和「最近更新」文案里补上该模块的别名、玩法说明与更新记录，否则大肥鱼只能列出它、不能回答玩法追问。

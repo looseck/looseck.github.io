@@ -21,3 +21,4 @@
 - 另在 `C:\Users\xgckx\Documents\DouBao\2026-12-29_微光花园\threejs-preview\` 有独立 Three.js r149 对比原型（不入仓库，仅供验收参考）。
 - 静态渐变背景（只换背景，文字 / 卡片 / 毛玻璃 / 动画原样）、减弱动效默认与手动优先见 `site-experience.md`，`gallery-stage-nav` 触摸短按与 `title-entry` 采样在当前无头环境有基线已复现失败。
 - 全站交互动效统一按 `docs/motion.md` 与 `--motion-*` / `--ease-*` / `shared/motion.js` 执行。
+- 雨窗解压（`RAIN_WINDOW.EXE`，`modules/tools/rain-window.js|css`，Canvas 2D + Web Audio 全本地程序化；离屏静态背景 + 80 列低分辨率雾气网格 `putImageData` 放大 + 雨滴对象池 + DPR 封顶 2，主画布无全屏 `getImageData` / `putImageData`；`mod-rain-window-v1` 仅存 `scene / rain / sound`；`root.__rainWindow.snapshot()` 为专项测试只读钩子；`pointerdown` 后 7px 阈值切擦窗、550ms 长按哈气，音效按钮自身不触发首次建音频；手机 ≤680px HUD 两行、≤350px 三行且按钮均 ≥44px）见 `docs/rain-window.md`。

@@ -70,8 +70,9 @@ try {
   const missing = requiredFiles.filter((file) => !fs.existsSync(path.join(ROOT, file)));
   const newRng = RNG_TOOLS.filter((item) => ['praise-roast', 'energy-convert', 'e-waste-id', 'buzzword'].includes(item.id));
   const categoryCounts = RNG_TOOLS.reduce((acc, item) => { acc[item.category] = (acc[item.category] || 0) + 1; return acc; }, {});
-  check('静态元数据：电子木鱼为工具箱第 6 件，游艺厅 13 台且新增 4 台文件/封面/注册齐全，分类 2/3/4/4',
-    TOOLS.length === 6 && Boolean(tool) && tool.order === 6 && tool.title === '电子木鱼' && tool.accent === '#ffcf7a'
+  check('静态元数据：电子木鱼为工具箱第 6 件、雨窗解压为第 7 件，游艺厅 13 台且新增 4 台文件/封面/注册齐全，分类 2/3/4/4',
+    TOOLS.length === 7 && Boolean(tool) && tool.order === 6 && tool.title === '电子木鱼' && tool.accent === '#ffcf7a'
+      && TOOLS.some((item) => item.id === 'rain-window' && item.order === 7 && item.title === '雨窗解压')
       && tool.cover === 'assets/covers/cyber-muyu.svg' && Boolean(tool.summary && tool.tags.length >= 3)
       && RNG_TOOLS.length === 13 && newRng.length === 4
       && newRng.every((item) => item.source === 'local' && item.summary.length <= 32 && item.tags.length >= 5 && item.aliases.length >= 8)

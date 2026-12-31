@@ -187,6 +187,18 @@ export const TOOLS = [
     cover: "assets/covers/cyber-muyu.svg",
     coverAlt: "电子木鱼功德舱封面：暗色功德台上暖金色木鱼与敲击槌",
   },
+  {
+    id: "rain-window",
+    title: "雨窗解压",
+    summary: "起雾玻璃上擦出清晰水痕、敲窗哈气，听雨声与远雷，三场景三档雨量。",
+    tags: ["Canvas 2D", "Web Audio", "解压", "听雨", "白噪音", "雨窗", "氛围"],
+    status: "available",
+    featured: true,
+    order: 7,
+    accent: "#8fd3ff",
+    cover: "assets/covers/rain-window.svg",
+    coverAlt: "雨窗解压封面：雨夜霓虹窗景、擦拭水痕与玻璃雨滴",
+  },
 ];
 
 // 小工具舱（#tool/mini-bay/<id>）的单一元数据源：

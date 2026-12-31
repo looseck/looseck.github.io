@@ -83,8 +83,9 @@ try {
     /sudoku:\s*\(\)\s*=>\s*import\('\.\/modules\/games\/sudoku\.js'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
       && /sudoku:\s*'modules\/games\/sudoku\.css'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
   );
-  check('工具箱数据更新为 6 件工具（含电子木鱼），首页文案已更新到 9 款游戏与 09 GAMES',
-    TOOLS.length === 6
+  check('工具箱数据更新为 7 件工具（含电子木鱼与雨窗解压），首页文案已更新到 9 款游戏与 09 GAMES',
+    TOOLS.length === 7
+      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('07 TOOLS')
       && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('09 GAMES')
       && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('九款小游戏')
   );

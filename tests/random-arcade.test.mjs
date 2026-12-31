@@ -138,7 +138,7 @@ try {
   // ---------- 2. 工具箱列表入口 ----------
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
-  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 7000);
+  await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 7`, 7000);
   const listState = await js(`(() => {
     const cards = [...document.querySelectorAll('#tool-list .module-card')];
     const card = cards.find((item) => item.querySelector('a[href="#tool/rng-arcade"]'));

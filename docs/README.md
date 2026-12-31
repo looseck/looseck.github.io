@@ -17,6 +17,7 @@
 | [random-arcade.md](random-arcade.md) | 乱数游艺厅（含 `#tool/rng-arcade/<id>` 深链与 `RNG_TOOLS` 单一元数据）：机台墙 + 舞台单开、13 台纯本地游艺机（电子刮刮乐、赛博名片、夸夸 / 吐槽机、能量换算器、电子垃圾身份、抽象词条生成器，分类 2/3/4/4）、Web Audio 实时合成音效与全局静音、动效清单、扩展方式与回归说明 |
 | [cyber-muyu.md](cyber-muyu.md) | 电子木鱼 / 功德舱（`#tool/cyber-muyu`）：木鱼 / 大肥鱼切换、功德连击与每 10 下自动求签、摸鱼模式、Web Audio 合成音效、本地日期存储与手机适配 |
 | [garden.md](garden.md) | 微光花园（`#tool/garden`）：Canvas 2D 轻量互动种花，点击种植、按住拖动调高与弯曲、双击三连种、长按超级绽放、清空与减弱动效、手机一屏适配、动效清单与回归说明 |
+| [rain-window.md](rain-window.md) | 雨窗解压（`#tool/rain-window`）：Canvas 2D + Web Audio 全本地起雾雨窗，三场景 / 三档雨量、擦雾 / 敲窗 / 长按哈气互斥手势、雨滴合并滑落、合成雨声与远雷、专注模式、本地设置存档、手机一屏与减弱动效 |
 | [assistant.md](assistant.md) | 大肥鱼本地助手：入口、面板、本地 FAQ 与回归说明 |
 | [development.md](development.md) | 完整文件结构、路由与模块规范、数据/主题/移动端/资源预算/测试/发布规范、样式约定（回归测试入口见 [tests/README.md](../tests/README.md)） |
 | [pwa-and-site-files.md](pwa-and-site-files.md) | 分享卡片、PWA、404、robots、sitemap 与缓存 |

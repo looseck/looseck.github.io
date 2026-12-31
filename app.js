@@ -41,7 +41,8 @@ const TOOL_MODULES = Object.freeze({
   'mini-bay': () => import('./modules/tools/mini-bay.js'),
   'rng-arcade': () => import('./modules/tools/rng-arcade.js'),
   garden: () => import('./modules/tools/garden.js'),
-  'cyber-muyu': () => import('./modules/tools/cyber-muyu.js')
+  'cyber-muyu': () => import('./modules/tools/cyber-muyu.js'),
+  'rain-window': () => import('./modules/tools/rain-window.js')
 });
 
 // 立绘馆：一份数据文件 + 一个路由模块，同时承载列表（#gallery）与详情（#gallery/{heroId}）。
@@ -68,7 +69,8 @@ const MODULE_STYLES = Object.freeze({
     'mini-bay': 'modules/tools/mini-bay.css',
     'rng-arcade': 'modules/tools/rng-arcade.css',
     garden: 'modules/tools/garden.css',
-    'cyber-muyu': 'modules/tools/cyber-muyu.css'
+    'cyber-muyu': 'modules/tools/cyber-muyu.css',
+    'rain-window': 'modules/tools/rain-window.css'
   }
 });
 
