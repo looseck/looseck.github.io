@@ -101,6 +101,18 @@ export const GAMES = [
     cover: "assets/covers/toybox-blaster.svg",
     coverAlt: "糖豆玩具枪封面：像素风奶油色小熊机修师在格纹桌布上举着焦糖橙玩具枪",
   },
+  {
+    id: "cyber-fishing",
+    title: "霓虹钓手",
+    summary: "长按蓄力抛竿、等口提竿、张力条收线，三处钓点、36 格图鉴，连电子垃圾都能钓上来。",
+    tags: ["休闲钓鱼", "像素风", "三处钓点", "张力收线", "图鉴收集", "8bit 音效"],
+    status: "available",
+    featured: true,
+    order: 9,
+    accent: "#3ee6c4",
+    cover: "assets/covers/cyber-fishing.svg",
+    coverAlt: "霓虹钓手封面：霓虹夜色下的港湾，浮漂悬在水面，水下一条发光鱼影",
+  },
 ];
 
 export const TOOLS = [

@@ -79,7 +79,7 @@ assets/covers/garden.svg        微光花园封面图（霓虹夜色花朵）
 assets/covers/cyber-muyu.svg    电子木鱼封面图
 assets/gallery/covers/*.webp   立绘馆 173 张角色列表封面（300×400 透明 WebP，离线渲染）
 preview/                       本地界面预览图（已在 .gitignore 中忽略，不入库）
-tests/                         回归测试：helpers/browser.mjs、38 套 *.test.mjs（含纯 Node 静态校验）、run-all.mjs、README.md
+tests/                         回归测试：helpers/browser.mjs、39 套 *.test.mjs（含纯 Node 静态校验）、run-all.mjs、README.md
 ```
 
 ## 开发与维护规范

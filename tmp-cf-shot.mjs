@@ -1,0 +1,17 @@
+import { launchTestSite } from './tests/helpers/browser.mjs';
+const t = await launchTestSite({ name: 'cf-shot', keepArtifacts: true });
+t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 2 });
+await t.goto('game/cyber-fishing', 300);
+await t.waitFor(`Boolean(document.querySelector('.mod-cf')?.__cyberFishing)`, 20000);
+const H = `document.querySelector('.mod-cf').__cyberFishing`;
+const rect = JSON.parse(await t.js(`JSON.stringify(document.querySelector('.mod-cf-stage').getBoundingClientRect().toJSON())`));
+console.log(await t.shot('cf-ready.png', { x: rect.x, y: rect.y, width: rect.width, height: rect.height }));
+await t.js(`(() => { const h=${H}; h.forceCatch('legend','neon-arowana'); h.hold(true); h.tick(600); return true; })()`);
+console.log(await t.shot('cf-reel.png', { x: rect.x, y: rect.y, width: rect.width, height: rect.height }));
+await t.js(`(() => { const h=${H}; for (let i=0;i<900;i++){const s=h.snapshot(); if(s.phase!=='reeling')break; h.hold(s.reel.fishPos>s.reel.hookPos); h.tick(16);} return true; })()`);
+console.log(await t.shot('cf-result.png', { x: rect.x, y: rect.y, width: rect.width, height: rect.height }));
+await t.js(`(() => { const h=${H}; h.setLevel(10); h.setSpot('abyss'); h.forceCatch('legend','quantum-sunfish'); h.hold(true); h.tick(700); return true; })()`);
+console.log(await t.shot('cf-abyss.png', { x: rect.x, y: rect.y, width: rect.width, height: rect.height }));
+await t.js('true');
+await import('node:fs').then(fs=>{fs.mkdirSync('/tmp/cfshots',{recursive:true});for (const f of fs.readdirSync('/tmp').filter(d=>d.startsWith('looseck-cf-shot-'))){for (const p of fs.readdirSync('/tmp/'+f)) if(p.endsWith('.png')) fs.copyFileSync('/tmp/'+f+'/'+p, '/tmp/cfshots/'+p); }});
+await t.close(); process.exit(0);

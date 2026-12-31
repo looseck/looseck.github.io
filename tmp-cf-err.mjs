@@ -1,0 +1,16 @@
+import { launchTestSite, sleep } from './tests/helpers/browser.mjs';
+const t = await launchTestSite({ name: 'cf-err' });
+t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
+await t.goto('', 100);
+await t.js(`window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.message||e.error)));window.addEventListener('unhandledrejection',e=>window.__errs.push('rej:'+String(e.reason)));true`);
+await t.goto('game/cyber-fishing', 200);
+await sleep(1500);
+console.log('errs', await t.js(`JSON.stringify(window.__errs,null,1)`));
+console.log('frames', await t.js(`(() => { const h=document.querySelector('.mod-cf').__cyberFishing; let n=0; const orig=requestAnimationFrame; let c=0; return JSON.stringify(h.snapshot().phase); })()`));
+await sleep(800);
+console.log('charge test', await t.js(`(() => { const st=document.querySelector('[data-stage]'); const r=st.getBoundingClientRect(); st.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1})); return 'ok'; })()`));
+await sleep(600);
+console.log('width', await t.js(`document.querySelector('[data-chargefill]').style.width`));
+console.log('errs2', await t.js(`JSON.stringify(window.__errs)`));
+await t.close();
+process.exit(0);

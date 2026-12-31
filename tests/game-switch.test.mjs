@@ -161,6 +161,7 @@ try {
   await sleep(160);
   await t.js(`document.querySelector('[data-game-confirm-accept]').click(); true`);
   await t.waitFor(`location.hash === '#game/number-merge' && ${READY}`, 8000);
+  await t.waitFor(`(() => { const i = document.querySelector('.detail-game-switch__indicator'); return Boolean(i) && i.classList.contains('is-ready') && !i.classList.contains('is-instant'); })()`, 6000);
   await sleep(650);
   checkBar('1280 桌面：确认放弃后切到霓虹 2048 且指示块对齐', await barInfo(), { mode: 'tabs', currentId: 'number-merge' });
 
@@ -172,6 +173,7 @@ try {
   const reducedInit = await barInfo();
   t.check('减弱动效：指示块无过渡（transition 0s）', reducedInit.transition.startsWith('0s'), JSON.stringify({ transition: reducedInit.transition }));
   await t.js(`document.querySelector('a[data-game-switch="number-merge"]').click(); true`);
+  await t.waitFor(`(() => { const i = document.querySelector('.detail-game-switch__indicator'); return Boolean(i) && i.classList.contains('is-ready') && !i.classList.contains('is-instant'); })()`, 6000);
   await sleep(220);
   const reducedAfter = await barInfo();
   checkBar('减弱动效：切换后指示块直接落位且对齐', reducedAfter, { mode: 'tabs', currentId: 'number-merge' });
@@ -257,7 +259,7 @@ try {
   t.setViewport(360, 640, { mobile: true, touch: true, dpr: 2 });
   await gotoGame('snake');
   await t.js(`document.querySelector('#detail-game-switch-select-trigger').click(); true`);
-  await sleep(300);
+  await sleep(900);
   const sheet = await t.js(`(() => {
     const panel = document.getElementById('detail-game-switch-select-panel');
     const pr = panel.getBoundingClientRect();
@@ -275,7 +277,7 @@ try {
   })()`);
   t.check('360 紧凑模式：底部面板承载全部游戏、标题 GAME_SWITCH、选项 54px、无溢出',
     !sheet.hidden && sheet.mode === 'sheet' && sheet.eyebrow === 'GAME_SWITCH // 切换游戏' && sheet.title === '切换游戏'
-    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪'])
+    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪', 'GAME_09 · 霓虹钓手'])
     && JSON.stringify(sheet.selected) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇'])
     && sheet.heights.every((x) => x >= 54)
     && sheet.left >= -0.5 && sheet.right <= sheet.vw + 0.5 && sheet.bottom <= sheet.vh + 0.5
@@ -330,6 +332,7 @@ try {
   await sleep(260);
   const hadPanel = await t.js(`Boolean(document.querySelector('.ui-select__panel:not([hidden])'))`);
   await t.js(`location.hash = '#about'; true`);
+  await t.waitFor(`!document.querySelector('[data-game-switch-bar]') && !document.getElementById('detail-game-switch-select-trigger')`, 6000);
   await sleep(520);
   const cleanup = await t.js(`(() => ({
     hash: location.hash,

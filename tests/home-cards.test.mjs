@@ -3,7 +3,7 @@
  * - 描述区固定 4 行（超长省略、短文案补齐），卡片高度不随介绍文案被撑开；
  * - 桌面 1280 / 平板 960 / 手机 390 / 320 下四张卡高度一致，底部标签单行不折高；
  * - 标准与特大阅读字号下描述完整可见、不裁切、页面无横向溢出；
- * - 首页文案与当前 8 款游戏 / 5 件工具数量同步且保持精简。
+ * - 首页文案与当前 9 款游戏 / 6 件工具数量同步且保持精简。
  * 运行：node tests/home-cards.test.mjs [--chrome <path>] [--shots <dir>]
  */
 import { launchTestSite } from './helpers/browser.mjs';
@@ -67,9 +67,9 @@ try {
   check('桌面 1280：四张卡描述区均为 4 行、无截断裁切，标签单行不折高',
     allDescriptionsFit(desktop.cards) && singleLineMeta(desktop.cards),
     JSON.stringify(desktop.cards.map((card) => ({ t: card.title, lh: card.descLineHeight, h: card.descHeight, scroll: card.descScrollHeight, client: card.descClientHeight, meta: card.metaHeight, clip: card.clippedMeta }))));
-  check('首页文案精简且与当前模块同步：8 款游戏 / 6 件工具，游戏大厅提及神经反应实验室、数独、猫令如山与糖豆玩具枪、工具箱提及微光花园与电子木鱼',
+  check('首页文案精简且与当前模块同步：9 款游戏 / 6 件工具，游戏大厅提及神经反应实验室、数独、猫令如山、糖豆玩具枪与霓虹钓手、工具箱提及微光花园与电子木鱼',
     desktop.cards[0].descText.includes('神经反应实验室') && desktop.cards[0].descText.includes('数独') && desktop.cards[0].descText.includes('猫令如山')
-    && desktop.cards[0].descText.includes('糖豆玩具枪') && desktop.cards[0].descText.includes('八款') && desktop.cards[0].metaText.includes('08 GAMES')
+    && desktop.cards[0].descText.includes('糖豆玩具枪') && desktop.cards[0].descText.includes('霓虹钓手') && desktop.cards[0].descText.includes('九款') && desktop.cards[0].metaText.includes('09 GAMES')
     && desktop.cards[1].descText.includes('微光花园') && desktop.cards[1].descText.includes('电子木鱼') && desktop.cards[1].metaText.includes('06 TOOLS')
     && desktop.cards[2].descText.includes('173 位角色') && desktop.cards[3].descText.includes('README')
     && desktop.cards.every((card) => card.descText.length <= 52),

@@ -52,7 +52,7 @@ try {
      1. 静态契约
      ======================================================================== */
   const game = GAMES.find((item) => item.id === 'sudoku');
-  check('GAMES 收录第 4 位游戏 sudoku，第 8 款加入后总数同步为 8', GAMES.length === 8 && Boolean(game), JSON.stringify({ count: GAMES.length, game: game?.id }));
+  check('GAMES 收录第 4 位游戏 sudoku，第 9 款加入后总数同步为 9', GAMES.length === 9 && Boolean(game), JSON.stringify({ count: GAMES.length, game: game?.id }));
   check(
     'sudoku 元数据完整：标题、可玩状态、第 4 位、封面与标签与当前实现一致',
     Boolean(game)
@@ -83,10 +83,10 @@ try {
     /sudoku:\s*\(\)\s*=>\s*import\('\.\/modules\/games\/sudoku\.js'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
       && /sudoku:\s*'modules\/games\/sudoku\.css'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
   );
-  check('工具箱数据更新为 6 件工具（含电子木鱼），首页文案更新为八款游戏与 08 GAMES',
+  check('工具箱数据更新为 6 件工具（含电子木鱼），首页文案已更新到 9 款游戏与 09 GAMES',
     TOOLS.length === 6
-      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('08 GAMES')
-      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('八款小游戏')
+      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('09 GAMES')
+      && fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('九款小游戏')
   );
 
   /* ========================================================================
@@ -670,8 +670,8 @@ try {
       && !desktop.overflowX && !desktop.docOverflowX,
     JSON.stringify(desktop)
   );
-  check('桌面游戏切换条完整收录 8 款游戏并包含霓虹数独当前项',
-    desktop.switchCount === 8
+  check('桌面游戏切换条完整收录 9 款游戏并包含霓虹数独当前项',
+    desktop.switchCount === 9
       && desktop.switchLabels.some((label) => label.includes('霓虹数独') && label.includes('当前'))
       && desktop.switchLabels.some((label) => label.includes('神经反应实验室')),
     JSON.stringify({ count: desktop.switchCount, labels: desktop.switchLabels })

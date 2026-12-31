@@ -1,0 +1,663 @@
+/* ==========================================================================
+   Module: cyber-fishing — 霓虹钓手
+   仅使用 .mod-cf-* 前缀，不覆盖全局变量；动画只用 transform / opacity。
+   ========================================================================== */
+
+.mod-cf {
+  --cf-mint: #3ee6c4;
+  --cf-cyan: #5be7ff;
+  --cf-gold: #ffd479;
+  --cf-pink: #ff7bd5;
+  --cf-red: #ff5c7a;
+  --cf-line: rgba(120, 194, 220, 0.22);
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 0 8px;
+  color: var(--text, #dbe7f5);
+}
+
+/* 顶部：钱包 + 钓点 ------------------------------------------------------- */
+.mod-cf-top {
+  display: grid;
+  gap: 10px;
+}
+
+.mod-cf-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(219, 231, 245, 0.78);
+}
+
+.mod-cf-coins,
+.mod-cf-level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--cf-line);
+  background: rgba(9, 22, 38, 0.72);
+}
+
+.mod-cf-coins i {
+  font-style: normal;
+  color: var(--cf-gold);
+}
+
+.mod-cf-coins b,
+.mod-cf-level b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-xpbar {
+  flex: 1 1 110px;
+  min-width: 90px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(120, 194, 220, 0.14);
+}
+
+.mod-cf-xpbar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cf-mint), var(--cf-cyan));
+  transition: width 220ms ease-out;
+}
+
+.mod-cf-xptext {
+  font-variant-numeric: tabular-nums;
+  color: rgba(219, 231, 245, 0.55);
+}
+
+.mod-cf-spots,
+.mod-cf-rods {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mod-cf-rods {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mod-cf-spot,
+.mod-cf-rod {
+  display: grid;
+  gap: 2px;
+  min-height: 46px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cf-line);
+  background: linear-gradient(180deg, rgba(13, 30, 48, 0.9), rgba(8, 18, 30, 0.92));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.mod-cf-spot b,
+.mod-cf-rod b {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #eaf3ff;
+}
+
+.mod-cf-spot em,
+.mod-cf-rod em {
+  font-style: normal;
+  font-size: 11px;
+  color: rgba(219, 231, 245, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-spot[aria-pressed="true"],
+.mod-cf-rod[aria-pressed="true"] {
+  border-color: rgba(62, 230, 196, 0.65);
+  box-shadow: 0 0 0 1px rgba(62, 230, 196, 0.25), 0 6px 18px rgba(6, 22, 34, 0.6);
+}
+
+.mod-cf-spot[aria-pressed="true"] b,
+.mod-cf-rod[aria-pressed="true"] b {
+  color: var(--cf-mint);
+}
+
+.mod-cf-spot.is-locked,
+.mod-cf-rod.is-locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.mod-cf-rod.is-owned em {
+  color: rgba(62, 230, 196, 0.75);
+}
+
+.mod-cf-spot:active,
+.mod-cf-rod:active {
+  transform: scale(0.985);
+}
+
+/* 钓场舞台 --------------------------------------------------------------- */
+.mod-cf-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--cf-line);
+  background: #050b18;
+  box-shadow: 0 10px 30px rgba(3, 12, 22, 0.55), inset 0 0 0 1px rgba(91, 231, 255, 0.06);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mod-cf-stage:focus-visible {
+  box-shadow: 0 0 0 2px rgba(62, 230, 196, 0.55), 0 10px 30px rgba(3, 12, 22, 0.55);
+}
+
+.mod-cf-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 384 / 216;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.mod-cf-hud {
+  position: absolute;
+  inset: 8px 10px auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.mod-cf-tide {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(91, 231, 255, 0.3);
+  background: rgba(5, 15, 26, 0.7);
+  color: var(--cf-cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-hint {
+  color: rgba(219, 231, 245, 0.72);
+  text-align: right;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.mod-cf-charge {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(91, 231, 255, 0.35);
+  background: rgba(4, 12, 20, 0.78);
+}
+
+.mod-cf-charge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(62, 230, 196, 0.85), rgba(255, 212, 121, 0.95), rgba(255, 123, 213, 0.9));
+}
+
+.mod-cf-charge-band {
+  position: absolute;
+  right: 8px;
+  top: -18px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--cf-gold);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.mod-cf-bubble {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--cf-gold);
+  background: rgba(5, 15, 26, 0.82);
+  color: var(--cf-gold);
+  font-size: 22px;
+  font-weight: 700;
+  animation: mod-cf-pop 420ms cubic-bezier(0.22, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+@keyframes mod-cf-pop {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.mod-cf-meters {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.mod-cf-meter {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(91, 231, 255, 0.3);
+  background: rgba(4, 12, 20, 0.8);
+}
+
+.mod-cf-meter span {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(238, 246, 255, 0.8);
+  z-index: 1;
+}
+
+.mod-cf-meter i {
+  display: block;
+  height: 100%;
+  transition: width 80ms linear;
+}
+
+.mod-cf-meter.is-progress i {
+  background: linear-gradient(90deg, rgba(62, 230, 196, 0.9), rgba(91, 231, 255, 0.9));
+}
+
+.mod-cf-meter.is-tension i {
+  background: linear-gradient(90deg, rgba(255, 212, 121, 0.9), rgba(255, 92, 122, 0.95));
+}
+
+.mod-cf-meters.is-danger .mod-cf-meter.is-tension {
+  border-color: rgba(255, 92, 122, 0.8);
+  animation: mod-cf-pulse 360ms ease-in-out infinite alternate;
+}
+
+@keyframes mod-cf-pulse {
+  from { box-shadow: 0 0 0 rgba(255, 92, 122, 0); }
+  to { box-shadow: 0 0 12px rgba(255, 92, 122, 0.55); }
+}
+
+/* 结算卡 ----------------------------------------------------------------- */
+.mod-cf-result {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(92%, 420px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(91, 231, 255, 0.32);
+  background: rgba(6, 16, 28, 0.94);
+  box-shadow: 0 12px 32px rgba(2, 8, 16, 0.7);
+  display: grid;
+  gap: 6px;
+  animation: mod-cf-rise 220ms cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+.mod-cf-result.is-first,
+.mod-cf-result.is-legend,
+.mod-cf-result.is-exotic {
+  border-color: rgba(255, 212, 121, 0.6);
+}
+
+.mod-cf-result.is-fail {
+  border-color: rgba(255, 92, 122, 0.5);
+}
+
+@keyframes mod-cf-rise {
+  from { transform: translate(-50%, 12px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+.mod-cf-result-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.mod-cf-result-rarity {
+  color: var(--cf-cyan);
+}
+
+.mod-cf-result-rarity.is-fail {
+  color: var(--cf-red);
+}
+
+.mod-cf-star {
+  font-style: normal;
+  color: var(--cf-gold);
+}
+
+.mod-cf-star.is-junk {
+  color: #8fa3b8;
+}
+
+.mod-cf-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  border: 1px solid rgba(120, 194, 220, 0.35);
+  color: rgba(219, 231, 245, 0.85);
+}
+
+.mod-cf-tag.is-first {
+  border-color: rgba(255, 212, 121, 0.6);
+  color: var(--cf-gold);
+}
+
+.mod-cf-tag.is-record {
+  border-color: rgba(255, 123, 213, 0.6);
+  color: var(--cf-pink);
+}
+
+.mod-cf-tag.is-junk {
+  border-color: rgba(143, 163, 184, 0.6);
+  color: #b6c6d8;
+}
+
+.mod-cf-tag.is-level {
+  border-color: rgba(62, 230, 196, 0.6);
+  color: var(--cf-mint);
+}
+
+.mod-cf-result-name {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.mod-cf-result-size {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(219, 231, 245, 0.7);
+}
+
+.mod-cf-result-reward {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--cf-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-result-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.mod-cf-result-actions button {
+  flex: 1 1 0;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(91, 231, 255, 0.34);
+  background: rgba(12, 30, 46, 0.9);
+  color: #eaf3ff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 160ms ease-out;
+}
+
+.mod-cf-result-actions button:first-child {
+  border-color: rgba(62, 230, 196, 0.6);
+  color: var(--cf-mint);
+}
+
+.mod-cf-result-actions button:active {
+  transform: scale(0.98);
+}
+
+/* 底部面板 --------------------------------------------------------------- */
+.mod-cf-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.mod-cf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mod-cf-toggle,
+.mod-cf-more {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--cf-line);
+  background: rgba(9, 22, 38, 0.72);
+  color: rgba(219, 231, 245, 0.8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+}
+
+.mod-cf-toggle[aria-pressed="true"] {
+  border-color: rgba(62, 230, 196, 0.55);
+  color: var(--cf-mint);
+}
+
+.mod-cf-toggle:active,
+.mod-cf-more:active {
+  transform: scale(0.98);
+}
+
+.mod-cf-more {
+  margin-left: auto;
+  border-color: rgba(91, 231, 255, 0.34);
+  color: var(--cf-cyan);
+}
+
+.mod-cf-more b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图鉴抽屉 --------------------------------------------------------------- */
+.mod-cf-sheet {
+  border-radius: 12px;
+  border: 1px solid var(--cf-line);
+  background: rgba(6, 16, 28, 0.92);
+  padding: 10px;
+  display: grid;
+  gap: 10px;
+  animation: mod-cf-sheet-in 200ms cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+@keyframes mod-cf-sheet-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.mod-cf-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mod-cf-tabs {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.mod-cf-tab,
+.mod-cf-sheet-close {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--cf-line);
+  background: rgba(12, 30, 46, 0.8);
+  color: rgba(219, 231, 245, 0.72);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mod-cf-tab[aria-selected="true"] {
+  border-color: rgba(62, 230, 196, 0.6);
+  color: var(--cf-mint);
+}
+
+.mod-cf-sheet-close {
+  width: 30px;
+  padding: 0;
+}
+
+.mod-cf-dex {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.mod-cf-dexitem {
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(120, 194, 220, 0.16);
+  background: rgba(9, 22, 38, 0.6);
+  display: grid;
+  gap: 4px;
+}
+
+.mod-cf-dexitem.is-unknown {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.mod-cf-dexitem-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mod-cf-dexitem-top b {
+  font-size: 12px;
+  color: #eaf3ff;
+}
+
+.mod-cf-dexrarity {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.mod-cf-dexitem p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(219, 231, 245, 0.62);
+}
+
+.mod-cf-dexitem em {
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(91, 231, 255, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 响应式 --------------------------------------------------------------- */
+@media (max-width: 560px) {
+  .mod-cf {
+    gap: 10px;
+  }
+
+  .mod-cf-hint {
+    display: none;
+  }
+
+  .mod-cf-rods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mod-cf-spot,
+  .mod-cf-rod {
+    min-height: 44px;
+  }
+
+  .mod-cf-more {
+    margin-left: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .mod-cf-stage {
+    display: grid;
+    place-items: center;
+    background: #040a14;
+  }
+
+  .mod-cf-canvas {
+    width: auto;
+    height: 58vh;
+    max-width: 100%;
+  }
+
+  .mod-cf-hud {
+    inset: 6px 8px auto 8px;
+  }
+}
+
+@media (max-width: 340px) {
+  .mod-cf-spots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-cf-bubble {
+    animation: none;
+  }
+
+  .mod-cf-result,
+  .mod-cf-sheet {
+    animation: none;
+  }
+
+  .mod-cf-meters.is-danger .mod-cf-meter.is-tension {
+    animation: none;
+  }
+
+  .mod-cf-xpbar i,
+  .mod-cf-meter i,
+  .mod-cf-spot,
+  .mod-cf-rod {
+    transition: none;
+  }
+}

@@ -89,7 +89,7 @@ try {
      ======================================================================== */
   const game = GAMES.find((item) => item.id === 'cat-command');
   check('GAMES 收录第七款游戏 cat-command，第 8 款加入后总数同步为 8',
-    GAMES.length === 8 && Boolean(game) && game.order === 7, JSON.stringify({ count: GAMES.length, game: game?.id, order: game?.order }));
+    GAMES.length === 9 && Boolean(game) && game.order === 7, JSON.stringify({ count: GAMES.length, game: game?.id, order: game?.order }));
 
   check('cat-command 元数据完整：标题、可玩状态、第 7 位、封面与标签',
     Boolean(game)
@@ -148,15 +148,17 @@ try {
   check('站点注册：app.js 的 GAME_MODULES / MODULE_STYLES 均包含 cat-command，桌面切换条上限 ≥ 8',
     /'cat-command':\s*\(\)\s*=>\s*import\('\.\/modules\/games\/cat-command\.js'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
       && /'cat-command':\s*'modules\/games\/cat-command\.css'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
-      && /GAME_SWITCH_WIDE_LIMIT\s*=\s*8/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')));
+      && /GAME_SWITCH_WIDE_LIMIT\s*=\s*9/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')));
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  check('首页与工具箱口径同步：8 款游戏 / 6 件工具、08 GAMES、猫令如山与糖豆玩具枪、建造日志含第八款首条',
+  check('首页与工具箱口径同步：9 款游戏 / 6 件工具、09 GAMES、猫令如山与糖豆玩具枪、霓虹钓手、建造日志含第九款首条',
     TOOLS.length === 6
-      && indexHtml.includes('08 GAMES')
-      && indexHtml.includes('八款小游戏')
+      && indexHtml.includes('09 GAMES')
+      && indexHtml.includes('九款小游戏')
       && indexHtml.includes('猫令如山')
       && indexHtml.includes('糖豆玩具枪')
+      && indexHtml.includes('霓虹钓手')
+      && indexHtml.includes('第九款小游戏「霓虹钓手」上线')
       && indexHtml.includes('第八款小游戏「糖豆玩具枪」上线')
       && indexHtml.includes('第七款小游戏「猫令如山」上线'));
 
@@ -212,7 +214,7 @@ try {
       && homeInfo.levels[0].name === '第一只小贼' && !homeInfo.levels[0].locked
       && homeInfo.startText.includes('第 1 夜') && homeInfo.progress.includes('0 / 9')
       && homeInfo.imgComplete && homeInfo.heroTitle === '今晚，听猫的。'
-      && homeInfo.guideItems === 3 && homeInfo.switchCount === 8,
+      && homeInfo.guideItems === 3 && homeInfo.switchCount === 9,
     JSON.stringify(homeInfo));
   await t.shot('cat-command-desktop-home.png');
 

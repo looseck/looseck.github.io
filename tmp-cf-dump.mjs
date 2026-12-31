@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import { launchTestSite } from './tests/helpers/browser.mjs';
+const t = await launchTestSite({ name: 'cf-dump' });
+t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
+await t.goto('game/cyber-fishing', 300);
+await t.waitFor(`Boolean(document.querySelector('.mod-cf')?.__cyberFishing)`, 20000);
+const url = await t.js(`(() => { const c=[...document.querySelectorAll('canvas')].find(x=>x.closest('.mod-cf')); return c.toDataURL('image/png'); })()`);
+fs.mkdirSync('/tmp/cfshots', { recursive: true });
+fs.writeFileSync('/tmp/cfshots/canvas-dump.png', Buffer.from(url.split(',')[1], 'base64'));
+console.log('len', url.length);
+await t.close(); process.exit(0);
