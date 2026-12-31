@@ -312,6 +312,29 @@ try {
   /* =====================================================================
      四、图鉴面板 / 终端分段 tab / 关闭按钮
      ===================================================================== */
+  const codexOpenFlash = await js(`(() => {
+    const h = ${HOOK};
+    h.openCodex(false);
+    const btn = document.querySelector('[data-action="codex"]');
+    btn.click();
+    const sheet = document.querySelector('[data-sheet]');
+    const cs = getComputedStyle(sheet);
+    const drawer = sheet.querySelector('.mod-cf-drawer');
+    const dcs = getComputedStyle(drawer);
+    return {
+      open: sheet.classList.contains('is-open'), op: cs.opacity, vis: cs.visibility, pe: cs.pointerEvents,
+      trans: cs.transitionDuration, outline: dcs.outlineStyle, anim: dcs.animationName,
+      cards: sheet.querySelectorAll('.mod-cf-dexitem').length
+    };
+  })()`);
+  check('图鉴打开即实底不闪烁：is-open 同一帧 opacity=1 / visibility=visible、无整层淡入过渡，面板无焦点描边，卡片已就绪',
+    codexOpenFlash.open === true && codexOpenFlash.op === '1' && codexOpenFlash.vis === 'visible'
+      && codexOpenFlash.pe === 'auto' && codexOpenFlash.trans === '0s'
+      && codexOpenFlash.outline === 'none' && codexOpenFlash.anim === 'mod-cf-sheet-in'
+      && codexOpenFlash.cards === 24,
+    JSON.stringify(codexOpenFlash));
+  await js(`(() => { ${HOOK}.openCodex(false); return true; })()`);
+  await sleep(240);
   await js(`(() => { const h = ${HOOK}; h.openCodex(true, 'fish'); return true; })()`);
   await sleep(320);
   const codexUi = await js(`(() => {
@@ -387,6 +410,12 @@ try {
     const list = q('[data-spotlist]');
     const close = q('[data-close-spots]');
     const cr = close.getBoundingClientRect();
+    const reef = o.querySelector('[data-spot="reef"]');
+    const rr = reef.getBoundingClientRect();
+    const reefPt = { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
+    const closePt = { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 };
+    const reefHit = document.elementFromPoint(reefPt.x, reefPt.y);
+    const closeHit = document.elementFromPoint(closePt.x, closePt.y);
     const items = [...o.querySelectorAll('[data-spot]')].map((b) => {
       const cs = getComputedStyle(b);
       const br = b.getBoundingClientRect();
@@ -406,7 +435,11 @@ try {
       listTouch: getComputedStyle(list).touchAction,
       inert: Boolean(q('.mod-cf')?.closest('[inert]')), htmlLocked: document.documentElement.classList.contains('mod-cf-modal-open'),
       paused: h.snapshot().paused, overlays: h.snapshot().overlays, backgroundInert: Boolean(q('footer')?.closest('[inert]')),
-      msgHidden: q('[data-spotmsg]').hidden
+      msgHidden: q('[data-spotmsg]').hidden,
+      sheetInert: Boolean(o.inert), sheetPE: getComputedStyle(o).pointerEvents,
+      reefHit: Boolean(reefHit && reefHit.closest('[data-spot="reef"]')),
+      closeHit: Boolean(closeHit && closeHit.closest('[data-close-spots]')),
+      reefPt, closePt
     };
   })()`);
   check('钓点按钮打开底部选择弹框：全屏固定遮罩 + body 顶层 + z≥8000，遮罩不透明且低于抽屉、点穿透层 inert + 锁滚动 + 暂停',
@@ -416,6 +449,9 @@ try {
       && modal.title === '选择钓点' && modal.close.w >= 44 && modal.close.h >= 44 && modal.close.radius === '2px' && modal.close.svg === true
       && modal.inert === true && modal.backgroundInert === true && modal.htmlLocked === true && modal.paused === true && modal.overlays.spots === true,
     JSON.stringify({ cover: modal.cover, z: modal.z, mask: modal.maskBg, drawer: modal.drawerBg, close: modal.close }));
+  check('钓点弹框真实命中：浮层自身不被锁成 inert / pointer-events:none，钓点项与关闭按钮 elementFromPoint 落在弹框内',
+    modal.sheetInert === false && modal.sheetPE === 'auto' && modal.reefHit === true && modal.closeHit === true,
+    JSON.stringify({ inert: modal.sheetInert, pe: modal.sheetPE, reefHit: modal.reefHit, closeHit: modal.closeHit }));
   check('钓点列表：霓虹港湾（浅水）/ 数据暗礁（中水）/ 深渊核心（深水）三张终端卡片，显示当前使用、锁定等级与深度条',
     modal.items.length === 3 && modal.items.map((i) => i.id).join(',') === 'harbor,reef,abyss'
       && modal.items[0].active === true && modal.items[0].locked === false && modal.items[0].text.includes('霓虹港湾') && modal.items[0].text.includes('浅水') && modal.items[0].text.includes('使用中')
@@ -424,7 +460,8 @@ try {
       && modal.items.every((i) => i.radius === '2px' && i.h >= 60)
       && modal.listOverflow === 'auto' && modal.listOverscroll === 'contain' && modal.listTouch === 'pan-y',
     JSON.stringify(modal.items.map((i) => [i.id, i.text, i.borderStyle, i.h])));
-  await js(`(() => { document.querySelector('[data-spot="reef"]').click(); return true; })()`);
+  await t.tapPoint(modal.reefPt.x, modal.reefPt.y);
+  await sleep(260);
   const lockedPick = await js(`(() => {
     const h = ${HOOK};
     const msg = document.querySelector('[data-spotmsg]');
@@ -445,32 +482,49 @@ try {
     wheelIsolation.afterY === wheelIsolation.beforeY && wheelIsolation.bodyOverflow === 'hidden',
     JSON.stringify(wheelIsolation));
   await sleep(220);
-  const maskClose = await js(`(async () => {
+  const blankInfo = await js(`(() => {
     const h = ${HOOK};
     const before = h.snapshot();
-    document.querySelector('[data-spotsheet] .mod-cf-mask').click();
-    await new Promise((r) => setTimeout(r, 340));
+    const o = document.querySelector('[data-spotsheet]');
+    const dr = o.querySelector('.mod-cf-drawer').getBoundingClientRect();
+    return { before, x: Math.round(innerWidth / 2), y: Math.max(14, Math.round(dr.top / 2)) };
+  })()`);
+  await t.tapPoint(blankInfo.x, blankInfo.y);
+  await sleep(340);
+  const maskClose = await js(`(() => {
+    const h = ${HOOK};
     const after = h.snapshot();
     const o = document.querySelector('[data-spotsheet]');
+    const cast = document.querySelector('[data-action="cast"]');
+    const cr = cast.getBoundingClientRect();
+    const under = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
     return {
-      wasOpen: before.overlays.spots, open: after.overlays.spots, phase: after.phase, paused: after.paused, locked: after.scrollLocked,
-      hint: after.hint, hintBefore: before.hint, playsBefore: before.audio.plays.length, playsAfter: after.audio.plays.length,
+      open: after.overlays.spots, phase: after.phase, paused: after.paused, locked: after.scrollLocked,
+      hint: after.hint, playsAfter: after.audio.plays.length,
       pointerEvents: getComputedStyle(o).pointerEvents, visibility: getComputedStyle(o).visibility,
-      htmlLocked: document.documentElement.classList.contains('mod-cf-modal-open'), pageY: window.scrollY
+      htmlLocked: document.documentElement.classList.contains('mod-cf-modal-open'), pageY: window.scrollY,
+      underOverlay: Boolean(under && under.closest('.mod-cf-overlay')), underCast: Boolean(under && under.closest('[data-action="cast"]'))
     };
   })()`);
+  maskClose.wasOpen = blankInfo.before.overlays.spots;
+  maskClose.hintBefore = blankInfo.before.hint;
+  maskClose.playsBefore = blankInfo.before.audio.plays.length;
   check('点遮罩空白只关闭弹框：不穿透到底层、不触发抛竿/收线，解除暂停 / inert / 滚动锁，保持页面滚动位置',
     maskClose.wasOpen === true && maskClose.open === false && maskClose.phase === 'ready'
       && maskClose.paused === false && maskClose.locked === false && maskClose.hint === maskClose.hintBefore
       && maskClose.playsAfter === maskClose.playsBefore && maskClose.pointerEvents === 'none' && maskClose.visibility === 'hidden'
-      && maskClose.htmlLocked === false && maskClose.pageY === pageBefore.y,
+      && maskClose.htmlLocked === false && maskClose.pageY === pageBefore.y
+      && maskClose.underOverlay === false && maskClose.underCast === true,
     JSON.stringify({ ...maskClose, pageYBefore: pageBefore.y }));
 
   /* -------- 关闭按钮 / Esc / 反复开关 / 等级选择 -------- */
-  await js(`(() => { document.querySelector('[data-close-spots]').click(); return true; })()`);
-  await sleep(260);
+  await js(`(() => { const h = ${HOOK}; h.openSpotSheet(true); return true; })()`);
+  await sleep(140);
+  const closePt = await js(`(() => { const b = document.querySelector('[data-close-spots]'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await t.tapPoint(closePt.x, closePt.y);
+  await sleep(280);
   const closeBtnClosed = await js(`(() => { const h = ${HOOK}.snapshot(); return { open: h.overlays.spots, paused: h.paused, locked: h.scrollLocked }; })()`);
-  check('钓点弹框关闭按钮（44px HUD 切角）关闭后恢复暂停与滚动状态', closeBtnClosed.open === false && closeBtnClosed.paused === false && closeBtnClosed.locked === false, JSON.stringify(closeBtnClosed));
+  check('钓点弹框关闭按钮（44px HUD 切角，真实点按）关闭后恢复暂停与滚动状态', closeBtnClosed.open === false && closeBtnClosed.paused === false && closeBtnClosed.locked === false, JSON.stringify(closeBtnClosed));
 
   await js(`(() => { const h = ${HOOK}; h.openSpotSheet(true); return true; })()`);
   await sleep(120);

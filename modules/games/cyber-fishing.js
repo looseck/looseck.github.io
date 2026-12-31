@@ -298,8 +298,10 @@ export function mount(root, options = {}) {
   function lockBackground() {
     document.documentElement.classList.add('mod-cf-modal-open');
     if (!document.body) return;
+    const overlayEls = [dom.sheet, dom.rodSheet, dom.spotSheet];
     [...document.body.children].forEach((el) => {
-      if (el === dom.sheet || el === dom.rodSheet) return;
+      // 三个浮层都挂在 body 顶层：必须全部排除，否则钓点弹框会把自己锁成 inert / pointer-events:none，整页无法点击
+      if (overlayEls.includes(el)) return;
       if (['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT'].includes(el.tagName)) return;
       if (bgLocks.some((item) => item.el === el)) return;
       bgLocks.push({ el, inert: Boolean(el.inert), aria: el.getAttribute('aria-hidden'), pe: el.style.pointerEvents });
