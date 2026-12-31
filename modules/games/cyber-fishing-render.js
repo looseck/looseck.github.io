@@ -39,6 +39,11 @@ const PALETTE = {
   gray: '#8fa3b8'
 };
 
+const JUNK_IDS = new Set([
+  'dead-mouse', 'expired-token', 'bsod-keycap', 'swollen-battery', 'moldy-cookie', 'mystery-usb',
+  'single-earbud', 'weedy-hdd', 'intern-badge', 'lost-404', 'todo-note', 'rubber-duck'
+]);
+
 const RARITY_COLORS = {
   common: '#cfe6ff',
   rare: '#5be7ff',
@@ -75,7 +80,7 @@ function buildSkyline(seed, count, baseY, maxHeight) {
 }
 
 export function createRenderer(canvas, { reduced = false } = {}) {
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   canvas.width = VIEW_W;
   canvas.height = VIEW_H;
   ctx.imageSmoothingEnabled = false;
@@ -94,6 +99,72 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   let vignette = 0;
   let vignetteTime = 0;
   let lowFps = false;
+
+  /* 结算弹窗右侧的像素渔获图：复用主舞台同一套鱼 / 电子垃圾像素画法，
+     画到独立的 128×96 逻辑画布上（统一像素密度、关闭平滑、无 emoji / 外链图）。 */
+  function drawCreaturePortrait(targetCanvas, entry, rarity = 'common', { reduced: isReduced = false } = {}) {
+    if (!targetCanvas || !entry) return false;
+    const portrait = targetCanvas.getContext('2d');
+    if (!portrait) return false;
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    const isJunk = Boolean(JUNK_IDS.has(entry.id)) || rarity === 'junk';
+    const glowColor = RARITY_COLORS[rarity] || PALETTE.cyan;
+    portrait.setTransform(1, 0, 0, 1, 0, 0);
+    portrait.clearRect(0, 0, w, h);
+    portrait.imageSmoothingEnabled = false;
+    // 水缸底色
+    portrait.fillStyle = '#061423';
+    portrait.fillRect(0, 0, w, h);
+    portrait.fillStyle = 'rgba(91, 231, 255, 0.07)';
+    for (let gy = 6; gy < h; gy += 8) portrait.fillRect(0, gy, w, 1);
+    for (let gx = 6; gx < w; gx += 8) portrait.fillRect(gx, 0, 1, h);
+    // 稀有度光晕
+    const cx = Math.round(w / 2);
+    const cy = Math.round(h / 2);
+    const halo = portrait.createRadialGradient(cx, cy, 2, cx, cy, Math.min(w, h) * 0.5);
+    halo.addColorStop(0, glowColor);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    portrait.globalAlpha = isJunk ? 0.16 : 0.3;
+    portrait.fillStyle = halo;
+    portrait.beginPath();
+    portrait.arc(cx, cy, Math.min(w, h) * 0.5, 0, Math.PI * 2);
+    portrait.fill();
+    portrait.globalAlpha = 1;
+    // 水底沙台
+    portrait.fillStyle = 'rgba(143, 163, 184, 0.22)';
+    portrait.fillRect(10, h - 12, w - 20, 2);
+    portrait.fillStyle = 'rgba(143, 163, 184, 0.12)';
+    portrait.fillRect(18, h - 9, w - 36, 2);
+
+    const swap = ctx;
+    ctx = portrait;
+    try {
+      if (isJunk) {
+        ctx.save();
+        ctx.translate(cx, cy + 2);
+        ctx.scale(6, 6);
+        drawJunkShape(entry, 0, 0);
+        ctx.restore();
+      } else {
+        const s0 = Math.min(2.7, Math.max(0.9, (entry?.len?.[1] || 24) / 40));
+        const boost = Math.max(1.5, Math.min(3.2, 2.3 / s0));
+        drawFishShape(entry, rarity, cx, cy, 1, 0, boost);
+      }
+    } finally {
+      ctx = swap;
+    }
+    // 右下角小气泡（静态像素点，动画交给 CSS，减弱动效时不动）
+    portrait.globalAlpha = 0.55;
+    portrait.fillStyle = glowColor;
+    portrait.fillRect(w - 16, 12, 3, 3);
+    portrait.fillRect(w - 22, 20, 2, 2);
+    portrait.fillRect(14, 16, 2, 2);
+    portrait.globalAlpha = 1;
+    void isReduced;
+    return true;
+  }
+
   let particles = [];
   let time = 0;
 
@@ -582,7 +653,143 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   }
 
   // 像素鱼：暗轮廓 + 主色身体 + 腹鳍高光 + 鳍 + 眼睛，按 id 派生体型与条纹。
+/* 特征鲜明的几种鱼改用专属像素剪影（水母 / 河豚 / 鱿鱼 / 蝠鲼 / 鲨鱼 / 小丑鱼），
+   其余鱼继续用参数化鱼形；两者都走同一 setCell 像素格，密度一致。 */
+const FISH_ART = {
+  'glow-jelly': {
+    palette: ['#7dffe8', '#3ee6c4', '#eaf3ff'],
+    rows: [
+      '....11111....',
+      '...1111111...',
+      '..113111311..',
+      '..111111111..',
+      '..122222221..',
+      '...1111111...',
+      '..2.2.2.2.2..',
+      '...2.2.2.2...',
+      '..2..2..2..2.'
+    ]
+  },
+  'photon-lantern': {
+    palette: ['#ffd479', '#5be7ff', '#eaf3ff'],
+    rows: [
+      '....11111....',
+      '...1111111...',
+      '..113111311..',
+      '..111111111..',
+      '..122222221..',
+      '...1111111...',
+      '..2.2.2.2.2..',
+      '...2.2.2.2...',
+      '..2..2..2..2.'
+    ]
+  },
+  'soda-puffer': {
+    palette: ['#ffd479', '#ff9f45', '#061423'],
+    rows: [
+      '..1..1..1..',
+      '.111111111.',
+      '.121111121.',
+      '11113131111',
+      '12111111121',
+      '11113131111',
+      '.121111121.',
+      '.111111111.',
+      '..1..1..1..'
+    ]
+  },
+  'ghost-squid': {
+    palette: ['#cfe6ff', '#b08cff', '#061423'],
+    rows: [
+      '...11111...',
+      '..1111111..',
+      '..1311131..',
+      '..1111111..',
+      '..1222221..',
+      '..1111111..',
+      '..2.2.2.2..',
+      '..2.2.2.2..',
+      '...2.2.2...'
+    ]
+  },
+  'bsod-ray': {
+    palette: ['#5be7ff', '#2f6bff', '#061423'],
+    rows: [
+      '.....111.....',
+      '...1111111...',
+      '.11112111111.',
+      '1111111111111',
+      '1311111111131',
+      '...1222221...',
+      '....1...1....',
+      '.....1.1.....'
+    ]
+  },
+  'abyss-ray': {
+    palette: ['#b08cff', '#ff7bd5', '#061423'],
+    rows: [
+      '.....111.....',
+      '...1111111...',
+      '.11112111111.',
+      '1111111111111',
+      '1311111111131',
+      '...1222221...',
+      '....1...1....',
+      '.....1.1.....'
+    ]
+  },
+  'servo-shark': {
+    palette: ['#8fa3b8', '#cfd8e3', '#061423'],
+    rows: [
+      '.......11....',
+      '......1111...',
+      '..1111111111.',
+      '.111111111111',
+      '.13111111111.',
+      '.11111111111.',
+      '..1.1.1.1....'
+    ]
+  },
+  'neon-clown': {
+    palette: ['#ff9f45', '#eaf3ff', '#061423'],
+    rows: [
+      '..11111...',
+      '.1111111..',
+      '113111311.',
+      '111111111.',
+      '112222111.',
+      '.1111111..',
+      '..1.1.1...'
+    ]
+  }
+};
+
+  /** 把字符网格像素画按 cell 大小画到 (x, y) 附近；facing=-1 时水平镜像 */
+  function drawPixelGrid(art, x, y, facing = 1, cell = 1) {
+    const rows = art.rows;
+    const w = rows[0]?.length || 0;
+    const ox = Math.round(x - (w * cell) / 2);
+    const oy = Math.round(y - (rows.length * cell) / 2);
+    for (let r = 0; r < rows.length; r += 1) {
+      const line = rows[r];
+      for (let c = 0; c < line.length; c += 1) {
+        const ch = line[c];
+        if (ch === '.' || ch === ' ') continue;
+        const color = art.palette[Number(ch) - 1];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        const col = facing < 0 ? (w - 1 - c) : c;
+        ctx.fillRect(ox + col * cell, oy + r * cell, cell, cell);
+      }
+    }
+  }
+
   function drawFishShape(entry, rarity, x, y, facing, wig, boost = 1) {
+    const fishArt = FISH_ART[entry?.id];
+    if (fishArt) {
+      drawPixelGrid(fishArt, x, y, facing, Math.max(1, Math.round(boost * 3)));
+      return;
+    }
     const color = RARITY_COLORS[rarity] || PALETTE.white;
     const seed = hashString(entry?.id || 'fish');
     // 体型跟着图鉴里的体长走：小杂鱼小，大肥鱼真的很大。
@@ -674,7 +881,184 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     }
   }
 
+/* 电子垃圾专属像素图标：每件渔获各有自己的小像素画（1 格 = 1 逻辑像素，
+   与鱼共用同一像素密度；展示弹窗里等比放大，不引入 emoji / 位图）。 */
+const JUNK_ART = {
+  'dead-mouse': {
+    palette: ['#cfd8e3', '#26384d', '#ff5c7a'],
+    rows: [
+      '..111111..',
+      '.11111111.',
+      '.12212211.',
+      '.12212211.',
+      '.11111111.',
+      '.12111121.',
+      '.11111111.',
+      '..1....1..'
+    ]
+  },
+  'expired-token': {
+    palette: ['#ffd479', '#8a6a25', '#061423'],
+    rows: [
+      '..1111111..',
+      '.112222211.',
+      '.121212121.',
+      '.122222221.',
+      '.121212121.',
+      '.112222211.',
+      '..1111111..',
+      '....131....'
+    ]
+  },
+  'bsod-keycap': {
+    palette: ['#2f6bff', '#5b9bff', '#eaf3ff'],
+    rows: [
+      '.1111111.',
+      '.1222221.',
+      '.1232321.',
+      '.1222221.',
+      '.1212121.',
+      '.1222221.',
+      '.1111111.'
+    ]
+  },
+  'swollen-battery': {
+    palette: ['#8fa3b8', '#cfd8e3', '#3ee6c4'],
+    rows: [
+      '....11.....',
+      '...1111....',
+      '.111111111.',
+      '.122222221.',
+      '.123333321.',
+      '.122222221.',
+      '.123333321.',
+      '.111111111.'
+    ]
+  },
+  'moldy-cookie': {
+    palette: ['#a8763e', '#d9a05b', '#6fbf73'],
+    rows: [
+      '..111111...',
+      '.12222211..',
+      '.123322222.',
+      '.122232221.',
+      '.122222221.',
+      '.123222211.',
+      '..1111111..'
+    ]
+  },
+  'mystery-usb': {
+    palette: ['#8fa3b8', '#eaf3ff', '#ff7bd5'],
+    rows: [
+      '....111111.',
+      '....122221.',
+      '.111111111.',
+      '.122222221.',
+      '.122332221.',
+      '.122222221.',
+      '.111111111.'
+    ]
+  },
+  'single-earbud': {
+    palette: ['#eaf3ff', '#b9c7d8'],
+    rows: [
+      '...1111...',
+      '..122221..',
+      '..122221..',
+      '..122221..',
+      '...1221...',
+      '...121....',
+      '...11.....',
+      '...1......'
+    ]
+  },
+  'weedy-hdd': {
+    palette: ['#8fa3b8', '#cfd8e3', '#3ee6c4'],
+    rows: [
+      '...3..3...',
+      '..33.33...',
+      '.11111111.',
+      '.12222221.',
+      '.12333321.',
+      '.12222221.',
+      '.11111111.',
+      '..333333..'
+    ]
+  },
+  'intern-badge': {
+    palette: ['#5be7ff', '#eaf3ff', '#8fa3b8'],
+    rows: [
+      '....11...',
+      '...1111..',
+      '.11111111',
+      '.12222221',
+      '.12333221',
+      '.12222221',
+      '.11111111'
+    ]
+  },
+  'lost-404': {
+    palette: ['#8fa3b8', '#dbe7f5', '#061423'],
+    rows: [
+      '.1111111.',
+      '.1222221.',
+      '.1232321.',
+      '.1222221.',
+      '.1232321.',
+      '.1222221.',
+      '.1222.21.'
+    ]
+  },
+  'todo-note': {
+    palette: ['#ffd479', '#fff0b8', '#a8763e'],
+    rows: [
+      '.11111111.',
+      '.122222221',
+      '.121111221',
+      '.122222221',
+      '.121112221',
+      '.122222211',
+      '.1111111..'
+    ]
+  },
+  'rubber-duck': {
+    palette: ['#ffd479', '#ff9f45', '#061423'],
+    rows: [
+      '...11.....',
+      '..1111....',
+      '..1311....',
+      '..111111..',
+      '.11111111.',
+      '.11111111.',
+      '..111111..'
+    ]
+  }
+};
+
   function drawJunkShape(entry, x, y) {
+    const art = JUNK_ART[entry?.id];
+    if (art) {
+      const rows = art.rows;
+      const ox = Math.round(x - (rows[0]?.length || 0) / 2);
+      const oy = Math.round(y - rows.length / 2);
+      ctx.fillStyle = PALETTE.gray;
+      for (let r = 0; r < rows.length; r += 1) {
+        const line = rows[r];
+        for (let c = 0; c < line.length; c += 1) {
+          const ch = line[c];
+          if (ch === '.' || ch === ' ') continue;
+          const color = art.palette[Number(ch) - 1];
+          if (!color) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(ox + c, oy + r, 1, 1);
+        }
+      }
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.fillRect(x - 1, oy - 2, 1, 2);
+      ctx.globalAlpha = 1;
+      return;
+    }
     const seed = hashString(entry?.id || 'junk');
     ctx.fillStyle = PALETTE.gray;
     if ((seed & 3) === 0) {
@@ -813,6 +1197,7 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     emit,
     step,
     draw,
+    drawCreaturePortrait,
     shake(amp = 2, dur = 120) {
       if (reducedMotion || !shakeEnabled) return;
       shakeAmp = Math.max(shakeAmp * (shakeTime > 0 ? 0.4 : 0), amp);

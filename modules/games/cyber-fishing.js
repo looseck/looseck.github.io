@@ -31,6 +31,8 @@ export const status = 'available';
 export const RECORDS_KEY = 'mod-cyber-fishing-records-v1';
 
 const CAST_FLIGHT_MS = 420;
+const RESULT_COOLDOWN_DEFAULT = 600;
+const RESULT_ENTER_MS = 240;
 const NIBBLE_WINDOW = [0.28, 0.62];
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legend: 3, exotic: 4, junk: -1 };
 const JUDGE_LABEL = { great: 'GREAT!', good: 'GOOD', ok: 'OK', miss: 'MISS' };
@@ -50,7 +52,7 @@ function esc(value) {
 function stars(rarity) {
   const meta = RARITY_META[rarity];
   if (!meta) return '';
-  if (rarity === 'junk') return '<span class="mod-cf-star is-junk">♻</span>';
+  if (rarity === 'junk') return '';
   return Array.from({ length: meta.stars }, () => '<span class="mod-cf-star">★</span>').join('');
 }
 
@@ -80,6 +82,14 @@ export function mount(root, options = {}) {
   let pauseReasons = new Set();
   let popTimer = 0;
   const timers = new Set();
+  const RESULT_COOLDOWN_MS = Math.min(800, Math.max(500, Number(options.resultCooldownMs) || RESULT_COOLDOWN_DEFAULT));
+  let resultLocked = false;
+  let resultCooldown = 0;
+  let resultAnim = 0;
+  let resultGuards = [];
+  let sessionElapsed = 0;
+  let sessionCatches = 0;
+  let sessionScore = 0;
 
   const dom = {};
   const shellId = `mod-cf-${Math.random().toString(36).slice(2, 8)}`;
@@ -199,6 +209,8 @@ export function mount(root, options = {}) {
   dom.sound = root.querySelector('[data-sound]');
   dom.shake = root.querySelector('[data-shake]');
   dom.castBtn = root.querySelector('[data-action="cast"]');
+  dom.rodBtn = root.querySelector('[data-action="rods"]');
+  dom.codexBtn = root.querySelector('[data-action="codex"]');
   dom.castLabel = root.querySelector('[data-castlabel]');
   dom.castSub = root.querySelector('[data-castsub]');
   dom.rodName = root.querySelector('[data-rodname]');
@@ -294,17 +306,148 @@ export function mount(root, options = {}) {
     if (dom.castSub.textContent !== sub) dom.castSub.textContent = sub;
   }
 
-  function showResult(markup, kind) {
+  /* ---- 结算弹窗：冷却期防误触 + 挂载时重新绑监听 + 左文右图 ---- */
+  function clearResultGuards() {
+    resultGuards.forEach((off) => off());
+    resultGuards = [];
+  }
+
+  /** 弹窗一挂载就在卡片上重新绑监听：吞掉收线 QTE 末尾的 pointerup/click 穿透，冷却期外才认明确按钮 */
+  function bindResultGuards(card) {
+    clearResultGuards();
+    if (!card) return;
+    const swallow = (event) => { event.stopPropagation(); };
+    ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'touchstart', 'touchend'].forEach((type) => {
+      card.addEventListener(type, swallow, { passive: false });
+      resultGuards.push(() => card.removeEventListener(type, swallow));
+    });
+    const onClick = (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      onResultCardClick(event, card);
+    };
+    card.addEventListener('click', onClick);
+    resultGuards.push(() => card.removeEventListener('click', onClick));
+  }
+
+  function setBottomLocked(locked) {
+    [dom.castBtn, dom.rodBtn, dom.codexBtn].forEach((button) => {
+      if (button) button.disabled = locked;
+    });
+  }
+
+  function lockResult() {
+    resultLocked = true;
+    resultCooldown = RESULT_COOLDOWN_MS;
+    resultAnim = RESULT_ENTER_MS;
+    dom.result.classList.add('is-locked');
+    dom.result.classList.remove('is-ready');
+    dom.result.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+    dom.shell.classList.add('is-result');
+    setBottomLocked(true);
+  }
+
+  function unlockResult() {
+    if (!resultLocked) return;
+    resultLocked = false;
+    resultCooldown = 0;
+    resultAnim = 0;
+    dom.result.classList.remove('is-locked');
+    dom.result.classList.add('is-ready');
+    dom.result.querySelectorAll('button').forEach((button) => { button.disabled = false; });
+  }
+
+  function showResult(kind, infoHtml, { portrait = null } = {}) {
     resultKind = kind;
-    dom.result.innerHTML = markup;
+    clearResultGuards();
+    const actions = kind === 'summary'
+      ? '<button type="button" data-again>继续钓鱼</button>'
+      : '<button type="button" data-again>再来一竿</button><button type="button" data-close-result>收工</button>';
+    const art = portrait ? html`
+            <div class="mod-cf-result-art is-${portrait.rarity || 'common'}" style="--cf-rarity:${portrait.color || '#5be7ff'}">
+              <canvas class="mod-cf-portrait" data-portrait width="128" height="96" role="img" aria-label="${esc(portrait.label || '渔获像素图')}"></canvas>
+              <span class="mod-cf-art-bubbles" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>` : '';
+    dom.result.innerHTML = html`
+      <div class="mod-cf-result-card" role="dialog" aria-modal="true" aria-label="${kind === 'summary' ? '收工结算' : '渔获结算'}">
+        <div class="mod-cf-result-body ${portrait ? 'has-art' : 'no-art'}">
+          <div class="mod-cf-result-info">${infoHtml}</div>
+          ${art}
+        </div>
+        <div class="mod-cf-result-actions">${actions}</div>
+      </div>`;
     dom.result.hidden = false;
     dom.result.className = `mod-cf-result is-${kind}`;
+    const card = dom.result.querySelector('.mod-cf-result-card');
+    bindResultGuards(card);
+    if (portrait && portrait.entry) {
+      const canvas = dom.result.querySelector('[data-portrait]');
+      renderer.drawCreaturePortrait(canvas, portrait.entry, portrait.rarity, { reduced });
+    }
+    lockResult();
   }
 
   function hideResult() {
     resultKind = '';
+    clearResultGuards();
+    resultLocked = false;
+    resultCooldown = 0;
+    resultAnim = 0;
     dom.result.hidden = true;
     dom.result.innerHTML = '';
+    dom.result.className = 'mod-cf-result';
+    dom.shell.classList.remove('is-result');
+    setBottomLocked(false);
+  }
+
+  function dismissResult() {
+    hideResult();
+    enterReady();
+  }
+
+  function openSummary() {
+    const minutes = Math.floor(sessionElapsed / 60000);
+    const seconds = Math.floor((sessionElapsed % 60000) / 1000);
+    const clock = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    const progress = codexProgress(state);
+    const stats = { catches: sessionCatches, score: sessionScore };
+    showResult('summary', html`
+      <div class="mod-cf-result-top"><span class="mod-cf-result-rarity">收工结算</span></div>
+      <b class="mod-cf-result-name">本次作钓</b>
+      <dl class="mod-cf-summary-grid">
+        <div><dt>用时</dt><dd>${clock}</dd></div>
+        <div><dt>得分</dt><dd>+${stats.score} ◎</dd></div>
+        <div><dt>上鱼</dt><dd>${stats.catches} 条</dd></div>
+        <div><dt>图鉴</dt><dd>${progress.found}/${CODEX_TOTAL}</dd></div>
+      </dl>
+      <p class="mod-cf-result-size">金币与进度都已存好，冷却一下再继续。</p>
+    `);
+    sessionElapsed = 0;
+    sessionCatches = 0;
+    sessionScore = 0;
+    setHint('本次作钓的收获都记下了');
+    setCastButton('收工结算', '点「继续钓鱼」回来');
+  }
+
+  /** 只有冷却结束、动画结束，且点在明确按钮上才生效；点卡片空白 / 遮罩一律忽略 */
+  function onResultCardClick(event, card) {
+    const button = event.target.closest('button[data-again], button[data-close-result]');
+    if (!button || !card.contains(button)) return;
+    if (resultLocked || resultCooldown > 0 || resultAnim > 0) {
+      if (!reduced) {
+        button.classList.remove('is-shake');
+        void button.offsetWidth;
+        button.classList.add('is-shake');
+      }
+      return;
+    }
+    if (button.hasAttribute('data-close-result')) {
+      audio.play('ui');
+      openSummary();
+      return;
+    }
+    audio.play('ui');
+    dismissResult();
   }
 
   function showPop(text, kind) {
@@ -512,7 +655,10 @@ export function mount(root, options = {}) {
     if (isJunk) tags.push('<span class="mod-cf-tag is-junk">电子垃圾</span>');
     if (applied.levelUps > 0) tags.push(`<span class="mod-cf-tag is-level">升到 Lv.${state.level}</span>`);
 
-    showResult(html`
+    sessionCatches += 1;
+    sessionScore += applied.coins;
+
+    showResult(applied.first ? 'first' : rarity, html`
       <div class="mod-cf-result-top">
         <span class="mod-cf-result-rarity" style="color:${meta.color}">${esc(meta.label)} ${stars(rarity)}</span>
         ${tags.join('')}
@@ -522,11 +668,7 @@ export function mount(root, options = {}) {
       <div class="mod-cf-result-reward">
         <span>+${applied.coins} ◎</span><span>+${applied.xp} XP</span>
       </div>
-      <div class="mod-cf-result-actions">
-        <button type="button" data-again>再来一竿</button>
-        <button type="button" data-close-result>收工</button>
-      </div>
-    `, applied.first ? 'first' : rarity);
+    `, { portrait: { entry, rarity, color: meta.color, label: `${entry.name}的像素图` } });
 
     phase = 'result';
     phaseTime = 0;
@@ -551,17 +693,13 @@ export function mount(root, options = {}) {
     }
     const title = reason === 'break' ? '红条拉满，鱼挣脱了' : reason === 'escape' ? '提竿晚了半拍，鱼溜了' : '浮漂没动，鱼没咬';
     const sub = reason === 'break' ? '滑块进判定区再点，别空按也别在鱼发力时按。' : '再来一竿，近岸鱼口更密。';
-    showResult(html`
+    showResult('fail', html`
       <div class="mod-cf-result-top">
         <span class="mod-cf-result-rarity is-fail">${reason === 'break' ? '脱钩' : reason === 'escape' ? '跑鱼' : '空竿'}</span>
       </div>
       <b class="mod-cf-result-name">${title}</b>
       <p class="mod-cf-result-size">${sub}</p>
-      <div class="mod-cf-result-actions">
-        <button type="button" data-again>再来一竿</button>
-        <button type="button" data-close-result>收工</button>
-      </div>
-    `, 'fail');
+    `);
     phase = 'result';
     phaseTime = 0;
     tug = null;
@@ -648,6 +786,12 @@ export function mount(root, options = {}) {
 
   /* ------------------------------------------------------------ 主循环 */
   function update(dt) {
+    sessionElapsed += dt * 1000;
+    if (resultLocked) {
+      if (resultAnim > 0) resultAnim = Math.max(0, resultAnim - dt * 1000);
+      if (resultCooldown > 0) resultCooldown = Math.max(0, resultCooldown - dt * 1000);
+      if (resultCooldown <= 0 && resultAnim <= 0) unlockResult();
+    }
     tideElapsed += dt * 1000;
     tide = tideAt(tideElapsed);
     dom.tide.textContent = `${tide.name} ${Math.ceil(tide.remainMs / 1000)}s`;
@@ -749,6 +893,7 @@ export function mount(root, options = {}) {
   function onStagePointerDown(event) {
     if (event.target.closest('button')) return;
     if (anyOverlayOpen()) return;
+    if (phase === 'result') return;
     event.preventDefault();
     dom.stage.focus({ preventScroll: true });
     primaryPress();
@@ -760,6 +905,7 @@ export function mount(root, options = {}) {
 
   function onCastPointerDown(event) {
     if (anyOverlayOpen()) return;
+    if (phase === 'result') return;
     if (phase === 'ready' || phase === 'charging') {
       event.preventDefault();
       startCharging();
@@ -779,11 +925,7 @@ export function mount(root, options = {}) {
   }
 
   function onCastClick() {
-    if (phase === 'result') {
-      audio.play('ui');
-      hideResult();
-      enterReady();
-    }
+    // 结算期间底栏禁用，不接受任何来自底栏的推进
   }
 
   function onKeyDown(event) {
@@ -792,8 +934,9 @@ export function mount(root, options = {}) {
       event.preventDefault();
       if (anyOverlayOpen()) return;
       if (phase === 'result') {
-        hideResult();
-        enterReady();
+        if (resultLocked || resultCooldown > 0 || resultAnim > 0) return;
+        audio.play('ui');
+        dismissResult();
         return;
       }
       primaryPress();
@@ -880,14 +1023,6 @@ export function mount(root, options = {}) {
     save(true);
   }
 
-  function onResultClick(event) {
-    if (event.target.closest('[data-again]') || event.target.closest('[data-close-result]')) {
-      audio.play('ui');
-      hideResult();
-      enterReady();
-    }
-  }
-
   function onDexTab(event) {
     const button = event.target.closest('[data-tab]');
     if (!button) return;
@@ -915,7 +1050,7 @@ export function mount(root, options = {}) {
     if (event.target.closest('[data-spot-cycle]')) onSpotCycle();
     else if (event.target.closest('[data-sound]')) onSoundToggle();
     else if (event.target.closest('[data-shake]')) onShakeToggle();
-    else if (event.target.closest('[data-result]')) onResultClick(event);
+    else if (event.target.closest('[data-result]')) return;
     else if (event.target.closest('[data-action="cast"]')) onCastClick();
     else if (event.target.closest('[data-action="rods"]')) openOverlay('rods', true);
     else if (event.target.closest('[data-action="codex"]')) openOverlay('codex', true);
@@ -980,6 +1115,14 @@ export function mount(root, options = {}) {
     resultKind,
     overlays: { rods: !dom.rodSheet.hidden, codex: !dom.sheet.hidden },
     resultOpen: Boolean(resultKind),
+    resultLocked,
+    resultCooldownLeft: Math.round(resultCooldown),
+    resultAnimLeft: Math.round(resultAnim),
+    bottomLocked: Boolean(dom.castBtn.disabled && dom.rodBtn.disabled && dom.codexBtn.disabled),
+    shellClass: dom.shell.className,
+    portrait: Boolean(dom.result.querySelector('[data-portrait]')),
+    summary: resultKind === 'summary',
+    session: { elapsed: Math.round(sessionElapsed), catches: sessionCatches, score: sessionScore },
     resultText: dom.result.hidden ? '' : dom.result.textContent.replace(/\s+/g, ' ').trim(),
     hint: dom.hint.textContent,
     castLabel: dom.castLabel.textContent,
@@ -1013,7 +1156,11 @@ export function mount(root, options = {}) {
       if (phase === 'charging') { releaseCast(); return 'casting'; }
       if (phase === 'bite') { enterReeling(); return 'reeling'; }
       if (phase === 'reeling') return pressTug();
-      if (phase === 'result') { hideResult(); enterReady(); return 'ready'; }
+      if (phase === 'result') {
+        if (resultLocked || resultCooldown > 0 || resultAnim > 0) return 'result';
+        dismissResult();
+        return 'ready';
+      }
       return phase;
     },
     release() {
@@ -1075,6 +1222,28 @@ export function mount(root, options = {}) {
       if (open) renderDex(tab);
       return !dom.sheet.hidden;
     },
+    resultButtons() {
+      return [...dom.result.querySelectorAll('button')].map((button) => ({
+        action: button.hasAttribute('data-close-result') ? 'close' : 'again',
+        label: button.textContent.trim(),
+        disabled: button.disabled
+      }));
+    },
+    clickResult(which = 'again') {
+      const selector = which === 'close' ? '[data-close-result]' : '[data-again]';
+      const button = dom.result.querySelector(selector);
+      if (!button) return false;
+      button.click();
+      return true;
+    },
+    clickResultBackdrop() {
+      dom.result.click();
+      return resultKind;
+    },
+    skipCooldown() {
+      if (resultLocked) { resultCooldown = 0; resultAnim = 0; unlockResult(); }
+      return resultLocked;
+    },
     pause() { pauseGame('manual'); return paused; },
     resume() { resumeGame('manual'); return paused; },
     reward(coins = 100, xp = 100) {
@@ -1088,6 +1257,7 @@ export function mount(root, options = {}) {
       id, title, status, spots: SPOTS.length, fish: FISH.length, junk: JUNK.length,
       rods: RODS.length, codexTotal: CODEX_TOTAL,
       patterns: ['steady', 'speedup', 'step', 'reverse', 'blink', 'heavy'],
+      resultCooldownMs: RESULT_COOLDOWN_MS,
       gains: { ...SLIDER_GAIN },
       limits: { ...SLIDER_LIMIT },
       rarityRank: { ...RARITY_RANK }

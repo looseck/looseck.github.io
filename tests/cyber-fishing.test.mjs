@@ -131,7 +131,7 @@ try {
   check('潮汐每 45 秒换一段：平潮 → 涨潮 → 落潮', tidePoints.join(',') === 'calm,calm,rising,falling,calm' && TIDE_PHASE_MS === 45000,
     tidePoints.join(','));
 
-  const waits = { near: waitDuration({ band: 'near', tide: 'calm' }), mid: waitDuration({ band: 'mid', tide: 'calm' }), far: waitDuration({ band: 'far', tide: 'calm' }) };
+  const waits = { near: waitDuration({ band: 'near', tide: 'calm', rng: seeded(7) }), mid: waitDuration({ band: 'mid', tide: 'calm', rng: seeded(7) }), far: waitDuration({ band: 'far', tide: 'calm', rng: seeded(7) }) };
   check('等口时长在 1200–4200ms（远投更久、近岸更快），咬钩窗口 ≥1100ms 且好竿子更宽',
     waits.near >= 1200 && waits.far <= 4200 && waits.far > waits.near
       && biteWindow(ROD_BY_ID.pixel) >= BITE_BASE_MS
@@ -607,10 +607,202 @@ try {
   const saved = await js(`JSON.parse(localStorage.getItem('mod-cyber-fishing-records-v1')).dex`);
   check('收获后存档立即写入 localStorage（含图鉴记录）', Boolean(saved[won.catch.id]), JSON.stringify(saved).slice(0, 80));
 
+  /* =====================================================================
+     二·五、结算弹窗防误触冷却 + 左文右图像素渔获图
+     ===================================================================== */
+  // 此时刚上鱼，结算弹窗刚挂载（冷却 600ms 未消耗）
+  const lockState = await js(`(() => {
+    const h = ${HOOK};
+    const s = h.snapshot();
+    const r = document.querySelector('[data-result]');
+    const card = r.querySelector('.mod-cf-result-card');
+    const bottom = [...document.querySelectorAll('.mod-cf-bottom button')];
+    const stage = document.querySelector('.mod-cf-stage');
+    const cd = s.resultCooldownLeft;
+    // 模拟收线最后一下抬手后的连点：背景、卡片空白、两个按钮（.click() 与合成事件）、空格、画布、底栏
+    r.click();
+    card.click();
+    h.clickResult('again'); h.clickResult('close'); h.clickResult('again');
+    for (let i = 0; i < 6; i += 1) r.querySelector('[data-again]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    r.querySelector('[data-close-result]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 4; i += 1) stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3 + i }));
+    stage.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }));
+    bottom.forEach((b) => b.click());
+    const after = h.snapshot();
+    return { beforeKind: s.resultKind, cd, locked: s.resultLocked, afterPhase: after.phase, afterKind: after.resultKind,
+      lockedClass: r.classList.contains('is-locked'), readyClass: r.classList.contains('is-ready'),
+      btnDisabled: h.resultButtons().every((b) => b.disabled), btnNames: h.resultButtons().map((b) => b.label),
+      btnOpacity: getComputedStyle(r.querySelector('[data-again]')).opacity,
+      bottomDisabled: bottom.every((b) => b.disabled), bottomPE: getComputedStyle(document.querySelector('.mod-cf-bottom')).pointerEvents,
+      bottomOpacity: parseFloat(getComputedStyle(document.querySelector('.mod-cf-bottom')).opacity),
+      shell: s.shellClass.includes('is-result'), bottomLocked: after.bottomLocked, hudHidden: getComputedStyle(document.querySelector('.mod-cf-hud')).visibility };
+  })()`);
+  check('结算弹窗冷却期（默认 600ms）：按钮禁用半透明、底栏锁定变暗、连点/空格/画布/背景全不响应',
+    lockState.locked === true && lockState.cd > 0 && lockState.cd <= 600
+      && lockState.afterPhase === 'result' && lockState.afterKind === lockState.beforeKind
+      && lockState.lockedClass === true && lockState.readyClass === false
+      && lockState.btnDisabled === true && lockState.btnNames.join(',') === '再来一竿,收工'
+      && parseFloat(lockState.btnOpacity) < 0.75
+      && lockState.bottomDisabled === true && lockState.bottomPE === 'none' && lockState.bottomOpacity < 0.5
+      && lockState.shell === true && lockState.bottomLocked === true && lockState.hudHidden === 'hidden',
+    JSON.stringify(lockState));
+
+  const cdMid = await js(`(() => {
+    const h = ${HOOK}; h.tick(120, 20);
+    const s = h.snapshot(); const pressed = h.press(); const s2 = h.snapshot();
+    return { locked: s.resultLocked, left: s.resultCooldownLeft, pressed, phase: s2.phase, disabled: h.resultButtons().some((b) => b.disabled) };
+  })()`);
+  check('冷却未满（120ms）时：仍然锁定，钩子 press() 也无法跳过弹窗',
+    cdMid.locked === true && cdMid.left > 0 && cdMid.pressed === 'result' && cdMid.phase === 'result' && cdMid.disabled === true,
+    JSON.stringify(cdMid));
+
+  const portraitInfo = await js(`(() => {
+    const cv = document.querySelector('[data-result] [data-portrait]');
+    if (!cv) return { exists: false };
+    const g = cv.getContext('2d');
+    const d = g.getImageData(0, 0, cv.width, cv.height).data;
+    let painted = 0, sum = 0; const colors = new Set();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] + d[i + 1] + d[i + 2] > 90) painted += 1;
+      sum = (sum * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007;
+      if ((i / 4) % 5 === 0) colors.add(((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5));
+    }
+    const art = document.querySelector('.mod-cf-result-art').getBoundingClientRect();
+    const info = document.querySelector('.mod-cf-result-info').getBoundingClientRect();
+    const text = document.querySelector('[data-result]').textContent;
+    const artStyle = getComputedStyle(document.querySelector('.mod-cf-result-art'));
+    return { exists: true, w: cv.width, h: cv.height, painted, sum, colors: colors.size, artW: Math.round(art.width), artH: Math.round(art.height),
+      artRightOfInfo: art.left >= info.right - 1,
+      emoji: [...text].some((ch) => { const cp = ch.codePointAt(0); return cp >= 0x1F000 || (cp >= 0x2600 && cp <= 0x27BF && cp !== 0x2605 && cp !== 0x2606); }), img: document.querySelectorAll('[data-result] img').length,
+      label: cv.getAttribute('aria-label'), border: artStyle.borderColor, smoothing: g.imageSmoothingEnabled };
+  })()`);
+  check('结算弹窗左文右图：右侧 128×96 画布绘出当前渔获像素图（非空、多色、像素化、无 emoji / 外链图 / 占位符）',
+    portraitInfo.exists === true && portraitInfo.w === 128 && portraitInfo.h === 96 && portraitInfo.painted > 400 && portraitInfo.colors >= 4
+      && portraitInfo.artW >= 76 && portraitInfo.artH >= 56 && portraitInfo.artRightOfInfo === true
+      && portraitInfo.emoji === false && portraitInfo.img === 0 && /像素图/.test(portraitInfo.label)
+      && portraitInfo.smoothing === false,
+    JSON.stringify(portraitInfo));
+
+  const cdEnd = await js(`(() => {
+    const h = ${HOOK};
+    h.tick(520, 20);
+    const s = h.snapshot();
+    return { locked: s.resultLocked, left: s.resultCooldownLeft, btnDisabled: h.resultButtons().some((b) => b.disabled),
+      bottomLocked: s.bottomLocked, ready: document.querySelector('[data-result]').classList.contains('is-ready'),
+      bottomPE: getComputedStyle(document.querySelector('.mod-cf-bottom')).pointerEvents,
+      btnOpacity: parseFloat(getComputedStyle(document.querySelector('[data-again]')).opacity) };
+  })()`);
+  check('冷却计时走完后：弹窗按钮恢复不透明可点，底栏在弹窗存在期间保持锁定（避免双「再来一竿」）',
+    cdEnd.locked === false && cdEnd.left === 0 && cdEnd.btnDisabled === false && cdEnd.bottomLocked === true
+      && cdEnd.ready === true && cdEnd.bottomPE === 'none',
+    JSON.stringify(cdEnd));
+
+  const againClick = await js(`(() => { const h = ${HOOK}; h.clickResult('again'); return h.snapshot(); })()`);
+  check('冷却结束后点弹窗内「再来一竿」正常回到 ready，底栏锁定同步解除',
+    againClick.phase === 'ready' && againClick.resultOpen === false && againClick.bottomLocked === false && !againClick.shellClass.includes('is-result'),
+    JSON.stringify({ phase: againClick.phase, bottomLocked: againClick.bottomLocked }));
+  const readyAgain = againClick;
+  check('清空结算卡后底层提示恢复显示', await js(`getComputedStyle(document.querySelector('.mod-cf-hud')).visibility`) !== 'hidden');
+
+  /* ---------------------- 收工结算（也要过冷却） ---------------------- */
+  const junkCatch = await js(`(() => {
+    const h = ${HOOK};
+    h.forceCatch('junk', 'dead-mouse');
+    for (let i = 0; i < 16 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.5); h.press(); }
+    const s = h.snapshot();
+    const r = document.querySelector('[data-result]');
+    const cv = r.querySelector('[data-portrait]');
+    let sum = 0, painted = 0;
+    if (cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      for (let i = 0; i < d.length; i += 4) { if (d[i] + d[i + 1] + d[i + 2] > 90) painted += 1; sum = (sum * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007; } }
+    return { phase: s.phase, kind: s.resultKind, locked: s.resultLocked, text: s.resultText, hasPortrait: Boolean(cv), sum, painted,
+      label: cv?.getAttribute('aria-label') || '' };
+  })()`);
+  check('电子垃圾（旧鼠标）也弹出结算：右侧有专属像素图（非空且与鱼类不同）、标「电子垃圾」',
+    junkCatch.phase === 'result' && junkCatch.locked === true && junkCatch.hasPortrait === true && junkCatch.painted > 400
+      && junkCatch.sum !== portraitInfo.sum && junkCatch.text.includes('电子垃圾') && junkCatch.text.includes('三击鼠标')
+      && /三击鼠标/.test(junkCatch.label),
+    JSON.stringify({ kind: junkCatch.kind, painted: junkCatch.painted, text: junkCatch.text.slice(0, 60) }));
+
+  // 冷却期内点「收工」不能直接进结算
+  const closeBlocked = await js(`(() => { const h = ${HOOK}; h.clickResult('close'); const s = h.snapshot(); return { phase: s.phase, kind: s.resultKind, locked: s.resultLocked }; })()`);
+  check('冷却期内点「收工」被吞掉，不会误进最终结算', closeBlocked.phase === 'result' && closeBlocked.kind !== 'summary' && closeBlocked.locked === true,
+    JSON.stringify(closeBlocked));
+
+  const summaryOpen = await js(`(() => {
+    const h = ${HOOK}; h.tick(700, 20); h.clickResult('close');
+    const s = h.snapshot();
+    const r = document.querySelector('[data-result]');
+    const closeBtn = r.querySelector('[data-close-result]');
+    const before = s.resultKind;
+    h.clickResult('again'); h.clickResult('again'); r.click(); h.press();
+    document.querySelector('.mod-cf-stage').dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }));
+    const after = h.snapshot();
+    return { before, summary: s.summary, locked: s.resultLocked, text: s.resultText, closeBtn: Boolean(closeBtn),
+      buttons: h.resultButtons().map((b) => b.label), afterKind: after.resultKind, afterPhase: after.phase,
+      bottomLocked: s.bottomLocked, shell: s.shellClass.includes('is-result') };
+  })()`);
+  check('冷却结束后点「收工」进入最终结算：展示用时 / 得分 / 上鱼 / 图鉴，且同样先锁定冷却、连点不穿透',
+    summaryOpen.before === 'summary' && summaryOpen.summary === true && summaryOpen.locked === true && summaryOpen.closeBtn === false
+      && summaryOpen.buttons.join(',') === '继续钓鱼'
+      && summaryOpen.text.includes('收工结算') && summaryOpen.text.includes('用时') && summaryOpen.text.includes('得分')
+      && summaryOpen.text.includes('图鉴') && summaryOpen.text.includes('上鱼')
+      && summaryOpen.afterKind === 'summary' && summaryOpen.afterPhase === 'result'
+      && summaryOpen.bottomLocked === true && summaryOpen.shell === true,
+    JSON.stringify({ ...summaryOpen, text: summaryOpen.text.slice(0, 80) }));
+
+  const cdEarly = await js(`(() => { const h = ${HOOK}; h.tick(500, 20); const s = h.snapshot(); return { locked: s.resultLocked, left: s.resultCooldownLeft }; })()`);
+  check('收工结算冷却按独立 600ms 重新计时（未满时仍锁定）', cdEarly.locked === true && cdEarly.left > 0, JSON.stringify(cdEarly));
+  const summaryExit = await js(`(() => { const h = ${HOOK}; h.tick(200, 20); h.clickResult('again'); return h.snapshot(); })()`);
+  check('收工结算冷却后点「继续钓鱼」回到 ready，本次用时/得分统计清零、底栏恢复',
+    summaryExit.phase === 'ready' && summaryExit.resultOpen === false && summaryExit.bottomLocked === false
+      && summaryExit.session.catches === 0 && summaryExit.session.score === 0 && summaryExit.session.elapsed < 1500,
+    JSON.stringify(summaryExit.session));
+
+  /* ---------------------- 各类渔获像素图互不重复 ---------------------- */
+  const portraitVariety = await js(`(() => {
+    const h = ${HOOK};
+    const plan = [['rare', 'wave-damsel'], ['rare', 'glow-jelly'], ['legend', 'cobalt-marlin'], ['exotic', 'fatfish-ancestor'], ['junk', 'expired-token'], ['junk', 'lost-404']];
+    const out = [];
+    for (const [rarity, id] of plan) {
+      if (h.snapshot().phase === 'result') { h.tick(700, 20); h.clickResult('again'); }
+      if (!h.forceCatch(rarity, id)) { out.push({ id, error: 'forceCatch failed' }); continue; }
+      for (let i = 0; i < 16 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.5); h.press(); }
+      const cv = document.querySelector('[data-result] [data-portrait]');
+      let sum = 0, painted = 0, colors = new Set();
+      if (cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] + d[i + 1] + d[i + 2] > 90) painted += 1;
+          sum = (sum * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007;
+          if ((i / 4) % 5 === 0) colors.add(((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5));
+        } }
+      out.push({ id, has: Boolean(cv), painted, sum, colors: colors.size, label: cv?.getAttribute('aria-label') || '' });
+    }
+    return out;
+  })()`);
+  check('普通 / 稀有 / 传说 / 异变鱼与电子垃圾（过期 Token、404）各有不同像素渔获图：全部非空、无 emoji、画布互不重复',
+    portraitVariety.length === 6 && portraitVariety.every((item) => item.has && item.painted > 300 && !item.error && /像素图/.test(item.label))
+      && new Set(portraitVariety.map((item) => item.sum)).size === 6,
+    JSON.stringify(portraitVariety.map((item) => `${item.id}:${item.painted}:${item.has}`)));
+
+  const longNameFits = await js(`(() => {
+    const h = ${HOOK};
+    const info = document.querySelector('.mod-cf-result-info').getBoundingClientRect();
+    const card = document.querySelector('.mod-cf-result-card').getBoundingClientRect();
+    const stage = document.querySelector('.mod-cf-stage').getBoundingClientRect();
+    const r = document.querySelector('[data-result]');
+    const name = document.querySelector('.mod-cf-result-name');
+    return { name: name.textContent, nameH: name.getBoundingClientRect().height, nameW: name.getBoundingClientRect().width,
+      fitsCard: info.right <= card.right + 1, cardInStage: card.height <= stage.height + 1,
+      scrollable: r.scrollHeight > r.clientHeight + 1 || card.height <= stage.height + 1,
+      buttons: h.resultButtons().map((b) => b.label) };
+  })()`);
+  check('长名称渔获（如大肥鱼始祖）在弹窗内换行不溢出、卡片不遮挡按钮',
+    longNameFits.name.length > 0 && longNameFits.fitsCard && longNameFits.cardInStage && longNameFits.buttons.includes('再来一竿') && longNameFits.buttons.includes('收工'),
+    JSON.stringify(longNameFits));
+  await js(`(() => { const h = ${HOOK}; h.tick(700, 20); h.clickResult('again'); return true; })()`);
+
   /* ---------------------- 红条满：自动脱钩（轻量失败） ---------------------- */
-  await js(`(() => { ${HOOK}.press(); return true; })()`);
-  const readyAgain = await js(`${HOOK}.snapshot()`);
-  check('点「再来一竿」回到 ready 并清空结算卡', readyAgain.phase === 'ready' && readyAgain.resultOpen === false && readyAgain.tugVisible === false);
 
   await js(`(() => { const h = ${HOOK}; h.press(); h.tick(950, 16); h.release(); h.tick(600, 16); h.forceBite(); h.tick(30, 16); h.press(); return h.snapshot().phase; })()`);
   const beforeFail = await js(`${HOOK}.snapshot()`);
@@ -622,18 +814,19 @@ try {
   const lost = await js(`${HOOK}.snapshot()`);
   check('红条拉满自动判定脱钩：轻量失败提示、不扣金币、记录清空、可再来一竿',
     beforeFail.phase === 'reeling' && lost.phase === 'result' && lost.resultKind === 'fail' && lost.resultOpen === true
-      && lost.coins === won.coins && lost.tug === null && lost.resultText.includes('红条拉满')
+      && lost.coins === beforeFail.coins && lost.tug === null && lost.resultText.includes('红条拉满')
       && lost.audio.plays.includes('tug-fail'),
     JSON.stringify({ kind: lost.resultKind, text: lost.resultText.slice(0, 60), coins: lost.coins }));
 
-  await js(`(() => { ${HOOK}.press(); return true; })()`);
+  await js(`(() => { const h = ${HOOK}; if (h.snapshot().phase === 'result') { h.tick(700, 20); h.press(); } return true; })()`);
 
   /* ---------------------- 提竿晚了 ---------------------- */
   await js(`(() => { const h = ${HOOK}; h.press(); h.tick(950, 16); h.release(); h.tick(600, 16); h.forceBite(); h.tick(30, 16); return h.snapshot().phase; })()`);
   const lateBiteWindow = await js(`(() => { const h = ${HOOK}; h.tick(2000, 30); return { phase: h.snapshot().phase, kind: h.snapshot().resultKind, text: h.snapshot().resultText }; })()`);
   check('咬钩后超过窗口不提竿：自动跑鱼提示（轻量失败）', lateBiteWindow.phase === 'result' && lateBiteWindow.kind === 'fail'
     && lateBiteWindow.text.includes('鱼溜了'), lateBiteWindow.text.slice(0, 60));
-  await js(`(() => { ${HOOK}.press(); return true; })()`);
+  await js(`(() => { const h = ${HOOK}; if (h.snapshot().phase === 'result') { h.tick(700, 20); h.press(); } return true; })()`);
+
 
   /* ---------------------- 六种滑块模式都实际可遇到（配置驱动） ---------------------- */
   const patternRun = await js(`(() => {
@@ -641,13 +834,14 @@ try {
     const ids = ['wave-damsel', 'cobalt-marlin', 'servo-shark', 'neon-koi', 'glow-jelly', 'data-whale-calf'];
     const seen = [];
     for (const fishId of ids) {
+      if (h.snapshot().phase === 'result') { h.tick(700, 20); h.press(); }
       h.press(); h.tick(950, 16); h.release(); h.tick(600, 16); h.forceBite(); h.tick(30, 16);
       h.forceCatch('common', fishId);
       const s = h.snapshot();
       const track = document.querySelector('[data-track]');
       seen.push({ id: fishId, pattern: s.pattern, fishPattern: s.catch?.pattern, trackPattern: track.dataset.pattern, zoneSpan: track.style.getPropertyValue('--cf-ok') });
       for (let i = 0; i < 24 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.01); h.press(); }
-      h.press();
+      h.tick(700, 20); h.press();
     }
     return seen;
   })()`);
@@ -657,6 +851,7 @@ try {
     JSON.stringify(patternRun.map((item) => `${item.pattern}:${item.zoneSpan}`)));
 
   /* ---------------------- 鱼竿浮层 / 购买 / 切换 / 手持联动 ---------------------- */
+  await js(`(() => { ${HOOK}.setCoins(${won.coins}); return true; })()`);
   const beforeRows = await js(`${HOOK}.snapshot()`);
   await js(`(() => { document.querySelector('[data-action="rods"]').click(); return true; })()`);
   const sheet = await js(`(() => {
@@ -774,7 +969,7 @@ try {
     && focusResume.paused === false && focusResume.overlay === false && focusResume.phase === 'reeling' && focusResume.tugVisible === true,
     JSON.stringify({ blurPause, focusResume }));
 
-  await js(`(() => { const h = ${HOOK}; for (let i = 0; i < 24 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.01); h.press(); } h.press(); return true; })()`);
+  await js(`(() => { const h = ${HOOK}; for (let i = 0; i < 24 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.01); h.press(); } h.tick(700, 20); h.press(); return true; })()`);
 
   /* ---------------------- 音效节点不泄漏 ---------------------- */
   const voices = await js(`(() => { const h = ${HOOK}; h.tick(600, 16); return h.snapshot().audio; })()`);
@@ -833,9 +1028,71 @@ try {
       JSON.stringify({ stageH: Math.round(layout.stageH), topH: Math.round(layout.topH), barH: Math.round(layout.barH) }));
   }
 
+
+  /* ---------------------- 结算弹窗多视口：左文右图不重叠、按钮清晰 ---------------------- */
+  for (const vp of viewports) {
+    await t.setViewport(vp.w, vp.h, { mobile: true, touch: true, dpr: 2 });
+    await waitFor(`Boolean(${HOOK})`, 8000);
+    await sleep(100);
+    const dialog = await js(`(() => {
+      const h = ${HOOK};
+      h.forceCatch('exotic', 'fatfish-ancestor');
+      for (let i = 0; i < 20 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.5); h.press(); }
+      const r = document.querySelector('[data-result]');
+      const card = r.querySelector('.mod-cf-result-card');
+      const info = r.querySelector('.mod-cf-result-info').getBoundingClientRect();
+      const artEl = r.querySelector('.mod-cf-result-art');
+      const art = artEl.getBoundingClientRect();
+      const stage = document.querySelector('.mod-cf-stage').getBoundingClientRect();
+      const cv = r.querySelector('[data-portrait]');
+      const btns = [...r.querySelectorAll('button')].map((b) => { const br = b.getBoundingClientRect(); return { label: b.textContent.trim(), w: Math.round(br.width), h: Math.round(br.height), inCard: br.left >= card.getBoundingClientRect().left - 1 && br.right <= card.getBoundingClientRect().right + 1 }; });
+      const cardR = card.getBoundingClientRect();
+      const nameEl = r.querySelector('.mod-cf-result-name');
+      const g = cv.getContext('2d');
+      const d = g.getImageData(0, 0, cv.width, cv.height).data; let painted = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 90) painted += 1;
+      const out = {
+        phase: h.snapshot().phase, artVisible: art.width >= 56 && art.height >= 40, artRight: art.left >= info.right - 1,
+        overlapX: !(info.right <= art.left + 1 || art.right <= info.left + 1),
+        infoInside: info.left >= cardR.left - 1 && info.right <= cardR.right + 1,
+        artInside: art.right <= cardR.right + 1 && art.left >= cardR.left - 1,
+        cardInStage: cardR.top >= stage.top - 1 && cardR.bottom <= stage.bottom + 1,
+        fitsOrScrolls: cardR.height <= stage.height + 1 || r.scrollHeight > r.clientHeight,
+        scrollTopStart: r.scrollTop,
+        buttons: btns, painted, cards: cardR.width,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        nameLines: Math.round(nameEl.getBoundingClientRect().height / 22),
+        bg: getComputedStyle(r).backgroundColor
+      };
+      // 若卡片比舞台高：弹窗内部可滚动，滚到底时两个按钮都在舞台可视区内（不被遮挡）
+      r.scrollTop = r.scrollHeight;
+      const act = r.querySelector('.mod-cf-result-actions').getBoundingClientRect();
+      out.buttonsReachable = act.top >= stage.top - 1 && act.bottom <= stage.bottom + 1;
+      out.scrolled = r.scrollTop;
+      r.scrollTop = 0;
+      // 弹窗内滚动/滚轮不应带动页面滚动
+      const beforeY = window.scrollY;
+      r.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+      out.pageScrollDelta = window.scrollY - beforeY;
+      h.tick(700, 20);
+      h.clickResult('again');
+      out.after = h.snapshot().phase;
+      return out;
+    })()`);
+    check(`${vp.name}：结算弹窗左文右图互不重叠、像素图保留（≥56px 宽）、卡片在舞台内不遮挡按钮、无横向溢出`,
+      dialog.phase === 'result' && dialog.artVisible && dialog.artRight && !dialog.overlapX && dialog.infoInside && dialog.artInside
+        && dialog.fitsOrScrolls && dialog.buttonsReachable && dialog.painted > 400 && dialog.overflowX <= 0
+        && dialog.buttons.length === 2 && dialog.buttons.every((b) => b.h >= 44 && b.w >= 44 && b.inCard)
+        && dialog.after === 'ready' && dialog.pageScrollDelta === 0,
+      JSON.stringify({ art: dialog.artVisible, infoInside: dialog.infoInside, artInside: dialog.artInside, cardInStage: dialog.cardInStage,
+        buttons: dialog.buttons.map((b) => `${b.label}:${b.w}x${b.h}`), painted: dialog.painted, overflowX: dialog.overflowX, pageScrollDelta: dialog.pageScrollDelta }));
+    check(`${vp.name}：结算遮罩为高不透明度深色底（≥0.85），底下舞台文字不透出干扰`,
+      /rgba?\(3, 9, 17, 0\.9/.test(dialog.bg.replace(/\s+/g, ' ')), dialog.bg);
+  }
+
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await waitFor(`Boolean(${HOOK})`, 8000);
-  await js(`(() => { const h = ${HOOK}; let s = h.snapshot(); if (s.phase !== 'ready') { if (s.phase === 'reeling') { for (let i = 0; i < 24 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.01); h.press(); } } h.press(); } return h.snapshot().phase; })()`);
+  await js(`(() => { const h = ${HOOK}; let s = h.snapshot(); if (s.phase !== 'ready') { if (s.phase === 'reeling') { for (let i = 0; i < 24 && h.snapshot().phase === 'reeling'; i += 1) { h.setSliderPos(0.01); h.press(); } } h.tick(900, 20); h.press(); } return h.snapshot().phase; })()`);
   const readyForTouch = await js(`${HOOK}.snapshot().phase`);
   const stagePoint = await js(`(() => { const r = document.querySelector('.mod-cf-stage').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height * 0.4, 140) }; })()`);
   await t.tapPoint(stagePoint.x, stagePoint.y, 260);
