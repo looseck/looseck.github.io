@@ -347,9 +347,9 @@ const SOUND_ON_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
 </svg>`;
 
 const FOCUS_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d="M12 3.6c3.4 0 6.2 2.7 6.2 6.1 0 4.4-3.1 7.7-6.2 10.7-3.1-3-6.2-6.3-6.2-10.7 0-3.4 2.8-6.1 6.2-6.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M9.4 10.2c.6-1.4 1.8-2.2 3.2-2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-  <circle cx="12" cy="10.4" r="1.3" fill="currentColor"/>
+  <path d="M2.9 12c1.9-3.5 5.1-5.3 9.1-5.3s7.2 1.8 9.1 5.3c-1.9 3.5-5.1 5.3-9.1 5.3S4.8 15.5 2.9 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.5"/>
+  <circle cx="12" cy="12" r="1" fill="currentColor"/>
 </svg>`;
 
 const TEMPLATE = `
@@ -362,34 +362,43 @@ const TEMPLATE = `
         <header class="mod-rw-hud" data-rw-hud aria-label="雨窗控制条">
           <div class="mod-rw-brand">
             <p class="mod-rw-kicker">RAIN_WINDOW.EXE</p>
+            <span class="mod-rw-brand__slash" aria-hidden="true">//</span>
             <p class="mod-rw-title">雨窗解压</p>
           </div>
 
-          <div class="mod-rw-controls">
-            <div class="mod-rw-seg mod-rw-seg--scenes" role="group" aria-label="窗外场景" data-rw-scene-group>
-              <span class="mod-rw-indicator" data-rw-scene-indicator aria-hidden="true"></span>
-              <button type="button" class="mod-rw-seg__btn" data-rw-scene="neon" aria-pressed="true">霓虹夜雨</button>
-              <button type="button" class="mod-rw-seg__btn" data-rw-scene="warm" aria-pressed="false">暖灯房间</button>
-              <button type="button" class="mod-rw-seg__btn" data-rw-scene="mountain" aria-pressed="false">山雨木窗</button>
+          <div class="mod-rw-controls" data-rw-controls>
+            <div class="mod-rw-field">
+              <span class="mod-rw-field__label" aria-hidden="true">场景</span>
+              <div class="mod-rw-seg mod-rw-seg--scenes" role="group" aria-label="窗外场景" data-rw-scene-group>
+                <span class="mod-rw-indicator" data-rw-scene-indicator aria-hidden="true"></span>
+                <button type="button" class="mod-rw-seg__btn" data-rw-scene="neon" aria-pressed="true">霓虹夜雨</button>
+                <button type="button" class="mod-rw-seg__btn" data-rw-scene="warm" aria-pressed="false">暖灯房间</button>
+                <button type="button" class="mod-rw-seg__btn" data-rw-scene="mountain" aria-pressed="false">山雨木窗</button>
+              </div>
             </div>
 
-            <div class="mod-rw-seg mod-rw-seg--rain" role="group" aria-label="雨量档位" data-rw-rain-group>
-              <span class="mod-rw-indicator" data-rw-rain-indicator aria-hidden="true"></span>
-              <button type="button" class="mod-rw-seg__btn" data-rw-rain="drizzle" aria-pressed="false">细雨</button>
-              <button type="button" class="mod-rw-seg__btn" data-rw-rain="medium" aria-pressed="true">中雨</button>
-              <button type="button" class="mod-rw-seg__btn" data-rw-rain="storm" aria-pressed="false">暴雨</button>
-            </div>
+            <span class="mod-rw-vr" aria-hidden="true"></span>
 
-            <div class="mod-rw-actions" role="group" aria-label="雨窗设置">
-              <button type="button" class="mod-rw-action mod-rw-action--sound" data-rw-sound aria-pressed="true" aria-label="雨声音效：开" title="雨声音效">
-                <span class="mod-rw-action__icon" data-rw-sound-icon>${SOUND_ON_SVG}</span>
-                <span class="mod-rw-action__label" data-rw-sound-label>音效 开</span>
-              </button>
-              <button type="button" class="mod-rw-action mod-rw-action--focus" data-rw-focus aria-pressed="false" aria-label="专注模式" title="专注模式：几秒无操作自动收起控制条">
-                <span class="mod-rw-action__icon" aria-hidden="true">${FOCUS_SVG}</span>
-                <span class="mod-rw-action__label" data-rw-focus-label>专注</span>
-              </button>
+            <div class="mod-rw-field">
+              <span class="mod-rw-field__label" aria-hidden="true">雨量</span>
+              <div class="mod-rw-seg mod-rw-seg--rain" role="group" aria-label="雨量档位" data-rw-rain-group>
+                <span class="mod-rw-indicator" data-rw-rain-indicator aria-hidden="true"></span>
+                <button type="button" class="mod-rw-seg__btn" data-rw-rain="drizzle" aria-pressed="false">细雨</button>
+                <button type="button" class="mod-rw-seg__btn" data-rw-rain="medium" aria-pressed="true">中雨</button>
+                <button type="button" class="mod-rw-seg__btn" data-rw-rain="storm" aria-pressed="false">暴雨</button>
+              </div>
             </div>
+          </div>
+
+          <div class="mod-rw-actions" role="group" aria-label="雨窗设置">
+            <button type="button" class="mod-rw-action mod-rw-action--sound" data-rw-sound aria-pressed="true" aria-label="雨声音效：开" title="雨声音效：开">
+              <span class="mod-rw-action__icon" data-rw-sound-icon>${SOUND_ON_SVG}</span>
+              <span class="mod-rw-action__label" data-rw-sound-label>音效 开</span>
+            </button>
+            <button type="button" class="mod-rw-action mod-rw-action--focus" data-rw-focus aria-pressed="false" aria-label="进入专注模式" title="专注模式：几秒无操作自动收起控制条">
+              <span class="mod-rw-action__icon" aria-hidden="true">${FOCUS_SVG}</span>
+              <span class="mod-rw-action__label" data-rw-focus-label>专注</span>
+            </button>
           </div>
         </header>
 
@@ -1444,6 +1453,7 @@ export function mount(container) {
     if (!soundButton || !soundLabel) return;
     soundButton.setAttribute('aria-pressed', String(state.sound));
     soundButton.setAttribute('aria-label', `雨声音效：${state.sound ? '开' : '关'}`);
+    soundButton.setAttribute('title', `雨声音效：${state.sound ? '开' : '关'}`);
     soundLabel.textContent = state.sound ? '音效 开' : '音效 关';
     if (soundIcon) {
       soundIcon.querySelector('.mod-rw-sound__waves')?.toggleAttribute('hidden', !state.sound);
@@ -1457,6 +1467,7 @@ export function mount(container) {
     if (focusButton) {
       focusButton.setAttribute('aria-pressed', String(state.focusMode));
       focusButton.setAttribute('aria-label', state.focusMode ? '退出专注模式' : '进入专注模式');
+      focusButton.setAttribute('title', state.focusMode ? '退出专注模式' : '专注模式：几秒无操作自动收起控制条');
     }
     if (focusLabel) focusLabel.textContent = state.focusMode ? (state.controlsHidden ? '唤回' : '专注中') : '专注';
     if (hud) {

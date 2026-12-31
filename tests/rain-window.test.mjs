@@ -355,7 +355,14 @@ try {
       stageW: stage.getBoundingClientRect().width,
       canvasW: canvas.getBoundingClientRect().width,
       dpr: window.devicePixelRatio,
-      canvasPixels: [canvas.width, canvas.height]
+      canvasPixels: [canvas.width, canvas.height],
+      hudChrome: { borderTop: parseFloat(getComputedStyle(root.querySelector('[data-rw-hud]')).borderTopWidth) || 0, boxShadow: getComputedStyle(root.querySelector('[data-rw-hud]')).boxShadow },
+      brand: root.querySelector('.mod-rw-brand')?.textContent.replace(/\\s+/g, ' ').trim() || '',
+      kickerText: root.querySelector('.mod-rw-kicker')?.textContent.trim() || '',
+      fieldLabels: [...root.querySelectorAll('.mod-rw-field__label')].map((el) => el.textContent.trim()),
+      titleClipped: (() => { const el = root.querySelector('.mod-rw-title'); return el.scrollWidth > el.clientWidth + 1; })(),
+      kickerClipped: (() => { const el = root.querySelector('.mod-rw-kicker'); return el.scrollWidth > el.clientWidth + 1; })(),
+      actionBoxes: [...root.querySelectorAll('.mod-rw-action')].map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })
     };
   })()`);
   check(
@@ -385,7 +392,13 @@ try {
       && initialDom.indicatorReady.every(Boolean)
       && Math.abs(initialDom.canvasW - initialDom.stageW) <= 2.5
       && initialDom.canvasPixels[0] === Math.round(initial.canvasW * Math.min(initialDom.dpr, 2))
-      && initialDom.canvasPixels[1] === Math.round(initial.canvasH * Math.min(initialDom.dpr, 2)),
+      && initialDom.canvasPixels[1] === Math.round(initial.canvasH * Math.min(initialDom.dpr, 2))
+      && initialDom.hudChrome.borderTop === 0 && initialDom.hudChrome.boxShadow === 'none'
+      && initialDom.brand === 'RAIN_WINDOW.EXE // 雨窗解压'
+      && initialDom.kickerText === 'RAIN_WINDOW.EXE'
+      && JSON.stringify(initialDom.fieldLabels) === JSON.stringify(['场景', '雨量'])
+      && initialDom.titleClipped === false && initialDom.kickerClipped === false
+      && initialDom.actionBoxes.every(([w, h]) => w === 44 && h === 44),
     JSON.stringify(initialDom)
   );
 
@@ -1031,6 +1044,10 @@ try {
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, selector: '.' + String(el.className || '').split(' ')[0] };
       });
       const intersectsAny = (rect) => assistantRects.some((a) => rect.left < a.right - 1 && rect.right > a.left + 1 && rect.top < a.bottom - 1 && rect.bottom > a.top + 1);
+      const controlsEl = root.querySelector('[data-rw-controls]');
+      const titleEl = root.querySelector('.mod-rw-title');
+      const kickerEl = root.querySelector('.mod-rw-kicker');
+      const hudCs = getComputedStyle(hud);
       return {
         innerW: window.innerWidth,
         innerH: window.innerHeight,
@@ -1040,6 +1057,13 @@ try {
         headerBottom,
         pageScrollH: document.documentElement.scrollHeight,
         hud: (() => { const r = hud.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, visible: getComputedStyle(hud).visibility !== 'hidden' }; })(),
+        hudChrome: { borderTop: parseFloat(hudCs.borderTopWidth) || 0, boxShadow: hudCs.boxShadow },
+        brand: root.querySelector('.mod-rw-brand')?.textContent.replace(/\s+/g, ' ').trim() || '',
+        titleClipped: titleEl.scrollWidth > titleEl.clientWidth + 1,
+        kickerClipped: kickerEl.scrollWidth > kickerEl.clientWidth + 1,
+        fieldLabels: [...root.querySelectorAll('.mod-rw-field__label')].map((el) => el.textContent.trim()),
+        controlsOverflow: controlsEl.scrollWidth - controlsEl.clientWidth,
+        controlsOverflowX: getComputedStyle(controlsEl).overflowX,
         controls: controls.map((b) => { const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; }),
         clock: (() => { const el = root.querySelector('[data-rw-clock]'); const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: el.textContent.trim() }; })(),
         hint: (() => { const el = root.querySelector('[data-rw-hint]'); const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, opacity: getComputedStyle(el).opacity }; })(),
@@ -1087,6 +1111,8 @@ try {
       && layout390.hintHitsAssistant === false
       && layout390.clockHitsAssistant === false
       && layout390.controlHitsAssistant.every((hit) => hit === false)
+      && layout390.controlsOverflow <= 1 && layout390.titleClipped === false && layout390.kickerClipped === false
+      && JSON.stringify(layout390.fieldLabels) === JSON.stringify(['场景', '雨量'])
       && hud390.overflowHud <= 1 && hud390.overflowRoot <= 1,
     JSON.stringify({ layout390, hud390 })
   );
@@ -1166,7 +1192,8 @@ try {
       && layout375.controlHitsAssistant.every((hit) => hit === false) && layout375.clockHitsAssistant === false
       && layout375.hintHitsAssistant === false
       && layout375.hint.bottom <= layout375.clock.top + 0.5 && layout375.hint.top >= layout375.hud.bottom - 1
-      && layout375.sideDisplay === 'none',
+      && layout375.sideDisplay === 'none'
+      && layout375.controlsOverflow <= 1 && layout375.titleClipped === false && layout375.kickerClipped === false,
     JSON.stringify(layout375)
   );
   await shot('mobile-375-neon.png');
@@ -1191,7 +1218,10 @@ try {
       && layout320.controlHitsAssistant.every((hit) => hit === false) && layout320.clockHitsAssistant === false
       && layout320.hintHitsAssistant === false
       && layout320.hint.bottom <= layout320.clock.top + 0.5 && layout320.hint.top >= layout320.hud.bottom - 1
-      && layout320.hud.right <= 320 && layout320.hud.left >= 0,
+      && layout320.hud.right <= 320 && layout320.hud.left >= 0
+      && layout320.controlsOverflow > 0 && layout320.controlsOverflow <= 48
+      && layout320.controlsOverflowX === 'auto'
+      && layout320.titleClipped === false && layout320.kickerClipped === false,
     JSON.stringify({ layout320, hud320 })
   );
   await shot('mobile-320-neon.png');
