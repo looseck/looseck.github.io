@@ -579,13 +579,19 @@ export function createRenderer(canvas, { reduced = false } = {}) {
       ctx.fillRect(px - 3, WATER_Y + 46, 15, 2);
       ctx.globalAlpha = 1;
     }
-    // 桥面
+    // 桥面：深色底 + 上沿青蓝轮廓，和深色水面拉开层次
+    ctx.fillStyle = '#0a1b2d';
+    ctx.fillRect(0, DOCK_Y - 1, 118, 1);
     ctx.fillStyle = '#15304e';
     ctx.fillRect(0, DOCK_Y, 118, 10);
     ctx.fillStyle = '#2b4f78';
     ctx.fillRect(0, DOCK_Y, 118, 4);
+    ctx.fillStyle = 'rgba(91, 231, 255, 0.32)';
+    ctx.fillRect(0, DOCK_Y, 118, 1);
     ctx.fillStyle = '#0e2338';
     for (let x = 14; x < 118; x += 15) ctx.fillRect(x, DOCK_Y + 4, 1, 6);
+    ctx.fillStyle = '#3ee6c4';
+    ctx.fillRect(114, DOCK_Y + 2, 4, 2);
     // 桥头灯柱
     ctx.fillStyle = '#2c435f';
     ctx.fillRect(106, DOCK_Y - 40, 3, 40);
@@ -634,9 +640,15 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     ctx.fillRect(ax + 4, y - 34, 24, 4);
     ctx.fillStyle = '#a8f7ff';
     ctx.fillRect(ax + 16, y - 30, 2, 12);
-    // 围巾
+    // 围巾 + 右侧冷色轮廓光，暗夜里轮廓更利落
     ctx.fillStyle = '#ff7bd5';
     ctx.fillRect(ax + 5, y - 37, 22, 4);
+    ctx.fillStyle = '#ffc2e8';
+    ctx.fillRect(ax + 24, y - 36, 3, 2);
+    ctx.fillStyle = '#a8f7ff';
+    ctx.fillRect(ax + 28, y - 34, 1, 14);
+    ctx.fillStyle = 'rgba(168, 247, 255, 0.55)';
+    ctx.fillRect(ax + 24, y - 49, 1, 9);
     // 头
     ctx.fillStyle = '#ffd9b8';
     ctx.fillRect(ax + 8, y - 48, 16, 11);
@@ -742,36 +754,72 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     const danger = phase === 'reeling' ? (tug?.red || 0) >= 0.75 : false;
     const surge = phase === 'reeling' && (tug?.surgeLeft || 0) > 0;
     const wobble = danger && !reducedMotion ? Math.round(Math.sin(time * 42) * 2) : 0;
-    const sag = phase === 'reeling' ? 8 + (tug?.red || 0) * 12 : phase === 'bite' ? 3 : 6;
+    const sag = phase === 'reeling' ? 6 + (tug?.red || 0) * 9 : phase === 'bite' ? 3 : 5;
 
-    ctx.strokeStyle = danger || surge ? PALETTE.lineDanger : style.line;
-    ctx.globalAlpha = 0.95;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(Math.round(tip.tipX), Math.round(tip.tipY));
-    ctx.quadraticCurveTo(
-      Math.round((tip.tipX + bx) / 2 + wobble),
-      Math.round(Math.min(tip.tipY, by) + sag),
-      bx,
-      by
-    );
-    ctx.stroke();
+    // 鱼线走位：先顺着竿尖向下落到水面附近，再贴水连到浮漂，不横穿夜景天际线
+    const tipX = Math.round(tip.tipX);
+    const tipY = Math.round(tip.tipY);
+    const ctrlX = tipX + Math.round(Math.max(4, Math.min(16, (bx - tipX) * 0.12))) + wobble;
+    const ctrlY = Math.round(Math.min(WATER_Y + sag + 4, by + 6));
+
+    const drawLine = (color, width, alpha) => {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, bx, by - 4);
+      ctx.stroke();
+    };
+    // 深色描边让鱼线在水面和夜景前都清楚
+    drawLine('#020a14', 3, 0.5);
+    drawLine(danger || surge ? PALETTE.lineDanger : style.line, 1, 0.96);
     ctx.globalAlpha = 1;
 
-    // 浮漂：亮红白像素
+    // 浮漂：像素轮廓 + 更大红白本体
     const sink = bobber.submerged ? 3 : 0;
+    const bob = Math.round(Math.sin(time * 6) * 1);
+    const py = by + sink + bob;
+    ctx.fillStyle = '#020a14';
+    ctx.fillRect(bx - 4, py - 11, 9, 11);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(bx - 2, by - 5 + sink, 5, 5);
+    ctx.fillRect(bx - 3, py - 5, 7, 5);
+    ctx.fillStyle = '#cfe6ff';
+    ctx.fillRect(bx - 3, py - 1, 7, 1);
     ctx.fillStyle = '#ff4d6d';
-    ctx.fillRect(bx - 2, by - 8 + sink, 5, 4);
+    ctx.fillRect(bx - 3, py - 9, 7, 4);
+    ctx.fillStyle = '#ff8aa0';
+    ctx.fillRect(bx - 2, py - 9, 2, 1);
     ctx.fillStyle = '#ffd479';
-    ctx.fillRect(bx - 1, by - 10 + sink, 3, 2);
-    // 水面涟漪光
-    ctx.globalAlpha = 0.35;
+    ctx.fillRect(bx - 1, py - 11, 3, 2);
+
+    // 水面涟漪：分段像素，随浮漂起伏拉开
+    const ripple = (phase === 'reeling' || phase === 'bite') ? 1.5 : 1;
+    const span = Math.round((8 + Math.sin(time * 4) * 2) * ripple);
     ctx.fillStyle = PALETTE.foam;
-    ctx.fillRect(bx - 4, by + 1, 9, 1);
+    ctx.globalAlpha = 0.32;
+    ctx.fillRect(bx - span, by + 2, span * 2 + 1, 1);
+    ctx.fillRect(bx - span - 4, by + 4, 5, 1);
+    ctx.fillRect(bx + span, by + 4, 5, 1);
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(bx - 2, by + 1, 5, 1);
+    ctx.globalAlpha = 1;
+
+    // 水花 / 气泡：咬钩、发力时从浮漂两侧溅起像素点
+    const splash = phase === 'bite' ? 5 : phase === 'reeling' ? (surge ? 7 : 3) : 0;
+    for (let i = 0; i < splash; i += 1) {
+      const t = (time * (surge ? 11 : 7) + i * 0.37) % 1;
+      const side = i % 2 ? 1 : -1;
+      const sx = bx + side * (3 + Math.round(t * (10 + (i % 3) * 3)));
+      const sy = by - 6 - Math.round(Math.sin(t * Math.PI) * (10 + (i % 2) * 4));
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#5be7ff' : '#cfe9ff';
+      ctx.globalAlpha = 0.85 * (1 - t * 0.65);
+      ctx.fillRect(sx, sy, i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+    }
     ctx.globalAlpha = 1;
   }
+
   function shade(color, amount) {
     const hex = String(color || '#ffffff').replace('#', '');
     const full = hex.length === 3 ? hex.split('').map((ch) => ch + ch).join('') : hex;
@@ -1223,36 +1271,92 @@ const JUNK_ART = {
     if (!fish || (phase !== 'bite' && phase !== 'reeling')) return;
     const pos = tug ? tug.pos : 0.5;
     const x = 150 + pos * 190;
-    const y = WATER_Y + 52 + Math.sin(time * 3) * 4;
+    const y = WATER_Y + 44 + Math.sin(time * 3) * 4;
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const rarityColor = RARITY_COLORS[fish.rarity] || PALETTE.cyan;
+    // 像素声呐底块：深色分层衬底，把鱼影从深水里托出来
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = '#020b16';
+    ctx.fillRect(rx - 28, ry - 10, 56, 20);
+    ctx.fillRect(rx - 22, ry - 16, 44, 32);
+    ctx.fillRect(rx - 14, ry - 20, 28, 40);
+    ctx.globalAlpha = 1;
+    // 四角像素括号 + 中心柔光（轻微）
+    ctx.strokeStyle = rarityColor;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1;
+    const br = 30;
+    ctx.beginPath();
+    ctx.moveTo(rx - br, ry - 10); ctx.lineTo(rx - br, ry - 20); ctx.lineTo(rx - br + 8, ry - 20);
+    ctx.moveTo(rx + br, ry - 10); ctx.lineTo(rx + br, ry - 20); ctx.lineTo(rx + br - 8, ry - 20);
+    ctx.moveTo(rx - br, ry + 10); ctx.lineTo(rx - br, ry + 20); ctx.lineTo(rx - br + 8, ry + 20);
+    ctx.moveTo(rx + br, ry + 10); ctx.lineTo(rx + br, ry + 20); ctx.lineTo(rx + br - 8, ry + 20);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
     if (fish.kind === 'junk') {
-      drawJunkShape(fish.entry, Math.round(x), Math.round(y));
+      drawJunkShape(fish.entry, rx, ry);
+      if (phase === 'reeling' && tug) drawStruggleCue(rx, ry, tug, rarityColor, 20);
       return;
     }
     const facing = tug ? (tug.dir > 0 ? 1 : -1) : 1;
-    // 咬钩 / 收线时把鱼放大一点，夜色里也能一眼看清
-    const halo = ctx.createRadialGradient(Math.round(x), Math.round(y), 2, Math.round(x), Math.round(y), 40);
-    const glowColor = RARITY_COLORS[fish.rarity] || PALETTE.cyan;
-    halo.addColorStop(0, glowColor);
+    const halo = ctx.createRadialGradient(rx, ry, 2, rx, ry, 38);
+    halo.addColorStop(0, rarityColor);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.34 + Math.sin(time * 4) * 0.06;
+    ctx.globalAlpha = 0.24 + Math.sin(time * 4) * 0.05;
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(Math.round(x), Math.round(y), 42, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 38, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    drawFishShape(fish.entry, fish.rarity, Math.round(x), Math.round(y), facing, time * 6, phase === 'reeling' ? 1.35 : 1.15);
+    drawFishShape(fish.entry, fish.rarity, rx, ry, facing, time * 6, phase === 'reeling' ? 1.35 : 1.15);
+    if (phase === 'reeling' && tug) drawStruggleCue(rx, ry, tug, rarityColor, 28);
     if (phase === 'bite') {
-      ctx.globalAlpha = 0.6 + Math.sin(time * 10) * 0.2;
+      ctx.globalAlpha = 0.65 + Math.sin(time * 10) * 0.2;
       ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(Math.round(x), Math.round(y), 16 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 18 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.gold;
+      for (let i = 0; i < 4; i += 1) {
+        const ang = time * 2 + i * Math.PI / 2;
+        ctx.fillRect(rx + Math.round(Math.cos(ang) * 24) - 1, ry + Math.round(Math.sin(ang) * 18) - 1, 2, 2);
+      }
+      ctx.globalAlpha = 1;
     }
+    // 水中气泡：像素小点往上飘，收线 / 发力时更密
+    const bubbleCount = phase === 'reeling' ? ((tug?.surgeLeft || 0) > 0 ? 8 : 5) : 3;
+    ctx.fillStyle = '#cfe9ff';
+    for (let i = 0; i < bubbleCount; i += 1) {
+      const drift = ((time * 18 + i * 11) % 30);
+      const bxp = rx - 20 + ((i * 13 + Math.round(time * 6)) % 40);
+      const byp = ry + 10 - drift;
+      ctx.globalAlpha = 0.25 + (i % 3) * 0.13;
+      ctx.fillRect(Math.round(bxp), Math.round(byp), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
+  function drawStruggleCue(rx, ry, tug, color, radius) {
+    const dir = (tug.dir || 1) >= 0 ? 1 : -1;
+    const surge = (tug.surgeLeft || 0) > 0;
+    const pulse = 0.55 + Math.sin(time * 16) * 0.25;
+    // 冲刺方向：像素箭头 + 速度残影
+    ctx.globalAlpha = surge ? 0.95 : 0.6;
+    ctx.fillStyle = surge ? PALETTE.gold : color;
+    const ax = rx + dir * (radius + 8 + Math.round(pulse * 4));
+    ctx.fillRect(ax, ry - 6, 4, 12);
+    ctx.fillRect(ax + dir * 4, ry - 4, 4, 8);
+    ctx.fillRect(ax + dir * 8, ry - 2, 4, 4);
+    if (surge) {
+      ctx.fillRect(rx - dir * (radius + 2), ry - 9, 9, 2);
+      ctx.fillRect(rx - dir * (radius + 6), ry - 1, 12, 2);
+      ctx.fillRect(rx - dir * (radius + 2), ry + 7, 9, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
 
   function draw(model) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);

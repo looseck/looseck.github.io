@@ -81,6 +81,7 @@ export function mount(root, options = {}) {
   let paused = false;
   let pauseReasons = new Set();
   let popTimer = 0;
+  let hintTimer = 0;
   const timers = new Set();
   const RESULT_COOLDOWN_MS = Math.min(800, Math.max(500, Number(options.resultCooldownMs) || RESULT_COOLDOWN_DEFAULT));
   let resultLocked = false;
@@ -96,22 +97,36 @@ export function mount(root, options = {}) {
 
   root.innerHTML = html`
     <div class="mod-cf">
-      <div class="mod-cf-top">
-        <div class="mod-cf-wallet">
-          <span class="mod-cf-chip mod-cf-coins"><i>◎</i><b data-coins>0</b></span>
-          <span class="mod-cf-chip mod-cf-level">
-            Lv.<b data-level>1</b>
+      <div class="mod-cf-top" aria-label="终端状态 HUD">
+        <div class="mod-cf-hudrow is-meta">
+          <span class="mod-cf-chip mod-cf-slot mod-cf-coins" title="金币">
+            <svg class="mod-cf-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h6v1H3zM1 1h2v1H1zM9 1h2v1H9zM0 3h1v6H0zM11 3h1v6h-1zM1 10h2v1H1zM9 10h2v1H9zM3 11h6v1H3z"/><path fill="#ffd479" d="M4 4h4v4H4z"/></svg>
+            <b data-coins>0</b>
+          </span>
+          <span class="mod-cf-chip mod-cf-slot mod-cf-level">
+            <span class="mod-cf-lv">LV.<b data-level>1</b></span>
             <span class="mod-cf-xpbar" aria-hidden="true"><i data-xpfill style="width:0%"></i></span>
             <em data-xptext>0/40</em>
           </span>
+          <span class="mod-cf-chip mod-cf-slot mod-cf-tide" data-tide>
+            <svg class="mod-cf-ico" viewBox="0 0 14 10" width="14" height="10" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 2h3v2H0zM3 1h4v2H3zM7 2h4v2H7zM11 1h3v2h-3zM1 6h4v2H1zM5 5h5v2H5zM10 6h4v2h-4z"/></svg>
+            <span data-tidetext>平潮 45s</span>
+          </span>
         </div>
-        <div class="mod-cf-status">
-          <button type="button" class="mod-cf-chip mod-cf-spotbtn" data-spot-cycle aria-label="切换钓点">
-            <b data-spotname>霓虹港湾</b><span data-spotdepth>浅水</span>
+        <div class="mod-cf-hudrow is-ctl">
+          <button type="button" class="mod-cf-spotbtn" data-spot-cycle aria-haspopup="dialog" aria-label="选择钓点">
+            <svg class="mod-cf-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v2H5zM3 2h6v2H3zM2 4h8v4H2zM4 8h4v2H4zM5 10h2v2H5z"/></svg>
+            <span class="mod-cf-spotinfo"><b data-spotname>霓虹港湾</b><i data-spotdepth>浅水</i></span>
+            <span class="mod-cf-spotpick">换池<svg class="mod-cf-chev" viewBox="0 0 8 8" width="8" height="8" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 7h1v1H2z"/></svg></span>
           </button>
-          <span class="mod-cf-chip mod-cf-tide" data-tide>平潮 45s</span>
-          <button type="button" class="mod-cf-icon" data-sound aria-pressed="true" aria-label="音效开关" title="音效开关">♪</button>
-          <button type="button" class="mod-cf-icon" data-shake aria-pressed="true" aria-label="震动开关" title="震动开关">震</button>
+          <button type="button" class="mod-cf-icon" data-sound aria-pressed="true" aria-label="音效开关" title="音效开关">
+            <svg class="mod-cf-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 6h3v4H2zM5 4h2v8H5zM7 2h2v12H7z"/><path class="mod-cf-ico-wave" fill="currentColor" d="M11 5h1v6h-1zM13 3h1v10h-1z"/><path class="mod-cf-ico-slash" fill="currentColor" d="M2 13h1v1H2zM4 11h1v1H4zM6 9h1v1H6zM8 7h1v1H8zM10 5h1v1h-1zM12 3h1v1h-1z"/></svg>
+            <span class="mod-cf-icon-tag" aria-hidden="true">SFX</span>
+          </button>
+          <button type="button" class="mod-cf-icon" data-shake aria-pressed="true" aria-label="震动开关" title="震动开关">
+            <svg class="mod-cf-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 1h6v1H5zM4 2h1v12H4zM11 2h1v12h-1zM5 14h6v1H5zM6 4h4v8H6z"/><path class="mod-cf-ico-wave" fill="currentColor" d="M1 6h1v4H1zM2 4h1v8H2zM13 6h1v4h-1zM14 4h1v8h-1z"/><path class="mod-cf-ico-slash" fill="currentColor" d="M2 13h1v1H2zM4 11h1v1H4zM6 9h1v1H6zM8 7h1v1H8zM10 5h1v1h-1zM12 3h1v1h-1z"/></svg>
+            <span class="mod-cf-icon-tag" aria-hidden="true">VIB</span>
+          </button>
         </div>
       </div>
 
@@ -119,7 +134,8 @@ export function mount(root, options = {}) {
            aria-label="钓场：长按蓄力抛竿；咬钩后点按提竿；收线时在滑块进入判定区时点按">
         <canvas class="mod-cf-canvas"></canvas>
         <div class="mod-cf-hud">
-          <span class="mod-cf-hint" data-hint>长按画面或「抛竿」蓄力，松手抛竿</span>
+          <span class="mod-cf-hud-mark" aria-hidden="true"></span>
+          <span class="mod-cf-hint" data-hint>就绪</span>
         </div>
         <div class="mod-cf-charge" data-charge hidden>
           <i data-chargefill style="width:0%"></i>
@@ -129,6 +145,7 @@ export function mount(root, options = {}) {
         <div class="mod-cf-tug" data-tug hidden>
           <div class="mod-cf-pop" data-pop hidden></div>
           <div class="mod-cf-track" data-track role="presentation">
+            <span class="mod-cf-slider-trail" aria-hidden="true"></span>
             <span class="mod-cf-zone is-ok"></span>
             <span class="mod-cf-zone is-good"></span>
             <span class="mod-cf-zone is-great"></span>
@@ -146,13 +163,28 @@ export function mount(root, options = {}) {
 
       <div class="mod-cf-bottom" role="group" aria-label="钓鱼操作">
         <button type="button" class="mod-cf-btn is-cast" data-action="cast">
-          <b data-castlabel>抛竿</b><em data-castsub>按住蓄力 · 松手抛竿</em>
+          <span class="mod-cf-btn-head">
+            <span class="mod-cf-btn-ico" aria-hidden="true"><svg viewBox="0 0 14 14" width="14" height="14" shape-rendering="crispEdges"><path fill="currentColor" d="M1 11h7v1H1zM8 10h2v2H8zM10 8h2v2h-2zM12 4h1v5h-1zM12 2h1v2h-1zM9 1h3v1H9z"/></svg></span>
+            <b data-castlabel>抛竿</b>
+            <i class="mod-cf-btn-no" aria-hidden="true">01</i>
+          </span>
+          <em data-castsub>按住蓄力 · 松手抛竿</em>
         </button>
         <button type="button" class="mod-cf-btn" data-action="rods">
-          <b>钓鱼竿</b><em data-rodname>基础像素竿</em>
+          <span class="mod-cf-btn-head">
+            <span class="mod-cf-btn-ico" aria-hidden="true"><svg viewBox="0 0 14 14" width="14" height="14" shape-rendering="crispEdges"><path fill="currentColor" d="M2 11h2v1H2zM3 9h2v2H3zM5 7h2v2H5zM7 5h2v2H7zM9 3h2v2H9zM10 1h2v2h-2zM1 12h2v1H1z"/></svg></span>
+            <b>钓鱼竿</b>
+            <i class="mod-cf-btn-no" aria-hidden="true">02</i>
+          </span>
+          <em data-rodname>基础像素竿</em>
         </button>
         <button type="button" class="mod-cf-btn" data-action="codex">
-          <b>图鉴</b><em data-dexcount>0/${CODEX_TOTAL}</em>
+          <span class="mod-cf-btn-head">
+            <span class="mod-cf-btn-ico" aria-hidden="true"><svg viewBox="0 0 14 14" width="14" height="14" shape-rendering="crispEdges"><path fill="currentColor" d="M2 1h4v12H2zM8 1h4v12H8zM3 3h2v1H3zM3 6h2v1H3zM9 3h2v1H9zM9 6h2v1H9zM9 9h2v1H9z"/></svg></span>
+            <b>图鉴</b>
+            <i class="mod-cf-btn-no" aria-hidden="true">03</i>
+          </span>
+          <em data-dexcount>0/${CODEX_TOTAL}</em>
         </button>
       </div>
 
@@ -161,10 +193,23 @@ export function mount(root, options = {}) {
         <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="切换钓鱼竿" tabindex="-1">
           <div class="mod-cf-drawer-head">
             <b class="mod-cf-drawer-title">钓鱼竿</b>
-            <span class="mod-cf-drawer-bal">◎ <b data-sheetcoins>0</b></span>
-            <button type="button" class="mod-cf-close" data-close-rods aria-label="关闭钓鱼竿面板">✕</button>
+            <span class="mod-cf-drawer-bal"><svg class="mod-cf-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h6v1H3zM1 1h2v1H1zM9 1h2v1H9zM0 3h1v6H0zM11 3h1v6h-1zM1 10h2v1H1zM9 10h2v1H9zM3 11h6v1H3z"/><path fill="#ffd479" d="M4 4h4v4H4z"/></svg><b data-sheetcoins>0</b></span>
+            <button type="button" class="mod-cf-close" data-close-rods aria-label="关闭钓鱼竿面板"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM10 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zM2 10h2v2H2z"/></svg></button>
           </div>
           <div class="mod-cf-rodlist" data-rodlist></div>
+        </div>
+      </div>
+
+      <div class="mod-cf-overlay mod-cf-overlay-spots" data-spotsheet aria-hidden="true">
+        <div class="mod-cf-mask" data-mask aria-hidden="true"></div>
+        <div class="mod-cf-drawer mod-cf-drawer-spots" role="dialog" aria-modal="true" aria-label="选择钓点" tabindex="-1">
+          <div class="mod-cf-drawer-head">
+            <b class="mod-cf-drawer-title">选择钓点</b>
+            <span class="mod-cf-drawer-bal">LV.<b data-spotsheetlevel>1</b></span>
+            <button type="button" class="mod-cf-close" data-close-spots aria-label="关闭钓点选择"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM10 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zM2 10h2v2H2z"/></svg></button>
+          </div>
+          <p class="mod-cf-spotmsg" data-spotmsg hidden></p>
+          <div class="mod-cf-spotlist" data-spotlist></div>
         </div>
       </div>
 
@@ -173,11 +218,11 @@ export function mount(root, options = {}) {
         <div class="mod-cf-drawer mod-cf-drawer-dex" role="dialog" aria-modal="true" aria-label="图鉴" tabindex="-1">
           <div class="mod-cf-drawer-head">
             <b class="mod-cf-drawer-title">图鉴 <span class="mod-cf-drawer-progress" data-dexprogress>0/${CODEX_TOTAL}</span></b>
-            <button type="button" class="mod-cf-close" data-close-sheet aria-label="关闭图鉴">✕</button>
+            <button type="button" class="mod-cf-close" data-close-sheet aria-label="关闭图鉴"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM10 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zM2 10h2v2H2z"/></svg></button>
           </div>
           <div class="mod-cf-tabs" role="tablist" aria-label="图鉴分类">
-            <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true">鱼</button>
-            <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false">电子垃圾</button>
+            <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true"><span>鱼</span><em data-tabcount="fish">0/${FISH.length}</em></button>
+            <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false"><span>电子垃圾</span><em data-tabcount="junk">0/${JUNK.length}</em></button>
           </div>
           <div class="mod-cf-dex" data-dex></div>
         </div>
@@ -198,6 +243,8 @@ export function mount(root, options = {}) {
   dom.spotDepth = root.querySelector('[data-spotdepth]');
   dom.spotBtn = root.querySelector('[data-spot-cycle]');
   dom.tide = root.querySelector('[data-tide]');
+  dom.tideText = root.querySelector('[data-tidetext]');
+  dom.hud = root.querySelector('.mod-cf-hud');
   dom.hint = root.querySelector('[data-hint]');
   dom.charge = root.querySelector('[data-charge]');
   dom.chargefill = root.querySelector('[data-chargefill]');
@@ -222,16 +269,22 @@ export function mount(root, options = {}) {
   dom.rodList = root.querySelector('[data-rodlist]');
   dom.sheetCoins = root.querySelector('[data-sheetcoins]');
   dom.sheet = root.querySelector('[data-sheet]');
+  dom.spotSheet = root.querySelector('[data-spotsheet]');
+  dom.spotList = root.querySelector('[data-spotlist]');
+  dom.spotLevel = root.querySelector('[data-spotsheetlevel]');
+  dom.spotMsg = root.querySelector('[data-spotmsg]');
   dom.dex = root.querySelector('[data-dex]');
   dom.paused = root.querySelector('[data-paused]');
   dom.dexProgress = root.querySelector('[data-dexprogress]');
   dom.sheetMask = dom.sheet.querySelector('[data-mask]');
   dom.rodMask = dom.rodSheet.querySelector('[data-mask]');
+  dom.spotMask = dom.spotSheet.querySelector('[data-mask]');
   dom.dexTab = 'fish';
 
   // 浮层挂到 body 顶层：脱离页面容器的层级与 transform 上下文，保证遮罩盖住页脚 / 右侧悬浮件
   if (document.body) {
     document.body.appendChild(dom.rodSheet);
+    document.body.appendChild(dom.spotSheet);
     document.body.appendChild(dom.sheet);
   }
 
@@ -300,7 +353,9 @@ export function mount(root, options = {}) {
     const spot = SPOT_BY_ID[state.spot] || SPOTS[0];
     const unlocked = isSpotUnlocked(spot.id, state.level);
     dom.spotName.textContent = spot.name;
-    dom.spotDepth.textContent = `${unlocked ? spot.depth : `Lv.${spot.unlockLevel}`} ⇄`;
+    dom.spotDepth.textContent = unlocked ? spot.depth : `Lv.${spot.unlockLevel} 解锁`;
+    dom.spotBtn = dom.spotBtn || root.querySelector('[data-spot-cycle]');
+    dom.spotBtn.setAttribute('aria-label', `选择钓点：当前 ${spot.name} ${unlocked ? spot.depth : ''}`.trim());
     dom.spotBtn.title = `${spot.name} · ${spot.blurb}`;
 
     const rod = ROD_BY_ID[state.rod] || ROD_BY_ID.pixel;
@@ -339,14 +394,54 @@ export function mount(root, options = {}) {
       `;
     }).join('');
   }
+  function refreshSpotList() {
+    if (dom.spotLevel) dom.spotLevel.textContent = String(state.level);
+    if (dom.spotMsg) {
+      dom.spotMsg.hidden = true;
+      dom.spotMsg.textContent = '';
+    }
+    const depthRank = { harbor: 1, reef: 2, abyss: 3 };
+    dom.spotList.innerHTML = SPOTS.map((spot) => {
+      const unlocked = isSpotUnlocked(spot.id, state.level);
+      const active = spot.id === state.spot;
+      const stateText = active ? '使用中' : unlocked ? '可用' : `LV.${spot.unlockLevel} 解锁`;
+      return html`
+        <button type="button" class="mod-cf-spotitem ${active ? 'is-active' : ''} ${unlocked ? 'is-unlocked' : 'is-locked'}"
+          data-spot="${spot.id}" aria-pressed="${active}" aria-disabled="${unlocked ? 'false' : 'true'}"
+          style="--cf-spot-accent:${spot.accent}">
+          <span class="mod-cf-depthbars is-d${depthRank[spot.id] || 1}" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mod-cf-spotitem-main">
+            <span class="mod-cf-spotitem-name">${esc(spot.name)}<em>${esc(spot.depth)}</em></span>
+            <span class="mod-cf-spotitem-blurb">${esc(spot.blurb)}</span>
+            <span class="mod-cf-spotitem-code">${esc(spot.code)}</span>
+          </span>
+          <span class="mod-cf-spotstate">${stateText}</span>
+        </button>`;
+    }).join('');
+  }
 
-  function setHint(text) {
+
+  function setHint(text, options = {}) {
     if (dom.hint.textContent !== text) dom.hint.textContent = text;
+    if (dom.hud) dom.hud.classList.remove('is-away');
+    if (hintTimer) {
+      window.clearTimeout(hintTimer);
+      hintTimer = 0;
+    }
+    const stay = options.stay === true;
+    const delay = options.ms || 2600;
+    if (!stay && delay > 0) {
+      hintTimer = window.setTimeout(() => {
+        hintTimer = 0;
+        if (!destroyed && dom.hud) dom.hud.classList.add('is-away');
+      }, delay);
+    }
   }
 
   function setCastButton(label, sub) {
     if (dom.castLabel.textContent !== label) dom.castLabel.textContent = label;
     if (dom.castSub.textContent !== sub) dom.castSub.textContent = sub;
+    if (dom.castBtn) dom.castBtn.classList.toggle('is-reeling', label === '收线');
   }
 
   /* ---- 结算弹窗：冷却期防误触 + 挂载时重新绑监听 + 左文右图 ---- */
@@ -496,6 +591,8 @@ export function mount(root, options = {}) {
   function showPop(text, kind) {
     dom.pop.textContent = text;
     dom.pop.className = `mod-cf-pop is-${kind}`;
+    if (tug) dom.pop.style.left = `${Math.min(80, Math.max(20, tug.pos * 100)).toFixed(1)}%`;
+    else dom.pop.style.left = '50%';
     dom.pop.hidden = false;
     // 重新触发一次弹出动画
     dom.pop.classList.remove('is-show');
@@ -514,6 +611,11 @@ export function mount(root, options = {}) {
     if (dom.dexProgress) dom.dexProgress.textContent = `${codexProgress(state).found}/${CODEX_TOTAL}`;
     dom.sheet.querySelectorAll('[data-tab]').forEach((button) => {
       button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+    });
+    const foundFish = FISH.filter((entry) => Boolean(state.dex[entry.id])).length;
+    const foundJunk = JUNK.filter((entry) => Boolean(state.dex[entry.id])).length;
+    dom.sheet.querySelectorAll('[data-tabcount]').forEach((el) => {
+      el.textContent = el.dataset.tabcount === 'fish' ? `${foundFish}/${FISH.length}` : `${foundJunk}/${JUNK.length}`;
     });
     const list = tab === 'junk' ? JUNK : FISH;
     dom.dex.innerHTML = list.map((entry) => {
@@ -560,7 +662,19 @@ export function mount(root, options = {}) {
   }
 
   function anyOverlayOpen() {
-    return overlayIsOpen(dom.rodSheet) || overlayIsOpen(dom.sheet);
+    return overlayIsOpen(dom.rodSheet) || overlayIsOpen(dom.spotSheet) || overlayIsOpen(dom.sheet);
+  }
+
+  function overlayFor(which) {
+    if (which === 'rods') return dom.rodSheet;
+    if (which === 'spots') return dom.spotSheet;
+    return dom.sheet;
+  }
+
+  function overlayKey(el) {
+    if (el === dom.rodSheet) return 'rods';
+    if (el === dom.spotSheet) return 'spots';
+    return 'codex';
   }
 
   /** 关闭浮层：同步收起遮罩 + 面板（同一帧），最后一个浮层关掉才解锁页面与恢复游戏 */
@@ -579,20 +693,31 @@ export function mount(root, options = {}) {
     lastFocus = null;
   }
 
-  function openOverlay(which, open) {
-    const target = which === 'rods' ? dom.rodSheet : dom.sheet;
-    const other = which === 'rods' ? dom.sheet : dom.rodSheet;
+  function openOverlay(which, open, opener) {
+    const target = overlayFor(which);
     if (!open) {
       closeOverlayEl(target);
       return;
     }
-    if (overlayIsOpen(other)) closeOverlayEl(other);
     if (overlayIsOpen(target)) return;
-    if (which === 'rods') refreshRodList();
-    else renderDex(dom.dexTab);
-    if (dom.sheetCoins) dom.sheetCoins.textContent = String(state.coins);
-    if (document.activeElement && document.activeElement !== document.body && !target.contains(document.activeElement)) {
+    [dom.rodSheet, dom.spotSheet, dom.sheet].forEach((el) => {
+      if (el !== target && overlayIsOpen(el)) closeOverlayEl(el);
+    });
+    if (dom.hud) dom.hud.classList.remove('is-away');
+    if (which === 'rods') {
+      refreshRodList();
+      dom.sheetCoins.textContent = String(state.coins);
+    } else if (which === 'spots') {
+      refreshSpotList();
+    } else {
+      renderDex(dom.dexTab);
+    }
+    if (opener && typeof opener.focus === 'function') {
+      lastFocus = opener;
+    } else if (document.activeElement && document.activeElement !== document.body && !target.contains(document.activeElement)) {
       lastFocus = document.activeElement;
+    } else {
+      lastFocus = which === 'rods' ? dom.rodBtn : which === 'spots' ? dom.spotBtn : dom.codexBtn;
     }
     // 先锁底层再亮遮罩与面板（同一帧加上，无 display 切换空窗）
     lockBackground();
@@ -600,7 +725,7 @@ export function mount(root, options = {}) {
     audio.play('ui');
     target.setAttribute('aria-hidden', 'false');
     target.classList.add('is-open');
-    const scroller = target.querySelector('.mod-cf-dex');
+    const scroller = target.querySelector('.mod-cf-dex, .mod-cf-rodlist, .mod-cf-spotlist');
     if (scroller) scroller.scrollTop = 0;
     const drawer = target.querySelector('.mod-cf-drawer');
     if (drawer) {
@@ -608,18 +733,20 @@ export function mount(root, options = {}) {
     }
   }
 
-  /** 浮层内的点击：关闭 / 页签 / 鱼竿项 / 点遮罩关闭；拖动列表（位移 >8px）不触发点击 */
+  /** 浮层内的点击：关闭 / 页签 / 鱼竿项 / 钓点项 / 点遮罩关闭；拖动列表（位移 >8px）不触发点击 */
   function handleOverlayClick(event, overlay) {
-    if (event.target.closest('[data-close-sheet], [data-close-rods]')) {
-      openOverlay(overlay === dom.sheet ? 'codex' : 'rods', false);
+    if (event.target.closest('[data-close-sheet], [data-close-rods], [data-close-spots]')) {
+      openOverlay(overlayKey(overlay), false);
       return;
     }
     if (event.target.closest('[data-mask]')) {
-      openOverlay(overlay === dom.sheet ? 'codex' : 'rods', false);
+      openOverlay(overlayKey(overlay), false);
       return;
     }
     if (overlay === dom.rodSheet) {
       if (event.target.closest('[data-rod]')) onRodPick(event);
+    } else if (overlay === dom.spotSheet) {
+      if (event.target.closest('[data-spot]')) onSpotPick(event);
     } else if (event.target.closest('[data-tab]')) {
       onDexTab(event);
     }
@@ -637,7 +764,8 @@ export function mount(root, options = {}) {
     dom.bubble.hidden = true;
     dom.tug.hidden = true;
     dom.track.classList.remove('is-surge', 'is-danger');
-    setHint(message || '长按画面或「抛竿」蓄力，松手抛竿');
+    dom.tug.classList.remove('is-hit', 'is-miss');
+    setHint(message || '就绪 · 按住蓄力', { ms: 2200 });
     setCastButton('抛竿', '按住蓄力 · 松手抛竿');
     audio.stopCharge();
     audio.setDanger(0);
@@ -683,7 +811,7 @@ export function mount(root, options = {}) {
     renderer.emit('drop', { x: bobberX(), y: WATER_Y, count: band === 'far' ? 14 : 9, spread: 1 });
     renderer.emit('ripple', { x: bobberX(), y: WATER_Y + 2, count: 3 });
     renderer.shake(band === 'far' ? 1.2 : 0.8, 80);
-    setHint('盯着浮漂，真咬钩会冒「！」');
+    setHint('盯紧浮漂 · 咬钩冒「！」');
     setCastButton('抛竿', '等鱼咬钩…');
   }
 
@@ -711,12 +839,13 @@ export function mount(root, options = {}) {
     tug = createSlider(tugProfile);
     dom.bubble.hidden = true;
     dom.tug.hidden = false;
+    const patternMeta = SLIDER_PATTERN_META[tugProfile.pattern];
     dom.tug.dataset.pattern = tugProfile.pattern;
     dom.track.dataset.pattern = tugProfile.pattern;
+    dom.tug.dataset.patternLabel = patternMeta.label;
     syncTugDom();
-    const patternMeta = SLIDER_PATTERN_META[tugProfile.pattern];
-    setHint(`滑块进判定区就点按！这鱼的节奏：${patternMeta.label}`);
-    setCastButton('收线', '滑块进判定区时点按');
+    setHint(`角力 · 节奏 ${patternMeta.label}`, { ms: 2400 });
+    setCastButton('收线', '点判定区 / 空格');
   }
 
   function syncTugDom() {
@@ -727,6 +856,7 @@ export function mount(root, options = {}) {
     dom.track.style.setProperty('--cf-great', (tugProfile.great * 200).toFixed(2));
     dom.bluefill.style.width = `${Math.round(tug.blue * 100)}%`;
     dom.redfill.style.width = `${Math.round(tug.red * 100)}%`;
+    dom.track.dataset.dir = (tug.dir || 1) >= 0 ? 'right' : 'left';
     dom.tug.classList.toggle('is-surge', tug.surgeLeft > 0);
     dom.tug.classList.toggle('is-danger', tug.red >= 0.7);
     dom.tug.classList.toggle('is-blink', tugProfile.pattern === 'blink' && !tug.blinkMove);
@@ -833,6 +963,14 @@ export function mount(root, options = {}) {
     const judged = judgeSlider(tug, tugProfile);
     tug = judged.state;
     const result = judged.result;
+    dom.tug.classList.remove('is-hit', 'is-miss');
+    if (result === 'great' || result === 'good' || result === 'ok') {
+      dom.tug.classList.add('is-hit');
+      later(() => dom.tug && dom.tug.classList.remove('is-hit'), 240);
+    } else {
+      dom.tug.classList.add('is-miss');
+      later(() => dom.tug && dom.tug.classList.remove('is-miss'), 220);
+    }
     if (result === 'great') {
       audio.play('judge-great');
       renderer.shake(1.6, 80);
@@ -910,7 +1048,7 @@ export function mount(root, options = {}) {
     }
     tideElapsed += dt * 1000;
     tide = tideAt(tideElapsed);
-    dom.tide.textContent = `${tide.name} ${Math.ceil(tide.remainMs / 1000)}s`;
+    if (dom.tideText) dom.tideText.textContent = `${tide.name} ${Math.ceil(tide.remainMs / 1000)}s`;
 
     if (phase === 'charging') {
       phaseTime += dt * 1000;
@@ -1058,8 +1196,9 @@ export function mount(root, options = {}) {
       primaryPress();
     }
     if (event.key === 'Escape') {
-      if (!dom.rodSheet.hidden) openOverlay('rods', false);
-      if (!dom.sheet.hidden) openOverlay('codex', false);
+      if (overlayIsOpen(dom.rodSheet)) openOverlay('rods', false);
+      else if (overlayIsOpen(dom.spotSheet)) openOverlay('spots', false);
+      else if (overlayIsOpen(dom.sheet)) openOverlay('codex', false);
     }
   }
 
@@ -1074,22 +1213,39 @@ export function mount(root, options = {}) {
       setHint('先收线，别急着换钓点');
       return;
     }
-    const list = SPOTS;
-    const currentIndex = list.findIndex((spot) => spot.id === state.spot);
-    const next = list[(currentIndex + 1) % list.length];
-    if (!isSpotUnlocked(next.id, state.level)) {
+    openOverlay('spots', true, dom.spotBtn);
+  }
+
+  function onSpotPick(event) {
+    const button = event.target.closest('[data-spot]');
+    if (!button) return;
+    const spot = SPOT_BY_ID[button.dataset.spot];
+    if (!spot) return;
+    if (!isSpotUnlocked(spot.id, state.level)) {
       audio.play('miss');
-      setHint(`${next.name} 需要 Lv.${next.unlockLevel} 才开放，先多钓几竿`);
+      const msg = `${spot.name} 需要 Lv.${spot.unlockLevel} 才开放，先多钓几竿`;
+      setHint(msg);
+      if (dom.spotMsg) {
+        dom.spotMsg.textContent = `${spot.name} 需要 Lv.${spot.unlockLevel} 解锁 · 当前 Lv.${state.level}`;
+        dom.spotMsg.hidden = false;
+      }
       return;
     }
-    state.spot = next.id;
-    audio.play('ui');
-    renderer.resetParticles();
-    refreshWallet();
-    save(true);
-    renderer.step(0.016, renderModel());
-    hideResult();
-    enterReady(`已切到 ${next.name}（${next.depth}）：${next.blurb}`);
+    const changed = state.spot !== spot.id;
+    if (changed) {
+      state.spot = spot.id;
+      audio.play('ui');
+      renderer.resetParticles();
+      refreshWallet();
+      save(true);
+      renderer.step(0.016, renderModel());
+      hideResult();
+      enterReady(`已切到 ${spot.name}（${spot.depth}）`);
+    } else {
+      audio.play('ui');
+      enterReady(`当前就在 ${spot.name}（${spot.depth}）`);
+    }
+    openOverlay('spots', false);
   }
 
   function onRodPick(event) {
@@ -1168,12 +1324,12 @@ export function mount(root, options = {}) {
     else if (event.target.closest('[data-shake]')) onShakeToggle();
     else if (event.target.closest('[data-result]')) return;
     else if (event.target.closest('[data-action="cast"]')) onCastClick();
-    else if (event.target.closest('[data-action="rods"]')) openOverlay('rods', true);
-    else if (event.target.closest('[data-action="codex"]')) openOverlay('codex', true);
+    else if (event.target.closest('[data-action="rods"]')) openOverlay('rods', true, dom.rodBtn);
+    else if (event.target.closest('[data-action="codex"]')) openOverlay('codex', true, dom.codexBtn);
   });
 
   // 浮层在 body 顶层：事件各自绑定，阻止冒泡到主画布 / 页面级手势监听
-  [dom.rodSheet, dom.sheet].forEach((overlay) => {
+  [dom.rodSheet, dom.spotSheet, dom.sheet].forEach((overlay) => {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'wheel', 'contextmenu', 'gesturestart'].forEach((type) => {
       on(overlay, type, (event) => {
         event.stopPropagation();
@@ -1202,7 +1358,8 @@ export function mount(root, options = {}) {
     if (event.key !== 'Escape' || !anyOverlayOpen()) return;
     event.preventDefault();
     if (overlayIsOpen(dom.sheet)) openOverlay('codex', false);
-    if (overlayIsOpen(dom.rodSheet)) openOverlay('rods', false);
+    else if (overlayIsOpen(dom.spotSheet)) openOverlay('spots', false);
+    else if (overlayIsOpen(dom.rodSheet)) openOverlay('rods', false);
   });
 
   const onVisibility = () => {
@@ -1221,7 +1378,7 @@ export function mount(root, options = {}) {
   }
   refreshWallet();
   renderer.setShakeEnabled(state.shakeOn);
-  enterReady();
+  enterReady('长按画面 / 「抛竿」蓄力 · 松手抛竿');
   save(true);
   rafId = window.requestAnimationFrame(frame);
 
@@ -1255,7 +1412,7 @@ export function mount(root, options = {}) {
     view: renderer.state,
     viewport: { w: VIEW_W, h: VIEW_H, cssW: dom.canvas.clientWidth, cssH: dom.canvas.clientHeight },
     resultKind,
-    overlays: { rods: overlayIsOpen(dom.rodSheet), codex: overlayIsOpen(dom.sheet) },
+    overlays: { rods: overlayIsOpen(dom.rodSheet), spots: overlayIsOpen(dom.spotSheet), codex: overlayIsOpen(dom.sheet) },
     scrollLocked: document.documentElement.classList.contains('mod-cf-modal-open'),
     inertBg: bgLocks.length,
     resultOpen: Boolean(resultKind),
@@ -1360,6 +1517,10 @@ export function mount(root, options = {}) {
       openOverlay('rods', Boolean(open));
       return overlayIsOpen(dom.rodSheet);
     },
+    openSpotSheet(open = true) {
+      openOverlay('spots', Boolean(open));
+      return overlayIsOpen(dom.spotSheet);
+    },
     openCodex(open = true, tab = 'fish') {
       dom.dexTab = tab;
       openOverlay('codex', Boolean(open));
@@ -1415,12 +1576,14 @@ export function mount(root, options = {}) {
     window.cancelAnimationFrame(rafId);
     if (saveTimer) window.clearTimeout(saveTimer);
     if (popTimer) window.clearTimeout(popTimer);
+    if (hintTimer) window.clearTimeout(hintTimer);
     timers.forEach((timer) => window.clearTimeout(timer));
     timers.clear();
     listeners.forEach((off) => off());
     listeners.length = 0;
     unlockBackground();
     dom.rodSheet.remove();
+    dom.spotSheet.remove();
     dom.sheet.remove();
     audio.destroy();
     renderer.resetParticles();

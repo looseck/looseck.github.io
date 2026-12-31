@@ -425,6 +425,12 @@ try {
     const top = document.querySelector('.mod-cf-top').getBoundingClientRect();
     const rodSheetClosed = !document.querySelector('[data-rodsheet]').classList.contains('is-open');
     const hasOldPanel = Boolean(document.querySelector('.mod-cf-rods, .mod-cf-spots, .mod-cf-meters'));
+    const iconBtns = [...document.querySelectorAll('.mod-cf-top .mod-cf-icon')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { w: r.width, h: r.height, pressed: b.getAttribute('aria-pressed'), tag: b.querySelector('.mod-cf-icon-tag')?.textContent };
+    });
+    const metaRow = document.querySelector('.mod-cf-hudrow.is-meta').getBoundingClientRect();
+    const ctlRow = document.querySelector('.mod-cf-hudrow.is-ctl').getBoundingClientRect();
     return {
       w: canvas.width, h: canvas.height,
       smooth: ctx.imageSmoothingEnabled,
@@ -432,7 +438,15 @@ try {
       stage: { w: stage.width, h: stage.height },
       bar: { h: bar.height },
       topH: top.height,
-      chips: document.querySelectorAll('.mod-cf-top .mod-cf-chip, .mod-cf-top .mod-cf-icon').length
+      metaH: metaRow.height, ctlH: ctlRow.height,
+      chips: document.querySelectorAll('.mod-cf-top .mod-cf-chip, .mod-cf-top .mod-cf-icon').length,
+      slots: document.querySelectorAll('.mod-cf-top .mod-cf-slot').length,
+      iconBtns,
+      coinSvg: Boolean(document.querySelector('.mod-cf-coins svg')),
+      xpFill: Boolean(document.querySelector('[data-xpfill]')),
+      xpText: document.querySelector('[data-xptext]')?.textContent,
+      spotBtn: (() => { const r = document.querySelector('[data-spot-cycle]').getBoundingClientRect(); return { w: r.width, h: r.height }; })(),
+      hudFont: getComputedStyle(document.querySelector('.mod-cf-top')).fontFamily
     };
   })()`);
 
@@ -448,8 +462,13 @@ try {
     mountInfo.stage.h > mountInfo.bar.h * 2.2 && mountInfo.stage.h > mountInfo.topH * 4 && mountInfo.stage.w >= 700,
     JSON.stringify({ stage: `${Math.round(mountInfo.stage.w)}×${Math.round(mountInfo.stage.h)}`, bar: Math.round(mountInfo.bar.h), top: Math.round(mountInfo.topH) }));
   check('旧的常驻 2×2 鱼竿面板与旧钓点/张力面板已移除，鱼竿改为浮层', mountInfo.hasOldPanel === false && mountInfo.rodSheetClosed === true);
-  check('顶部轻量状态：金币 / 等级经验 / 钓点 / 潮汐 / 音效 / 震动（≤8 个胶囊，高度 ≤44px）',
-    mountInfo.chips <= 8 && mountInfo.topH <= 44, `${mountInfo.chips} / ${mountInfo.topH.toFixed(1)}px`);
+  check('顶部终端 HUD：两行压缩（状态槽 ≤68px 总高）、金币/等级经验/潮汐槽位 + 44px 钓点与音效/震动方形按钮',
+    mountInfo.chips === 5 && mountInfo.slots === 3 && mountInfo.topH <= 68 && mountInfo.metaH <= 22 && mountInfo.ctlH >= 44 && mountInfo.ctlH <= 46
+      && mountInfo.coinSvg === true && mountInfo.xpFill === true && /^0\/40$/.test(mountInfo.xpText)
+      && mountInfo.spotBtn.h >= 44
+      && mountInfo.iconBtns.length === 2 && mountInfo.iconBtns.every((b) => b.w >= 44 && b.h >= 44 && b.pressed === 'true')
+      && mountInfo.iconBtns.map((b) => b.tag).join(',') === 'SFX,VIB',
+    JSON.stringify({ topH: mountInfo.topH, metaH: mountInfo.metaH, ctlH: mountInfo.ctlH, icons: mountInfo.iconBtns }));
 
   const start = await js(`${HOOK}.snapshot()`);
   check('初始状态：ready、霓虹港湾、基础像素竿、金币 0、Lv.1、图鉴 0/36',
@@ -1210,16 +1229,41 @@ try {
       && dexLayout.unknownStyle === 'dashed' && dexLayout.tabH.every((h) => h >= 40),
     JSON.stringify(dexLayout));
 
-  /* ---------------------- 钓点切换 ---------------------- */
+  /* ---------------------- 钓点切换（弹框选择） ---------------------- */
   await js(`(() => { ${HOOK}.setLevel(1); document.querySelector('[data-spot-cycle]').click(); return true; })()`);
-  const lockedSpot = await js(`${HOOK}.snapshot()`);
-  check('Lv.1 点钓点：数据暗礁未解锁，提示需要等级且不切换', lockedSpot.spot === 'harbor' && lockedSpot.hint.includes('需要 Lv.3'), lockedSpot.hint);
-  await js(`(() => { ${HOOK}.setLevel(3); document.querySelector('[data-spot-cycle]').click(); return true; })()`);
+  const lockedSpot = await js(`(() => {
+    const h = ${HOOK};
+    const overlay = document.querySelector('[data-spotsheet]');
+    const items = [...overlay.querySelectorAll('[data-spot]')].map((b) => ({ id: b.dataset.spot, text: b.textContent.replace(/\s+/g, ' ').trim(), locked: b.classList.contains('is-locked'), active: b.classList.contains('is-active'), disabled: b.getAttribute('aria-disabled') }));
+    const opened = { overlayOpen: overlay.classList.contains('is-open'), paused: h.snapshot().paused, locked: h.snapshot().scrollLocked, overlays: h.snapshot().overlays, items };
+    document.querySelector('[data-spot="reef"]').click();
+    return { ...opened, after: h.snapshot(), stillOpen: overlay.classList.contains('is-open'), msg: document.querySelector('[data-spotmsg]').hidden ? '' : document.querySelector('[data-spotmsg]').textContent };
+  })()`);
+  check('Lv.1 点钓点按钮打开选择弹框：列出三处钓点/水深/锁定状态，点锁定项提示需要等级且不切换、不关闭',
+    lockedSpot.overlayOpen === true && lockedSpot.paused === true && lockedSpot.locked === true && lockedSpot.overlays.spots === true
+      && lockedSpot.items.length === 3
+      && lockedSpot.items.map((i) => i.id).join(',') === 'harbor,reef,abyss'
+      && lockedSpot.items[0].active === true && lockedSpot.items[0].text.includes('霓虹港湾') && lockedSpot.items[0].text.includes('浅水') && lockedSpot.items[0].text.includes('使用中')
+      && lockedSpot.items[1].locked === true && lockedSpot.items[1].disabled === 'true' && lockedSpot.items[1].text.includes('中水') && lockedSpot.items[1].text.includes('LV.3')
+      && lockedSpot.items[2].locked === true && lockedSpot.items[2].text.includes('深水')
+      && lockedSpot.after.spot === 'harbor' && lockedSpot.after.hint.includes('需要 Lv.3') && lockedSpot.stillOpen === true && lockedSpot.msg.includes('需要 Lv.3'),
+    JSON.stringify({ items: lockedSpot.items, hint: lockedSpot.after.hint, msg: lockedSpot.msg }));
+  await js(`(() => { document.querySelector('[data-close-spots]').click(); return true; })()`);
+  const closedSpots = await js(`(() => { const h = ${HOOK}.snapshot(); return { open: h.overlays.spots, paused: h.paused, locked: h.scrollLocked, phase: h.phase }; })()`);
+  check('关闭钓点弹框恢复滚动 / 暂停 / 焦点锁，不触发抛竿',
+    closedSpots.open === false && closedSpots.paused === false && closedSpots.locked === false && closedSpots.phase === 'ready',
+    JSON.stringify(closedSpots));
+  await js(`(() => { const h = ${HOOK}; h.setLevel(3); document.querySelector('[data-spot-cycle]').click(); document.querySelector('[data-spot="reef"]').click(); return true; })()`);
   const switched = await js(`${HOOK}.snapshot()`);
-  check('达到等级后点钓点可切到数据暗礁，提示同步', switched.spot === 'reef' && switched.hint.includes('数据暗礁'), switched.hint);
-  await js(`(() => { const h = ${HOOK}; h.setLevel(6); document.querySelector('[data-spot-cycle]').click(); return true; })()`);
+  check('达到等级后在弹框选中数据暗礁：立即应用并自动关闭，提示同步',
+    switched.spot === 'reef' && switched.hint.includes('数据暗礁') && switched.overlays.spots === false
+      && switched.phase === 'ready' && switched.paused === false && switched.scrollLocked === false,
+    switched.hint);
+  const switchedDom = await js(`({ open: document.querySelector('[data-spotsheet]').classList.contains('is-open'), depth: document.querySelector('[data-spotdepth]').textContent, name: document.querySelector('[data-spotname]').textContent })`);
+  check('选择后顶部 HUD 钓点名称与水深更新为 数据暗礁 / 中水', switchedDom.open === false && switchedDom.name === '数据暗礁' && switchedDom.depth === '中水', JSON.stringify(switchedDom));
+  await js(`(() => { const h = ${HOOK}; h.setLevel(6); document.querySelector('[data-spot-cycle]').click(); document.querySelector('[data-spot="abyss"]').click(); return true; })()`);
   const abyssSpot = await js(`${HOOK}.snapshot()`);
-  check('Lv.6 可切到深渊核心', abyssSpot.spot === 'abyss');
+  check('Lv.6 在弹框可切到深渊核心', abyssSpot.spot === 'abyss' && abyssSpot.overlays.spots === false);
   await js(`(() => { ${HOOK}.setSpot('harbor'); return true; })()`);
 
   /* ---------------------- 音效 / 震动开关 ---------------------- */
@@ -1386,7 +1430,7 @@ try {
   const afterLeave = await js(`(() => ({
     hook: Boolean(document.querySelector('.mod-cf')?.__cyberFishing),
     stored: JSON.parse(localStorage.getItem('mod-cyber-fishing-records-v1')),
-    portalLeft: Boolean(document.querySelector('[data-sheet]') || document.querySelector('[data-rodsheet]')),
+    portalLeft: Boolean(document.querySelector('[data-sheet]') || document.querySelector('[data-rodsheet]') || document.querySelector('[data-spotsheet]')),
     locked: document.documentElement.classList.contains('mod-cf-modal-open'),
     htmlOverflow: getComputedStyle(document.documentElement).overflow
   }))()`);
