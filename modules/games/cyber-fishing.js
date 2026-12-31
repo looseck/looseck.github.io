@@ -1026,12 +1026,14 @@ export function mount(root, options = {}) {
 
   function renderModel() {
     const rod = ROD_BY_ID[state.rod] || ROD_BY_ID.pixel;
+    const spot = SPOT_BY_ID[state.spot] || SPOTS[0];
     return {
       phase,
       charge,
       band,
       tide,
-      accent: (SPOT_BY_ID[state.spot] || SPOTS[0]).accent,
+      spot: spot.id,
+      accent: spot.accent,
       rod,
       bobber: bobberModel(),
       fish: catchInfo,

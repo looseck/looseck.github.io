@@ -159,6 +159,355 @@ function buildSkyline(seed, count, baseY, maxHeight) {
   return buildings;
 }
 
+/* ==========================================================================
+   钓点舞台背景：三处钓点各有一张独立的像素场景底图（运行时预渲染到
+   离屏 Canvas，再按当前钓点直接 drawImage，切换钓点时整张底图一起更换）。
+   全部程序化像素绘制，不引入任何外链图片；天空与远景烘焙成静态底图，
+   水面、灯光和核心脉冲做轻量动态叠层。
+   ========================================================================== */
+const skylineFar = buildSkyline(11.7, 18, WATER_Y - 4, 42);
+const skylineNear = buildSkyline(29.3, 13, WATER_Y + 2, 26);
+
+const SCENE_PAD = 8;
+const SCENE_W = VIEW_W + SCENE_PAD * 2;
+const SCENE_H = VIEW_H + SCENE_PAD * 2;
+
+const SPOT_SCENES = {
+  harbor: {
+    id: 'harbor',
+    sky: { top: '#050b18', mid: '#081524', low: '#0d2136' },
+    water: { top: '#0f2b4a', mid: '#0a1c33', deep: '#050e1c', wave: '#5be7ff', foam: '#a8f7ff', weed: '#0b2136' },
+    dock: {
+      post: '#0c2138', postHi: '#16395c', edge: '#0a1b2d', deck: '#15304e', top: '#2b4f78',
+      rim: 'rgba(91, 231, 255, 0.32)', tick: '#0e2338', tip: '#3ee6c4', pole: '#2c435f',
+      glowRGB: '255, 212, 121', lamp: '#ffd479', lampCore: '#fff3c4'
+    }
+  },
+  reef: {
+    id: 'reef',
+    sky: { top: '#041018', mid: '#071a22', low: '#0c2c34' },
+    water: { top: '#0e3a44', mid: '#082932', deep: '#031117', wave: '#7dffe3', foam: '#c8fff4', weed: '#0b3036' },
+    dock: {
+      post: '#0d2426', postHi: '#1d4442', edge: '#081718', deck: '#132b2b', top: '#29524a',
+      rim: 'rgba(91, 231, 255, 0.42)', tick: '#0b1d1e', tip: '#ff7bd5', pole: '#3a4d4c',
+      glowRGB: '91, 231, 255', lamp: '#5be7ff', lampCore: '#e9ffff'
+    }
+  },
+  abyss: {
+    id: 'abyss',
+    sky: { top: '#03020a', mid: '#070516', low: '#100b28' },
+    water: { top: '#17123c', mid: '#0b0822', deep: '#03020d', wave: '#b08cff', foam: '#ead9ff', weed: '#0b0a22' },
+    dock: {
+      post: '#100c26', postHi: '#282054', edge: '#0b081c', deck: '#171233', top: '#372f6e',
+      rim: 'rgba(176, 140, 255, 0.48)', tick: '#0b081c', tip: '#ffd479', pole: '#40376b',
+      glowRGB: '176, 140, 255', lamp: '#b08cff', lampCore: '#f5ecff'
+    }
+  }
+};
+
+function paintSkylineOn(c, list, color, alpha, windowA, windowB) {
+  c.globalAlpha = alpha;
+  c.fillStyle = color;
+  for (const b of list) {
+    c.fillRect(b.x, b.y, b.w, b.h);
+    if (b.lit) {
+      const rows = Math.max(1, Math.floor(b.h / 8));
+      for (let r = 0; r < rows; r += 1) {
+        const useA = rand01(b.x + r * 2.1) > 0.5;
+        c.fillStyle = useA ? windowA : windowB;
+        c.globalAlpha = alpha * 0.5;
+        c.fillRect(b.x + 3, b.y + 4 + r * 8, 2, 2);
+        if (b.w > 16) c.fillRect(b.x + b.w - 5, b.y + 6 + r * 8, 2, 2);
+      }
+      c.fillStyle = color;
+      c.globalAlpha = alpha;
+    }
+  }
+  c.globalAlpha = 1;
+}
+
+function curvePoint(p0, p1, p2, t) {
+  const u = 1 - t;
+  return {
+    x: u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+    y: u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]
+  };
+}
+
+function paintPixelCurve(c, curve, color, thick = 2) {
+  const p0 = curve.p0 || curve[0];
+  const p1 = curve.p1 || curve[1];
+  const p2 = curve.p2 || curve[2];
+  c.fillStyle = color;
+  for (let i = 0; i <= 48; i += 1) {
+    const pt = curvePoint(p0, p1, p2, i / 48);
+    c.fillRect(Math.round(pt.x), Math.round(pt.y), thick, thick);
+  }
+}
+
+/* 霓虹港湾：夜空、像素月亮、两排城市剪影与霓虹招牌 ------------------------ */
+function paintHarborBackdrop(c) {
+  c.fillStyle = PALETTE.skyTop;
+  c.fillRect(-SCENE_PAD, -SCENE_PAD, SCENE_W, WATER_Y + SCENE_PAD + 8);
+  c.fillStyle = PALETTE.skyMid;
+  c.fillRect(-SCENE_PAD, 34, SCENE_W, 40);
+  c.fillStyle = PALETTE.skyLow;
+  c.fillRect(-SCENE_PAD, 68, SCENE_W, WATER_Y - 60 + 8);
+  for (let i = 0; i < 26; i += 1) {
+    const x = Math.round(rand01(i * 3.7) * VIEW_W);
+    const y = Math.round(rand01(i * 7.1) * 66);
+    c.globalAlpha = 0.25 + rand01(i * 1.3) * 0.5;
+    c.fillStyle = PALETTE.white;
+    c.fillRect(x, y, 1, 1);
+    c.globalAlpha = 1;
+  }
+  const glow = c.createRadialGradient(318, 34, 2, 318, 34, 30);
+  glow.addColorStop(0, 'rgba(168, 247, 255, 0.34)');
+  glow.addColorStop(1, 'rgba(168, 247, 255, 0)');
+  c.fillStyle = glow;
+  c.fillRect(284, 0, 70, 66);
+  c.fillStyle = '#dff6ff';
+  c.fillRect(310, 26, 16, 16);
+  c.fillRect(306, 30, 24, 8);
+  c.fillStyle = '#bfe6f7';
+  c.fillRect(314, 30, 4, 4);
+  c.fillRect(320, 36, 3, 3);
+  paintSkylineOn(c, skylineFar, PALETTE.cityFar, 0.9, PALETTE.windowA, PALETTE.windowB);
+  paintSkylineOn(c, skylineNear, PALETTE.city, 1, PALETTE.windowA, PALETTE.windowB);
+  // 近景楼体上的霓虹竖招（粉 / 薄荷交替），强调港湾夜色
+  const signColor = [PALETTE.pink, PALETTE.mint, PALETTE.cyan, PALETTE.pink];
+  [skylineNear[1], skylineNear[4], skylineNear[6], skylineNear[9]].forEach((b, i) => {
+    if (!b) return;
+    const sx = b.x + b.w - 4;
+    const sy = b.y + 9 + (i % 2) * 3;
+    c.fillStyle = '#071222';
+    c.fillRect(sx - 2, sy - 2, 6, 15);
+    c.fillStyle = signColor[i % signColor.length];
+    c.fillRect(sx, sy, 2, 3);
+    c.fillRect(sx, sy + 5, 2, 3);
+    c.fillRect(sx, sy + 10, 2, 2);
+  });
+  c.globalAlpha = 0.16;
+  c.fillStyle = PALETTE.cyan;
+  c.fillRect(-SCENE_PAD, WATER_Y - 6, SCENE_W, 6);
+  c.globalAlpha = 1;
+}
+
+/* 数据暗礁：青绿夜雾、废弃光缆塔、断缆与礁石服务器残骸 -------------------- */
+const REEF_CABLES = [
+  { p0: [180, 54], p1: [232, 32], p2: [286, 44] },
+  { p0: [286, 44], p1: [318, 44], p2: [341, 61] },
+  { p0: [233, 38], p1: [212, 76], p2: [224, 107] },
+  { p0: [341, 61], p1: [354, 84], p2: [343, 107] }
+];
+const REEF_BEACONS = [
+  { x: 180, y: 53, color: '#ff7bd5' },
+  { x: 286, y: 43, color: '#5be7ff' },
+  { x: 341, y: 60, color: '#3ee6c4' }
+];
+
+function paintReefBackdrop(c) {
+  const s = SPOT_SCENES.reef.sky;
+  c.fillStyle = s.top;
+  c.fillRect(-SCENE_PAD, -SCENE_PAD, SCENE_W, 52);
+  c.fillStyle = s.mid;
+  c.fillRect(-SCENE_PAD, 44, SCENE_W, 36);
+  c.fillStyle = s.low;
+  c.fillRect(-SCENE_PAD, 80, SCENE_W, WATER_Y - 80 + 10);
+  // 稀疏星点
+  for (let i = 0; i < 20; i += 1) {
+    const x = Math.round(rand01(i * 5.3) * VIEW_W);
+    const y = Math.round(rand01(i * 9.1) * 58);
+    c.globalAlpha = 0.2 + rand01(i * 1.9) * 0.35;
+    c.fillStyle = i % 4 === 0 ? '#7dffe3' : '#d8f4ff';
+    c.fillRect(x, y, 1, 1);
+    c.globalAlpha = 1;
+  }
+  // 数据极光：薄荷 / 紫两道低亮度像素云带
+  for (let i = 0; i < 5; i += 1) {
+    c.globalAlpha = 0.08 + i * 0.015;
+    c.fillStyle = i % 2 ? PALETTE.purple : PALETTE.mint;
+    const px = 34 + i * 46;
+    c.fillRect(px, 26 + i * 4, 96 - i * 8, 3);
+    c.fillRect(px + 18, 30 + i * 4, 58, 2);
+  }
+  c.globalAlpha = 1;
+  // 远景：歪斜的废弃数据塔与楼块
+  const towers = [
+    { x: 128, y: 78, w: 14, h: 30, mast: 7 },
+    { x: 168, y: 54, w: 24, h: 54, mast: 14 },
+    { x: 202, y: 72, w: 28, h: 36, mast: 0 },
+    { x: 272, y: 44, w: 26, h: 64, mast: 18 },
+    { x: 308, y: 66, w: 34, h: 42, mast: 0 },
+    { x: 350, y: 76, w: 16, h: 32, mast: 6 }
+  ];
+  for (const t of towers) {
+    c.fillStyle = '#071a22';
+    c.fillRect(t.x, t.y, t.w, t.h + 8);
+    c.fillStyle = '#0c2a33';
+    c.fillRect(t.x, t.y, 2, t.h + 8);
+    c.fillRect(t.x + t.w - 2, t.y + 4, 2, t.h + 4);
+    // 塔顶断口
+    c.fillStyle = '#0b242c';
+    c.fillRect(t.x + 2, t.y - 3, Math.max(4, t.w - 8), 3);
+    if (t.mast) {
+      c.fillStyle = '#0b252d';
+      c.fillRect(t.x + Math.floor(t.w / 2) - 1, t.y - t.mast, 2, t.mast);
+      for (let k = 6; k < t.mast; k += 7) {
+        c.fillRect(t.x + Math.floor(t.w / 2) - 4, t.y - t.mast + k, 8, 1);
+      }
+    }
+    // 机柜微光 / 断线指示灯
+    for (let k = 0; k < Math.floor(t.h / 9); k += 1) {
+      const lit = rand01(t.x + k * 3.3) > 0.45;
+      c.globalAlpha = lit ? 0.75 : 0.25;
+      c.fillStyle = k % 3 === 0 ? PALETTE.pink : PALETTE.mint;
+      c.fillRect(t.x + 4 + (k % 2) * 5, t.y + 7 + k * 8, 2, 1);
+    }
+    c.globalAlpha = 1;
+  }
+  // 光缆：塔间弧形旧缆 + 垂进海面的断缆
+  for (const curve of REEF_CABLES) {
+    paintPixelCurve(c, curve, '#04131a', 4);
+    paintPixelCurve(c, curve, '#143a42', 2);
+  }
+  for (let ci = 0; ci < REEF_CABLES.length; ci += 1) {
+    const curve = REEF_CABLES[ci];
+    for (let k = 1; k <= 4; k += 1) {
+      const pt = curvePoint(curve.p0, curve.p1, curve.p2, k / 5);
+      c.fillStyle = k % 2 ? PALETTE.cyan : PALETTE.pink;
+      c.globalAlpha = 0.6;
+      c.fillRect(Math.round(pt.x), Math.round(pt.y), 1, 1);
+      c.globalAlpha = 1;
+    }
+  }
+  // 近景暗礁：起伏礁石剪影 + 少量发光晶簇
+  const crag = [
+    { x: 112, y: 98, w: 20, h: 16 }, { x: 128, y: 92, w: 18, h: 20 }, { x: 146, y: 99, w: 24, h: 13 },
+    { x: 168, y: 95, w: 14, h: 17 }, { x: 238, y: 97, w: 22, h: 15 }, { x: 258, y: 92, w: 16, h: 20 },
+    { x: 292, y: 99, w: 26, h: 13 }, { x: 316, y: 94, w: 18, h: 18 }, { x: 332, y: 99, w: 30, h: 13 }
+  ];
+  for (const r of crag) {
+    c.fillStyle = '#06151b';
+    c.fillRect(r.x, r.y, r.w, r.h + 10);
+    c.fillStyle = '#12343a';
+    c.fillRect(r.x + 2, r.y, r.w - 4, 2);
+  }
+  // 倾斜的服务器残骸机柜
+  c.fillStyle = '#06151b';
+  c.fillRect(318, 74, 30, 38);
+  c.fillStyle = '#0d2930';
+  c.fillRect(320, 76, 26, 2);
+  c.fillRect(320, 76, 2, 34);
+  for (let r = 0; r < 4; r += 1) {
+    c.fillStyle = '#0a2027';
+    c.fillRect(323, 81 + r * 7, 20, 4);
+    c.fillStyle = r % 2 ? PALETTE.mint : PALETTE.pink;
+    c.globalAlpha = 0.75;
+    c.fillRect(326, 82 + r * 7, 2, 2);
+    c.fillRect(339, 82 + r * 7, 1, 2);
+    c.globalAlpha = 1;
+  }
+  c.globalAlpha = 0.14;
+  c.fillStyle = PALETTE.mint;
+  c.fillRect(-SCENE_PAD, WATER_Y - 8, SCENE_W, 8);
+  c.globalAlpha = 1;
+}
+
+/* 深渊核心：黑紫天幕、巨型冷却环与悬在金紫核心、两侧黑曜尖塔 ------------ */
+const ABYSS_CORE = { x: 286, y: 82 };
+const ABYSS_SPIRES = [
+  { x: 116, w: 10, top: 86 }, { x: 128, w: 14, top: 72 }, { x: 144, w: 10, top: 82 },
+  { x: 156, w: 16, top: 90 }, { x: 206, w: 10, top: 78 }, { x: 348, w: 12, top: 80 },
+  { x: 360, w: 16, top: 68 }, { x: 374, w: 10, top: 84 }
+];
+
+function paintAbyssBackdrop(c) {
+  const s = SPOT_SCENES.abyss.sky;
+  c.fillStyle = s.top;
+  c.fillRect(-SCENE_PAD, -SCENE_PAD, SCENE_W, 48);
+  c.fillStyle = s.mid;
+  c.fillRect(-SCENE_PAD, 42, SCENE_W, 38);
+  c.fillStyle = s.low;
+  c.fillRect(-SCENE_PAD, 76, SCENE_W, WATER_Y - 76 + 10);
+  for (let i = 0; i < 16; i += 1) {
+    const x = Math.round(rand01(i * 6.1) * VIEW_W);
+    const y = Math.round(rand01(i * 8.7) * 50);
+    c.globalAlpha = 0.14 + rand01(i * 1.7) * 0.28;
+    c.fillStyle = i % 3 === 0 ? '#b08cff' : '#e7dcff';
+    c.fillRect(x, y, 1, 1);
+    c.globalAlpha = 1;
+  }
+  // 低亮度紫色极光帘
+  for (let i = 0; i < 4; i += 1) {
+    c.globalAlpha = 0.05 + i * 0.012;
+    c.fillStyle = i % 2 ? PALETTE.purple : PALETTE.pink;
+    c.fillRect(18 + i * 52, 18 + i * 5, 70, 3);
+    c.fillRect(98 + i * 36, 30 + i * 4, 46, 2);
+  }
+  c.globalAlpha = 1;
+  const { x: cx, y: cy } = ABYSS_CORE;
+  const halo = c.createRadialGradient(cx, cy, 4, cx, cy, 92);
+  halo.addColorStop(0, 'rgba(176, 140, 255, 0.22)');
+  halo.addColorStop(0.55, 'rgba(120, 72, 190, 0.10)');
+  halo.addColorStop(1, 'rgba(80, 50, 150, 0)');
+  c.fillStyle = halo;
+  c.fillRect(cx - 96, -8, 192, 190);
+  // 像素环：一圈冷紫金属环 + 金 / 青卡扣
+  for (let seg = 0; seg < 200; seg += 1) {
+    const a = (seg / 200) * Math.PI * 2;
+    const gold = seg % 25 < 2;
+    const cyan = seg % 50 === 12;
+    const color = gold ? '#ffd479' : cyan ? '#5be7ff' : (seg % 8 < 4 ? '#241d4a' : '#171332');
+    for (let r = 43; r <= 57; r += 3) {
+      const x = Math.round((cx + Math.cos(a) * r) / 2) * 2;
+      const y = Math.round((cy + Math.sin(a) * r) / 2) * 2;
+      c.fillStyle = color;
+      c.fillRect(x, y, 3, 3);
+    }
+    if (seg % 10 === 0) {
+      const rx = Math.round((cx + Math.cos(a) * 41) / 2) * 2;
+      const ry = Math.round((cy + Math.sin(a) * 41) / 2) * 2;
+      c.fillStyle = '#7a55c9';
+      c.fillRect(rx, ry, 2, 2);
+    }
+  }
+  // 环心静态核心底
+  for (let yy = -14; yy <= 14; yy += 2) {
+    for (let xx = -14; xx <= 14; xx += 2) {
+      const d = xx * xx + yy * yy;
+      if (d > 196) continue;
+      c.fillStyle = d < 20 ? '#ffe9b0' : d < 90 ? '#c49eff' : '#4a3188';
+      c.fillRect(cx + xx, cy + yy, 2, 2);
+    }
+  }
+  // 两侧黑曜尖塔与残骸柱
+  for (const sp of ABYSS_SPIRES) {
+    c.fillStyle = '#060514';
+    c.fillRect(sp.x, sp.top, sp.w, WATER_Y - sp.top + 8);
+    c.fillStyle = '#181238';
+    c.fillRect(sp.x, sp.top, 2, WATER_Y - sp.top + 8);
+    c.fillStyle = '#5a3f9c';
+    c.globalAlpha = 0.6;
+    c.fillRect(sp.x + 2, sp.top, 2, 2);
+    c.globalAlpha = 1;
+  }
+  // 中景残破冷却塔柱（左侧）
+  c.fillStyle = '#090716';
+  c.fillRect(206, 80, 16, 36);
+  c.fillStyle = '#1d1740';
+  c.fillRect(207, 82, 2, 30);
+  c.fillStyle = PALETTE.pink;
+  c.globalAlpha = 0.55;
+  c.fillRect(215, 88, 2, 5);
+  c.fillRect(215, 96, 2, 2);
+  c.globalAlpha = 1;
+  c.globalAlpha = 0.12;
+  c.fillStyle = PALETTE.purple;
+  c.fillRect(-SCENE_PAD, WATER_Y - 8, SCENE_W, 8);
+  c.globalAlpha = 1;
+}
+
 export function createRenderer(canvas, { reduced = false } = {}) {
   let ctx = canvas.getContext('2d');
   canvas.width = VIEW_W;
@@ -299,8 +648,6 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   let particles = [];
   let time = 0;
 
-  const skylineFar = buildSkyline(11.7, 18, WATER_Y - 4, 42);
-  const skylineNear = buildSkyline(29.3, 13, WATER_Y + 2, 26);
 
   const particleLimit = () => (lowFps ? 120 : MAX_PARTICLES);
 
@@ -453,28 +800,6 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     }
   }
 
-  function drawSkyline(list, color, alpha = 1) {
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = color;
-    for (const b of list) {
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      if (b.lit) {
-        const rows = Math.max(1, Math.floor(b.h / 8));
-        for (let r = 0; r < rows; r += 1) {
-          const useA = rand01(b.x + r * 2.1) > 0.5;
-          ctx.fillStyle = useA ? PALETTE.windowA : PALETTE.windowB;
-          ctx.globalAlpha = alpha * 0.5;
-          ctx.fillRect(b.x + 3, b.y + 4 + r * 8, 2, 2);
-          if (b.w > 16) ctx.fillRect(b.x + b.w - 5, b.y + 6 + r * 8, 2, 2);
-        }
-        ctx.fillStyle = color;
-        ctx.globalAlpha = alpha;
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-
   /* 每根鱼竿的手持外形与鱼线配色（与 core RODS 的 id 对应） ------------------ */
   const ROD_STYLES = {
     pixel: { line: '#dbe7f5', glow: null, grip: '#6b4a2a', body: '#c98d4a', edge: '#f0c27a' },
@@ -487,122 +812,274 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     return ROD_STYLES[rod?.id] || ROD_STYLES.pixel;
   }
 
-  function drawWater(accent, tideId) {
-    ctx.fillStyle = PALETTE.waterTop;
-    ctx.fillRect(0, WATER_Y, VIEW_W, 34);
-    ctx.fillStyle = PALETTE.waterMid;
-    ctx.fillRect(0, WATER_Y + 34, VIEW_W, 40);
-    ctx.fillStyle = PALETTE.waterDeep;
-    ctx.fillRect(0, WATER_Y + 74, VIEW_W, VIEW_H - WATER_Y - 74);
+  function sceneFor(spotId) {
+    return SPOT_SCENES[spotId] || SPOT_SCENES.harbor;
+  }
 
-    // 水面波光
+  /* 三张钓点背景底图在创建渲染器时一次性烘焙到离屏 Canvas */
+  const backdrops = {};
+  function buildBackdrops() {
+    for (const key of Object.keys(SPOT_SCENES)) {
+      if (typeof document === 'undefined') break;
+      const cv = document.createElement('canvas');
+      cv.width = SCENE_W;
+      cv.height = SCENE_H;
+      const bctx = cv.getContext('2d');
+      bctx.imageSmoothingEnabled = false;
+      bctx.save();
+      bctx.translate(SCENE_PAD, SCENE_PAD);
+      if (key === 'reef') paintReefBackdrop(bctx);
+      else if (key === 'abyss') paintAbyssBackdrop(bctx);
+      else paintHarborBackdrop(bctx);
+      bctx.restore();
+      backdrops[key] = cv;
+    }
+  }
+  buildBackdrops();
+
+  function drawBackdrop(scene) {
+    const img = backdrops[scene.id] || backdrops.harbor;
+    if (img) {
+      ctx.drawImage(img, -SCENE_PAD, -SCENE_PAD);
+    } else {
+      ctx.fillStyle = scene.sky.top;
+      ctx.fillRect(-SCENE_PAD, -SCENE_PAD, SCENE_W, WATER_Y + SCENE_PAD + 8);
+    }
+  }
+
+  /* 各钓点叠在底图上的轻量动态灯光（不重绘整张背景） */
+  function drawSceneFx(scene) {
+    if (scene.id === 'reef') {
+      // 废弃光缆塔的航标灯
+      for (let i = 0; i < REEF_BEACONS.length; i += 1) {
+        const b = REEF_BEACONS[i];
+        const pulse = reducedMotion ? 0.75 : 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.6 + i * 1.9));
+        ctx.globalAlpha = pulse * 0.28;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - 3, b.y - 3, 9, 9);
+        ctx.globalAlpha = pulse;
+        ctx.fillRect(b.x, b.y, 3, 3);
+        ctx.globalAlpha = 1;
+      }
+      // 光缆里流动的数据包
+      for (let ci = 0; ci < REEF_CABLES.length; ci += 1) {
+        const curve = REEF_CABLES[ci];
+        const t = ((reducedMotion ? 0.42 : time * 0.16) + ci * 0.23) % 1;
+        const pt = curvePoint(curve.p0, curve.p1, curve.p2, t);
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = ci % 2 ? PALETTE.pink : PALETTE.cyan;
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    } else if (scene.id === 'abyss') {
+      const { x: cx, y: cy } = ABYSS_CORE;
+      const pulse = reducedMotion ? 0.55 : 0.5 + 0.5 * Math.sin(time * 1.9);
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24 + pulse * 10);
+      glow.addColorStop(0, `rgba(255, 226, 168, ${0.34 + pulse * 0.18})`);
+      glow.addColorStop(0.45, `rgba(176, 140, 255, ${0.20 + pulse * 0.10})`);
+      glow.addColorStop(1, 'rgba(176, 140, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 40, cy - 40, 80, 80);
+      // 核心呼吸：中心亮块随脉冲缩放
+      const s = 4 + Math.round(pulse * 2);
+      ctx.fillStyle = '#ffe9b0';
+      ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+      ctx.fillStyle = '#fff8e2';
+      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+      ctx.fillStyle = '#b08cff';
+      ctx.fillRect(cx - s - 3, cy - 1, 2, 2);
+      ctx.fillRect(cx + s + 1, cy - 1, 2, 2);
+      ctx.fillRect(cx - 1, cy - s - 3, 2, 2);
+      ctx.fillRect(cx - 1, cy + s + 1, 2, 2);
+      // 环上掠过的冷光点
+      for (let k = 0; k < 3; k += 1) {
+        const a = (reducedMotion ? k * 2.1 : time * 0.55 + k * 2.1);
+        const px = Math.round(cx + Math.cos(a) * 49);
+        const py = Math.round(cy + Math.sin(a) * 49);
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = k === 0 ? PALETTE.gold : PALETTE.cyan;
+        ctx.fillRect(px, py, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawWater(scene, accent, tideId) {
+    const w = scene.water;
+    const left = -SCENE_PAD;
+    const width = VIEW_W + SCENE_PAD * 2;
+    ctx.fillStyle = w.top;
+    ctx.fillRect(left, WATER_Y, width, 34);
+    ctx.fillStyle = w.mid;
+    ctx.fillRect(left, WATER_Y + 34, width, 40);
+    ctx.fillStyle = w.deep;
+    ctx.fillRect(left, WATER_Y + 74, width, VIEW_H - WATER_Y - 74 + SCENE_PAD);
+
+    // 水面波光（颜色跟随钓点水色）
     const rows = reducedMotion ? 1 : 2;
     for (let r = 0; r < rows; r += 1) {
       ctx.globalAlpha = 0.28 - r * 0.09;
-      ctx.fillStyle = PALETTE.cyan;
-      for (let x = 0; x < VIEW_W; x += 12) {
+      ctx.fillStyle = w.wave;
+      for (let x = left; x < VIEW_W + SCENE_PAD; x += 12) {
         const wave = Math.sin((x + time * 40) * 0.08 + r) * 1.4;
         ctx.fillRect(x, Math.round(WATER_Y + 2 + r * 5 + wave), 8, 1);
       }
       ctx.globalAlpha = 1;
     }
     // 水面亮边
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.26;
     ctx.fillStyle = accent;
-    ctx.fillRect(0, WATER_Y - 1, VIEW_W, 1);
+    ctx.fillRect(left, WATER_Y - 1, width, 1);
     ctx.globalAlpha = 1;
 
-    // 水下剪影水草
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = '#0b2136';
-    for (let i = 0; i < 5; i += 1) {
-      const x = 150 + i * 52 + Math.sin(time * 0.6 + i) * 3;
-      const h = 20 + (i % 3) * 8;
-      ctx.fillRect(Math.round(x), VIEW_H - h - 2, 5, h);
-      ctx.fillRect(Math.round(x - 3), VIEW_H - h - 14, 11, 3);
+    if (scene.id === 'reef') {
+      // 水下光缆暗礁：礁石群 + 发光晶簇 + 沉没旧缆
+      const rocks = [
+        { x: 116, y: 184, w: 48, h: 36 }, { x: 146, y: 172, w: 32, h: 48 },
+        { x: 250, y: 196, w: 62, h: 22 }, { x: 286, y: 174, w: 40, h: 44 },
+        { x: 318, y: 184, w: 68, h: 34 }
+      ];
+      for (const r of rocks) {
+        ctx.fillStyle = '#06161c';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = '#0f3038';
+        ctx.fillRect(r.x + 2, r.y, r.w - 4, 2);
+      }
+      paintPixelCurve(ctx, { p0: [122, 168], p1: [206, 200], p2: [298, 172] }, '#041218', 4);
+      paintPixelCurve(ctx, { p0: [122, 168], p1: [206, 200], p2: [298, 172] }, '#0d2d35', 2);
+      const crystals = [
+        { x: 158, y: 170, h: 12, c: '#3ee6c4' }, { x: 172, y: 178, h: 8, c: '#5be7ff' },
+        { x: 302, y: 168, h: 12, c: '#5be7ff' }, { x: 334, y: 176, h: 10, c: '#ff7bd5' },
+        { x: 356, y: 182, h: 8, c: '#3ee6c4' }, { x: 214, y: 184, h: 9, c: '#3ee6c4' }
+      ];
+      for (let i = 0; i < crystals.length; i += 1) {
+        const cr = crystals[i];
+        const glow = reducedMotion ? 0.7 : 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.3));
+        ctx.fillStyle = '#0f4c55';
+        ctx.fillRect(cr.x, cr.y, 3, cr.h);
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = cr.c;
+        ctx.fillRect(cr.x, cr.y, 3, 2);
+        ctx.fillRect(cr.x - 2, cr.y + 4, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    } else if (scene.id === 'abyss') {
+      const pulse = reducedMotion ? 0.55 : 0.5 + 0.5 * Math.sin(time * 1.9);
+      // 核心向水底投下的光柱（分段像素柱）
+      const a = 0.05 + pulse * 0.05;
+      ctx.fillStyle = `rgba(176, 140, 255, ${a})`;
+      ctx.fillRect(274, WATER_Y, 24, 30);
+      ctx.fillRect(266, WATER_Y + 30, 40, 30);
+      ctx.fillRect(256, WATER_Y + 60, 60, 48);
+      ctx.fillStyle = `rgba(255, 212, 121, ${0.07 + pulse * 0.05})`;
+      ctx.fillRect(279, WATER_Y, 14, 18);
+      ctx.fillRect(270, WATER_Y + 22, 32, 24);
+      ctx.fillRect(262, WATER_Y + 50, 48, 22);
+      // 深渊黑曜石柱
+      const spires = [
+        { x: 300, y: 168, w: 14, h: 48 }, { x: 316, y: 158, w: 10, h: 58 },
+        { x: 334, y: 176, w: 18, h: 40 }, { x: 356, y: 164, w: 12, h: 52 },
+        { x: 372, y: 178, w: 12, h: 38 }, { x: 128, y: 190, w: 12, h: 26 },
+        { x: 142, y: 182, w: 8, h: 34 }
+      ];
+      for (const sp of spires) {
+        ctx.fillStyle = '#050414';
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+        ctx.fillStyle = '#1c1540';
+        ctx.fillRect(sp.x, sp.y, 2, sp.h);
+        ctx.fillStyle = '#7a55c9';
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(sp.x + 2, sp.y, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+      // 深渊浮游光点
+      for (let i = 0; i < 6; i += 1) {
+        const px = 216 + i * 27 + Math.sin(time * 0.7 + i * 1.7) * 5;
+        const py = 124 + ((i * 23 + time * 9) % 76);
+        ctx.globalAlpha = 0.28 + 0.25 * (0.5 + 0.5 * Math.sin(time * 2 + i));
+        ctx.fillStyle = i % 2 ? PALETTE.purple : PALETTE.gold;
+        ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+        ctx.globalAlpha = 1;
+      }
+      // 水面核心倒影
+      ctx.globalAlpha = 0.12 + pulse * 0.08;
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(272, WATER_Y, 28, 2);
+      ctx.fillRect(278, WATER_Y + 5, 16, 1);
+      ctx.globalAlpha = 1;
+    } else {
+      // 霓虹港湾：招牌倒影 + 水草剪影
+      const streaks = [
+        { x: 220, c: PALETTE.pink }, { x: 276, c: PALETTE.cyan }, { x: 334, c: PALETTE.mint }
+      ];
+      ctx.globalAlpha = 0.12;
+      for (const st of streaks) {
+        ctx.fillStyle = st.c;
+        for (let k = 0; k < 3; k += 1) {
+          const off = Math.round(Math.sin(time * 1.4 + k + st.x) * 2);
+          ctx.fillRect(st.x + off, WATER_Y + 6 + k * 9, 3, 4 - k);
+        }
+      }
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = w.weed;
+      for (let i = 0; i < 5; i += 1) {
+        const x = 150 + i * 52 + Math.sin(time * 0.6 + i) * 3;
+        const h = 20 + (i % 3) * 8;
+        ctx.fillRect(Math.round(x), VIEW_H - h - 2, 5, h);
+        ctx.fillRect(Math.round(x - 3), VIEW_H - h - 14, 11, 3);
+      }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
 
     if (tideId === 'rising') {
       ctx.globalAlpha = 0.12;
-      ctx.fillStyle = PALETTE.mint;
-      ctx.fillRect(0, WATER_Y, VIEW_W, 8);
+      ctx.fillStyle = scene.id === 'reef' ? PALETTE.mint : PALETTE.mint;
+      ctx.fillRect(left, WATER_Y, width, 8);
       ctx.globalAlpha = 1;
     } else if (tideId === 'falling') {
       ctx.globalAlpha = 0.12;
       ctx.fillStyle = PALETTE.purple;
-      ctx.fillRect(0, WATER_Y, VIEW_W, 8);
+      ctx.fillRect(left, WATER_Y, width, 8);
       ctx.globalAlpha = 1;
     }
   }
 
-  function drawSky() {
-    ctx.fillStyle = PALETTE.skyTop;
-    ctx.fillRect(-8, -8, VIEW_W + 16, WATER_Y + 8);
-    ctx.fillStyle = PALETTE.skyMid;
-    ctx.fillRect(-8, 34, VIEW_W + 16, 40);
-    ctx.fillStyle = PALETTE.skyLow;
-    ctx.fillRect(-8, 68, VIEW_W + 16, WATER_Y - 60);
-    // 星星
-    for (let i = 0; i < 26; i += 1) {
-      const x = Math.round(rand01(i * 3.7) * VIEW_W);
-      const y = Math.round(rand01(i * 7.1) * 66);
-      ctx.globalAlpha = 0.25 + rand01(i * 1.3) * 0.5;
-      ctx.fillStyle = PALETTE.white;
-      ctx.fillRect(x, y, 1, 1);
-      ctx.globalAlpha = 1;
-    }
-    // 像素月亮 + 光晕
-    const glow = ctx.createRadialGradient(318, 34, 2, 318, 34, 30);
-    glow.addColorStop(0, 'rgba(168, 247, 255, 0.34)');
-    glow.addColorStop(1, 'rgba(168, 247, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(284, 0, 70, 66);
-    ctx.fillStyle = '#dff6ff';
-    ctx.fillRect(310, 26, 16, 16);
-    ctx.fillRect(306, 30, 24, 8);
-    ctx.fillStyle = '#bfe6f7';
-    ctx.fillRect(314, 30, 4, 4);
-    ctx.fillRect(320, 36, 3, 3);
-  }
-
-  /* 左岸码头：钓鱼人站的位置，明亮可见 -------------------------------------- */
-  function drawDock() {
-    // 立柱（伸进水里）
+  /* 左岸码头：钓鱼人站的位置；桥面材质 / 轮廓光 / 桥头灯随钓点更换 ---------- */
+  function drawDock(scene) {
+    const d = scene.dock;
     for (const px of [10, 92]) {
-      ctx.fillStyle = '#0c2138';
+      ctx.fillStyle = d.post;
       ctx.fillRect(px, DOCK_Y + 6, 9, VIEW_H - DOCK_Y);
-      ctx.fillStyle = '#16395c';
+      ctx.fillStyle = d.postHi;
       ctx.fillRect(px, DOCK_Y + 6, 3, VIEW_H - DOCK_Y);
       ctx.globalAlpha = 0.5;
-      ctx.fillStyle = PALETTE.foam;
+      ctx.fillStyle = scene.water.foam;
       ctx.fillRect(px - 3, WATER_Y + 46, 15, 2);
       ctx.globalAlpha = 1;
     }
-    // 桥面：深色底 + 上沿青蓝轮廓，和深色水面拉开层次
-    ctx.fillStyle = '#0a1b2d';
+    ctx.fillStyle = d.edge;
     ctx.fillRect(0, DOCK_Y - 1, 118, 1);
-    ctx.fillStyle = '#15304e';
+    ctx.fillStyle = d.deck;
     ctx.fillRect(0, DOCK_Y, 118, 10);
-    ctx.fillStyle = '#2b4f78';
+    ctx.fillStyle = d.top;
     ctx.fillRect(0, DOCK_Y, 118, 4);
-    ctx.fillStyle = 'rgba(91, 231, 255, 0.32)';
+    ctx.fillStyle = d.rim;
     ctx.fillRect(0, DOCK_Y, 118, 1);
-    ctx.fillStyle = '#0e2338';
+    ctx.fillStyle = d.tick;
     for (let x = 14; x < 118; x += 15) ctx.fillRect(x, DOCK_Y + 4, 1, 6);
-    ctx.fillStyle = '#3ee6c4';
+    ctx.fillStyle = d.tip;
     ctx.fillRect(114, DOCK_Y + 2, 4, 2);
     // 桥头灯柱
-    ctx.fillStyle = '#2c435f';
+    ctx.fillStyle = d.pole;
     ctx.fillRect(106, DOCK_Y - 40, 3, 40);
     const lamp = ctx.createRadialGradient(107, DOCK_Y - 44, 1, 107, DOCK_Y - 44, 26);
-    lamp.addColorStop(0, 'rgba(255, 212, 121, 0.42)');
-    lamp.addColorStop(1, 'rgba(255, 212, 121, 0)');
+    lamp.addColorStop(0, `rgba(${d.glowRGB}, 0.42)`);
+    lamp.addColorStop(1, `rgba(${d.glowRGB}, 0)`);
     ctx.fillStyle = lamp;
     ctx.fillRect(80, DOCK_Y - 70, 54, 54);
-    ctx.fillStyle = '#ffd479';
+    ctx.fillStyle = d.lamp;
     ctx.fillRect(104, DOCK_Y - 48, 7, 7);
-    ctx.fillStyle = '#fff3c4';
+    ctx.fillStyle = d.lampCore;
     ctx.fillRect(106, DOCK_Y - 46, 3, 3);
   }
 
@@ -1363,12 +1840,12 @@ const JUNK_ART = {
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
     ctx.setTransform(1, 0, 0, 1, Math.round(shakeX), Math.round(shakeY));
 
-    drawSky();
-    drawSkyline(skylineFar, PALETTE.cityFar, 0.9);
-    drawSkyline(skylineNear, PALETTE.city, 1);
-    drawWater(model.accent || PALETTE.mint, model.tide?.id);
+    const scene = sceneFor(model.spot);
+    drawBackdrop(scene);
+    drawSceneFx(scene);
+    drawWater(scene, model.accent || PALETTE.mint, model.tide?.id);
     if (model.fish) drawCatchFish(model);
-    drawDock();
+    drawDock(scene);
     drawRodAndLine(model);
     drawParticles();
 

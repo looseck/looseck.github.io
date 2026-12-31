@@ -699,6 +699,73 @@ try {
   }
 
   /* =====================================================================
+     六·五、关闭钓点弹框不闪屏 + 三处钓点各有独立舞台背景
+     ===================================================================== */
+  await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  await t.goto('game/cyber-fishing', 460);
+  await waitFor(`Boolean(${HOOK})`, 8000);
+  await sleep(160);
+  const closeState = await js(`(async () => {
+    const btn = document.querySelector('[data-spot-cycle]');
+    btn.click();
+    await new Promise((r) => setTimeout(r, 220));
+    const overlay = document.querySelector('[data-spotsheet]');
+    const close = overlay.querySelector('[data-close-spots]');
+    const cs0 = getComputedStyle(overlay);
+    const before = { open: overlay.classList.contains('is-open'), op: cs0.opacity, vis: cs0.visibility, trans: cs0.transitionDuration };
+    close.click();
+    const cs1 = getComputedStyle(overlay);
+    const sync = { open: overlay.classList.contains('is-open'), op: cs1.opacity, vis: cs1.visibility };
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const cs2 = getComputedStyle(overlay);
+    const after = { op: cs2.opacity, vis: cs2.visibility };
+    const br = btn.getBoundingClientRect();
+    const hit = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
+    return {
+      before, sync, after,
+      locked: document.documentElement.classList.contains('mod-cf-modal-open'),
+      rootInert: Boolean(document.querySelector('.mod-cf')?.closest('[inert]')),
+      spotHit: Boolean(hit && btn.contains(hit))
+    };
+  })()`);
+  check('关闭钓点弹框整层瞬切：transition 0s，关闭当帧 opacity 0 / visibility hidden，无半透明淡出透底闪屏，主界面按钮立即恢复可命中',
+    closeState.before.open === true && closeState.before.op === '1' && closeState.before.vis === 'visible' && closeState.before.trans === '0s'
+      && closeState.sync.open === false && closeState.sync.op === '0' && closeState.sync.vis === 'hidden'
+      && closeState.after.op === '0' && closeState.after.vis === 'hidden'
+      && closeState.locked === false && closeState.rootInert === false && closeState.spotHit === true,
+    JSON.stringify(closeState));
+
+  const stageScenes = await js(`(async () => {
+    const snap = () => {
+      const c = document.querySelector('.mod-cf-canvas');
+      const ctx = c.getContext('2d');
+      const d = c.toDataURL('image/png');
+      let h = 2166136261;
+      for (let i = 0; i < d.length; i += 1) { h ^= d.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const px = (x, y) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3).join(',');
+      return { hash: (h >>> 0).toString(16), sky: px(220, 10), water: px(208, 126), spot: ${HOOK}.snapshot().spot };
+    };
+    ${HOOK}.setLevel(6);
+    const out = {};
+    for (const id of ['reef', 'abyss', 'harbor']) {
+      document.querySelector('[data-spot-cycle]').click();
+      await new Promise((r) => setTimeout(r, 180));
+      document.querySelector('[data-spot="' + id + '"]').click();
+      await new Promise((r) => setTimeout(r, 180));
+      out[id] = snap();
+    }
+    out.name = document.querySelector('[data-spotname]').textContent;
+    out.transition = getComputedStyle(document.querySelector('[data-spotsheet]')).transitionDuration;
+    return out;
+  })()`);
+  check('三处钓点切换后主舞台背景整张更换：霓虹港湾 / 数据暗礁 / 深渊核心各自不同像素底图与天空 / 水色，切回港湾同步恢复',
+    stageScenes.harbor.hash !== stageScenes.reef.hash && stageScenes.reef.hash !== stageScenes.abyss.hash && stageScenes.harbor.hash !== stageScenes.abyss.hash
+      && new Set([stageScenes.harbor.sky, stageScenes.reef.sky, stageScenes.abyss.sky]).size === 3
+      && new Set([stageScenes.harbor.water, stageScenes.reef.water, stageScenes.abyss.water]).size === 3
+      && stageScenes.reef.spot === 'reef' && stageScenes.abyss.spot === 'abyss' && stageScenes.harbor.spot === 'harbor' && stageScenes.name === '霓虹港湾',
+    JSON.stringify(stageScenes));
+
+  /* =====================================================================
      七、退出路由清理（含弹框打开中 + 待触发的提示定时器）
      ===================================================================== */
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });

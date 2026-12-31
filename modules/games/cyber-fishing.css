@@ -1180,7 +1180,8 @@ html.mod-cf-modal-open body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 180ms ease-out, visibility 0s linear 200ms;
+  /* 打开 / 关闭都整层瞬切：不做半透明淡入淡出，避免底层主界面透出来闪一下 */
+  transition: none;
   overscroll-behavior: contain;
   isolation: isolate;
 }
@@ -1189,7 +1190,7 @@ html.mod-cf-modal-open body {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  /* 打开即实底遮罩（不做整层淡入），避免透出底层页面出现一帧闪烁；退场仍保留轻微淡出 */
+  /* 打开即实底遮罩；关闭时移除 is-open 直接切回 opacity:0 / hidden */
   transition: none;
 }
 
