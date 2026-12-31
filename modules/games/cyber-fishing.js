@@ -2,9 +2,11 @@
    Module: cyber-fishing — 霓虹钓手 / NEON_ANGLER.EXE
    --------------------------------------------------------------------------
    第 9 款游戏：赛博像素钓鱼。
-   三阶段：长按蓄力抛竿 → 等口与咬钩窗口 → 张力条收线。
-   3 钓点 / 24 条鱼 + 12 件电子垃圾 / 4 档鱼竿 / 36 格图鉴 / 潮汐 / 全套合成音效。
-   全部素材由 Canvas 与 Web Audio 现场生成，零外部图片、音频、依赖包。
+   三阶段：长按蓄力抛竿 → 等口与咬钩窗口 → 滑块拔河收线（GREAT / GOOD / OK / 失误）。
+   界面：顶部轻量状态（金币 / 等级 / 钓点 / 潮汐 / 音效震动）+ 绝对视觉中心的
+   像素舞台 + 底部固定三键（抛竿 / 钓鱼竿 / 图鉴）+ 鱼竿与图鉴浮层抽屉。
+   3 钓点 / 24 条鱼 + 12 件电子垃圾 / 4 档鱼竿（手持外形联动）/ 36 格图鉴 /
+   潮汐 / 六种滑块模式 / 全套 Web Audio 合成音效。零外部图片、音频、依赖包。
    ========================================================================== */
 
 import { prefersReducedMotion } from '../../shared/dom.js';
@@ -12,9 +14,10 @@ import { readJSON, writeJSON } from '../../shared/storage.js';
 import {
   SPOTS, SPOT_BY_ID, RODS, ROD_BY_ID, RARITY_META, FISH, JUNK,
   CODEX_TOTAL, FISH_BY_ID, JUNK_BY_ID,
-  tideAt, chargeAt, castBand, BAND_META, BITE_BASE_MS,
+  tideAt, chargeAt, castBand, BAND_META,
   rollCatch, rollSize, waitDuration, biteWindow,
-  createReel, stepReel, reelSafety, REEL,
+  sliderProfile, createSlider, stepSlider, judgeSlider,
+  SLIDER_PATTERN_META, SLIDER_GAIN, SLIDER_LIMIT,
   applyCatch, buyRod, normalizeState, defaultState, codexProgress,
   isSpotUnlocked, unlockedSpots, xpForLevel, MAX_LEVEL,
   formatKg, formatLen
@@ -28,9 +31,9 @@ export const status = 'available';
 export const RECORDS_KEY = 'mod-cyber-fishing-records-v1';
 
 const CAST_FLIGHT_MS = 420;
-const RESULT_HOLD_MS = 900;
 const NIBBLE_WINDOW = [0.28, 0.62];
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legend: 3, exotic: 4, junk: -1 };
+const JUDGE_LABEL = { great: 'GREAT!', good: 'GOOD', ok: 'OK', miss: 'MISS' };
 
 function html(strings, ...values) {
   return strings.reduce((out, chunk, index) => out + chunk + (index < values.length ? values[index] : ''), '');
@@ -64,7 +67,8 @@ export function mount(root, options = {}) {
   let waitMs = 0;
   let nibbleAt = [];
   let biteTimer = 0;
-  let reel = null;
+  let tug = null;
+  let tugProfile = null;
   let catchInfo = null;
   let resultKind = '';
   let lowFpsRun = 0;
@@ -72,76 +76,103 @@ export function mount(root, options = {}) {
   let rafId = 0;
   let running = true;
   let destroyed = false;
-  let pointerHolding = false;
+  let paused = false;
+  let pauseReasons = new Set();
+  let popTimer = 0;
+  const timers = new Set();
 
   const dom = {};
+  const shellId = `mod-cf-${Math.random().toString(36).slice(2, 8)}`;
 
   root.innerHTML = html`
     <div class="mod-cf">
       <div class="mod-cf-top">
         <div class="mod-cf-wallet">
-          <span class="mod-cf-coins"><i>◎</i><b data-coins>0</b></span>
-          <span class="mod-cf-level">Lv.<b data-level>1</b></span>
-          <span class="mod-cf-xpbar" aria-hidden="true"><i data-xpfill style="width:0%"></i></span>
-          <span class="mod-cf-xptext" data-xptext>0 / 40</span>
+          <span class="mod-cf-chip mod-cf-coins"><i>◎</i><b data-coins>0</b></span>
+          <span class="mod-cf-chip mod-cf-level">
+            Lv.<b data-level>1</b>
+            <span class="mod-cf-xpbar" aria-hidden="true"><i data-xpfill style="width:0%"></i></span>
+            <em data-xptext>0/40</em>
+          </span>
         </div>
-        <div class="mod-cf-spots" role="group" aria-label="钓点">
-          ${SPOTS.map((spot) => html`
-            <button type="button" class="mod-cf-spot" data-spot="${spot.id}" aria-pressed="false">
-              <b>${esc(spot.name)}</b><em>${esc(spot.depth)}</em>
-            </button>
-          `).join('')}
+        <div class="mod-cf-status">
+          <button type="button" class="mod-cf-chip mod-cf-spotbtn" data-spot-cycle aria-label="切换钓点">
+            <b data-spotname>霓虹港湾</b><span data-spotdepth>浅水</span>
+          </button>
+          <span class="mod-cf-chip mod-cf-tide" data-tide>平潮 45s</span>
+          <button type="button" class="mod-cf-icon" data-sound aria-pressed="true" aria-label="音效开关" title="音效开关">♪</button>
+          <button type="button" class="mod-cf-icon" data-shake aria-pressed="true" aria-label="震动开关" title="震动开关">震</button>
         </div>
       </div>
 
       <div class="mod-cf-stage" data-stage tabindex="0" role="application"
-           aria-label="钓场：长按蓄力抛竿，咬钩后点按提竿并按住收线">
+           aria-label="钓场：长按蓄力抛竿；咬钩后点按提竿；收线时在滑块进入判定区时点按">
         <canvas class="mod-cf-canvas"></canvas>
         <div class="mod-cf-hud">
-          <span class="mod-cf-tide" data-tide>平潮</span>
-          <span class="mod-cf-hint" data-hint>长按水面蓄力，松手抛竿</span>
+          <span class="mod-cf-hint" data-hint>长按画面或「抛竿」蓄力，松手抛竿</span>
         </div>
         <div class="mod-cf-charge" data-charge hidden>
           <i data-chargefill style="width:0%"></i>
           <span class="mod-cf-charge-band" data-chargeband></span>
         </div>
         <div class="mod-cf-bubble" data-bubble hidden>!</div>
-        <div class="mod-cf-meters" data-meters hidden>
-          <div class="mod-cf-meter is-progress"><span>收线</span><i data-progressfill style="width:0%"></i></div>
-          <div class="mod-cf-meter is-tension"><span>张力</span><i data-tensionfill style="width:16%"></i></div>
+        <div class="mod-cf-tug" data-tug hidden>
+          <div class="mod-cf-pop" data-pop hidden></div>
+          <div class="mod-cf-track" data-track role="presentation">
+            <span class="mod-cf-zone is-ok"></span>
+            <span class="mod-cf-zone is-good"></span>
+            <span class="mod-cf-zone is-great"></span>
+            <span class="mod-cf-slider" data-slider></span>
+          </div>
+          <div class="mod-cf-pull" data-pull>
+            <span class="mod-cf-pull-side is-blue"><i data-bluefill style="width:0%"></i></span>
+            <b class="mod-cf-vs">VS</b>
+            <span class="mod-cf-pull-side is-red"><i data-redfill style="width:5%"></i></span>
+          </div>
         </div>
         <div class="mod-cf-result" data-result hidden></div>
+        <div class="mod-cf-paused" data-paused hidden>已暂停 · 回到页面或关闭浮层后继续</div>
       </div>
 
-      <div class="mod-cf-panel">
-        <div class="mod-cf-rods" role="group" aria-label="鱼竿">
-          ${RODS.map((rod) => html`
-            <button type="button" class="mod-cf-rod" data-rod="${rod.id}" aria-pressed="false">
-              <b>${esc(rod.name)}</b>
-              <em>${rod.price ? `◎ ${rod.price}` : '初始'}</em>
-            </button>
-          `).join('')}
-        </div>
-        <div class="mod-cf-tools">
-          <button type="button" class="mod-cf-toggle" data-sound aria-pressed="true">音效</button>
-          <button type="button" class="mod-cf-toggle" data-shake aria-pressed="true">震动</button>
-          <button type="button" class="mod-cf-more" data-codex>图鉴 <b data-dexcount>0</b>/${CODEX_TOTAL}</button>
-        </div>
+      <div class="mod-cf-bottom" role="group" aria-label="钓鱼操作">
+        <button type="button" class="mod-cf-btn is-cast" data-action="cast">
+          <b data-castlabel>抛竿</b><em data-castsub>按住蓄力 · 松手抛竿</em>
+        </button>
+        <button type="button" class="mod-cf-btn" data-action="rods">
+          <b>钓鱼竿</b><em data-rodname>基础像素竿</em>
+        </button>
+        <button type="button" class="mod-cf-btn" data-action="codex">
+          <b>图鉴</b><em data-dexcount>0/${CODEX_TOTAL}</em>
+        </button>
       </div>
 
-      <div class="mod-cf-sheet" data-sheet hidden>
-        <div class="mod-cf-sheet-head">
-          <div class="mod-cf-tabs" role="tablist">
-            <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true">鱼</button>
-            <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false">电子垃圾</button>
+      <div class="mod-cf-overlay" data-rodsheet hidden>
+        <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="切换钓鱼竿">
+          <div class="mod-cf-drawer-head">
+            <b>钓鱼竿</b>
+            <span class="mod-cf-drawer-bal">◎ <b data-sheetcoins>0</b></span>
+            <button type="button" class="mod-cf-close" data-close-rods aria-label="关闭钓鱼竿面板">✕</button>
           </div>
-          <button type="button" class="mod-cf-sheet-close" data-close aria-label="收起图鉴">✕</button>
+          <div class="mod-cf-rodlist" data-rodlist></div>
         </div>
-        <div class="mod-cf-dex" data-dex></div>
+      </div>
+
+      <div class="mod-cf-overlay" data-sheet hidden>
+        <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="图鉴">
+          <div class="mod-cf-drawer-head">
+            <div class="mod-cf-tabs" role="tablist">
+              <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true">鱼</button>
+              <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false">电子垃圾</button>
+            </div>
+            <button type="button" class="mod-cf-close" data-close-sheet aria-label="关闭图鉴">✕</button>
+          </div>
+          <div class="mod-cf-dex" data-dex></div>
+        </div>
       </div>
     </div>
   `;
 
+  dom.shell = root.querySelector('.mod-cf');
   dom.stage = root.querySelector('[data-stage]');
   dom.canvas = root.querySelector('canvas');
   const renderer = createRenderer(dom.canvas, { reduced });
@@ -150,27 +181,38 @@ export function mount(root, options = {}) {
   dom.level = root.querySelector('[data-level]');
   dom.xpfill = root.querySelector('[data-xpfill]');
   dom.xptext = root.querySelector('[data-xptext]');
+  dom.spotName = root.querySelector('[data-spotname]');
+  dom.spotDepth = root.querySelector('[data-spotdepth]');
+  dom.spotBtn = root.querySelector('[data-spot-cycle]');
   dom.tide = root.querySelector('[data-tide]');
   dom.hint = root.querySelector('[data-hint]');
   dom.charge = root.querySelector('[data-charge]');
   dom.chargefill = root.querySelector('[data-chargefill]');
   dom.chargeband = root.querySelector('[data-chargeband]');
   dom.bubble = root.querySelector('[data-bubble]');
-  dom.meters = root.querySelector('[data-meters]');
-  dom.progressfill = root.querySelector('[data-progressfill]');
-  dom.tensionfill = root.querySelector('[data-tensionfill]');
+  dom.tug = root.querySelector('[data-tug]');
+  dom.track = root.querySelector('[data-track]');
+  dom.pop = root.querySelector('[data-pop]');
+  dom.bluefill = root.querySelector('[data-bluefill]');
+  dom.redfill = root.querySelector('[data-redfill]');
   dom.result = root.querySelector('[data-result]');
   dom.sound = root.querySelector('[data-sound]');
   dom.shake = root.querySelector('[data-shake]');
-  dom.codex = root.querySelector('[data-codex]');
-  dom.dexcount = root.querySelector('[data-dexcount]');
+  dom.castBtn = root.querySelector('[data-action="cast"]');
+  dom.castLabel = root.querySelector('[data-castlabel]');
+  dom.castSub = root.querySelector('[data-castsub]');
+  dom.rodName = root.querySelector('[data-rodname]');
+  dom.dexCount = root.querySelector('[data-dexcount]');
+  dom.rodSheet = root.querySelector('[data-rodsheet]');
+  dom.rodList = root.querySelector('[data-rodlist]');
+  dom.sheetCoins = root.querySelector('[data-sheetcoins]');
   dom.sheet = root.querySelector('[data-sheet]');
   dom.dex = root.querySelector('[data-dex]');
+  dom.paused = root.querySelector('[data-paused]');
   dom.dexTab = 'fish';
 
-  const shell = root.querySelector('.mod-cf');
   const hooks = {};
-  shell.__cyberFishing = hooks;
+  dom.shell.__cyberFishing = hooks;
   root.__cyberFishing = hooks;
 
   /* ---------------------------------------------------------------- 存档 */
@@ -182,6 +224,15 @@ export function mount(root, options = {}) {
     else saveTimer = window.setTimeout(write, 240);
   }
 
+  function later(fn, ms) {
+    const timer = window.setTimeout(() => {
+      timers.delete(timer);
+      if (!destroyed) fn();
+    }, ms);
+    timers.add(timer);
+    return timer;
+  }
+
   /* ------------------------------------------------------------------ UI */
   function refreshWallet() {
     dom.coins.textContent = String(state.coins);
@@ -189,46 +240,63 @@ export function mount(root, options = {}) {
     const need = xpForLevel(state.level);
     const ratio = state.level >= MAX_LEVEL ? 1 : Math.min(1, state.xp / need);
     dom.xpfill.style.width = `${Math.round(ratio * 100)}%`;
-    dom.xptext.textContent = state.level >= MAX_LEVEL ? 'MAX' : `${state.xp} / ${need}`;
+    dom.xptext.textContent = state.level >= MAX_LEVEL ? 'MAX' : `${state.xp}/${need}`;
 
-    root.querySelectorAll('[data-spot]').forEach((button) => {
-      const spot = SPOT_BY_ID[button.dataset.spot];
-      const unlocked = isSpotUnlocked(spot.id, state.level);
-      button.classList.toggle('is-locked', !unlocked);
-      button.setAttribute('aria-pressed', String(spot.id === state.spot && unlocked));
-      button.disabled = !unlocked;
-      button.title = unlocked ? spot.blurb : `解锁需要 Lv.${spot.unlockLevel}`;
-      const em = button.querySelector('em');
-      if (em) em.textContent = unlocked ? spot.depth : `Lv.${spot.unlockLevel}`;
-    });
+    const spot = SPOT_BY_ID[state.spot] || SPOTS[0];
+    const unlocked = isSpotUnlocked(spot.id, state.level);
+    dom.spotName.textContent = spot.name;
+    dom.spotDepth.textContent = `${unlocked ? spot.depth : `Lv.${spot.unlockLevel}`} ⇄`;
+    dom.spotBtn.title = `${spot.name} · ${spot.blurb}`;
 
-    const currentIndex = RODS.findIndex((rod) => rod.id === state.rod);
-    root.querySelectorAll('[data-rod]').forEach((button) => {
-      const rod = ROD_BY_ID[button.dataset.rod];
-      const index = RODS.findIndex((item) => item.id === rod.id);
-      const owned = index <= currentIndex;
-      button.classList.toggle('is-owned', owned);
-      button.classList.toggle('is-active', rod.id === state.rod);
-      button.classList.toggle("is-locked", !owned && state.coins < rod.price);
-      button.setAttribute('aria-pressed', String(rod.id === state.rod));
-      const em = button.querySelector('em');
-      if (em) em.textContent = owned ? (rod.id === state.rod ? '使用中' : '已拥有') : `◎ ${rod.price}`;
-      button.title = rod.blurb;
-    });
-
+    const rod = ROD_BY_ID[state.rod] || ROD_BY_ID.pixel;
+    dom.rodName.textContent = rod.name;
     dom.sound.setAttribute('aria-pressed', String(state.soundOn));
     dom.shake.setAttribute('aria-pressed', String(state.shakeOn));
-    const progress = codexProgress(state);
-    dom.dexcount.textContent = String(progress.found);
+    dom.dexCount.textContent = `${codexProgress(state).found}/${CODEX_TOTAL}`;
+    dom.sheetCoins.textContent = String(state.coins);
+    refreshRodList();
+  }
+
+  function rodOwned(rodId) {
+    return RODS.findIndex((item) => item.id === rodId) <= RODS.findIndex((item) => item.id === state.rod);
+  }
+
+  function refreshRodList() {
+    const currentIndex = RODS.findIndex((rod) => rod.id === state.rod);
+    dom.rodList.innerHTML = RODS.map((rod) => {
+      const index = RODS.findIndex((item) => item.id === rod.id);
+      const owned = index <= currentIndex;
+      const active = rod.id === state.rod;
+      const affordable = state.coins >= rod.price;
+      const status = active ? '使用中' : owned ? '已拥有 · 点击切换' : `◎ ${rod.price}`;
+      const pattern = rod.id === 'pixel' ? '朴素木竿' : rod.id === 'neon' ? '青粉霓虹发光' : rod.id === 'quantum' ? '紫蓝几何科技竿' : '暗金深海触装';
+      return html`
+        <button type="button" class="mod-cf-roditem ${active ? 'is-active' : ''} ${owned ? 'is-owned' : ''} ${!owned && !affordable ? 'is-poor' : ''}"
+                data-rod="${rod.id}" aria-pressed="${active}">
+          <span class="mod-cf-rodswatch is-${rod.id}" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mod-cf-rodinfo">
+            <b>${esc(rod.name)}</b>
+            <em>${esc(rod.blurb)}</em>
+            <small>${pattern} · 判定容错 +${Math.round((rod.safetyBonus || 0) * 100)}% · 蓝条 +${Math.round((rod.progressBonus || 0) * 100)}%</small>
+          </span>
+          <span class="mod-cf-rodstate">${status}</span>
+        </button>
+      `;
+    }).join('');
   }
 
   function setHint(text) {
     if (dom.hint.textContent !== text) dom.hint.textContent = text;
   }
 
-  function showResult(html_, kind) {
+  function setCastButton(label, sub) {
+    if (dom.castLabel.textContent !== label) dom.castLabel.textContent = label;
+    if (dom.castSub.textContent !== sub) dom.castSub.textContent = sub;
+  }
+
+  function showResult(markup, kind) {
     resultKind = kind;
-    dom.result.innerHTML = html_;
+    dom.result.innerHTML = markup;
     dom.result.hidden = false;
     dom.result.className = `mod-cf-result is-${kind}`;
   }
@@ -239,6 +307,21 @@ export function mount(root, options = {}) {
     dom.result.innerHTML = '';
   }
 
+  function showPop(text, kind) {
+    dom.pop.textContent = text;
+    dom.pop.className = `mod-cf-pop is-${kind}`;
+    dom.pop.hidden = false;
+    // 重新触发一次弹出动画
+    dom.pop.classList.remove('is-show');
+    void dom.pop.offsetWidth;
+    dom.pop.classList.add('is-show');
+    if (popTimer) window.clearTimeout(popTimer);
+    popTimer = window.setTimeout(() => {
+      dom.pop.hidden = true;
+      popTimer = 0;
+    }, 620);
+  }
+
   /* -------------------------------------------------------------- 图鉴 */
   function renderDex(tab = dom.dexTab) {
     dom.dexTab = tab;
@@ -246,11 +329,12 @@ export function mount(root, options = {}) {
       button.setAttribute('aria-selected', String(button.dataset.tab === tab));
     });
     const list = tab === 'junk' ? JUNK : FISH;
-    const items = list.map((entry) => {
+    dom.dex.innerHTML = list.map((entry) => {
       const record = state.dex[entry.id];
       const rarity = entry.rarity || 'junk';
       const meta = RARITY_META[rarity];
       const known = Boolean(record);
+      const pattern = known && tab === 'fish' ? SLIDER_PATTERN_META[entry.sliderPattern] : null;
       return html`
         <div class="mod-cf-dexitem ${known ? 'is-known' : 'is-unknown'}">
           <div class="mod-cf-dexitem-top">
@@ -258,19 +342,28 @@ export function mount(root, options = {}) {
             ${known ? `<span class="mod-cf-dexrarity" style="color:${meta.color}">${esc(meta.label)}</span>` : ''}
           </div>
           <p>${known ? esc(entry.blurb) : (tab === 'junk' ? '还没捞到，继续钓。' : '没见过的鱼，先钓上来再说。')}</p>
+          ${known && pattern ? `<span class="mod-cf-dexpattern">滑块：${esc(pattern.label)}</span>` : ''}
           ${known ? `<em>×${record.count} · 最大 ${formatKg(record.bestKg)}${record.bestLen ? ` / ${formatLen(record.bestLen)}` : ''}</em>` : ''}
         </div>
       `;
     }).join('');
-    dom.dex.innerHTML = items;
   }
 
-  function openSheet(open) {
-    dom.sheet.hidden = !open;
+  function openOverlay(which, open) {
+    const target = which === 'rods' ? dom.rodSheet : dom.sheet;
+    target.hidden = !open;
     if (open) {
-      renderDex(dom.dexTab);
+      pauseGame('overlay');
       audio.play('ui');
+      if (which === 'rods') refreshRodList();
+      else renderDex(dom.dexTab);
+    } else if (dom.rodSheet.hidden && dom.sheet.hidden) {
+      resumeGame('overlay');
     }
+  }
+
+  function anyOverlayOpen() {
+    return !dom.rodSheet.hidden || !dom.sheet.hidden;
   }
 
   /* ------------------------------------------------------------ 状态机 */
@@ -278,16 +371,17 @@ export function mount(root, options = {}) {
     phase = 'ready';
     phaseTime = 0;
     charge = 0;
-    reel = null;
+    tug = null;
+    tugProfile = null;
     catchInfo = null;
-    pointerHolding = false;
     dom.charge.hidden = true;
     dom.bubble.hidden = true;
-    dom.meters.hidden = true;
-    setHint(message || '长按水面蓄力，松手抛竿');
-    audio.stopReelTick();
-    audio.setDanger(0);
+    dom.tug.hidden = true;
+    dom.track.classList.remove('is-surge', 'is-danger');
+    setHint(message || '长按画面或「抛竿」蓄力，松手抛竿');
+    setCastButton('抛竿', '按住蓄力 · 松手抛竿');
     audio.stopCharge();
+    audio.setDanger(0);
   }
 
   function startCharging() {
@@ -299,6 +393,7 @@ export function mount(root, options = {}) {
     audio.play('charge');
     dom.charge.hidden = false;
     setHint('按住不放，力度在 0 → 1 → 0 之间往返');
+    setCastButton('蓄力中', '松手抛竿');
   }
 
   function releaseCast() {
@@ -311,6 +406,7 @@ export function mount(root, options = {}) {
     dom.charge.hidden = true;
     dom.bubble.hidden = true;
     setHint(`${BAND_META[band].label} · 鱼线飞出去了`);
+    setCastButton('抛竿', '等鱼咬钩…');
   }
 
   function enterWaiting() {
@@ -325,10 +421,11 @@ export function mount(root, options = {}) {
     }
     nibbleAt.sort((a, b) => a - b);
     audio.play('splash', { far: band === 'far' });
-    renderer.emit('drop', { x: bobberX(), y: 104, count: band === 'far' ? 14 : 9, spread: 1 });
-    renderer.emit('ripple', { x: bobberX(), y: 106, count: 3 });
+    renderer.emit('drop', { x: bobberX(), y: WATER_Y, count: band === 'far' ? 14 : 9, spread: 1 });
+    renderer.emit('ripple', { x: bobberX(), y: WATER_Y + 2, count: 3 });
     renderer.shake(band === 'far' ? 1.2 : 0.8, 80);
     setHint('盯着浮漂，真咬钩会冒「！」');
+    setCastButton('抛竿', '等鱼咬钩…');
   }
 
   function enterBite() {
@@ -339,9 +436,10 @@ export function mount(root, options = {}) {
     catchInfo = { ...rolled, size: rollSize(rolled.entry) };
     audio.play('bite');
     dom.bubble.hidden = false;
-    renderer.emit('drop', { x: bobberX(), y: 104, count: 6, spread: 1.2 });
+    renderer.emit('drop', { x: bobberX(), y: WATER_Y, count: 6, spread: 1.2 });
     renderer.shake(1, 45);
-    setHint('点按提竿！');
+    setHint('咬钩了！点按画面提竿');
+    setCastButton('提竿！', '点一下进入拉扯');
   }
 
   function enterReeling() {
@@ -349,17 +447,34 @@ export function mount(root, options = {}) {
     audio.play('hook');
     phase = 'reeling';
     phaseTime = 0;
-    const fish = catchInfo.entry;
-    reel = createReel(fish, ROD_BY_ID[state.rod]);
+    const rod = ROD_BY_ID[state.rod];
+    tugProfile = sliderProfile(catchInfo.entry, rod);
+    tug = createSlider(tugProfile);
     dom.bubble.hidden = true;
-    dom.meters.hidden = false;
-    audio.startReelTick();
-    setHint('按住收线，让钩子覆盖鱼');
+    dom.tug.hidden = false;
+    dom.tug.dataset.pattern = tugProfile.pattern;
+    dom.track.dataset.pattern = tugProfile.pattern;
+    syncTugDom();
+    const patternMeta = SLIDER_PATTERN_META[tugProfile.pattern];
+    setHint(`滑块进判定区就点按！这鱼的节奏：${patternMeta.label}`);
+    setCastButton('收线', '滑块进判定区时点按');
+  }
+
+  function syncTugDom() {
+    if (!tug || !tugProfile) return;
+    dom.track.style.setProperty('--cf-pos', tug.pos.toFixed(4));
+    dom.track.style.setProperty('--cf-ok', (tugProfile.ok * 200).toFixed(2));
+    dom.track.style.setProperty('--cf-good', (tugProfile.good * 200).toFixed(2));
+    dom.track.style.setProperty('--cf-great', (tugProfile.great * 200).toFixed(2));
+    dom.bluefill.style.width = `${Math.round(tug.blue * 100)}%`;
+    dom.redfill.style.width = `${Math.round(tug.red * 100)}%`;
+    dom.tug.classList.toggle('is-surge', tug.surgeLeft > 0);
+    dom.tug.classList.toggle('is-danger', tug.red >= 0.7);
+    dom.tug.classList.toggle('is-blink', tugProfile.pattern === 'blink' && !tug.blinkMove);
   }
 
   function finishReel() {
-    if (!reel || !catchInfo) return;
-    audio.stopReelTick();
+    if (!tug || !catchInfo) return;
     audio.setDanger(0);
     const entry = catchInfo.entry;
     const rarity = catchInfo.rarity;
@@ -372,7 +487,7 @@ export function mount(root, options = {}) {
     audio.play(soundKey);
     audio.play('coins');
     if (applied.first) audio.play('dex');
-    if (applied.levelUps > 0) window.setTimeout(() => audio.play('upgrade'), 320);
+    if (applied.levelUps > 0) later(() => audio.play('upgrade'), 320);
 
     const colors = {
       common: ['#cfe6ff', '#5be7ff'],
@@ -383,7 +498,7 @@ export function mount(root, options = {}) {
       junk: ['#8fa3b8', '#5be7ff']
     }[rarity] || ['#cfe6ff'];
     const particleCount = { common: 14, rare: 20, epic: 36, legend: 50, exotic: 60, junk: 10 }[rarity] || 12;
-    renderer.emit('spark', { x: 180, y: 120, count: particleCount, color: colors, spread: rarity === 'exotic' ? 2 : 1.2 });
+    renderer.emit('spark', { x: 192, y: 130, count: particleCount, color: colors, spread: rarity === 'exotic' ? 2 : 1.2 });
     if (rarity === 'legend' || rarity === 'exotic') renderer.emit('gold', { count: rarity === 'exotic' ? 20 : 12 });
     if (rarity === 'exotic') renderer.flash('#ff7bd5', 140);
     else if (rarity === 'legend') renderer.flash('#ffffff', 120);
@@ -415,12 +530,11 @@ export function mount(root, options = {}) {
 
     phase = 'result';
     phaseTime = 0;
-    dom.meters.hidden = true;
-    audio.stopReelTick();
+    dom.tug.hidden = true;
     audio.setDanger(0);
+    setHint(`收获 ${entry.name}，蓝条拉满了！`);
+    setCastButton('再来一竿', '点一下继续钓');
     refreshWallet();
-    save();
-    setHint('点「再来一竿」继续，或者先歇会儿');
     save(true);
     root.dispatchEvent(new CustomEvent('cyber-fishing-catch', {
       bubbles: true,
@@ -429,18 +543,20 @@ export function mount(root, options = {}) {
   }
 
   function failBite(reason) {
-    audio.play(reason === 'break' ? 'break' : 'miss');
+    audio.play(reason === 'break' ? 'tug-fail' : 'miss');
     if (reason === 'break') {
-      renderer.emit('drop', { x: bobberX(), y: 104, count: 4, spread: 1.4 });
-      renderer.shake(4, 240);
+      renderer.emit('drop', { x: bobberX(), y: WATER_Y, count: 4, spread: 1.4 });
+      renderer.shake(3, 200);
       renderer.dangerVignette();
     }
+    const title = reason === 'break' ? '红条拉满，鱼挣脱了' : reason === 'escape' ? '提竿晚了半拍，鱼溜了' : '浮漂没动，鱼没咬';
+    const sub = reason === 'break' ? '滑块进判定区再点，别空按也别在鱼发力时按。' : '再来一竿，近岸鱼口更密。';
     showResult(html`
       <div class="mod-cf-result-top">
-        <span class="mod-cf-result-rarity is-fail">${reason === 'break' ? '线断了' : reason === 'escape' ? '脱钩了' : '空竿'}</span>
+        <span class="mod-cf-result-rarity is-fail">${reason === 'break' ? '脱钩' : reason === 'escape' ? '跑鱼' : '空竿'}</span>
       </div>
-      <b class="mod-cf-result-name">${reason === 'break' ? '张力拉满，鱼线崩了' : reason === 'escape' ? '提竿慢了半拍' : '浮漂没动，鱼没咬'}</b>
-      <p class="mod-cf-result-size">${reason === 'break' ? '下次松一松手，别一直硬拉。' : '再试一竿，近岸鱼口更密。'}</p>
+      <b class="mod-cf-result-name">${title}</b>
+      <p class="mod-cf-result-size">${sub}</p>
       <div class="mod-cf-result-actions">
         <button type="button" data-again>再来一竿</button>
         <button type="button" data-close-result>收工</button>
@@ -448,17 +564,51 @@ export function mount(root, options = {}) {
     `, 'fail');
     phase = 'result';
     phaseTime = 0;
-    reel = null;
+    tug = null;
+    tugProfile = null;
     catchInfo = null;
-    dom.meters.hidden = true;
-    audio.stopReelTick();
+    dom.tug.hidden = true;
     audio.setDanger(0);
+    setHint(title);
+    setCastButton('再来一竿', '点一下继续钓');
+  }
+
+  /* ---------------------------------------------------------- 判定 */
+  function pressTug() {
+    if (phase !== 'reeling' || !tug || !tugProfile || !catchInfo) return null;
+    const judged = judgeSlider(tug, tugProfile);
+    tug = judged.state;
+    const result = judged.result;
+    if (result === 'great') {
+      audio.play('judge-great');
+      renderer.shake(1.6, 80);
+      renderer.emit('spark', { x: 192, y: 196, count: 12, color: ['#5be7ff', '#3ee6c4', '#ffd479'], spread: 1.3 });
+      showPop(JUDGE_LABEL.great, 'great');
+    } else if (result === 'good') {
+      audio.play('judge-good');
+      renderer.shake(0.8, 60);
+      renderer.emit('spark', { x: 192, y: 196, count: 6, color: ['#3ee6c4', '#cfe6ff'], spread: 1 });
+      showPop(JUDGE_LABEL.good, 'good');
+    } else if (result === 'ok') {
+      audio.play('judge-ok');
+      showPop(JUDGE_LABEL.ok, 'ok');
+    } else {
+      audio.play('judge-miss');
+      renderer.shake(1.8, 90);
+      renderer.dangerVignette();
+      showPop(judged.reason === 'surge' ? '鱼发力!' : JUDGE_LABEL.miss, 'miss');
+    }
+    syncTugDom();
+    if (tug.landed) finishReel();
+    else if (tug.broke) failBite('break');
+    return result;
   }
 
   /* ---------------------------------------------------------- 画面数据 */
   const BAND_X = { near: 0, mid: 90, far: 176 };
+  const WATER_Y = 108;
   function bobberX() {
-    return 96 + (BAND_X[band] ?? 90);
+    return 122 + (BAND_X[band] ?? 90);
   }
 
   function bobberModel() {
@@ -467,17 +617,33 @@ export function mount(root, options = {}) {
     if (phase === 'casting') {
       const t = Math.min(1, phaseTime / CAST_FLIGHT_MS);
       const ease = 1 - (1 - t) * (1 - t);
-      return { x: 356 + (x - 356) * ease, y: 168 + (104 - 168) * ease - Math.sin(t * Math.PI) * 46 };
+      return { x: 118 + (x - 118) * ease, y: 84 + (WATER_Y - 4 - 84) * ease - Math.sin(t * Math.PI) * 44 };
     }
     if (phase === 'waiting' || phase === 'bite') {
       const bob = reduced ? 0 : Math.sin(phaseTime * 0.005) * 1.5;
-      return { x, y: 105 + bob + (phase === 'bite' ? 3 : 0), submerged: phase === 'bite' };
+      return { x, y: WATER_Y - 2 + bob + (phase === 'bite' ? 3 : 0), submerged: phase === 'bite' };
     }
     if (phase === 'reeling') {
-      const t = reel ? Math.min(1, reel.progress) : 0;
-      return { x: x + (300 - x) * t * 0.5, y: 104 + (reel ? reel.tension * 6 : 0), submerged: true };
+      const t = tug ? Math.min(1, tug.blue) : 0;
+      return { x: x + (150 - x) * t * 0.6, y: WATER_Y - 1 + (tug ? (tug.red * 4) : 0), submerged: true };
     }
-    return { x, y: 106 };
+    return { x, y: WATER_Y };
+  }
+
+  function renderModel() {
+    const rod = ROD_BY_ID[state.rod] || ROD_BY_ID.pixel;
+    return {
+      phase,
+      charge,
+      band,
+      tide,
+      accent: (SPOT_BY_ID[state.spot] || SPOTS[0]).accent,
+      rod,
+      bobber: bobberModel(),
+      fish: catchInfo,
+      tug: tug ? { pos: tug.pos, dir: tug.dir, blue: tug.blue, red: tug.red, surgeLeft: tug.surgeLeft } : null,
+      pattern: tugProfile?.pattern || 'steady'
+    };
   }
 
   /* ------------------------------------------------------------ 主循环 */
@@ -502,7 +668,7 @@ export function mount(root, options = {}) {
       if (nibbleAt.length && phaseTime >= nibbleAt[0]) {
         nibbleAt.shift();
         audio.play('nibble');
-        renderer.emit('ripple', { x: bobberX(), y: 106, count: 1 });
+        renderer.emit('ripple', { x: bobberX(), y: WATER_Y, count: 1 });
         renderer.shake(0.5, 40);
       }
       if (phaseTime >= waitMs) enterBite();
@@ -512,152 +678,190 @@ export function mount(root, options = {}) {
         dom.bubble.hidden = true;
         failBite('escape');
       }
-    } else if (phase === 'reeling' && reel) {
+    } else if (phase === 'reeling' && tug && tugProfile) {
       phaseTime += dt * 1000;
-      const result = stepReel(reel, dt, {
-        holding: pointerHolding,
-        fish: catchInfo.entry,
-        rod: ROD_BY_ID[state.rod]
-      });
-      reel = result.state;
-      result.events.forEach((event) => {
-        if (event === 'dash') {
-          audio.play('dash');
-          renderer.emit('spark', { x: 60 + reel.fishPos * 250, y: 140, count: 10, color: ['#5be7ff', '#cfe6ff'] });
-          renderer.shake(1.5, 70);
-        } else if (event === 'danger') {
-          renderer.dangerVignette();
+      const stepped = stepSlider(tug, dt, tugProfile);
+      tug = stepped.state;
+      stepped.events.forEach((event) => {
+        if (event === 'surge') {
+          audio.play('surge');
+          renderer.shake(1.4, 110);
+          renderer.emit('spark', { x: 192, y: 180, count: 8, color: ['#ff5c7a', '#ffd479'], spread: 1.2 });
+          setHint('鱼在发力，等它缓一下再按！');
+        } else if (event === 'flick') {
+          setHint('鱼假动作折返了，看清楚再按！');
+        } else if (event === 'surge-end') {
+          setHint(`滑块进判定区就点按！${SLIDER_PATTERN_META[tugProfile.pattern].label}`);
         }
       });
-      audio.setDanger(reel.tension);
-      dom.progressfill.style.width = `${Math.round(reel.progress * 100)}%`;
-      dom.tensionfill.style.width = `${Math.round(reel.tension * 100)}%`;
-      dom.meters.classList.toggle('is-danger', reel.tension >= 0.75);
-      if (reel.landed) finishReel();
-      else if (reel.broke) failBite('break');
-    } else if (phase === 'result') {
-      phaseTime += dt * 1000;
+      audio.setDanger(Math.max(0, (tug.red - 0.55) / 0.45));
+      syncTugDom();
+      if (tug.landed) finishReel();
+      else if (tug.broke) failBite('break');
     }
   }
 
   function frame(now) {
-    if (!running || destroyed) return;
+    if (!running || destroyed || paused) return;
     const delta = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
     lastFrame = now;
     update(delta);
 
-    // 低帧率降级
     if (delta > 1 / 45) lowFpsRun += delta;
     else lowFpsRun = Math.max(0, lowFpsRun - delta * 0.5);
     renderer.setLowFps(lowFpsRun > 2);
 
-    renderer.step(delta, {
-      phase,
-      charge,
-      band,
-      tide,
-      accent: (SPOT_BY_ID[state.spot] || SPOTS[0]).accent,
-      rod: ROD_BY_ID[state.rod],
-      bobber: bobberModel(),
-      fish: catchInfo,
-      reel,
-      safety: catchInfo ? reelSafety(catchInfo.entry, ROD_BY_ID[state.rod]) : 0.22
-    });
+    renderer.step(delta, renderModel());
     rafId = window.requestAnimationFrame(frame);
   }
 
+  /* ------------------------------------------------------------ 暂停 */
+  function pauseGame(reason) {
+    const had = pauseReasons.has(reason);
+    pauseReasons.add(reason);
+    if (paused) return;
+    paused = true;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    rafId = 0;
+    lastFrame = 0;
+    audio.stopCharge();
+    audio.setDanger(0);
+    dom.paused.hidden = false;
+    void had;
+  }
+
+  function resumeGame(reason) {
+    pauseReasons.delete(reason);
+    if (pauseReasons.size > 0 || destroyed || !running) return;
+    paused = false;
+    dom.paused.hidden = true;
+    lastFrame = 0;
+    if (!rafId) rafId = window.requestAnimationFrame(frame);
+  }
+
   /* ------------------------------------------------------------ 事件 */
-  function onPointerDown(event) {
+  function primaryPress() {
+    if (phase === 'ready') startCharging();
+    else if (phase === 'bite') enterReeling();
+    else if (phase === 'reeling') pressTug();
+  }
+
+  function onStagePointerDown(event) {
     if (event.target.closest('button')) return;
+    if (anyOverlayOpen()) return;
     event.preventDefault();
     dom.stage.focus({ preventScroll: true });
-    if (phase === 'ready') {
+    primaryPress();
+  }
+
+  function onPointerUp() {
+    if (phase === 'charging') releaseCast();
+  }
+
+  function onCastPointerDown(event) {
+    if (anyOverlayOpen()) return;
+    if (phase === 'ready' || phase === 'charging') {
+      event.preventDefault();
       startCharging();
-    } else if (phase === 'charging') {
-      // 已在蓄力（第二次按下不处理）
-    } else if (phase === 'bite') {
-      enterReeling();
-      pointerHolding = true;
-    } else if (phase === 'reeling') {
-      pointerHolding = true;
+      return;
+    }
+    if (phase === 'bite' || phase === 'reeling') {
+      event.preventDefault();
+      primaryPress();
     }
   }
 
-  function onPointerUp(event) {
+  function onCastPointerUp(event) {
     if (phase === 'charging') {
+      event.preventDefault();
       releaseCast();
-      return;
     }
-    if (phase === 'reeling') pointerHolding = false;
-    void event;
+  }
+
+  function onCastClick() {
+    if (phase === 'result') {
+      audio.play('ui');
+      hideResult();
+      enterReady();
+    }
   }
 
   function onKeyDown(event) {
     if (event.code === 'Space' || event.key === ' ') {
+      if (event.repeat) return;
       event.preventDefault();
-      if (phase === 'ready') startCharging();
-      else if (phase === 'bite') {
-        enterReeling();
-        pointerHolding = true;
-      } else if (phase === 'reeling') pointerHolding = true;
+      if (anyOverlayOpen()) return;
+      if (phase === 'result') {
+        hideResult();
+        enterReady();
+        return;
+      }
+      primaryPress();
     }
-    if (event.key === 'Escape') openSheet(false);
+    if (event.key === 'Escape') {
+      if (!dom.rodSheet.hidden) openOverlay('rods', false);
+      if (!dom.sheet.hidden) openOverlay('codex', false);
+    }
   }
 
   function onKeyUp(event) {
     if (event.code === 'Space' || event.key === ' ') {
       if (phase === 'charging') releaseCast();
-      else if (phase === 'reeling') pointerHolding = false;
     }
   }
 
-  function onSpotClick(event) {
-    const button = event.target.closest('[data-spot]');
-    if (!button || button.disabled) return;
-    const spotId = button.dataset.spot;
-    if (!isSpotUnlocked(spotId, state.level)) {
-      setHint(`钓点需要 Lv.${SPOT_BY_ID[spotId].unlockLevel} 才开放，先多钓几竿`);
-      return;
-    }
+  function onSpotCycle() {
     if (phase !== 'ready' && phase !== 'result') {
       setHint('先收线，别急着换钓点');
       return;
     }
-    state.spot = spotId;
+    const list = SPOTS;
+    const currentIndex = list.findIndex((spot) => spot.id === state.spot);
+    const next = list[(currentIndex + 1) % list.length];
+    if (!isSpotUnlocked(next.id, state.level)) {
+      audio.play('miss');
+      setHint(`${next.name} 需要 Lv.${next.unlockLevel} 才开放，先多钓几竿`);
+      return;
+    }
+    state.spot = next.id;
     audio.play('ui');
     renderer.resetParticles();
     refreshWallet();
     save(true);
-    setHint(`已切到 ${SPOT_BY_ID[spotId].name}（${SPOT_BY_ID[spotId].depth}）`);
+    renderer.step(0.016, renderModel());
+    hideResult();
+    enterReady(`已切到 ${next.name}（${next.depth}）：${next.blurb}`);
   }
 
-  function onRodClick(event) {
+  function onRodPick(event) {
     const button = event.target.closest('[data-rod]');
     if (!button) return;
     const rodId = button.dataset.rod;
     const rod = ROD_BY_ID[rodId];
-    const index = RODS.findIndex((item) => item.id === rodId);
-    const currentIndex = RODS.findIndex((item) => item.id === state.rod);
-    if (index <= currentIndex) {
+    if (!rod) return;
+    if (rodOwned(rodId)) {
       state.rod = rodId;
       audio.play('ui');
       refreshWallet();
       save(true);
+      renderer.step(0.016, renderModel());
       setHint(`换上了 ${rod.name}：${rod.blurb}`);
-      return;
+    } else {
+      const result = buyRod(state, rodId);
+      if (result.ok) {
+        Object.assign(state, result.state);
+        audio.play('upgrade');
+        renderer.emit('spark', { x: 192, y: 130, count: 20, color: ['#ffd479', '#ff7bd5'] });
+        setHint(`买到 ${rod.name}，收线更稳了`);
+        refreshWallet();
+        save(true);
+        renderer.step(0.016, renderModel());
+      } else if (result.reason === 'coins') {
+        audio.play('miss');
+        setHint(`金币不够，还差 ${rod.price - state.coins} ◎`);
+      }
     }
-    const result = buyRod(state, rodId);
-    if (result.ok) {
-      Object.assign(state, result.state);
-      audio.play('upgrade');
-      renderer.emit('spark', { x: 200, y: 130, count: 20, color: ['#ffd479', '#ff7bd5'] });
-      setHint(`买到 ${rod.name}，收线更稳了`);
-      refreshWallet();
-      save(true);
-    } else if (result.reason === 'coins') {
-      audio.play('miss');
-      setHint(`金币不够，还差 ${rod.price - state.coins} ◎`);
-    }
+    refreshRodList();
   }
 
   function onSoundToggle() {
@@ -677,13 +881,7 @@ export function mount(root, options = {}) {
   }
 
   function onResultClick(event) {
-    const again = event.target.closest('[data-again]');
-    const close = event.target.closest('[data-close-result]');
-    if (again) {
-      audio.play('ui');
-      hideResult();
-      enterReady();
-    } else if (close) {
+    if (event.target.closest('[data-again]') || event.target.closest('[data-close-result]')) {
       audio.play('ui');
       hideResult();
       enterReady();
@@ -697,18 +895,6 @@ export function mount(root, options = {}) {
     renderDex(button.dataset.tab);
   }
 
-  function onCodexToggle(event) {
-    if (event.target.closest('[data-close]')) {
-      openSheet(false);
-      return;
-    }
-    if (event.target.closest('[data-codex]')) {
-      openSheet(dom.sheet.hidden);
-      return;
-    }
-    if (event.target.closest('[data-tab]')) onDexTab(event);
-  }
-
   const listeners = [];
   function on(target, type, handler, opts) {
     if (!target) return;
@@ -716,29 +902,41 @@ export function mount(root, options = {}) {
     listeners.push(() => target.removeEventListener(type, handler, opts));
   }
 
-  on(dom.stage, 'pointerdown', onPointerDown);
+  on(dom.stage, 'pointerdown', onStagePointerDown);
   on(window, 'pointerup', onPointerUp);
   on(window, 'pointercancel', onPointerUp);
+  on(dom.castBtn, 'pointerdown', onCastPointerDown);
+  on(dom.castBtn, 'pointerup', onCastPointerUp);
+  on(dom.castBtn, 'pointercancel', onCastPointerUp);
   on(dom.stage, 'keydown', onKeyDown);
   on(dom.stage, 'keyup', onKeyUp);
   on(dom.stage, 'contextmenu', (event) => event.preventDefault());
   on(root, 'click', (event) => {
-    if (event.target.closest('[data-spot]')) onSpotClick(event);
-    else if (event.target.closest('[data-rod]')) onRodClick(event);
+    if (event.target.closest('[data-spot-cycle]')) onSpotCycle();
     else if (event.target.closest('[data-sound]')) onSoundToggle();
     else if (event.target.closest('[data-shake]')) onShakeToggle();
     else if (event.target.closest('[data-result]')) onResultClick(event);
-    else if (event.target.closest('[data-codex]') || event.target.closest('[data-sheet]')) onCodexToggle(event);
+    else if (event.target.closest('[data-action="cast"]')) onCastClick();
+    else if (event.target.closest('[data-action="rods"]')) openOverlay('rods', true);
+    else if (event.target.closest('[data-action="codex"]')) openOverlay('codex', true);
+    else if (event.target.closest('[data-close-rods]')) openOverlay('rods', false);
+    else if (event.target.closest('[data-close-sheet]')) openOverlay('codex', false);
+    else if (event.target.closest('[data-rod]')) onRodPick(event);
+    else if (event.target.closest('[data-tab]')) onDexTab(event);
   });
+  // 点击遮罩空白处关闭抽屉（只认遮罩自身）
+  on(dom.rodSheet, 'click', (event) => { if (event.target === dom.rodSheet) openOverlay('rods', false); });
+  on(dom.sheet, 'click', (event) => { if (event.target === dom.sheet) openOverlay('codex', false); });
 
   const onVisibility = () => {
-    if (document.hidden) {
-      audio.stopReelTick();
-      audio.setDanger(0);
-      pointerHolding = false;
-    }
+    if (document.hidden) pauseGame('hidden');
+    else resumeGame('hidden');
   };
+  const onBlur = () => { pauseGame('blur'); };
+  const onFocus = () => { resumeGame('blur'); };
   on(document, 'visibilitychange', onVisibility);
+  on(window, 'blur', onBlur);
+  on(window, 'focus', onFocus);
 
   /* ------------------------------------------------------------- 启动 */
   if (!SPOT_BY_ID[state.spot] || !isSpotUnlocked(state.spot, state.level)) {
@@ -750,9 +948,11 @@ export function mount(root, options = {}) {
   save(true);
   rafId = window.requestAnimationFrame(frame);
 
+  /* ------------------------------------------------------------ 钩子 */
   const snapshot = () => ({
     module: id,
     phase,
+    paused,
     band,
     tide: tide.id,
     tideElapsed,
@@ -765,73 +965,118 @@ export function mount(root, options = {}) {
     spot: state.spot,
     dex: { ...state.dex },
     codex: codexProgress(state),
-    reel: reel ? { progress: reel.progress, tension: reel.tension, fishPos: reel.fishPos, hookPos: reel.hookPos } : null,
-    catch: catchInfo ? { id: catchInfo.entry.id, rarity: catchInfo.rarity, kg: catchInfo.size.kg } : null,
+    charge,
+    tug: tug ? {
+      blue: tug.blue, red: tug.red, pos: tug.pos, dir: tug.dir,
+      missStreak: tug.missStreak, hits: tug.hits, greats: tug.greats, misses: tug.misses,
+      surgeLeft: tug.surgeLeft, landed: tug.landed, broke: tug.broke, lastJudge: tug.lastJudge
+    } : null,
+    pattern: tugProfile?.pattern || null,
+    profile: tugProfile ? { window: tugProfile.window, great: tugProfile.great, good: tugProfile.good, ok: tugProfile.ok, cycles: tugProfile.cycles } : null,
+    catch: catchInfo ? { id: catchInfo.entry.id, rarity: catchInfo.rarity, kg: catchInfo.size.kg, pattern: catchInfo.entry.sliderPattern || 'steady' } : null,
     audio: audio.state,
     view: renderer.state,
     viewport: { w: VIEW_W, h: VIEW_H, cssW: dom.canvas.clientWidth, cssH: dom.canvas.clientHeight },
-    resultKind
+    resultKind,
+    overlays: { rods: !dom.rodSheet.hidden, codex: !dom.sheet.hidden },
+    resultOpen: Boolean(resultKind),
+    resultText: dom.result.hidden ? '' : dom.result.textContent.replace(/\s+/g, ' ').trim(),
+    hint: dom.hint.textContent,
+    castLabel: dom.castLabel.textContent,
+    rodName: dom.rodName.textContent,
+    dexLabel: dom.dexCount.textContent,
+    rodItems: [...dom.rodList.querySelectorAll('[data-rod]')].map((item) => item.dataset.rod),
+    rodActive: dom.rodList.querySelector('.mod-cf-roditem.is-active')?.dataset.rod || null,
+    tugVisible: !dom.tug.hidden,
+    popText: dom.pop.hidden ? '' : dom.pop.textContent
   });
+
+  function advance(totalMs = 1000, stepMs = 16) {
+    let left = Math.max(0, Number(totalMs) || 0);
+    const step = Math.max(1, Number(stepMs) || 16);
+    while (left > 0) {
+      update(Math.min(step, left) / 1000);
+      left -= step;
+    }
+    renderer.step(0.016, renderModel());
+    return phase;
+  }
 
   Object.assign(hooks, {
     snapshot,
     getState: snapshot,
     tick(totalMs = 1000, stepMs = 16) {
-      let left = Math.max(0, Number(totalMs) || 0);
-      const step = Math.max(1, Number(stepMs) || 16);
-      while (left > 0) {
-        update(Math.min(step, left) / 1000);
-        left -= step;
-      }
-      renderer.step(0.016, {
-        phase, charge, band, tide,
-        accent: (SPOT_BY_ID[state.spot] || SPOTS[0]).accent,
-        rod: ROD_BY_ID[state.rod],
-        bobber: bobberModel(),
-        fish: catchInfo,
-        reel,
-        safety: catchInfo ? reelSafety(catchInfo.entry, ROD_BY_ID[state.rod]) : 0.22
-      });
+      return advance(totalMs, stepMs);
+    },
+    press() {
+      if (phase === 'ready') { startCharging(); return 'charging'; }
+      if (phase === 'charging') { releaseCast(); return 'casting'; }
+      if (phase === 'bite') { enterReeling(); return 'reeling'; }
+      if (phase === 'reeling') return pressTug();
+      if (phase === 'result') { hideResult(); enterReady(); return 'ready'; }
       return phase;
     },
-    hold(value = true) {
-      pointerHolding = Boolean(value);
-      return pointerHolding;
+    release() {
+      if (phase === 'charging') releaseCast();
+      return phase;
+    },
+    setSliderPos(pos) {
+      if (!tug) return null;
+      tug = { ...tug, pos: Math.min(1, Math.max(0, Number(pos) || 0)) };
+      syncTugDom();
+      return tug.pos;
+    },
+    forceSurge(on = true) {
+      if (!tug) return null;
+      tug = { ...tug, surgeLeft: on ? SLIDER_LIMIT.surgeMs / 1000 : 0 };
+      syncTugDom();
+      return tug.surgeLeft > 0;
     },
     forceBite() {
       if (phase !== 'waiting') return false;
       phaseTime = waitMs;
       return true;
     },
-    forceCatch(rarity = 'common', fishId = null) {
-      const entry = fishId ? (FISH_BY_ID[fishId] || JUNK_BY_ID[fishId]) : FISH.find((fish) => fish.rarity === rarity) || FISH[0];
+    forceCatch(rarity = 'common', fishId = null, pattern = null) {
+      let entry = fishId ? (FISH_BY_ID[fishId] || JUNK_BY_ID[fishId]) : FISH.find((fish) => fish.rarity === rarity) || FISH[0];
+      if (pattern && entry) entry = { ...entry, sliderPattern: pattern };
       catchInfo = { kind: FISH_BY_ID[entry.id] ? 'fish' : 'junk', entry, rarity: entry.rarity || rarity, size: rollSize(entry) };
       phase = 'bite';
       phaseTime = 0;
-      biteTimer = 100;
+      biteTimer = 100000;
       enterReeling();
       return true;
     },
     setSpot(spotId) {
       if (!SPOT_BY_ID[spotId]) return false;
       state.spot = spotId;
+      refreshWallet();
       return true;
     },
     setCoins(value) {
       state.coins = Math.max(0, Math.floor(Number(value) || 0));
       refreshWallet();
+      save(true);
       return state.coins;
     },
     setLevel(value) {
       state.level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(value) || 1)));
       refreshWallet();
+      save(true);
       return state.level;
+    },
+    openRodSheet(open = true) {
+      openOverlay('rods', Boolean(open));
+      return !dom.rodSheet.hidden;
     },
     openCodex(open = true, tab = 'fish') {
       dom.dexTab = tab;
-      openSheet(Boolean(open));
-      return dom.dexTab;
+      openOverlay('codex', Boolean(open));
+      if (open) renderDex(tab);
+      return !dom.sheet.hidden;
     },
+    pause() { pauseGame('manual'); return paused; },
+    resume() { resumeGame('manual'); return paused; },
     reward(coins = 100, xp = 100) {
       state.coins += Math.max(0, Math.floor(coins));
       state.xp += Math.max(0, Math.floor(xp));
@@ -841,7 +1086,10 @@ export function mount(root, options = {}) {
     },
     info: {
       id, title, status, spots: SPOTS.length, fish: FISH.length, junk: JUNK.length,
-      rods: RODS.length, codexTotal: CODEX_TOTAL, biteBaseMs: BITE_BASE_MS, reel: { ...REEL },
+      rods: RODS.length, codexTotal: CODEX_TOTAL,
+      patterns: ['steady', 'speedup', 'step', 'reverse', 'blink', 'heavy'],
+      gains: { ...SLIDER_GAIN },
+      limits: { ...SLIDER_LIMIT },
       rarityRank: { ...RARITY_RANK }
     }
   });
@@ -852,13 +1100,16 @@ export function mount(root, options = {}) {
     running = false;
     window.cancelAnimationFrame(rafId);
     if (saveTimer) window.clearTimeout(saveTimer);
+    if (popTimer) window.clearTimeout(popTimer);
+    timers.forEach((timer) => window.clearTimeout(timer));
+    timers.clear();
     listeners.forEach((off) => off());
     listeners.length = 0;
     audio.destroy();
     renderer.resetParticles();
     save(true);
     delete root.__cyberFishing;
-    delete shell.__cyberFishing;
+    delete dom.shell.__cyberFishing;
   }
 
   return cleanup;

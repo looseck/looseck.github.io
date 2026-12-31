@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Module: cyber-fishing — 霓虹钓手
-   仅使用 .mod-cf-* 前缀，不覆盖全局变量；动画只用 transform / opacity。
+   Module: cyber-fishing — 霓虹钓手（v2 手机端重构）
+   仅使用 .mod-cf-* 前缀，不覆盖全局变量；动画只用 transform / opacity；
+   不使用 backdrop-filter。结构：顶部轻量状态 → 像素舞台（绝对视觉中心，
+   判定轨道与蓝红拔河条叠在舞台中下方）→ 底部固定三键 → 鱼竿 / 图鉴浮层。
    ========================================================================== */
 
 .mod-cf {
@@ -10,39 +12,49 @@
   --cf-pink: #ff7bd5;
   --cf-red: #ff5c7a;
   --cf-line: rgba(120, 194, 220, 0.22);
+  position: relative;
   display: grid;
-  gap: 12px;
+  gap: 8px;
   max-width: 760px;
   margin: 0 auto;
-  padding: 4px 0 8px;
+  padding: 2px 0 0;
   color: var(--text, #dbe7f5);
 }
 
-/* 顶部：钱包 + 钓点 ------------------------------------------------------- */
+/* 顶部轻量状态 ----------------------------------------------------------- */
 .mod-cf-top {
-  display: grid;
-  gap: 10px;
-}
-
-.mod-cf-wallet {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: rgba(219, 231, 245, 0.78);
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
 }
 
-.mod-cf-coins,
-.mod-cf-level {
+.mod-cf-wallet,
+.mod-cf-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mod-cf-chip {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
-  padding: 4px 9px;
+  min-height: 26px;
+  padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--cf-line);
   background: rgba(9, 22, 38, 0.72);
+  color: rgba(219, 231, 245, 0.8);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .mod-cf-coins i {
@@ -53,13 +65,16 @@
 .mod-cf-coins b,
 .mod-cf-level b {
   color: #fff;
-  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-level em {
+  font-style: normal;
+  color: rgba(219, 231, 245, 0.55);
 }
 
 .mod-cf-xpbar {
-  flex: 1 1 110px;
-  min-width: 90px;
-  height: 6px;
+  width: 46px;
+  height: 5px;
   border-radius: 999px;
   overflow: hidden;
   background: rgba(120, 194, 220, 0.14);
@@ -73,86 +88,61 @@
   transition: width 220ms ease-out;
 }
 
-.mod-cf-xptext {
-  font-variant-numeric: tabular-nums;
-  color: rgba(219, 231, 245, 0.55);
-}
-
-.mod-cf-spots,
-.mod-cf-rods {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.mod-cf-rods {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.mod-cf-spot,
-.mod-cf-rod {
-  display: grid;
-  gap: 2px;
-  min-height: 46px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--cf-line);
-  background: linear-gradient(180deg, rgba(13, 30, 48, 0.9), rgba(8, 18, 30, 0.92));
-  color: inherit;
-  font: inherit;
-  text-align: left;
+.mod-cf-spotbtn {
   cursor: pointer;
-  transition: transform 120ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  border-color: rgba(62, 230, 196, 0.4);
+  transition: border-color 160ms ease-out, transform 120ms ease-out;
 }
 
-.mod-cf-spot b,
-.mod-cf-rod b {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+.mod-cf-spotbtn b {
   color: #eaf3ff;
+  font-weight: 600;
 }
 
-.mod-cf-spot em,
-.mod-cf-rod em {
-  font-style: normal;
-  font-size: 11px;
-  color: rgba(219, 231, 245, 0.5);
-  font-variant-numeric: tabular-nums;
-}
-
-.mod-cf-spot[aria-pressed="true"],
-.mod-cf-rod[aria-pressed="true"] {
-  border-color: rgba(62, 230, 196, 0.65);
-  box-shadow: 0 0 0 1px rgba(62, 230, 196, 0.25), 0 6px 18px rgba(6, 22, 34, 0.6);
-}
-
-.mod-cf-spot[aria-pressed="true"] b,
-.mod-cf-rod[aria-pressed="true"] b {
+.mod-cf-spotbtn span {
   color: var(--cf-mint);
+  font-size: 10px;
 }
 
-.mod-cf-spot.is-locked,
-.mod-cf-rod.is-locked {
-  opacity: 0.52;
-  cursor: not-allowed;
+.mod-cf-spotbtn:active {
+  transform: scale(0.97);
 }
 
-.mod-cf-rod.is-owned em {
-  color: rgba(62, 230, 196, 0.75);
+.mod-cf-tide {
+  border-color: rgba(91, 231, 255, 0.3);
+  color: var(--cf-cyan);
 }
 
-.mod-cf-spot:active,
-.mod-cf-rod:active {
-  transform: scale(0.985);
+.mod-cf-icon {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--cf-line);
+  background: rgba(9, 22, 38, 0.72);
+  color: rgba(219, 231, 245, 0.5);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 160ms ease-out, border-color 160ms ease-out, transform 120ms ease-out;
 }
 
-/* 钓场舞台 --------------------------------------------------------------- */
+.mod-cf-icon[aria-pressed="true"] {
+  color: var(--cf-mint);
+  border-color: rgba(62, 230, 196, 0.55);
+}
+
+.mod-cf-icon:active {
+  transform: scale(0.94);
+}
+
+/* 钓场舞台：绝对视觉中心 -------------------------------------------------- */
 .mod-cf-stage {
   position: relative;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--cf-line);
+  border: 1px solid rgba(91, 231, 255, 0.3);
   background: #050b18;
   box-shadow: 0 10px 30px rgba(3, 12, 22, 0.55), inset 0 0 0 1px rgba(91, 231, 255, 0.06);
   outline: none;
@@ -176,41 +166,34 @@
 
 .mod-cf-hud {
   position: absolute;
-  inset: 8px 10px auto 10px;
+  inset: 6px 8px auto 8px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
   pointer-events: none;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-}
-
-.mod-cf-tide {
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(91, 231, 255, 0.3);
-  background: rgba(5, 15, 26, 0.7);
-  color: var(--cf-cyan);
-  font-variant-numeric: tabular-nums;
 }
 
 .mod-cf-hint {
-  color: rgba(219, 231, 245, 0.72);
-  text-align: right;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  max-width: 92%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(4, 12, 22, 0.55);
+  color: rgba(234, 243, 255, 0.9);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 .mod-cf-charge {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  bottom: 10px;
   height: 12px;
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid rgba(91, 231, 255, 0.35);
-  background: rgba(4, 12, 20, 0.78);
+  border: 1px solid rgba(91, 231, 255, 0.4);
+  background: rgba(4, 12, 20, 0.8);
 }
 
 .mod-cf-charge i {
@@ -254,65 +237,211 @@
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
-.mod-cf-meters {
+/* 拉扯判定：半透明横向轨道 + 蓝红拔河条（叠在舞台中下方） ----------------- */
+.mod-cf-tug {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 10px;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
   display: grid;
   gap: 5px;
   pointer-events: none;
 }
 
-.mod-cf-meter {
+.mod-cf-tug[hidden] {
+  display: none;
+}
+
+.mod-cf-track {
+  --cf-pos: 0.5;
+  --cf-ok: 40;
+  --cf-good: 30;
+  --cf-great: 12;
   position: relative;
-  height: 12px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(91, 231, 255, 0.42);
+  background: rgba(4, 14, 24, 0.62);
+  overflow: hidden;
+  transition: border-color 120ms ease-out;
+}
+
+.mod-cf-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.mod-cf-zone.is-ok {
+  width: calc(var(--cf-ok) * 1%);
+  background: rgba(143, 163, 184, 0.3);
+}
+
+.mod-cf-zone.is-good {
+  width: calc(var(--cf-good) * 1%);
+  background: rgba(62, 230, 196, 0.42);
+}
+
+.mod-cf-zone.is-great {
+  width: calc(var(--cf-great) * 1%);
+  background: rgba(255, 212, 121, 0.9);
+}
+
+.mod-cf-slider {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--cf-pos) * 100%);
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #eef6ff;
+  border: 2px solid var(--cf-cyan);
+  box-shadow: 0 0 10px rgba(91, 231, 255, 0.85);
+  transition: opacity 120ms ease-out, border-color 120ms ease-out;
+  will-change: left;
+}
+
+.mod-cf-slider::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: var(--cf-cyan);
+}
+
+.mod-cf-tug.is-surge .mod-cf-track {
+  border-color: var(--cf-red);
+  box-shadow: 0 0 10px rgba(255, 92, 122, 0.55);
+}
+
+.mod-cf-tug.is-surge .mod-cf-slider {
+  border-color: var(--cf-red);
+  background: #ffd9e0;
+}
+
+.mod-cf-tug.is-surge .mod-cf-slider::after {
+  background: var(--cf-red);
+}
+
+.mod-cf-tug.is-blink .mod-cf-slider {
+  opacity: 0.4;
+}
+
+.mod-cf-pull {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-cf-pull-side {
+  display: flex;
+  height: 11px;
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid rgba(91, 231, 255, 0.3);
-  background: rgba(4, 12, 20, 0.8);
+  background: rgba(4, 12, 20, 0.82);
+  border: 1px solid rgba(120, 194, 220, 0.25);
 }
 
-.mod-cf-meter span {
-  position: absolute;
-  left: 7px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  color: rgba(238, 246, 255, 0.8);
-  z-index: 1;
+.mod-cf-pull-side.is-blue {
+  justify-content: flex-start;
+  border-color: rgba(91, 231, 255, 0.5);
 }
 
-.mod-cf-meter i {
+.mod-cf-pull-side.is-red {
+  justify-content: flex-end;
+  border-color: rgba(255, 92, 122, 0.5);
+}
+
+.mod-cf-pull-side i {
   display: block;
   height: 100%;
-  transition: width 80ms linear;
+  transition: width 90ms linear;
 }
 
-.mod-cf-meter.is-progress i {
-  background: linear-gradient(90deg, rgba(62, 230, 196, 0.9), rgba(91, 231, 255, 0.9));
+.mod-cf-pull-side.is-blue i {
+  background: linear-gradient(90deg, var(--cf-mint), var(--cf-cyan));
 }
 
-.mod-cf-meter.is-tension i {
-  background: linear-gradient(90deg, rgba(255, 212, 121, 0.9), rgba(255, 92, 122, 0.95));
+.mod-cf-pull-side.is-red i {
+  background: linear-gradient(90deg, #ff9f45, var(--cf-red));
 }
 
-.mod-cf-meters.is-danger .mod-cf-meter.is-tension {
-  border-color: rgba(255, 92, 122, 0.8);
-  animation: mod-cf-pulse 360ms ease-in-out infinite alternate;
+.mod-cf-tug.is-danger .mod-cf-pull-side.is-red {
+  border-color: var(--cf-red);
+  box-shadow: 0 0 8px rgba(255, 92, 122, 0.6);
 }
 
-@keyframes mod-cf-pulse {
-  from { box-shadow: 0 0 0 rgba(255, 92, 122, 0); }
-  to { box-shadow: 0 0 12px rgba(255, 92, 122, 0.55); }
+.mod-cf-vs {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.mod-cf-pop {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(4, 12, 22, 0.82);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.mod-cf-pop[hidden] {
+  display: none;
+}
+
+.mod-cf-pop.is-show {
+  animation: mod-cf-judge 560ms cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+.mod-cf-pop.is-great { color: var(--cf-gold); }
+.mod-cf-pop.is-good { color: var(--cf-mint); }
+.mod-cf-pop.is-ok { color: var(--cf-cyan); }
+.mod-cf-pop.is-miss { color: var(--cf-red); }
+
+@keyframes mod-cf-judge {
+  0% { transform: translate(-50%, 8px) scale(0.7); opacity: 0; }
+  25% { transform: translate(-50%, -2px) scale(1.12); opacity: 1; }
+  70% { transform: translate(-50%, -8px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -14px) scale(0.96); opacity: 0; }
+}
+
+.mod-cf-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 10, 20, 0.64);
+  color: #dbe7f5;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.mod-cf-paused[hidden] {
+  display: none;
 }
 
 /* 结算卡 ----------------------------------------------------------------- */
 .mod-cf-result {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: 12px;
+  z-index: 3;
   transform: translateX(-50%);
   width: min(92%, 420px);
   padding: 12px 14px;
@@ -422,13 +551,13 @@
 
 .mod-cf-result-actions button {
   flex: 1 1 0;
-  min-height: 34px;
-  border-radius: 8px;
+  min-height: 44px;
+  border-radius: 10px;
   border: 1px solid rgba(91, 231, 255, 0.34);
   background: rgba(12, 30, 46, 0.9);
   color: #eaf3ff;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   transition: transform 120ms ease-out, border-color 160ms ease-out;
 }
@@ -442,84 +571,271 @@
   transform: scale(0.98);
 }
 
-/* 底部面板 --------------------------------------------------------------- */
-.mod-cf-panel {
+/* 底部固定三键 ----------------------------------------------------------- */
+.mod-cf-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: grid;
-  gap: 10px;
-}
-
-.mod-cf-tools {
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: 1.45fr 1fr 1fr;
   gap: 8px;
+  padding: 8px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(5, 11, 24, 0), rgba(5, 11, 24, 0.88) 40%);
 }
 
-.mod-cf-toggle,
-.mod-cf-more {
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--cf-line);
-  background: rgba(9, 22, 38, 0.72);
-  color: rgba(219, 231, 245, 0.8);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: transform 120ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
-}
-
-.mod-cf-toggle[aria-pressed="true"] {
-  border-color: rgba(62, 230, 196, 0.55);
-  color: var(--cf-mint);
-}
-
-.mod-cf-toggle:active,
-.mod-cf-more:active {
-  transform: scale(0.98);
-}
-
-.mod-cf-more {
-  margin-left: auto;
-  border-color: rgba(91, 231, 255, 0.34);
-  color: var(--cf-cyan);
-}
-
-.mod-cf-more b {
-  font-variant-numeric: tabular-nums;
-}
-
-/* 图鉴抽屉 --------------------------------------------------------------- */
-.mod-cf-sheet {
+.mod-cf-btn {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-height: 54px;
+  min-width: 44px;
+  padding: 4px 8px;
   border-radius: 12px;
   border: 1px solid var(--cf-line);
-  background: rgba(6, 16, 28, 0.92);
-  padding: 10px;
+  background: linear-gradient(180deg, rgba(13, 30, 48, 0.94), rgba(8, 18, 30, 0.96));
+  color: #eaf3ff;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mod-cf-btn b {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mod-cf-btn em {
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(219, 231, 245, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-cf-btn.is-cast {
+  border-color: rgba(168, 247, 255, 0.85);
+  background: linear-gradient(180deg, #4ff0d0, #1ba894);
+  color: #04231e;
+  box-shadow: 0 8px 22px rgba(62, 230, 196, 0.3);
+}
+
+.mod-cf-btn.is-cast b {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.mod-cf-btn.is-cast em {
+  color: rgba(4, 35, 30, 0.75);
+}
+
+.mod-cf-btn:active {
+  transform: scale(0.975);
+}
+
+/* 浮层抽屉（鱼竿 / 图鉴） ------------------------------------------------- */
+.mod-cf-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 9, 18, 0.66);
+  animation: mod-cf-fade 180ms ease-out;
+}
+
+.mod-cf-overlay[hidden] {
+  display: none;
+}
+
+@keyframes mod-cf-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mod-cf-drawer {
+  width: min(560px, 100%);
+  max-height: 78vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  border: 1px solid rgba(91, 231, 255, 0.3);
+  border-bottom: none;
+  background: linear-gradient(180deg, #0d2036, #071422);
+  box-shadow: 0 -14px 40px rgba(2, 8, 16, 0.7);
   display: grid;
   gap: 10px;
-  animation: mod-cf-sheet-in 200ms cubic-bezier(0.22, 0.8, 0.2, 1);
+  animation: mod-cf-sheet-in 220ms cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 
 @keyframes mod-cf-sheet-in {
-  from { opacity: 0; transform: translateY(-6px); }
+  from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
 
-.mod-cf-sheet-head {
+.mod-cf-drawer-head {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 14px;
 }
 
+.mod-cf-drawer-head > b {
+  flex: 1;
+  color: #eaf3ff;
+  letter-spacing: 0.04em;
+}
+
+.mod-cf-drawer-bal {
+  font-size: 12px;
+  color: var(--cf-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--cf-line);
+  background: rgba(12, 30, 46, 0.85);
+  color: rgba(219, 231, 245, 0.8);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.mod-cf-close:active {
+  transform: scale(0.95);
+}
+
+/* 钓鱼竿列表 */
+.mod-cf-rodlist {
+  display: grid;
+  gap: 8px;
+}
+
+.mod-cf-roditem {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--cf-line);
+  background: rgba(9, 22, 38, 0.66);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 160ms ease-out;
+}
+
+.mod-cf-roditem.is-active {
+  border-color: rgba(62, 230, 196, 0.7);
+  box-shadow: 0 0 0 1px rgba(62, 230, 196, 0.25);
+}
+
+.mod-cf-roditem.is-poor {
+  opacity: 0.6;
+}
+
+.mod-cf-roditem:active {
+  transform: scale(0.99);
+}
+
+.mod-cf-rodswatch {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 194, 220, 0.25);
+  background: rgba(4, 12, 22, 0.8);
+  overflow: hidden;
+}
+
+.mod-cf-rodswatch i {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 22px;
+  height: 3px;
+  border-radius: 2px;
+  transform: rotate(-38deg);
+  transform-origin: left center;
+}
+
+.mod-cf-rodswatch.is-pixel i { background: #c98d4a; }
+.mod-cf-rodswatch.is-pixel i:nth-child(2) { background: #6b4a2a; width: 14px; right: auto; }
+.mod-cf-rodswatch.is-pixel i:nth-child(3) { background: #f0c27a; top: 4px; left: 30px; width: 5px; right: auto; }
+
+.mod-cf-rodswatch.is-neon i { background: #5be7ff; box-shadow: 0 0 8px #5be7ff; }
+.mod-cf-rodswatch.is-neon i:nth-child(2) { background: #ff7bd5; transform: rotate(-38deg) translateY(-3px); }
+.mod-cf-rodswatch.is-neon i:nth-child(3) { background: #ff7bd5; top: 4px; left: 30px; width: 5px; right: auto; }
+
+.mod-cf-rodswatch.is-quantum i { background: #b08cff; box-shadow: 0 0 6px #b08cff; }
+.mod-cf-rodswatch.is-quantum i:nth-child(2) { background: #6aa8ff; transform: rotate(-38deg) translateY(3px); }
+.mod-cf-rodswatch.is-quantum i:nth-child(3) { background: #e6dcff; top: 6px; left: 28px; width: 7px; height: 7px; transform: rotate(45deg); right: auto; }
+
+.mod-cf-rodswatch.is-abyss i { background: #6b5320; box-shadow: 0 0 0 1px #ffd479 inset; }
+.mod-cf-rodswatch.is-abyss i:nth-child(2) { background: #ffd479; transform: rotate(-38deg) translateY(3px); }
+.mod-cf-rodswatch.is-abyss i:nth-child(3) { background: #ffd479; top: 4px; left: 30px; width: 6px; height: 6px; transform: rotate(45deg); right: auto; }
+
+.mod-cf-rodinfo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mod-cf-rodinfo b {
+  font-size: 14px;
+  color: #eaf3ff;
+}
+
+.mod-cf-rodinfo em {
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(219, 231, 245, 0.72);
+}
+
+.mod-cf-rodinfo small {
+  font-size: 10px;
+  color: rgba(91, 231, 255, 0.75);
+}
+
+.mod-cf-rodstate {
+  font-size: 12px;
+  color: var(--cf-mint);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-cf-roditem.is-poor .mod-cf-rodstate {
+  color: var(--cf-red);
+}
+
+.mod-cf-roditem.is-active .mod-cf-rodstate {
+  font-weight: 700;
+}
+
+/* 图鉴 */
 .mod-cf-tabs {
   display: flex;
   gap: 6px;
   flex: 1;
 }
 
-.mod-cf-tab,
-.mod-cf-sheet-close {
-  min-height: 30px;
-  padding: 0 12px;
+.mod-cf-tab {
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--cf-line);
   background: rgba(12, 30, 46, 0.8);
@@ -534,16 +850,11 @@
   color: var(--cf-mint);
 }
 
-.mod-cf-sheet-close {
-  width: 30px;
-  padding: 0;
-}
-
 .mod-cf-dex {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
-  max-height: 320px;
+  max-height: 52vh;
   overflow: auto;
 }
 
@@ -578,6 +889,15 @@
   letter-spacing: 0.04em;
 }
 
+.mod-cf-dexpattern {
+  justify-self: start;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(176, 140, 255, 0.4);
+  color: #cdb8ff;
+  font-size: 10px;
+}
+
 .mod-cf-dexitem p {
   margin: 0;
   font-size: 11px;
@@ -593,29 +913,61 @@
 }
 
 /* 响应式 --------------------------------------------------------------- */
-@media (max-width: 560px) {
-  .mod-cf {
-    gap: 10px;
+@media (min-width: 720px) {
+  .mod-cf-overlay {
+    align-items: center;
   }
 
-  .mod-cf-hint {
-    display: none;
-  }
-
-  .mod-cf-rods {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mod-cf-spot,
-  .mod-cf-rod {
-    min-height: 44px;
-  }
-
-  .mod-cf-more {
-    margin-left: 0;
+  .mod-cf-drawer {
+    border-radius: 16px;
+    border-bottom: 1px solid rgba(91, 231, 255, 0.3);
   }
 }
 
+@media (max-width: 560px) {
+  .mod-cf {
+    gap: 6px;
+  }
+
+  .mod-cf-top {
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .mod-cf-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mod-cf-xpbar {
+    width: 34px;
+  }
+}
+
+@media (max-width: 360px) {
+  .mod-cf-btn em {
+    display: none;
+  }
+
+  .mod-cf-btn {
+    min-height: 50px;
+    padding: 4px 4px;
+  }
+
+  .mod-cf-btn b {
+    font-size: 13px;
+  }
+
+  .mod-cf-btn.is-cast b {
+    font-size: 16px;
+  }
+
+  .mod-cf-level em {
+    display: none;
+  }
+}
+
+/* 矮横屏：舞台按高度居中放大，不把页面撑高 */
 @media (max-height: 520px) {
   .mod-cf-stage {
     display: grid;
@@ -630,34 +982,46 @@
   }
 
   .mod-cf-hud {
-    inset: 6px 8px auto 8px;
+    inset: 4px 6px auto 6px;
   }
-}
 
-@media (max-width: 340px) {
-  .mod-cf-spots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .mod-cf-tug {
+    left: 50%;
+    right: auto;
+    width: min(100%, 420px);
+    transform: translateX(-50%);
+    bottom: 6px;
+  }
+
+  .mod-cf-bottom {
+    padding: 6px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mod-cf-btn {
+    min-height: 46px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mod-cf-bubble {
-    animation: none;
-  }
-
+  .mod-cf-bubble,
   .mod-cf-result,
-  .mod-cf-sheet {
+  .mod-cf-drawer,
+  .mod-cf-overlay,
+  .mod-cf-pop.is-show {
     animation: none;
   }
 
-  .mod-cf-meters.is-danger .mod-cf-meter.is-tension {
-    animation: none;
+  .mod-cf-pop.is-show {
+    opacity: 1;
   }
 
   .mod-cf-xpbar i,
-  .mod-cf-meter i,
-  .mod-cf-spot,
-  .mod-cf-rod {
+  .mod-cf-btn,
+  .mod-cf-icon,
+  .mod-cf-spotbtn,
+  .mod-cf-roditem,
+  .mod-cf-slider,
+  .mod-cf-pull-side i {
     transition: none;
   }
 }

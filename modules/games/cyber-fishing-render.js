@@ -1,14 +1,16 @@
 /* ==========================================================================
    Module: cyber-fishing-render (霓虹钓手 · Canvas 2D 像素渲染)
    --------------------------------------------------------------------------
-   逻辑画布 384×216、关闭平滑、硬边缘像素；背景 / 水面 / 浮漂 / 鱼线 /
-   24 条鱼与电子垃圾的程序化像素绘制、粒子系统（水滴 / 涟漪 / 气泡 / 火花 /
-   金粉 / 浮字）、屏幕震动（只偏移画布）与白闪 / 边缘红晕。
+   逻辑画布 384×216、关闭平滑、硬边缘像素；左侧码头 + 提亮放大的像素钓鱼人、
+   四档鱼竿外形 / 鱼线配色、夜间港湾与水下鱼影、24 条鱼与电子垃圾的程序化
+   像素绘制、粒子系统（水滴 / 涟漪 / 气泡 / 火花 / 金粉）、屏幕震动（只偏移
+   画布）与白闪 / 边缘红晕。收线阶段不再画张力条（判定轨道是 DOM 层）。
    ========================================================================== */
 
 export const VIEW_W = 384;
 export const VIEW_H = 216;
 const WATER_Y = 108;
+const DOCK_Y = 150;
 const MAX_PARTICLES = 240;
 
 const PALETTE = {
@@ -270,18 +272,31 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     ctx.globalAlpha = 1;
   }
 
+
+  /* 每根鱼竿的手持外形与鱼线配色（与 core RODS 的 id 对应） ------------------ */
+  const ROD_STYLES = {
+    pixel: { line: '#dbe7f5', glow: null, grip: '#6b4a2a', body: '#c98d4a', edge: '#f0c27a' },
+    neon: { line: '#7dffe8', glow: 'rgba(91, 231, 255, 0.28)', grip: '#16324a', body: '#5be7ff', edge: '#ff7bd5' },
+    quantum: { line: '#c0b0ff', glow: 'rgba(176, 140, 255, 0.26)', grip: '#241a4a', body: '#b08cff', edge: '#6aa8ff' },
+    abyss: { line: '#ffd479', glow: 'rgba(255, 212, 121, 0.24)', grip: '#1a1408', body: '#6b5320', edge: '#ffd479' }
+  };
+
+  function rodStyle(rod) {
+    return ROD_STYLES[rod?.id] || ROD_STYLES.pixel;
+  }
+
   function drawWater(accent, tideId) {
     ctx.fillStyle = PALETTE.waterTop;
-    ctx.fillRect(0, WATER_Y, VIEW_W, 30);
+    ctx.fillRect(0, WATER_Y, VIEW_W, 34);
     ctx.fillStyle = PALETTE.waterMid;
-    ctx.fillRect(0, WATER_Y + 30, VIEW_W, 40);
+    ctx.fillRect(0, WATER_Y + 34, VIEW_W, 40);
     ctx.fillStyle = PALETTE.waterDeep;
-    ctx.fillRect(0, WATER_Y + 70, VIEW_W, VIEW_H - WATER_Y - 70);
+    ctx.fillRect(0, WATER_Y + 74, VIEW_W, VIEW_H - WATER_Y - 74);
 
     // 水面波光
     const rows = reducedMotion ? 1 : 2;
     for (let r = 0; r < rows; r += 1) {
-      ctx.globalAlpha = 0.25 - r * 0.08;
+      ctx.globalAlpha = 0.28 - r * 0.09;
       ctx.fillStyle = PALETTE.cyan;
       for (let x = 0; x < VIEW_W; x += 12) {
         const wave = Math.sin((x + time * 40) * 0.08 + r) * 1.4;
@@ -289,19 +304,23 @@ export function createRenderer(canvas, { reduced = false } = {}) {
       }
       ctx.globalAlpha = 1;
     }
+    // 水面亮边
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, WATER_Y - 1, VIEW_W, 1);
+    ctx.globalAlpha = 1;
 
-    // 水下剪影
-    ctx.globalAlpha = 0.35;
+    // 水下剪影水草
+    ctx.globalAlpha = 0.4;
     ctx.fillStyle = '#0b2136';
-    for (let i = 0; i < 6; i += 1) {
-      const x = 20 + i * 62 + Math.sin(time * 0.6 + i) * 3;
-      const h = 18 + (i % 3) * 9;
-      ctx.fillRect(Math.round(x), VIEW_H - h - 6, 5, h);
-      ctx.fillRect(Math.round(x - 3), VIEW_H - h - 18, 11, 3);
+    for (let i = 0; i < 5; i += 1) {
+      const x = 150 + i * 52 + Math.sin(time * 0.6 + i) * 3;
+      const h = 20 + (i % 3) * 8;
+      ctx.fillRect(Math.round(x), VIEW_H - h - 2, 5, h);
+      ctx.fillRect(Math.round(x - 3), VIEW_H - h - 14, 11, 3);
     }
     ctx.globalAlpha = 1;
 
-    // 潮汐色带
     if (tideId === 'rising') {
       ctx.globalAlpha = 0.12;
       ctx.fillStyle = PALETTE.mint;
@@ -313,116 +332,244 @@ export function createRenderer(canvas, { reduced = false } = {}) {
       ctx.fillRect(0, WATER_Y, VIEW_W, 8);
       ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 0.1;
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, WATER_Y - 1, VIEW_W, 1);
-    ctx.globalAlpha = 1;
   }
 
-  function drawPerch() {
-    // 右岸堤台
-    ctx.fillStyle = '#0a1626';
-    ctx.fillRect(286, 188, VIEW_W - 286, VIEW_H - 188);
-    ctx.fillStyle = '#0e2138';
-    ctx.fillRect(286, 188, VIEW_W - 286, 3);
-    ctx.fillStyle = '#081322';
-    for (let x = 292; x < VIEW_W; x += 18) ctx.fillRect(x, 191, 1, VIEW_H - 191);
-    // 栏杆
-    ctx.fillStyle = '#122a45';
-    ctx.fillRect(298, 176, 2, 14);
-    ctx.fillRect(300, 176, 84, 2);
-
-    // 提灯暖光（径向渐变，避免出现一块实心圆）
-    const glow = ctx.createRadialGradient(330, 170, 1, 330, 170, 34);
-    glow.addColorStop(0, 'rgba(255, 212, 121, 0.3)');
-    glow.addColorStop(0.45, 'rgba(255, 179, 92, 0.12)');
-    glow.addColorStop(1, 'rgba(255, 179, 92, 0)');
+  function drawSky() {
+    ctx.fillStyle = PALETTE.skyTop;
+    ctx.fillRect(-8, -8, VIEW_W + 16, WATER_Y + 8);
+    ctx.fillStyle = PALETTE.skyMid;
+    ctx.fillRect(-8, 34, VIEW_W + 16, 40);
+    ctx.fillStyle = PALETTE.skyLow;
+    ctx.fillRect(-8, 68, VIEW_W + 16, WATER_Y - 60);
+    // 星星
+    for (let i = 0; i < 26; i += 1) {
+      const x = Math.round(rand01(i * 3.7) * VIEW_W);
+      const y = Math.round(rand01(i * 7.1) * 66);
+      ctx.globalAlpha = 0.25 + rand01(i * 1.3) * 0.5;
+      ctx.fillStyle = PALETTE.white;
+      ctx.fillRect(x, y, 1, 1);
+      ctx.globalAlpha = 1;
+    }
+    // 像素月亮 + 光晕
+    const glow = ctx.createRadialGradient(318, 34, 2, 318, 34, 30);
+    glow.addColorStop(0, 'rgba(168, 247, 255, 0.34)');
+    glow.addColorStop(1, 'rgba(168, 247, 255, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(296, 136, 68, 68);
-    // 水面灯影
-    ctx.globalAlpha = 0.16 + Math.sin(time * 1.6) * 0.04;
-    ctx.fillStyle = PALETTE.gold;
-    ctx.fillRect(318, 150, 2, 10);
-    ctx.fillRect(326, 156, 2, 16);
-    ctx.fillRect(334, 148, 2, 12);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#2a1f12';
-    ctx.fillRect(328, 166, 5, 4);
-    ctx.fillStyle = PALETTE.gold;
-    ctx.fillRect(329, 167, 3, 2);
+    ctx.fillRect(284, 0, 70, 66);
+    ctx.fillStyle = '#dff6ff';
+    ctx.fillRect(310, 26, 16, 16);
+    ctx.fillRect(306, 30, 24, 8);
+    ctx.fillStyle = '#bfe6f7';
+    ctx.fillRect(314, 30, 4, 4);
+    ctx.fillRect(320, 36, 3, 3);
+  }
 
-    // 钓鱼人剪影：斗笠 + 身子 + 手臂
-    ctx.fillStyle = '#060d18';
-    ctx.fillRect(344, 178, 9, 12);
-    ctx.fillRect(352, 170, 3, 9);
-    ctx.fillStyle = '#0b1526';
-    ctx.beginPath();
-    ctx.moveTo(336, 172);
-    ctx.lineTo(349, 164);
-    ctx.lineTo(362, 172);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#cdd8e6';
+  /* 左岸码头：钓鱼人站的位置，明亮可见 -------------------------------------- */
+  function drawDock() {
+    // 立柱（伸进水里）
+    for (const px of [10, 92]) {
+      ctx.fillStyle = '#0c2138';
+      ctx.fillRect(px, DOCK_Y + 6, 9, VIEW_H - DOCK_Y);
+      ctx.fillStyle = '#16395c';
+      ctx.fillRect(px, DOCK_Y + 6, 3, VIEW_H - DOCK_Y);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = PALETTE.foam;
+      ctx.fillRect(px - 3, WATER_Y + 46, 15, 2);
+      ctx.globalAlpha = 1;
+    }
+    // 桥面
+    ctx.fillStyle = '#15304e';
+    ctx.fillRect(0, DOCK_Y, 118, 10);
+    ctx.fillStyle = '#2b4f78';
+    ctx.fillRect(0, DOCK_Y, 118, 4);
+    ctx.fillStyle = '#0e2338';
+    for (let x = 14; x < 118; x += 15) ctx.fillRect(x, DOCK_Y + 4, 1, 6);
+    // 桥头灯柱
+    ctx.fillStyle = '#2c435f';
+    ctx.fillRect(106, DOCK_Y - 40, 3, 40);
+    const lamp = ctx.createRadialGradient(107, DOCK_Y - 44, 1, 107, DOCK_Y - 44, 26);
+    lamp.addColorStop(0, 'rgba(255, 212, 121, 0.42)');
+    lamp.addColorStop(1, 'rgba(255, 212, 121, 0)');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(80, DOCK_Y - 70, 54, 54);
+    ctx.fillStyle = '#ffd479';
+    ctx.fillRect(104, DOCK_Y - 48, 7, 7);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(106, DOCK_Y - 46, 3, 3);
+  }
+
+  /* 像素钓鱼人：亮色头发 / 外套 / 牛仔裤，站在码头上，一眼看清 --------------- */
+  function drawAngler(model) {
+    const { phase, rod } = model;
+    const style = rodStyle(rod);
+    const ax = 46;
+    const feet = DOCK_Y;
+    const bob = phase === 'reeling' && !reducedMotion ? Math.round(Math.sin(time * 16) * 1) : 0;
+    const y = feet - 4 + bob;
+    // 脚底投影
     ctx.globalAlpha = 0.35;
-    ctx.fillRect(348, 173, 1, 1);
+    ctx.fillStyle = '#050b18';
+    ctx.fillRect(ax - 2, feet - 1, 34, 2);
     ctx.globalAlpha = 1;
+    // 腿（牛仔裤）
+    ctx.fillStyle = '#3768a8';
+    ctx.fillRect(ax + 6, y - 16, 7, 16);
+    ctx.fillRect(ax + 17, y - 16, 7, 16);
+    ctx.fillStyle = '#254c80';
+    ctx.fillRect(ax + 6, y - 6, 7, 6);
+    ctx.fillRect(ax + 17, y - 6, 7, 6);
+    // 靴子
+    ctx.fillStyle = '#eaf4ff';
+    ctx.fillRect(ax + 4, y - 3, 10, 3);
+    ctx.fillRect(ax + 16, y - 3, 11, 3);
+    ctx.fillStyle = '#9db4cc';
+    ctx.fillRect(ax + 4, y - 1, 10, 1);
+    ctx.fillRect(ax + 16, y - 1, 11, 1);
+    // 外套
+    ctx.fillStyle = '#2fd8b8';
+    ctx.fillRect(ax + 4, y - 34, 24, 19);
+    ctx.fillStyle = '#3ee6c4';
+    ctx.fillRect(ax + 4, y - 34, 24, 4);
+    ctx.fillStyle = '#a8f7ff';
+    ctx.fillRect(ax + 16, y - 30, 2, 12);
+    // 围巾
+    ctx.fillStyle = '#ff7bd5';
+    ctx.fillRect(ax + 5, y - 37, 22, 4);
+    // 头
+    ctx.fillStyle = '#ffd9b8';
+    ctx.fillRect(ax + 8, y - 48, 16, 11);
+    ctx.fillStyle = '#ffd479';
+    ctx.fillRect(ax + 6, y - 53, 20, 6);
+    ctx.fillRect(ax + 4, y - 51, 4, 4);
+    ctx.fillStyle = '#fff0b8';
+    ctx.fillRect(ax + 10, y - 53, 10, 2);
+    // 眼睛与腮红
+    ctx.fillStyle = '#0b1a2b';
+    ctx.fillRect(ax + 18, y - 44, 2, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ax + 18, y - 44, 1, 1);
+    ctx.fillStyle = '#ff9fd0';
+    ctx.fillRect(ax + 13, y - 41, 3, 2);
+    // 手臂（握竿那只手）
+    const armAngle = phase === 'reeling' && !reducedMotion ? Math.round(Math.sin(time * 18) * 2) : 0;
+    ctx.fillStyle = '#2fd8b8';
+    ctx.fillRect(ax + 24, y - 30, 8, 5);
+    ctx.fillRect(ax + 28, y - 32 - armAngle, 6, 5);
+    ctx.fillStyle = '#ffd9b8';
+    ctx.fillRect(ax + 32, y - 36 - armAngle, 5, 5);
+    void style;
+
+    // 鱼竿：从手的位置斜向右上，按档位画不同外形
+    const handX = ax + 34;
+    const handY = y - 35 - armAngle;
+    let tipX = handX + 44;
+    let tipY = handY - 56;
+    const charge = model.charge || 0;
+    const red = model.tug?.red || 0;
+    if (phase === 'charging') {
+      tipX -= 12 + charge * 8;
+      tipY += 6 + charge * 4;
+    } else if (phase === 'casting') {
+      tipX += 10;
+      tipY += 12;
+    } else if (phase === 'bite') {
+      tipY += 7 + Math.round(Math.sin(time * 24) * 2);
+    } else if (phase === 'reeling') {
+      tipX += 6 + red * 4;
+      tipY += 14 + red * 14 + (reducedMotion ? 0 : Math.round(Math.sin(time * 30) * (1 + red * 2)));
+    }
+    const ctrlX = handX + (tipX - handX) * 0.45;
+    const ctrlY = handY + (tipY - handY) * 0.35 - 6;
+
+    function strokeRod(color, width, offset) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(Math.round(handX) + offset, Math.round(handY) + offset);
+      ctx.quadraticCurveTo(Math.round(ctrlX) + offset, Math.round(ctrlY) + offset, Math.round(tipX) + offset, Math.round(tipY) + offset);
+      ctx.stroke();
+    }
+    if (style.glow) {
+      ctx.globalAlpha = 0.55 + Math.sin(time * 5) * 0.15;
+      strokeRod(style.glow, 7, 0);
+      ctx.globalAlpha = 1;
+    }
+    strokeRod(style.body, rod?.id === 'pixel' ? 3 : 2, 0);
+    if (rod?.id === 'neon') strokeRod(style.edge, 1, -2);
+    if (rod?.id === 'quantum') {
+      strokeRod(style.edge, 1, 2);
+      // 几何菱形装饰
+      const dx = Math.round(handX + (tipX - handX) * 0.55);
+      const dy = Math.round(handY + (tipY - handY) * 0.55);
+      ctx.fillStyle = '#e6dcff';
+      ctx.fillRect(dx - 2, dy - 2, 4, 4);
+      ctx.fillStyle = '#6aa8ff';
+      ctx.fillRect(dx - 1, dy - 1, 2, 2);
+    }
+    if (rod?.id === 'abyss') {
+      strokeRod(style.edge, 1, -2);
+      ctx.globalAlpha = 0.5 + Math.sin(time * 4) * 0.25;
+      ctx.fillStyle = '#ffd479';
+      ctx.fillRect(Math.round(tipX) - 2, Math.round(tipY) - 2, 4, 4);
+      ctx.globalAlpha = 1;
+    }
+    if (rod?.id === 'pixel') {
+      ctx.fillStyle = '#f0c27a';
+      ctx.fillRect(Math.round(tipX) - 1, Math.round(tipY) - 1, 2, 2);
+      ctx.fillStyle = '#6b4a2a';
+      ctx.fillRect(Math.round(handX) - 1, Math.round(handY) - 1, 9, 4);
+    }
+    // 握把
+    ctx.fillStyle = style.grip;
+    ctx.fillRect(Math.round(handX) - 3, Math.round(handY) - 2, 8, 5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(Math.round(handX) - 2.5, Math.round(handY) - 1.5, 6, 4);
+
+    return { tipX, tipY };
   }
 
   function drawRodAndLine(model) {
-    const { phase, bobber, rod, reel, band } = model;
-    const tipX = 356;
-    const tipY = 168;
-    const bend = phase === 'charging' ? 8 + (model.charge || 0) * 10 : phase === 'reeling' ? 6 + (reel?.tension || 0) * 12 : 4;
-    ctx.strokeStyle = '#7f8ea3';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(372, 200);
-    ctx.quadraticCurveTo(366, 180, tipX, tipY + bend * 0.2);
-    ctx.stroke();
-    ctx.strokeStyle = accentLine(rod);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(372, 200);
-    ctx.quadraticCurveTo(366, 180, tipX, tipY);
-    ctx.stroke();
-
+    const tip = drawAngler(model);
+    const { phase, bobber, rod, tug } = model;
     if (!bobber || phase === 'ready') return;
-
+    const style = rodStyle(rod);
     const bx = Math.round(bobber.x);
     const by = Math.round(bobber.y);
-    const tension = reel ? reel.tension : 0;
-    const danger = tension >= 0.75;
-    const wanders = danger && !reducedMotion ? Math.sin(time * 40) * 1.5 : 0;
-    ctx.strokeStyle = danger ? PALETTE.lineDanger : PALETTE.line;
-    ctx.globalAlpha = 0.9;
+    const danger = phase === 'reeling' ? (tug?.red || 0) >= 0.75 : false;
+    const surge = phase === 'reeling' && (tug?.surgeLeft || 0) > 0;
+    const wobble = danger && !reducedMotion ? Math.round(Math.sin(time * 42) * 2) : 0;
+    const sag = phase === 'reeling' ? 8 + (tug?.red || 0) * 12 : phase === 'bite' ? 3 : 6;
+
+    ctx.strokeStyle = danger || surge ? PALETTE.lineDanger : style.line;
+    ctx.globalAlpha = 0.95;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo((tipX + bx) / 2 + wanders, Math.min(tipY, by) + 6 + (phase === 'reeling' ? tension * 10 : 0), bx, by);
+    ctx.moveTo(Math.round(tip.tipX), Math.round(tip.tipY));
+    ctx.quadraticCurveTo(
+      Math.round((tip.tipX + bx) / 2 + wobble),
+      Math.round(Math.min(tip.tipY, by) + sag),
+      bx,
+      by
+    );
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    // 浮漂：红白像素
+    // 浮漂：亮红白像素
     const sink = bobber.submerged ? 3 : 0;
-    ctx.fillStyle = PALETTE.white;
-    ctx.fillRect(bx - 1, by - 4 + sink, 3, 4);
-    ctx.fillStyle = PALETTE.red;
-    ctx.fillRect(bx - 1, by - 6 + sink, 3, 3);
-    if (band && phase !== 'reeling') {
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = RARITY_COLORS.common;
-      ctx.fillRect(bx - 1, by + 2, 3, 1);
-      ctx.globalAlpha = 1;
-    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx - 2, by - 5 + sink, 5, 5);
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(bx - 2, by - 8 + sink, 5, 4);
+    ctx.fillStyle = '#ffd479';
+    ctx.fillRect(bx - 1, by - 10 + sink, 3, 2);
+    // 水面涟漪光
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = PALETTE.foam;
+    ctx.fillRect(bx - 4, by + 1, 9, 1);
+    ctx.globalAlpha = 1;
   }
-
-  function accentLine(rod) {
-    if (!rod) return PALETTE.cyan;
-    if (rod.id === 'abyss') return PALETTE.purple;
-    if (rod.id === 'quantum') return PALETTE.cyan;
-    if (rod.id === 'neon') return PALETTE.mint;
-    return '#9fb0c6';
-  }
-
   function shade(color, amount) {
     const hex = String(color || '#ffffff').replace('#', '');
     const full = hex.length === 3 ? hex.split('').map((ch) => ch + ch).join('') : hex;
@@ -435,11 +582,11 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   }
 
   // 像素鱼：暗轮廓 + 主色身体 + 腹鳍高光 + 鳍 + 眼睛，按 id 派生体型与条纹。
-  function drawFishShape(entry, rarity, x, y, facing, wig) {
+  function drawFishShape(entry, rarity, x, y, facing, wig, boost = 1) {
     const color = RARITY_COLORS[rarity] || PALETTE.white;
     const seed = hashString(entry?.id || 'fish');
     // 体型跟着图鉴里的体长走：小杂鱼小，大肥鱼真的很大。
-    const scale = Math.min(2.7, Math.max(0.9, (entry?.len?.[1] || 24) / 40));
+    const scale = Math.min(3.4, Math.max(0.9, (entry?.len?.[1] || 24) / 40) * boost);
     const bodyW = Math.round((16 + (seed % 6) * 2) * scale);
     const bodyH = Math.round((9 + (seed % 4)) * scale);
     const half = Math.floor(bodyW / 2);
@@ -557,84 +704,53 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   }
 
   function drawCatchFish(model) {
-    const { fish, phase, reel } = model;
+    const { fish, phase, tug } = model;
     if (!fish || (phase !== 'bite' && phase !== 'reeling')) return;
-    const pos = reel ? reel.fishPos : 0.5;
-    const x = 60 + pos * 250;
-    const y = WATER_Y + 34 + Math.sin(time * 3) * 3;
+    const pos = tug ? tug.pos : 0.5;
+    const x = 150 + pos * 190;
+    const y = WATER_Y + 52 + Math.sin(time * 3) * 4;
     if (fish.kind === 'junk') {
       drawJunkShape(fish.entry, Math.round(x), Math.round(y));
       return;
     }
-    const facing = reel ? (reel.fishDir > 0 ? 1 : -1) : 1;
-    drawFishShape(fish.entry, fish.rarity, Math.round(x), Math.round(y), facing, time * 6);
-    // 咬钩提示圈
+    const facing = tug ? (tug.dir > 0 ? 1 : -1) : 1;
+    // 咬钩 / 收线时把鱼放大一点，夜色里也能一眼看清
+    const halo = ctx.createRadialGradient(Math.round(x), Math.round(y), 2, Math.round(x), Math.round(y), 40);
+    const glowColor = RARITY_COLORS[fish.rarity] || PALETTE.cyan;
+    halo.addColorStop(0, glowColor);
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.34 + Math.sin(time * 4) * 0.06;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(Math.round(x), Math.round(y), 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    drawFishShape(fish.entry, fish.rarity, Math.round(x), Math.round(y), facing, time * 6, phase === 'reeling' ? 1.35 : 1.15);
     if (phase === 'bite') {
-      ctx.globalAlpha = 0.5 + Math.sin(time * 10) * 0.2;
+      ctx.globalAlpha = 0.6 + Math.sin(time * 10) * 0.2;
       ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(Math.round(x), Math.round(y), 14 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
+      ctx.arc(Math.round(x), Math.round(y), 16 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
     }
   }
 
-  function drawTargetZone(model) {
-    const { phase, reel, fish } = model;
-    if (phase !== 'reeling' || !reel) return;
-    const safety = model.safety || 0.22;
-    const y = WATER_Y + 60;
-    const h = 10;
-    ctx.fillStyle = 'rgba(168, 247, 255, 0.14)';
-    ctx.fillRect(44, y - h / 2, 296, h);
-    ctx.strokeStyle = 'rgba(168, 247, 255, 0.3)';
-    ctx.strokeRect(44.5, y - h / 2 + 0.5, 295, h - 1);
-    // 钩子位置
-    const hookX = 44 + reel.hookPos * 296;
-    ctx.fillStyle = PALETTE.mint;
-    ctx.fillRect(Math.round(hookX) - 1, y - 8, 3, 16);
-    // 鱼位置
-    const fishX = 44 + reel.fishPos * 296;
-    const fishColor = RARITY_COLORS[fish?.rarity] || PALETTE.red;
-    ctx.fillStyle = fishColor;
-    ctx.fillRect(Math.round(fishX) - 2, y - 5, 5, 10);
-    // 覆盖区（重叠即涨进度）
-    const left = 44 + Math.max(0, reel.fishPos - safety) * 296;
-    const right = 44 + Math.min(1, reel.fishPos + safety) * 296;
-    ctx.fillStyle = 'rgba(62, 230, 196, 0.16)';
-    ctx.fillRect(Math.round(left), y - h / 2 + 1, Math.round(right - left), h - 2);
-  }
 
   function draw(model) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
     ctx.setTransform(1, 0, 0, 1, Math.round(shakeX), Math.round(shakeY));
 
-    // 天空
-    ctx.fillStyle = PALETTE.skyTop;
-    ctx.fillRect(-8, -8, VIEW_W + 16, WATER_Y + 8);
-    ctx.fillStyle = PALETTE.skyMid;
-    ctx.fillRect(-8, 40, VIEW_W + 16, 40);
-    ctx.fillStyle = PALETTE.skyLow;
-    ctx.fillRect(-8, 70, VIEW_W + 16, WATER_Y - 60);
-    // 星星
-    for (let i = 0; i < 26; i += 1) {
-      const x = Math.round(rand01(i * 3.7) * VIEW_W);
-      const y = Math.round(rand01(i * 7.1) * 70);
-      ctx.globalAlpha = 0.25 + rand01(i * 1.3) * 0.5;
-      ctx.fillStyle = PALETTE.white;
-      ctx.fillRect(x, y, 1, 1);
-      ctx.globalAlpha = 1;
-    }
+    drawSky();
     drawSkyline(skylineFar, PALETTE.cityFar, 0.9);
     drawSkyline(skylineNear, PALETTE.city, 1);
-
     drawWater(model.accent || PALETTE.mint, model.tide?.id);
-
-    drawPerch();
     if (model.fish) drawCatchFish(model);
+    drawDock();
     drawRodAndLine(model);
-    drawTargetZone(model);
     drawParticles();
 
     // 白闪
@@ -644,7 +760,7 @@ export function createRenderer(canvas, { reduced = false } = {}) {
       ctx.fillRect(-8, -8, VIEW_W + 16, VIEW_H + 16);
       ctx.globalAlpha = 1;
     }
-    // 边缘红晕（断线）
+    // 边缘红晕（红条拉满 / 断线）
     if (vignette > 0) {
       ctx.globalAlpha = vignette * 0.55;
       ctx.strokeStyle = PALETTE.red;
@@ -658,7 +774,9 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     ctx.strokeRect(0.5, 0.5, VIEW_W - 1, VIEW_H - 1);
   }
 
+  let lastModel = null;
   function step(dt, model) {
+    lastModel = model || null;
     const frame = Math.min(0.05, Math.max(0, dt || 0));
     time += frame;
     if (shakeTime > 0) {
@@ -748,7 +866,9 @@ export function createRenderer(canvas, { reduced = false } = {}) {
         shakeActive: shakeTime > 0,
         reduced: reducedMotion,
         flashAlpha,
-        vignette
+        vignette,
+        rodId: lastModel?.rod?.id || 'pixel',
+        rodLine: rodStyle(lastModel?.rod).line
       };
     }
   };

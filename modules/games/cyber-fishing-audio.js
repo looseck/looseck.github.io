@@ -237,6 +237,36 @@ export function createFishingAudio({ enabled = true } = {}) {
           tone({ type: 'sine', from: 90, to: 55, dur: 0.2, gain: 0.08, delay: 0.06 });
           return true;
         }
+        case 'judge-great': {
+          tone({ type: 'square', from: 880, to: 1320, dur: 0.07, gain: 0.06 });
+          tone({ type: 'square', from: 1320, to: 1760, dur: 0.09, gain: 0.05, delay: 0.06 });
+          noise({ dur: 0.07, from: 3200, to: 4400, gain: 0.03, q: 1.4 });
+          return true;
+        }
+        case 'judge-good': {
+          tone({ type: 'square', from: 660, to: 880, dur: 0.07, gain: 0.05 });
+          tone({ type: 'triangle', from: 990, to: 990, dur: 0.06, gain: 0.035, delay: 0.05 });
+          return true;
+        }
+        case 'judge-ok': {
+          tone({ type: 'triangle', from: 520, to: 580, dur: 0.06, gain: 0.04 });
+          return true;
+        }
+        case 'judge-miss': {
+          tone({ type: 'sawtooth', from: 320, to: 170, dur: 0.13, gain: 0.045 });
+          noise({ dur: 0.08, from: 900, to: 500, gain: 0.035 });
+          return true;
+        }
+        case 'surge': {
+          tone({ type: 'sawtooth', from: 190, to: 88, dur: 0.2, gain: 0.055 });
+          noise({ dur: 0.18, from: 760, to: 320, gain: 0.055, q: 0.9 });
+          return true;
+        }
+        case 'tug-fail': {
+          tone({ type: 'triangle', from: 520, to: 150, dur: 0.3, gain: 0.06 });
+          noise({ dur: 0.12, from: 1800, to: 500, gain: 0.05 });
+          return true;
+        }
         case 'catch-common': {
           tone({ type: 'square', from: 523, to: 784, dur: 0.12, gain: 0.06 });
           tone({ type: 'square', from: 784, to: 1047, dur: 0.14, gain: 0.05, delay: 0.12 });
