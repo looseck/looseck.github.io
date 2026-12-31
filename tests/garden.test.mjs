@@ -1,23 +1,53 @@
 /**
  * 微光花园（#tool/garden）回归：
  * 1. 纯函数：种植区、高度 / 弯曲夹取、生长缓动、开花门控、点击范围与容量；
- * 2. 桌面端真实点击种花、自动生长与逐圈开花；
- * 3. 按住上下拖动调高 / 压低、左右拖动弯曲，松手保持目标；
- * 4. 双击三连种、长按 600ms 超级绽放、移动超过阈值不触发；
- * 5. 多指只响应第一根、超过容量最老淡出、清空花园；
- * 6. 减弱动效瞬态落位、静态渐变背景不改表面；
- * 7. 手机竖屏 390/380/375/360/320 与横屏 844×390 自动对齐并一屏完整，无横向溢出；
- * 8. 离开路由清理调试钩子且全程无控制台异常。
- * 运行：node tests/garden.test.mjs --chrome <path>
+ * 2. 桌面端真实点击种花、六个品种字段、自动生长与逐圈开花；
+ * 3. 点击已有花：摇晃 / 花粉星尘 / 提亮 / 风铃状态；音效静音切换；
+ * 4. 按住上下拖动调高 / 压低、左右弯曲，松手保持目标并回弹；
+ * 5. 双击三连种错落排开、长按 600ms 超级绽放（光环 / 粒子 / 和弦音）；
+ * 6. 清空花园二次确认、解散动画、撤销恢复、超容量最老淡出；
+ * 7. 本地存档恢复布局、清空后重置、PNG 明信片导出（1200×800）；
+ * 8. 减弱动效瞬态落位、静态渐变背景不改表面、主题切换、离场清理（含音频与悬浮鲸鱼避让）；
+ * 9. 手机竖屏 390/380/375/360/320 与横屏 844×390 一屏完整、无横向溢出、触控 ≥44px。
+ * 运行：TEST_SHOTS_DIR=/tmp/garden-shots node tests/garden.test.mjs
  */
 import * as garden from '../modules/tools/garden.js';
 import { launchTestSite } from './helpers/browser.mjs';
 
 const t = await launchTestSite({ name: 'garden' });
 let code = 1;
+const shotNames = [];
 
 try {
   const { js, sleep, waitFor, check } = t;
+
+  async function resetStorage() {
+    await js(`(() => {
+      try {
+        localStorage.removeItem('glow-garden:v2');
+        localStorage.removeItem('glow-garden:v2:muted');
+      } catch (e) {}
+      return true;
+    })()`);
+  }
+  async function openGarden({ fresh = true, settle = 240 } = {}) {
+    if (fresh) await resetStorage();
+    await t.goto('tool/garden', 750);
+    await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden) && document.querySelector('.mod-garden-canvas')?.width > 0`, 9000);
+    await sleep(settle);
+  }
+  async function freshViaTools({ fresh = true } = {}) {
+    await t.goto('tools', 300);
+    if (fresh) await resetStorage();
+    await openGarden({ fresh: false });
+  }
+  const snap = () => js(`document.querySelector('.mod-garden-root').__garden.snapshot()`);
+  const waitAllBloom = (timeout = 8000) => waitFor(`(() => {
+    const s = document.querySelector('.mod-garden-root')?.__garden?.snapshot();
+    if (!s || !s.flowers.length) return false;
+    return s.flowers.every((f) => f.fading || (f.plantDelay <= 0 && f.grow >= 0.99 && f.bloom >= 0.999));
+  })()`, timeout);
+  const waitNoFlowers = (timeout = 6000) => waitFor(`document.querySelector('.mod-garden-root')?.__garden?.snapshot().flowers.length === 0`, timeout);
 
   /* ---------------------------------------------------------------------
      Pure helpers
@@ -94,10 +124,11 @@ try {
     JSON.stringify([garden.flowerCapacityFor(1280), garden.flowerCapacityFor(390), garden.flowerCapacityFor(681)]));
 
   /* ---------------------------------------------------------------------
-     Desktop interactions
+     Desktop mount
      --------------------------------------------------------------------- */
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('tools', 500);
+  await resetStorage();
   await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 6`, 6000);
   const toolCard = await js(`(() => {
     const card = [...document.querySelectorAll('#tool-list .module-card')].find((item) => item.querySelector('a[href="#tool/garden"]'));
@@ -116,19 +147,22 @@ try {
       && toolCard.cover === 'assets/covers/garden.svg',
     JSON.stringify(toolCard));
 
-  await t.goto('tool/garden', 750);
-  await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden) && document.querySelector('.mod-garden-canvas')?.width > 0`, 8000);
-  await sleep(280);
-
+  await openGarden({ fresh: false });
   const mount = await js(`(() => {
     const root = document.querySelector('.mod-garden-root');
     const canvas = root.querySelector('.mod-garden-canvas');
     const rect = root.getBoundingClientRect();
     const cRect = canvas.getBoundingClientRect();
+    const whisper = document.querySelector('.mod-garden-whisper');
+    const sound = root.parentElement.querySelector('[data-garden-sound]');
+    const exp = root.parentElement.querySelector('[data-garden-export]');
+    const undo = root.parentElement.querySelector('[data-garden-undo]');
     return {
       hash: location.hash,
       title: document.querySelector('#tool-detail-title')?.getAttribute('aria-label') || document.querySelector('#tool-detail-title')?.textContent?.trim() || '',
       kicker: root.querySelector('.mod-garden-kicker')?.textContent.trim() || '',
+      hint: root.querySelector('.mod-garden-hint')?.textContent.trim() || '',
+      footerHint: whisper?.textContent.trim() || '',
       rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height, bottom: rect.bottom },
       content: { w: root.clientWidth, h: root.clientHeight },
       canvasCss: { w: cRect.width, h: cRect.height },
@@ -136,17 +170,23 @@ try {
       countText: root.querySelector('[data-garden-count]')?.textContent || '',
       scrollW: document.documentElement.scrollWidth,
       innerW: innerWidth,
+      hasSound: Boolean(sound), soundPressed: sound?.getAttribute('aria-pressed') || '',
+      hasExport: Boolean(exp), undoHidden: Boolean(undo?.hidden),
+      liveClass: document.documentElement.classList.contains('garden-route-live'),
       snapshot: root.__garden.snapshot()
     };
   })()`);
-  check('桌面挂载：第四工具栏进入详情、舞台尺寸与画布缓冲正确、初始无花',
+  check('桌面挂载：路由/标题/舞台尺寸/画布缓冲正确，初始无花且 HUD 工具齐全',
     mount.hash === '#tool/garden' && mount.title === '微光花园' && mount.kicker === 'GLOW_GARDEN.EXE'
+      && mount.hint.length > 4 && mount.hint.length <= 16
+      && mount.footerHint === '双击三连 · 长按 600ms 蓄力'
       && mount.rect.h >= 460 && mount.rect.h <= 680.5
       && Math.abs(mount.canvasCss.w - mount.content.w) <= 1 && Math.abs(mount.canvasCss.h - mount.content.h) <= 1
       && Math.abs(mount.canvasBacking.w - Math.round(mount.content.w)) <= 2
       && Math.abs(mount.canvasBacking.h - Math.round(mount.content.h)) <= 2
-      && mount.countText === '0' && mount.snapshot.flowers.length === 0
-      && mount.scrollW <= mount.innerW + 1,
+      && mount.countText === '0' && mount.snapshot.flowers.length === 0 && mount.snapshot.pokes === 0
+      && mount.hasSound && mount.soundPressed === 'true' && mount.hasExport && mount.undoHidden
+      && mount.liveClass && mount.scrollW <= mount.innerW + 1,
     JSON.stringify(mount));
 
   await js(`window.scrollTo({ top: document.querySelector('.mod-garden-root').getBoundingClientRect().top + window.scrollY - 120, behavior: 'instant' }); true`);
@@ -165,17 +205,31 @@ try {
     await sleep(hold);
     await mouse('mouseReleased', x, y, 0);
   }
-  const snap = () => js(`document.querySelector('.mod-garden-root').__garden.snapshot()`);
+  function headClientPoint(snapshot, flower, canvasRect) {
+    const bendX = Math.min(Math.max(flower.bend * flower.height, 20 - flower.x), snapshot.width - 20 - flower.x);
+    const hx = flower.x + bendX;
+    const hy = flower.y - flower.height;
+    return {
+      x: canvasRect.x + (hx / snapshot.width) * canvasRect.w,
+      y: canvasRect.y + (hy / snapshot.height) * canvasRect.h
+    };
+  }
 
+  /* ---------------------------------------------------------------------
+     Plant, bloom, click-flower, drag
+     --------------------------------------------------------------------- */
   await clickAt(clickX, clickY, 35);
-  await sleep(80);
+  await sleep(70);
   const justClicked = await snap();
-  check('点击下方土地种下一朵花：本次已种 1 朵，目标高度在 58%–80% 之间',
+  const kindSet = ['lotus', 'daisy', 'bell', 'star', 'dandelion', 'mushroom'];
+  check('点击下方土地种下一朵花：本次已种 1 朵、目标高度 58%–80%、品种合法并带土壤粒子',
     justClicked.flowers.length === 1 && justClicked.plantedCount === 1
       && justClicked.flowers[0].targetHeight >= justClicked.flowers[0].maxHeight * 0.58 - 0.01
       && justClicked.flowers[0].targetHeight <= justClicked.flowers[0].maxHeight * 0.80 + 0.01
       && Math.abs(justClicked.flowers[0].x - (clickX - rect.x)) <= 2
-      && Math.abs(justClicked.flowers[0].y - (clickY - rect.y)) <= 2,
+      && Math.abs(justClicked.flowers[0].y - (clickY - rect.y)) <= 2
+      && kindSet.includes(justClicked.flowers[0].kind)
+      && justClicked.particlesActive > 0,
     JSON.stringify(justClicked));
 
   const whisperShown = await js(`(() => {
@@ -190,24 +244,55 @@ try {
       opacity: Number(getComputedStyle(whisper).opacity)
     };
   })()`);
-  check('种花后舞台下方出现提示文字「一束微光正悄悄醒来」',
+  check('种花后舞台下方单条 HUD 显示提示文字「一束微光正悄悄醒来」',
     whisperShown.text === '一束微光正悄悄醒来' && whisperShown.visible && whisperShown.below && whisperShown.opacity > 0.05,
     JSON.stringify(whisperShown));
 
-  await sleep(2100);
+  await waitFor(`document.querySelector('.mod-garden-root').__garden.snapshot().flowers[0]?.bloom >= 0.999`, 7000);
   const bloomed = await snap();
   const f1 = bloomed.flowers[0];
   check('松手后花茎自动长到目标高度并完全开放',
     Math.abs(f1.height - f1.targetHeight) <= 1.2
-      && f1.grow >= 0.99 && f1.bloom === 1 && f1.opacity === 1,
+      && f1.grow >= 0.99 && f1.bloom === 1 && f1.opacity === 1 && f1.pop >= 0.999,
     JSON.stringify(f1));
+  await sleep(300);
+  const hintRestored = await js(`document.querySelector('.mod-garden-whisper').textContent.trim()`);
+  check('提示文字展示片刻后自动还原为单条 HUD 操作提示', hintRestored === '双击三连 · 长按 600ms 蓄力', hintRestored);
 
-  // 点击天空与上方坡地不种花
+  // Click sky / non-plantable slope: no planting, no poke.
   await clickAt(Math.round(rect.x + rect.w * 0.5), Math.round(rect.y + rect.h * 0.2), 30);
   await clickAt(Math.round(rect.x + rect.w * 0.5), Math.round(rect.y + rect.h * 0.72), 30);
   await sleep(70);
   const skyClick = await snap();
   check('点击上方天空与非种植区不种花', skyClick.flowers.length === 1 && skyClick.plantedCount === 1, JSON.stringify({ count: skyClick.flowers.length }));
+
+  // Click the existing bloom: shiver + pollen + brighten + chime hook; no new flower.
+  const liveRect = await js(`(() => { const r = document.querySelector('.mod-garden-canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  const headPoint = headClientPoint(bloomed, f1, liveRect);
+  const beforePoke = await snap();
+  await clickAt(headPoint.x, headPoint.y, 30);
+  await sleep(55);
+  const poked = await snap();
+  const pokedFlower = poked.flowers.find((flower) => flower.id === f1.id);
+  check('轻点已有花朵：不新增花朵，触发摇晃 / 提亮 / 花粉星光与风铃',
+    poked.plantedCount === beforePoke.plantedCount && poked.flowers.length === beforePoke.flowers.length
+      && poked.pokes === beforePoke.pokes + 1
+      && pokedFlower && pokedFlower.shake > 0.05 && pokedFlower.poke > 0.1
+      && Math.abs(pokedFlower.nod) > 0.1
+      && poked.particlesActive > 0,
+    JSON.stringify({ pokes: poked.pokes, pokedFlower, particles: poked.particlesActive }));
+  check('首次交互后已初始化 Web Audio 并默认开启风铃', poked.audioReady === true && poked.soundOn === true, JSON.stringify({ audioReady: poked.audioReady, soundOn: poked.soundOn }));
+
+  // Mute toggle.
+  await js(`document.querySelector('[data-garden-sound]').click(); true`);
+  await sleep(60);
+  const muted = await snap();
+  const mutedAttrs = await js(`(() => { const b = document.querySelector('[data-garden-sound]'); return { pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), cls: b.classList.contains('is-muted') }; })()`);
+  check('音效开关可静音：状态按钮同步 aria-pressed / aria-label / 样式', muted.soundOn === false && mutedAttrs.pressed === 'false' && mutedAttrs.label === '风铃音效：关' && mutedAttrs.cls, JSON.stringify({ muted, mutedAttrs }));
+  await js(`document.querySelector('[data-garden-sound]').click(); true`);
+  await sleep(50);
+  const unmuted = await snap();
+  check('音效开关再次点击恢复开启', unmuted.soundOn === true, JSON.stringify({ soundOn: unmuted.soundOn }));
 
   // Drag vertically up and horizontally.
   const dragX = Math.round(rect.x + rect.w * 0.34);
@@ -226,16 +311,17 @@ try {
   const dragging = await snap();
   const draggedFlower = dragging.flowers[dragging.flowers.length - 1];
   await mouse('mouseReleased', dragX + 84, dragUpY, 0);
-  await sleep(70);
+  await sleep(45);
   const afterRelease = await snap();
   const releasedFlower = afterRelease.flowers[afterRelease.flowers.length - 1];
-  check('按住拖动：上拖提高花茎、右拖让花茎向右弯曲且不超过 20°，松手后保持目标',
+  check('按住拖动：上拖提高花茎、右拖让花茎向右弯曲且不超过 20°，松手保持目标并回弹',
     draggedFlower.targetHeight > draggedFlower.maxHeight * 0.4
       && draggedFlower.targetBend > 0.08
       && draggedFlower.bendDeg <= 20.01
       && draggedFlower.height > 40
       && Math.abs(releasedFlower.targetHeight - draggedFlower.targetHeight) <= 0.01
-      && Math.abs(releasedFlower.targetBend - draggedFlower.targetBend) <= 0.001,
+      && Math.abs(releasedFlower.targetBend - draggedFlower.targetBend) <= 0.001
+      && Math.abs(releasedFlower.nod) > 0.05,
     JSON.stringify({ dragging: draggedFlower, released: releasedFlower }));
 
   // Drag below root clamps to minimum height.
@@ -253,23 +339,27 @@ try {
   check('向下拖动超过根部时高度夹在最小花苞 26px', lowFlower.targetHeight === 26, JSON.stringify(lowFlower));
 
   // Wait for bloom then double click to plant triple.
-  await sleep(2000);
+  await waitAllBloom(8000);
+  await sleep(120);
   const beforeDouble = await snap();
   const doubleX = Math.round(rect.x + rect.w * 0.6);
   const doubleY = Math.round(rect.y + rect.h * 0.86);
   await clickAt(doubleX, doubleY, 25);
   await sleep(110);
   await clickAt(doubleX + 6, doubleY + 4, 25);
-  await sleep(120);
+  await sleep(140);
   const afterDouble = await snap();
   const clusterFlowers = afterDouble.flowers.filter((flower) => flower.cluster && !flower.fading);
-  check('350ms 内双击一次种 3 朵小花并标记三连种簇',
+  const clusterSpread = Math.max(...clusterFlowers.map((flower) => flower.x)) - Math.min(...clusterFlowers.map((flower) => flower.x));
+  check('350ms 内双击一次种 3 朵小花：错落排开并标记三连种簇',
     afterDouble.plantedCount === beforeDouble.plantedCount + 3
       && clusterFlowers.length === 3
-      && clusterFlowers.every((flower) => flower.targetHeight >= flower.maxHeight * 0.42 && flower.targetHeight <= flower.maxHeight * 0.58),
-    JSON.stringify({ before: beforeDouble.plantedCount, after: afterDouble.plantedCount, cluster: clusterFlowers }));
+      && clusterFlowers.every((flower) => flower.targetHeight >= flower.maxHeight * 0.42 && flower.targetHeight <= flower.maxHeight * 0.58)
+      && clusterSpread >= 18
+      && clusterFlowers.some((flower) => flower.plantDelay > 0),
+    JSON.stringify({ before: beforeDouble.plantedCount, after: afterDouble.plantedCount, cluster: clusterFlowers, spread: clusterSpread }));
 
-  await sleep(1900);
+  await waitFor(`(() => { const f = document.querySelector('.mod-garden-root').__garden.snapshot().flowers.filter((x) => x.cluster && !x.fading); return f.length === 3 && f.every((x) => x.plantDelay <= 0 && x.grow >= 0.99 && x.bloom >= 0.999); })()`, 9000);
   const clusterBloom = await snap();
   const clusterReady = clusterBloom.flowers.filter((flower) => flower.cluster && !flower.fading);
   check('三连种错峰生长后全部开放', clusterReady.length === 3 && clusterReady.every((flower) => flower.grow >= 0.99 && flower.bloom === 1),
@@ -284,20 +374,22 @@ try {
   await sleep(680);
   const superHeld = await snap();
   const superFlower = superHeld.flowers[superHeld.flowers.length - 1];
-  check('长按不动 600ms 进入白金色超级蓄力，但松手前不高长',
+  check('长按不动 600ms 进入白金色超级蓄力（金色光环/粒子），松手前不高长',
     superHeld.plantedCount === superBefore.plantedCount + 1
-      && superFlower.super === true && superFlower.palette === 'radiant'
-      && superFlower.targetHeight <= 26.01 && superFlower.slowGrow === false,
+      && superFlower.super === true && superFlower.palette === 'radiant' && (superFlower.kind === 'lotus' || superFlower.kind === 'star')
+      && superFlower.targetHeight <= 26.01 && superFlower.slowGrow === false
+      && superHeld.particlesActive > 0,
     JSON.stringify(superFlower));
   await mouse('mouseReleased', superX, superY, 0);
   await sleep(90);
   const superReleased = await snap();
   const srf = superReleased.flowers[superReleased.flowers.length - 1];
-  check('长按原地松手：开始缓慢长高并朝超级绽放目标生长',
+  check('长按原地松手：开始缓慢长高并朝超级绽放目标生长，爆出光环粒子与和弦音',
     Math.abs(srf.targetHeight - srf.maxHeight * 0.90) <= 0.2
-      && srf.slowGrow === true && srf.height < srf.targetHeight - 20,
-    JSON.stringify(srf));
-  await waitFor(`(() => { const s = document.querySelector('.mod-garden-root').__garden.snapshot().flowers.find(f => f.super); return Boolean(s && s.grow >= 0.99 && s.bloom === 1); })()`, 7000);
+      && srf.slowGrow === true && srf.height < srf.targetHeight - 20
+      && superReleased.particlesActive > 0,
+    JSON.stringify({ srf, particles: superReleased.particlesActive }));
+  await waitFor(`(() => { const s = document.querySelector('.mod-garden-root').__garden.snapshot().flowers.find(f => f.super); return Boolean(s && s.grow >= 0.99 && s.bloom === 1); })()`, 9000);
   const superDone = await snap();
   const sf = superDone.flowers.find((flower) => flower.super);
   check('长按原地松手后的超级绽放最终高度到位并完全开放', sf && sf.grow >= 0.99 && sf.bloom === 1 && sf.bendDeg <= 20.01, JSON.stringify(sf));
@@ -331,7 +423,7 @@ try {
       && lpFlowerDragging.bendDeg <= 20.01
       && lpFlowerReleased.forceBloom === true && Math.abs(lpFlowerReleased.targetHeight - lpFlowerDragging.targetHeight) <= 0.01,
     JSON.stringify({ armed: lpFlowerArmed, dragging: lpFlowerDragging, released: lpFlowerReleased }));
-  await waitFor(`(() => { const f = document.querySelector('.mod-garden-root').__garden.snapshot().flowers; const last = f[f.length - 1]; return Boolean(last && last.forceBloom && last.bloom === 1); })()`, 4000);
+  await waitFor(`(() => { const f = document.querySelector('.mod-garden-root').__garden.snapshot().flowers; const last = f[f.length - 1]; return Boolean(last && last.forceBloom && last.bloom === 1); })()`, 5000);
   const lpDone = await snap();
   const lpFlowerDone = lpDone.flowers[lpDone.flowers.length - 1];
   check('长按后拖动松手的短花也被强制完全绽放',
@@ -376,35 +468,128 @@ try {
     synthEnd.plantedCount === synthStart.plantedCount + 1,
     JSON.stringify({ before: synthStart.plantedCount, after: synthEnd.plantedCount }));
 
-  // Capacity cap 18 and oldest fades.
+  /* ---------------------------------------------------------------------
+     Clear: two-step confirm, dissolve, undo
+     --------------------------------------------------------------------- */
+  const beforeClear = await snap();
+  const beforeKinds = beforeClear.flowers.filter((f) => !f.fading).map((f) => f.kind).sort().join(',');
   await js(`document.querySelector('[data-garden-clear]').click(); true`);
-  await sleep(920);
+  await sleep(70);
+  const armed = await snap();
+  const armedLabel = await js(`(() => { const b = document.querySelector('[data-garden-clear]'); return { full: b.querySelector('[data-garden-clear-full]')?.textContent, short: b.querySelector('[data-garden-clear-short]')?.textContent, aria: b.getAttribute('aria-label'), cls: b.classList.contains('is-arming'), text: document.querySelector('.mod-garden-whisper').textContent.trim() }; })()`);
+  check('清空防误触：第一次点击仅进入确认态，不立即移除花朵',
+    armed.clearArmed === true && armed.flowers.length === beforeClear.flowers.length
+      && armed.plantedCount === beforeClear.plantedCount
+      && armedLabel.full === '确认清空' && armedLabel.short === '确认' && armedLabel.cls
+      && armedLabel.aria.includes('确认') && armedLabel.text === '再点一次确认清空',
+    JSON.stringify({ armed: { clearArmed: armed.clearArmed, n: armed.flowers.length }, armedLabel }));
+
+  await sleep(120);
+  const stillArmed = await snap();
+  check('确认态短暂停留在 2.6s 窗口内，未被误清空', stillArmed.clearArmed === true && stillArmed.flowers.length === beforeClear.flowers.length, JSON.stringify({ n: stillArmed.flowers.length }));
+
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await sleep(80);
+  const clearing = await snap();
+  const undoUi = await js(`(() => { const b = document.querySelector('[data-garden-undo]'); return { hidden: b.hidden, label: b.textContent.trim(), text: document.querySelector('.mod-garden-whisper').textContent.trim() }; })()`);
+  check('第二次点击确认后开始渐隐消散并展示撤销按钮（非瞬间全没）',
+    clearing.clearArmed === false && clearing.plantedCount === 0 && clearing.undoAvailable === true
+      && clearing.flowers.some((flower) => flower.fading)
+      && undoUi.hidden === false && undoUi.label === '撤销' && undoUi.text.includes('可撤销'),
+    JSON.stringify({ clearing: { n: clearing.flowers.length, fading: clearing.flowers.filter((f) => f.fading).length, planted: clearing.plantedCount, undo: clearing.undoAvailable }, undoUi }));
+
+  await waitNoFlowers(6000);
   const clearedWait = await snap();
-  check('清空花园：累计归零、淡出移除全部花朵并隐藏提示文字',
+  check('清空动画结束后累计归零、花朵全部移除且花数属性为 0',
     clearedWait.plantedCount === 0 && clearedWait.flowers.length === 0
-      && (await js(`document.querySelector('.mod-garden-root').dataset.flowerCount`)) === '0'
-      && (await js(`(() => { const w = document.querySelector('.mod-garden-whisper'); return !w.classList.contains('is-visible') && w.textContent === ''; })()`)),
+      && (await js(`document.querySelector('.mod-garden-root').dataset.flowerCount`)) === '0',
     JSON.stringify(clearedWait));
 
+  await js(`document.querySelector('[data-garden-undo]').click(); true`);
+  await sleep(140);
+  const undone = await snap();
+  const undoneKinds = undone.flowers.map((f) => f.kind).sort().join(',');
+  const undoAfter = await js(`(() => ({ hidden: document.querySelector('[data-garden-undo]').hidden, text: document.querySelector('.mod-garden-whisper').textContent.trim() }))()`);
+  check('撤销清空：恢复全部花朵、累计数量与品种，撤销按钮隐藏',
+    undone.flowers.length === beforeClear.flowers.length
+      && undone.plantedCount === beforeClear.plantedCount
+      && undoneKinds === beforeKinds
+      && undone.undoAvailable === false
+      && undoAfter.hidden === true && undoAfter.text === '花园已恢复',
+    JSON.stringify({ expect: beforeClear.flowers.length, got: undone.flowers.length, kinds: undoneKinds === beforeKinds, undoAfter }));
+
+  // Clear again (two taps) to reset before capacity test.
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await sleep(40);
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await waitNoFlowers(6000);
+
+  /* ---------------------------------------------------------------------
+     Capacity, postcard export, desktop showcase screenshot
+     --------------------------------------------------------------------- */
   for (let i = 0; i < 20; i += 1) {
     const x = Math.round(rect.x + 48 + i * Math.max(34, (rect.w - 96) / 20));
     const y = Math.round(rect.y + rect.h * (0.82 + (i % 4) * 0.028));
     await clickAt(x, y, 12);
     await sleep(10);
   }
-  await sleep(120);
+  await sleep(150);
   const capped = await snap();
   check('超过 18 朵容量时最老的花开始淡出，活跃花不超过 18',
-    capped.flowers.length <= 20
-      && capped.flowers.filter((flower) => !flower.fading).length <= 18
+    capped.flowers.filter((flower) => !flower.fading).length <= 18
+      && capped.flowers.length <= 24
       && capped.flowers.some((flower) => flower.fading),
     JSON.stringify({ total: capped.flowers.length, active: capped.flowers.filter((f) => !f.fading).length, fading: capped.flowers.filter((f) => f.fading).length }));
-  await sleep(900);
+  await waitFor(`(() => { const s = document.querySelector('.mod-garden-root').__garden.snapshot(); return s.flowers.length === 18 && s.flowers.every((f) => !f.fading); })()`, 7000);
   const cappedSettled = await snap();
-  check('淡出结束后花园稳定保留 18 朵', cappedSettled.flowers.length === 18 && cappedSettled.flowers.every((flower) => !flower.fading),
-    JSON.stringify({ total: cappedSettled.flowers.length }));
+  check('淡出结束后花园稳定保留 18 朵',
+    cappedSettled.flowers.length === 18 && cappedSettled.flowers.every((flower) => !flower.fading),
+    JSON.stringify({ total: cappedSettled.flowers.length, kinds: cappedSettled.kindCount }));
 
-  // Static gradient background does not change garden surface.
+  await waitAllBloom(10000);
+  const kindCoverage = await snap();
+  check('多品种花朵：已种花园覆盖多种品种且均正常开花',
+    Object.keys(kindCoverage.kindCount).length >= 2
+      && Object.entries(kindCoverage.kindCount).every(([k, n]) => kindSet.includes(k) && n > 0)
+      && kindCoverage.flowers.every((flower) => flower.bloom >= 0.999 && flower.grow >= 0.99),
+    JSON.stringify(kindCoverage.kindCount));
+
+  // Export postcard: pure local canvas, 1200×800 PNG.
+  const exportInfo = await js(`document.querySelector('.mod-garden-root').__garden.exportInfo()`);
+  check('导出明信片：纯本地 Canvas 生成 1200×800 PNG Blob',
+    exportInfo && exportInfo.type === 'image/png' && exportInfo.width === 1200 && exportInfo.height === 800 && exportInfo.size > 8000,
+    JSON.stringify(exportInfo));
+
+  await js(`(() => {
+    window.__gardenDownload = null;
+    window.__origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      window.__gardenDownload = { download: this.download, hrefHead: String(this.href).slice(0, 5) };
+    };
+    document.querySelector('[data-garden-export]').click();
+    return true;
+  })()`);
+  await waitFor(`Boolean(window.__gardenDownload)`, 4000);
+  const downloadInfo = await js(`(() => { const d = window.__gardenDownload; HTMLAnchorElement.prototype.click = window.__origAnchorClick; delete window.__origAnchorClick; return d; })()`);
+  check('导出按钮触发 PNG 下载且文件名带日期', Boolean(downloadInfo) && /^glow-garden-\d{8}-\d{4}\.png$/.test(downloadInfo.download) && downloadInfo.hrefHead === 'blob:', JSON.stringify(downloadInfo));
+
+  // Long-press a fresh super bloom for the desktop showcase screenshot.
+  const showX = Math.round(rect.x + rect.w * 0.78);
+  const showY = Math.round(rect.y + rect.h * 0.9);
+  await mouse('mouseMoved', showX, showY, 0);
+  await mouse('mousePressed', showX, showY, 1);
+  await sleep(700);
+  await mouse('mouseReleased', showX, showY, 0);
+  await sleep(420);
+  await js(`window.scrollTo({ top: document.querySelector('.mod-garden-root').getBoundingClientRect().top + window.scrollY - 104, behavior: 'instant' }); true`);
+  await sleep(120);
+  await t.shot('garden-desktop.png');
+  shotNames.push('garden-desktop.png');
+  await sleep(900);
+
+  /* ---------------------------------------------------------------------
+     Static gradient background does not change garden surface
+     --------------------------------------------------------------------- */
   const lookBefore = await js(`(() => {
     const root = document.querySelector('.mod-garden-root');
     const cs = getComputedStyle(root);
@@ -433,16 +618,40 @@ try {
   await sleep(100);
   check('切换外观主题时背景重绘无异常且舞台仍在', await js(`Boolean(document.querySelector('.mod-garden-root')?.__garden)`));
 
-  // Route cleanup.
+  // Persistence: leaving saves, re-entering restores layout & species; clear removes saved data.
+  const beforeLeave = await snap();
+  const beforeLeaveCount = beforeLeave.flowers.filter((f) => !f.fading).length;
+  const beforeLeaveKinds = Object.entries(beforeLeave.kindCount).sort().map(([k, n]) => `${k}:${n}`).join(',');
   await js(`window.__oldGardenRoot = document.querySelector('.mod-garden-root'); true`);
   await t.goto('tools', 650);
   await waitFor(`!document.querySelector('.mod-garden-root')`, 6000);
   const cleaned = await js(`({
     hook: typeof window.__oldGardenRoot?.__garden,
-    inDom: document.contains(window.__oldGardenRoot)
+    inDom: document.contains(window.__oldGardenRoot),
+    liveClass: document.documentElement.classList.contains('garden-route-live'),
+    saved: Boolean(localStorage.getItem('glow-garden:v2'))
   })`);
-  check('离开路由后清理调试钩子且旧舞台脱离文档', cleaned.hook === 'undefined' && cleaned.inDom === false, JSON.stringify(cleaned));
+  check('离开路由后清理调试钩子、移除悬浮鲸鱼避让类，并保存花园存档',
+    cleaned.hook === 'undefined' && cleaned.inDom === false && cleaned.liveClass === false && cleaned.saved === true,
+    JSON.stringify(cleaned));
   await js(`delete window.__oldGardenRoot; true`);
+
+  await openGarden({ fresh: false, settle: 420 });
+  const restored = await snap();
+  const restoredKinds = Object.entries(restored.kindCount).sort().map(([k, n]) => `${k}:${n}`).join(',');
+  check('本地存档：刷新 / 重新进入后恢复花朵数量、品种与完全开放状态',
+    restored.flowers.length === beforeLeaveCount
+      && restoredKinds === beforeLeaveKinds
+      && restored.flowers.every((flower) => flower.bloom === 1 && flower.grow >= 0.99 && flower.pop === 1),
+    JSON.stringify({ expected: beforeLeaveCount, got: restored.flowers.length, restoredKinds, beforeLeaveKinds }));
+
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await sleep(40);
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await waitNoFlowers(6000);
+  await sleep(260);
+  const storageAfterClear = await js(`({ saved: localStorage.getItem('glow-garden:v2'), n: document.querySelector('.mod-garden-root').__garden.snapshot().flowers.length })`);
+  check('清空花园后同步清除本地存档（重置花园）', storageAfterClear.saved === null && storageAfterClear.n === 0, JSON.stringify(storageAfterClear));
 
   /* ---------------------------------------------------------------------
      Mobile one-screen matrix
@@ -453,10 +662,8 @@ try {
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   for (const [vw, vh] of mobileViewports) {
     await t.setViewport(vw, vh, { mobile: true, touch: true, dpr: 2 });
-    await t.goto('tools', 320);
-    await t.goto('tool/garden', 760);
-    await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden) && document.querySelector('.mod-garden-canvas')?.width > 0`, 8000);
-    await sleep(240);
+    await freshViaTools({ fresh: true });
+    await sleep(160);
     const layout = await js(`(() => {
       const root = document.querySelector('.mod-garden-root');
       const header = document.querySelector('.site-header');
@@ -464,59 +671,79 @@ try {
       const clear = root.querySelector('[data-garden-clear]');
       const count = root.querySelector('.mod-garden-count');
       const hint = root.querySelector('.mod-garden-hint');
+      const kicker = root.querySelector('.mod-garden-kicker');
       const whisper = document.querySelector('.mod-garden-whisper');
+      const footer = document.querySelector('.mod-garden-footer');
+      const sound = document.querySelector('[data-garden-sound]');
+      const exp = document.querySelector('[data-garden-export]');
       const rr = root.getBoundingClientRect();
       const hr = header ? header.getBoundingClientRect() : { bottom: 0 };
       const wr = whisper.getBoundingClientRect();
+      const fr = footer.getBoundingClientRect();
       const cr = clear.getBoundingClientRect();
       const nr = count.getBoundingClientRect();
-      const rects = [clear, count, hint].map((el) => el.getBoundingClientRect());
+      const sr = sound.getBoundingClientRect();
+      const er = exp.getBoundingClientRect();
+      const ir = hint.getBoundingClientRect();
+      const kr = kicker.getBoundingClientRect();
+      const rects = [clear, count, hint, kicker].map((el) => el.getBoundingClientRect());
       return {
         root: { top: rr.top, bottom: rr.bottom, left: rr.left, right: rr.right, w: rr.width, h: rr.height, clientW: root.clientWidth, clientH: root.clientHeight },
         whisper: { top: wr.top, bottom: wr.bottom, left: wr.left, right: wr.right, h: wr.height },
-        whisperText: whisper.textContent,
+        footer: { top: fr.top, bottom: fr.bottom, left: fr.left, right: fr.right, h: fr.height },
+        whisperText: whisper.textContent.trim(),
         headerBottom: hr.bottom,
-        clearH: cr.height,
+        clearH: cr.height, countH: nr.height, soundH: sr.height, exportH: er.height,
+        soundIn: sr.left >= -0.5 && sr.right <= innerWidth + 0.5 && sr.bottom <= innerHeight + 1,
+        exportIn: er.left >= -0.5 && er.right <= innerWidth + 0.5 && er.bottom <= innerHeight + 1,
         clearIn: cr.left >= rr.left - 0.5 && cr.right <= rr.right + 0.5 && cr.top >= rr.top - 0.5 && cr.bottom <= rr.bottom + 0.5,
         countIn: nr.left >= rr.left - 0.5 && nr.right <= rr.right + 0.5 && nr.top >= rr.top - 0.5,
         allIn: rects.every((r) => r.left >= rr.left - 0.5 && r.right <= rr.right + 0.5),
+        hintSingleLine: ir.height <= 22,
+        kickerSingleLine: kr.height <= 22,
+        topHudH: Math.max(cr.bottom, ir.bottom, nr.bottom, kr.bottom) - rr.top,
         scrollW: document.documentElement.scrollWidth,
         innerW: innerWidth,
         innerH: innerHeight,
         canvasBacking: { w: canvas.width, h: canvas.height },
-        dpr: devicePixelRatio
+        dpr: devicePixelRatio,
+        bottomHud: Boolean(root.querySelector('.mod-garden-hud--bottom'))
       };
     })()`);
-    check(`手机 ${vw}×${vh}：自动贴齐吸顶导航，舞台与下方提示位收进一屏，无横向溢出`,
+    check(`手机 ${vw}×${vh}：自动贴齐吸顶导航、舞台+单条 HUD 收进一屏、按钮 ≥44px、无横向溢出`,
       layout.root.top >= layout.headerBottom - 0.5
-        && layout.root.top <= layout.headerBottom + 7
-        && layout.whisper.h >= 24
-        && layout.whisper.top >= layout.root.bottom - 0.5
-        && layout.whisper.bottom <= layout.innerH + 1
-        && layout.whisper.bottom >= layout.innerH - 12
-        && layout.root.h >= layout.innerH - layout.headerBottom - 50
+        && layout.root.top <= layout.headerBottom + 8
+        && layout.whisper.h >= 24 && layout.whisper.top >= layout.root.bottom - 0.5
+        && layout.footer.bottom <= layout.innerH + 1 && layout.footer.bottom >= layout.innerH - 12
+        && layout.footer.left >= -0.5 && layout.footer.right <= layout.innerW + 0.5
+        && layout.root.h >= layout.innerH - layout.headerBottom - 74
         && layout.root.w <= vw && layout.root.left >= -0.5 && layout.root.right <= vw + 0.5
         && layout.whisper.left >= -0.5 && layout.whisper.right <= vw + 0.5
         && layout.scrollW <= layout.innerW + 1
-        && layout.clearH >= 44
-        && layout.clearIn && layout.countIn && layout.allIn
+        && layout.clearH >= 44 && layout.countH >= 44 && layout.soundH >= 44 && layout.exportH >= 44
+        && layout.clearIn && layout.countIn && layout.allIn && layout.soundIn && layout.exportIn
+        && layout.hintSingleLine && layout.kickerSingleLine && layout.topHudH <= 72
+        && !layout.bottomHud
         && Math.abs(layout.canvasBacking.w - Math.round(layout.root.clientW * Math.min(layout.dpr, 2))) <= 2,
       JSON.stringify(layout));
   }
 
-  // Mobile touch: tap to plant, drag to grow/bend, double tap trio.
+  /* ---------------------------------------------------------------------
+     Mobile touch: tap, drag, double-tap, click flower, 390 showcase screenshot
+     --------------------------------------------------------------------- */
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
-  await t.goto('tools', 300);
-  await t.goto('tool/garden', 760);
-  await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden)`, 8000);
-  await sleep(220);
+  await freshViaTools({ fresh: true });
+  await sleep(160);
   const mrect = await js(`(() => { const r = document.querySelector('.mod-garden-root').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
   const tapX = Math.round(mrect.x + mrect.w * 0.5);
   const tapY = Math.round(mrect.y + mrect.h * 0.86);
   await t.tapPoint(tapX, tapY, 45);
   await sleep(90);
   const touchTap = await snap();
-  check('手机触摸点击下方土地种下一朵花', touchTap.plantedCount === 1 && touchTap.flowers.length === 1 && touchTap.flowers[0].targetHeight >= touchTap.flowers[0].maxHeight * 0.58 - 0.01,
+  check('手机触摸点击下方土地种下一朵花并出现土壤粒子',
+    touchTap.plantedCount === 1 && touchTap.flowers.length === 1
+      && touchTap.flowers[0].targetHeight >= touchTap.flowers[0].maxHeight * 0.58 - 0.01
+      && touchTap.particlesActive > 0,
     JSON.stringify(touchTap));
 
   const dragTouchX = Math.round(mrect.x + mrect.w * 0.32);
@@ -534,9 +761,10 @@ try {
   await sleep(70);
   const touchReleased = await snap();
   const trf = touchReleased.flowers[touchReleased.flowers.length - 1];
-  check('手机触摸拖动可调高并弯曲且不超过 20°，松手保持目标',
+  check('手机触摸拖动可调高并弯曲且不超过 20°，松手保持目标并回弹',
     tf.targetHeight > tf.maxHeight * 0.35 && tf.targetBend > 0.06 && tf.bendDeg <= 20.01
-      && Math.abs(trf.targetHeight - tf.targetHeight) <= 0.01 && Math.abs(trf.targetBend - tf.targetBend) <= 0.001,
+      && Math.abs(trf.targetHeight - tf.targetHeight) <= 0.01 && Math.abs(trf.targetBend - tf.targetBend) <= 0.001
+      && Math.abs(trf.nod) > 0.05,
     JSON.stringify({ tf, trf }));
 
   const dtX = Math.round(mrect.x + mrect.w * 0.68);
@@ -547,48 +775,101 @@ try {
   await t.tapPoint(dtX + 4, dtY + 3, 28);
   await sleep(140);
   const touchDouble = await snap();
-  check('手机双点触发三连种', touchDouble.plantedCount === beforeTapDouble.plantedCount + 3
-    && touchDouble.flowers.filter((flower) => flower.cluster && !flower.fading).length >= 3,
+  check('手机双点触发三连种',
+    touchDouble.plantedCount === beforeTapDouble.plantedCount + 3
+      && touchDouble.flowers.filter((flower) => flower.cluster && !flower.fading).length >= 3,
     JSON.stringify({ before: beforeTapDouble.plantedCount, after: touchDouble.plantedCount, cluster: touchDouble.flowers.filter((f) => f.cluster) }));
 
-  // Landscape 844x390 compact one-screen.
-  await t.setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
-  await t.goto('tools', 300);
-  await t.goto('tool/garden', 760);
-  await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden)`, 8000);
-  await sleep(220);
+  await waitAllBloom(9000);
+  // Tap the first bloom on touch: chime/shake without planting.
+  const touchSnapshot = await snap();
+  const touchFlower = touchSnapshot.flowers.find((flower) => !flower.fading && flower.bloom > 0.99);
+  const touchRect = await js(`(() => { const r = document.querySelector('.mod-garden-canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  const touchHead = headClientPoint(touchSnapshot, touchFlower, touchRect);
+  const beforeTouchPoke = await snap();
+  await t.tapPoint(Math.round(touchHead.x), Math.round(touchHead.y), 35);
+  await sleep(80);
+  const touchPoke = await snap();
+  check('手机轻点已有花朵：摇晃提亮并触发风铃，不新增花朵',
+    touchPoke.plantedCount === beforeTouchPoke.plantedCount && touchPoke.pokes === beforeTouchPoke.pokes + 1
+      && touchPoke.flowers.find((f) => f.id === touchFlower.id).shake > 0.02,
+    JSON.stringify({ pokes: touchPoke.pokes, before: beforeTouchPoke.pokes }));
+
+  // Showcase screenshots on mobile 390 and 320, and landscape 844×390.
+  async function plantShowcase(width, height, count) {
+    await t.setViewport(width, height, { mobile: true, touch: true, dpr: 2 });
+    await freshViaTools({ fresh: true });
+    await sleep(180);
+    const r = await js(`(() => { const b = document.querySelector('.mod-garden-root').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })()`);
+    const positions = [];
+    for (let i = 0; i < count; i += 1) {
+      const fx = 0.14 + (i / Math.max(1, count - 1)) * 0.72;
+      const fy = 0.83 + (i % 3) * 0.03;
+      positions.push([Math.round(r.x + r.w * fx), Math.round(r.y + r.h * fy)]);
+    }
+    for (const [px, py] of positions) {
+      await t.tapPoint(px, py, 34);
+      await sleep(54);
+    }
+    await waitAllBloom(10000);
+    await sleep(350);
+    return snap();
+  }
+
+  const snap390 = await plantShowcase(390, 844, 7);
+  await t.shot('garden-mobile-390.png');
+  shotNames.push('garden-mobile-390.png');
+
+  const snap320 = await plantShowcase(320, 568, 5);
+  await t.shot('garden-mobile-320.png');
+  shotNames.push('garden-mobile-320.png');
+
+  const snapLandscape = await plantShowcase(844, 390, 8);
+  await t.shot('garden-landscape-844.png');
+  shotNames.push('garden-landscape-844.png');
+
   const landscape = await js(`(() => {
     const root = document.querySelector('.mod-garden-root');
     const header = document.querySelector('.site-header');
-    const bottomHud = root.querySelector('.mod-garden-hud--bottom');
     const hint = root.querySelector('.mod-garden-hint');
     const whisper = document.querySelector('.mod-garden-whisper');
+    const footer = document.querySelector('.mod-garden-footer');
+    const sound = document.querySelector('[data-garden-sound]');
+    const exp = document.querySelector('[data-garden-export]');
+    const clear = root.querySelector('[data-garden-clear]');
+    const count = root.querySelector('.mod-garden-count');
     const rr = root.getBoundingClientRect();
     const hr = header ? header.getBoundingClientRect() : { bottom: 0 };
-    const ir = hint.getBoundingClientRect();
     const wr = whisper.getBoundingClientRect();
+    const fr = footer.getBoundingClientRect();
+    const ir = hint.getBoundingClientRect();
     return {
       top: rr.top, bottom: rr.bottom, left: rr.left, right: rr.right, w: rr.width, h: rr.height,
       whisper: { top: wr.top, bottom: wr.bottom, h: wr.height },
+      footer: { top: fr.top, bottom: fr.bottom, h: fr.height },
       headerBottom: hr.bottom, innerH: innerHeight, innerW: innerWidth,
-      bottomHudDisplay: getComputedStyle(bottomHud).display,
       hintH: ir.height, hintDisplay: getComputedStyle(hint).display,
       scrollW: document.documentElement.scrollWidth,
-      clearH: root.querySelector('[data-garden-clear]').getBoundingClientRect().height
+      clearH: clear.getBoundingClientRect().height,
+      countH: count.getBoundingClientRect().height,
+      soundH: sound.getBoundingClientRect().height,
+      exportH: exp.getBoundingClientRect().height,
+      bottomHud: Boolean(root.querySelector('.mod-garden-hud--bottom'))
     };
   })()`);
-  check('横屏 844×390：自动对齐、全宽矮舞台与下方提示位一屏完整，底部提示隐藏且说明保持单行',
+  check('横屏 844×390：自动对齐、全宽矮舞台与单条 HUD 一屏完整，说明保持单行且按钮 ≥44px',
     landscape.top >= landscape.headerBottom - 0.5
       && landscape.top <= landscape.headerBottom + 8
       && landscape.whisper.h >= 24
       && landscape.whisper.top >= landscape.bottom - 0.5
-      && landscape.whisper.bottom <= landscape.innerH + 1
-      && landscape.whisper.bottom >= landscape.innerH - 12
+      && landscape.footer.bottom <= landscape.innerH + 1
+      && landscape.footer.bottom >= landscape.innerH - 12
       && landscape.w <= landscape.innerW && landscape.left >= -0.5 && landscape.right <= landscape.innerW + 0.5
-      && landscape.bottomHudDisplay === 'none'
-      && landscape.hintDisplay !== 'none' && landscape.hintH <= 26
+      && landscape.hintDisplay !== 'none' && landscape.hintH <= 22
       && landscape.scrollW <= landscape.innerW + 1
-      && landscape.clearH >= 36,
+      && landscape.clearH >= 44 && landscape.countH >= 44 && landscape.soundH >= 44 && landscape.exportH >= 44
+      && !landscape.bottomHud
+      && landscape.h >= 210,
     JSON.stringify(landscape));
 
   /* ---------------------------------------------------------------------
@@ -596,9 +877,8 @@ try {
      --------------------------------------------------------------------- */
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.setReducedMotion(true);
-  await t.goto('tool/garden', 750);
-  await waitFor(`Boolean(document.querySelector('.mod-garden-root')?.__garden)`, 8000);
-  await sleep(220);
+  await freshViaTools({ fresh: true });
+  await sleep(180);
   await js(`window.scrollTo({ top: document.querySelector('.mod-garden-root').getBoundingClientRect().top + window.scrollY - 120, behavior: 'instant' }); true`);
   await sleep(180);
   const rmRect = await js(`(() => { const r = document.querySelector('.mod-garden-canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
@@ -608,9 +888,10 @@ try {
   await sleep(70);
   const reducedClick = await snap();
   const rf = reducedClick.flowers[0];
-  check('减弱动效：点击松手直接落最终高度并完全开放',
+  check('减弱动效：点击松手直接落最终高度并完全开放、无粒子残留',
     reducedClick.reduced === true && rf
-      && Math.abs(rf.height - rf.targetHeight) <= 0.01 && rf.bloom === 1 && rf.grow >= 0.999,
+      && Math.abs(rf.height - rf.targetHeight) <= 0.01 && rf.bloom === 1 && rf.grow >= 0.999
+      && rf.pop === 1 && reducedClick.particlesActive === 0,
     JSON.stringify(rf));
 
   const rmDragX = Math.round(rmRect.x + rmRect.w * 0.3);
@@ -628,14 +909,24 @@ try {
     JSON.stringify(rdf));
 
   await js(`document.querySelector('[data-garden-clear]').click(); true`);
-  await sleep(30);
+  await sleep(35);
+  const reducedArmed = await snap();
+  await js(`document.querySelector('[data-garden-clear]').click(); true`);
+  await sleep(35);
   const reducedClear = await snap();
-  check('减弱动效：清空花园直接移除无淡出残留', reducedClear.flowers.length === 0 && reducedClear.plantedCount === 0, JSON.stringify(reducedClear));
+  check('减弱动效：清空仍需二次确认，确认后直接移除无淡出残留',
+    reducedArmed.clearArmed === true && reducedArmed.flowers.length > 0
+      && reducedClear.flowers.length === 0 && reducedClear.plantedCount === 0,
+    JSON.stringify({ armed: reducedArmed.clearArmed, armedCount: reducedArmed.flowers.length, clear: reducedClear.flowers.length }));
 
   await t.setReducedMotion(false);
   await sleep(80);
 
+  // Leave route at the end and verify audio listeners/resources are released without errors.
+  await t.goto('tools', 500);
+  await sleep(180);
   check('微光花园全流程无控制台异常', t.runtimeErrors.length === 0, JSON.stringify(t.runtimeErrors));
+  console.log('SHOTS ' + shotNames.join(', '));
   code = t.finish() ? 1 : 0;
 } catch (error) {
   console.error(error);

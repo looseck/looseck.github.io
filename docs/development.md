@@ -58,7 +58,7 @@ modules/
     mini-bay.js / .css         小工具舱工作台：筛选、摘要卡、浮窗 / 工具坞 / 手机抽屉、按需加载与清理
     mini-bay/                  小工具目录：weather.js / .css 天气观测站；text-cleaner.js / .css 文本净化器；whale-talk.js / .css 鲸语鲸言（隐式词表编解码、自定义单字符词表）
     rng-arcade.js / .css       乱数游艺厅外壳：霓虹机台墙、分类筛选、舞台单开 / 返回、深链与标题同步、顶栏音效开关、按需加载与清理
-    garden.js / .css           微光花园：Canvas 2D 互动种花（静态背景与每朵花离屏缓存、拖动调高与弯曲、双击三连种、长按超级绽放、容量与减弱动效）
+    garden.js / .css           微光花园 v2：Canvas 2D 纵深夜景 + 六种霓虹花卉、萤火虫与偶发蝴蝶 / 鲸鱼彩蛋；静态背景与每朵花离屏缓存、弹性拖动调高与弯曲、点花风铃、双击三连种、长按 600ms 超级绽放、清空二次确认与渐隐撤销、本地存档 `glow-garden:v2`、1200×800 明信片导出、单条底部 HUD 与减弱动效
     cyber-muyu.js / .css       电子木鱼 / 赛博功德舱 v2.1：霓虹插画风内联 SVG 圆润木鱼 / 对称圆胖鲸鱼 / 金青像素槌、接触点按 SVG 几何与槌头锚点校准、等宽模式切换与三枚状态胶囊、木槌弧线落点 + 挤压涟漪粒子、连击暴击 10×（10% + 10 次保底、可关震动）、大肥鱼连击水花与暴击金柱 / 彩虹（硬上限 clamp）、1.6s 连击窗 / 摸鱼暂停 / 10·20·50 里程碑 / 360ms 扫描求签、Web Audio 合成音效与 `mod-cyber-muyu-v1` 本地存储
     rng-arcade/sfx.js          乱数游艺厅共享音效引擎：Web Audio 实时合成、静音持久化、停止与销毁
     rng-arcade/                13 台纯本地随机机台：util.js 共享随机 / 计时 / 复制工具；what-to-eat 老虎机、fate-wheel 命运转盘、daily-fortune 每日运势、neon-dice 骰子硬币、lucky-pick 机选一注、team-shuffle 分组抽签、dark-kitchen 黑暗料理、scratch-card 电子刮刮乐、card-forge 赛博名片、praise-roast 夸夸吐槽机、energy-convert 能量换算器、e-waste-id 电子垃圾身份、buzzword 抽象词条生成器（各自 .js / .css，独立前缀）
