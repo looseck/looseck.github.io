@@ -370,6 +370,33 @@ export function createRenderer(canvas, sprites) {
     }
   }
 
+  // v8 BOSS 头顶小型归属标记：糖果金皇冠 + 阶段小点（不与大血条争夺视觉）
+  function drawBossMarker(e, g, topY) {
+    const bx = Math.round(e.x - 9);
+    const by = Math.round(topY);
+    ctx.save();
+    ctx.fillStyle = 'rgba(22,12,28,0.82)';
+    ctx.fillRect(bx - 2, by - 2, 22, 10);
+    ctx.fillStyle = PALETTE.x;
+    ctx.fillRect(bx - 2, by - 2, 22, 1);
+    ctx.fillRect(bx - 2, by + 7, 22, 1);
+    // 8×6 像素皇冠
+    ctx.fillStyle = PALETTE.y;
+    ctx.fillRect(bx, by + 1, 2, 3);
+    ctx.fillRect(bx + 3, by, 2, 4);
+    ctx.fillRect(bx + 6, by + 1, 2, 3);
+    ctx.fillRect(bx, by + 4, 8, 2);
+    ctx.fillStyle = color('x');
+    ctx.fillRect(bx + 3, by + 4, 2, 1);
+    // 阶段点：1/2/3 颗亮起
+    const phase = Math.max(1, Math.min(3, e.bossPhase || 1));
+    for (let i = 0; i < 3; i += 1) {
+      ctx.fillStyle = i < phase ? (phase === 3 ? color('x') : PALETTE.y) : 'rgba(90,66,100,0.9)';
+      ctx.fillRect(bx + 11 + i * 3, by + 2, 2, 4);
+    }
+    ctx.restore();
+  }
+
   function drawEnemy(e, g) {
     const def = ENEMY_TYPES[e.type];
     let img = enemyFrame(e, g.time);
@@ -425,6 +452,7 @@ export function createRenderer(canvas, sprites) {
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), r * 2, 2);
     }
+    if (e.type === 'boss') drawBossMarker(e, g, Math.round(e.y - dh / 2 + bob - 10));
     drawEnemyTelegraph(e, g.time);
     // 元素状态：中毒气泡 / 冰晶 / 冻结 / 火焰印记
     const ex = Math.round(e.x);
@@ -546,6 +574,61 @@ export function createRenderer(canvas, sprites) {
       ctx.fillRect(px - 9, py + 5, 2, 1);
       ctx.fillRect(px + 7, py - 3, 2, 1);
     }
+    drawPlayerHpBar(g, p, px, py);
+  }
+
+  // v8 主角头顶血条：无文字、固定宽度、随血量上限提高细分格子、受伤/回血反馈、闲置隐藏
+  function drawPlayerHpBar(g, p, px, py) {
+    const timer = p.hpBarTimer || 0;
+    const flash = p.hpBarFlash || 0;
+    const heal = p.hpBarHeal || 0;
+    if (timer <= 0 && flash <= 0 && heal <= 0) return;
+    const maxHp = Math.max(1, p.maxHp || 1);
+    const ratio = Math.max(0, Math.min(1, (p.hp || 0) / maxHp));
+    const alpha = timer > 0 ? Math.min(1, timer / 0.35) : 0.92;
+    const W = 27;
+    const H = 6;
+    const jitter = flash > 0 ? (Math.floor(g.time * 60) % 2 ? 1 : -1) : 0;
+    const x = Math.round(px - 14) + jitter;
+    const y = Math.round(py - 26);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(22,16,32,0.82)';
+    ctx.fillRect(x, y, W, H);
+    ctx.fillStyle = color('o');
+    ctx.fillRect(x, y, W, 1);
+    ctx.fillRect(x, y + H - 1, W, 1);
+    ctx.fillRect(x, y, 1, H);
+    ctx.fillRect(x + W - 1, y, 1, H);
+    // 槽底
+    ctx.fillStyle = 'rgba(58,42,66,0.92)';
+    ctx.fillRect(x + 1, y + 1, W - 2, H - 2);
+    const innerW = W - 2;
+    const fillW = Math.round(innerW * ratio);
+    let fillCol = color('x');
+    if (ratio > 0.55) fillCol = color('b');
+    else if (ratio > 0.3) fillCol = color('y');
+    if (heal > 0) fillCol = color('g');
+    if (flash > 0.12) fillCol = color('w');
+    if (fillW > 0) {
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(x + 1, y + 1, fillW, H - 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x + 1, y + 1, fillW, 1);
+    }
+    // 分段：血量上限越高，格子越细，但总宽度固定
+    const segs = Math.max(6, Math.min(20, Math.ceil(maxHp / 16)));
+    ctx.fillStyle = 'rgba(22,16,32,0.76)';
+    for (let i = 1; i < segs; i += 1) {
+      const sx = x + 1 + Math.round((innerW * i) / segs);
+      ctx.fillRect(sx, y + 1, 1, H - 2);
+    }
+    if (heal > 0 && ratio < 1) {
+      ctx.fillStyle = 'rgba(255,243,176,0.8)';
+      const pulseX = x + 1 + Math.min(innerW - 1, fillW);
+      ctx.fillRect(pulseX, y + 2, 2, 2);
+    }
+    ctx.restore();
   }
 
   function drawBullets(g) {
@@ -809,7 +892,7 @@ export function createRenderer(canvas, sprites) {
   function drawUltFx(g, cam) {
     if (g.ultFreeze > 0) {
       ctx.fillStyle = 'rgba(110,203,255,0.14)';
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillRect(0, 0, g.worldW || WORLD_W, g.worldH || WORLD_H);
       const tx = Math.round(cam.x + (cam.w - 60) / 2);
       drawPixelText(ctx, 'TIME STOP', tx, Math.round(cam.y + 18), { scale: 1, color: PALETTE.s, outline: PALETTE.o });
     }
@@ -821,9 +904,10 @@ export function createRenderer(canvas, sprites) {
       const vw = Math.round(cam.w);
       const waveTop = Math.max(0, wy - 26);
       ctx.fillStyle = 'rgba(59,120,200,0.34)';
-      ctx.fillRect(vx0, waveTop, vw, Math.max(0, WORLD_H - waveTop));
+      const worldH = g.worldH || WORLD_H;
+      ctx.fillRect(vx0, waveTop, vw, Math.max(0, worldH - waveTop));
       ctx.fillStyle = 'rgba(110,203,255,0.24)';
-      ctx.fillRect(vx0, waveTop, vw, Math.max(0, Math.floor((WORLD_H - waveTop) * 0.45)));
+      ctx.fillRect(vx0, waveTop, vw, Math.max(0, Math.floor((worldH - waveTop) * 0.45)));
       ctx.fillStyle = 'rgba(180,235,255,0.18)';
       ctx.fillRect(vx0, waveTop, vw, 18);
       ctx.fillStyle = 'rgba(232,250,255,0.85)';
@@ -865,13 +949,15 @@ export function createRenderer(canvas, sprites) {
   }
 
   function draw(g) {
-    const camRaw = g.camera || { x: 0, y: 0, w: WORLD_W, h: WORLD_H, scale: 1 };
+    const worldW = g.worldW || WORLD_W;
+    const worldH = g.worldH || WORLD_H;
+    const camRaw = g.camera || { x: 0, y: 0, w: worldW, h: worldH, scale: 1 };
     const scale = camRaw.scale || 1;
     const cam = {
-      x: Math.max(0, Math.min(Math.max(0, WORLD_W - camRaw.w), camRaw.x || 0)),
-      y: Math.max(0, Math.min(Math.max(0, WORLD_H - camRaw.h), camRaw.y || 0)),
-      w: camRaw.w || WORLD_W,
-      h: camRaw.h || WORLD_H,
+      x: Math.max(0, Math.min(Math.max(0, worldW - camRaw.w), camRaw.x || 0)),
+      y: Math.max(0, Math.min(Math.max(0, worldH - camRaw.h), camRaw.y || 0)),
+      w: camRaw.w || worldW,
+      h: camRaw.h || worldH,
       scale
     };
     const cw = Math.max(1, Math.round(cam.w * scale));
@@ -902,7 +988,7 @@ export function createRenderer(canvas, sprites) {
     const offY = Math.round(-cam.y * scale + sy * scale);
     ctx.setTransform(scale, 0, 0, scale, offX, offY);
 
-    ctx.drawImage(sprites.background, 0, 0);
+    ctx.drawImage((g.arenaTall && sprites.backgroundTall) ? sprites.backgroundTall : sprites.background, 0, 0);
     for (const t of g.arena.terrains) drawTerrain(t, g.time);
     for (const o of g.arena.obstacles) {
       ctx.drawImage(obstacleCanvas(o), Math.round(o.x), Math.round(o.y));

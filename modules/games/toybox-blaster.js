@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import {
-  WORLD_W, WORLD_H, ARENA, PLAYER_BASE, WEAPONS, WEAPON_LIST, SKILL,
+  WORLD_W, WORLD_H, ARENA, MOBILE_WORLD_H, MOBILE_ARENA, PLAYER_BASE, WEAPONS, WEAPON_LIST, SKILL,
   ENEMY_TYPES, PICKUP_META, PICKUP_KINDS, CARDS, CARD_MAP, RECOVERY_MAP,
   SPECIAL_MAP, SPECIAL_CARDS, SPECIAL_FAMILY_META, SPECIAL_CAPS, specialCapInfo, canTakeSpecial, rollSpecialChoices, describeSpecials,
   BOSS_VARIANTS, bossVariantForWave, chargeNeedFor, SUPPLY_CHARGE, PORTAL, PLAYER_START,
@@ -41,22 +41,39 @@ const POOL = Object.freeze({
   enemies: 40
 });
 
-// v7 双端视口：桌面横长方形整张世界；手机竖屏近方形 1:1（短屏用 4:3），像素放大 2 倍作 backing store
+// v8 双端视口：桌面保持 368×207 横屏整图；手机竖屏 204×272（3:4 纵向加长）看高地图局部，横屏 256×192；2× 像素输出
 const MOBILE_VIEWS = Object.freeze({
-  square: Object.freeze({ id: 'square', w: 204, h: 204, scale: 2 }),
+  tall: Object.freeze({ id: 'tall', w: 204, h: 272, scale: 2 }),
   classic: Object.freeze({ id: 'classic', w: 256, h: 192, scale: 2 })
 });
 const DESKTOP_VIEW = Object.freeze({ id: 'desktop', w: WORLD_W, h: WORLD_H, scale: 1 });
 
-const SPAWN_POINTS = [
-  [ARENA.left + 18, ARENA.top + 18], [WORLD_W / 2, ARENA.top + 14], [ARENA.right - 18, ARENA.top + 18],
-  [ARENA.left + 16, WORLD_H / 2], [ARENA.right - 16, WORLD_H / 2],
-  [ARENA.left + 18, ARENA.bottom - 18], [WORLD_W / 2, ARENA.bottom - 14], [ARENA.right - 18, ARENA.bottom - 18],
-  [ARENA.left + 56, ARENA.top + 44], [ARENA.right - 56, ARENA.top + 44],
-  [ARENA.left + 56, ARENA.bottom - 44], [ARENA.right - 56, ARENA.bottom - 44],
-  [WORLD_W / 2, ARENA.top + 54], [WORLD_W / 2, ARENA.bottom - 46],
-  [ARENA.left + 92, WORLD_H / 2], [ARENA.right - 92, WORLD_H / 2]
-];
+let activeWorldW = WORLD_W;
+let activeWorldH = WORLD_H;
+let activeBounds = ARENA;
+
+function spawnPoints() {
+  const b = activeBounds;
+  const midY = activeWorldH / 2;
+  const pts = [
+    [b.left + 18, b.top + 18], [activeWorldW / 2, b.top + 14], [b.right - 18, b.top + 18],
+    [b.left + 16, midY], [b.right - 16, midY],
+    [b.left + 18, b.bottom - 18], [activeWorldW / 2, b.bottom - 14], [b.right - 18, b.bottom - 18],
+    [b.left + 56, b.top + 44], [b.right - 56, b.top + 44],
+    [b.left + 56, b.bottom - 44], [b.right - 56, b.bottom - 44],
+    [activeWorldW / 2, b.top + 54], [activeWorldW / 2, b.bottom - 46],
+    [b.left + 92, midY], [b.right - 92, midY]
+  ];
+  if (activeWorldH > activeWorldH) {
+    const extraStart = Math.min(b.bottom - 58, 212);
+    pts.push(
+      [b.left + 26, extraStart], [b.right - 26, extraStart],
+      [activeWorldW / 2, extraStart + 24], [b.left + 84, extraStart + 46],
+      [b.right - 84, extraStart + 46], [activeWorldW / 2, extraStart + 66]
+    );
+  }
+  return pts;
+}
 
 const WEAPON_ICON = {
   peashooter: 'bean', 'toffee-rifle': 'double', 'lollipop-sniper': 'pierce',
@@ -97,7 +114,7 @@ function loadRecords() {
   const defaults = {
     bestScore: 0, bestWave: 0, bestTime: 0, shakeLevel: 1, lowHpGlow: true, music: true, sfx: true,
     musicVol: 0.8, sfxVol: 0.9, damageDisplay: 'full', autoFire: false, aimAssist: true,
-    stickScale: 1, controlOpacity: 0.9, contract: 'none', fsFallback: false
+    stickScale: 1, controlOpacity: 0.9, contract: 'none'
   };
   try {
     const raw = window.localStorage.getItem(RECORDS_KEY);
@@ -121,8 +138,7 @@ function loadRecords() {
       aimAssist: saved.aimAssist !== false,
       stickScale: Math.min(1.3, Math.max(0.75, Number(saved.stickScale) || 1)),
       controlOpacity: Math.min(1, Math.max(0.35, Number.isFinite(Number(saved.controlOpacity)) ? Number(saved.controlOpacity) : 0.9)),
-      contract: CONTRACTS[saved.contract] ? saved.contract : 'none',
-      fsFallback: Boolean(saved.fsFallback)
+      contract: CONTRACTS[saved.contract] ? saved.contract : 'none'
     };
   } catch (error) {
     return defaults;
@@ -214,7 +230,7 @@ function templateHtml() {
         </div>
         <div class="mod-toybox-stagewrap">
           <div class="mod-toybox-stage" data-stage>
-            <canvas width="${WORLD_W}" height="${WORLD_H}" data-canvas aria-label="糖豆玩具枪游戏舞台"></canvas>
+            <canvas width="${WORLD_W}" height="${activeWorldH}" data-canvas aria-label="糖豆玩具枪游戏舞台"></canvas>
             <div class="mod-toybox-ready" data-ready>
               <span class="mod-toybox-ready-kicker">TOYBOX_BLASTER.EXE // INFINITE</span>
               <h4>糖豆玩具枪</h4>
@@ -234,42 +250,49 @@ function templateHtml() {
               </div>
               <span class="mod-toybox-ready-best" data-ready-best>最佳：W0 · 0 分</span>
             </div>
-            <!-- v7 移动端叠加式终端 HUD：顶部状态 + 底部单移动摇杆/武器弹药/大招，全部固定于画布叠加层 -->
+            <!-- v8 移动端叠加式终端 HUD：顶部仅暂停/得分/大招细条 + BOSS 专属区 + 动态下半屏摇杆 + 升级提示 -->
             <div class="mod-toybox-mhud" data-mhud>
               <div class="mod-toybox-mtop">
-                <div class="mod-toybox-mwave">
-                  <span class="mod-toybox-mwave-row"><i>W</i><b data-m-wave>01</b><em>//</em><span>残 <b data-m-remaining>0</b></span></span>
+                <button type="button" class="mod-toybox-mpause" data-pause-btn aria-label="暂停">
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="2.5" height="8"/><rect x="7.5" y="2" width="2.5" height="8"/></svg>
+                </button>
+                <div class="mod-toybox-mscorebox">
+                  <span class="mod-toybox-mwaveid">W<b data-m-wave>01</b><i>·</i><em data-m-remaining>0</em></span>
                   <b class="mod-toybox-mscore" data-m-score>000000</b>
                 </div>
-                <div class="mod-toybox-mhp">
-                  <div class="mod-toybox-mhp-head"><span>HP</span><b data-m-hp-text>100/100</b></div>
-                  <div class="mod-toybox-mhp-track"><i data-m-hp-fill></i></div>
+                <button type="button" class="mod-toybox-multbar" data-ult-btn aria-label="大招充能">
+                  <i class="mod-toybox-multfill" data-m-ult-fill></i>
+                  <span class="mod-toybox-multlabel" data-m-ult-label>0/100</span>
+                </button>
+              </div>
+              <div class="mod-toybox-mboss" data-mboss hidden>
+                <div class="mod-toybox-mboss-head">
+                  <span class="mod-toybox-mboss-badge" aria-hidden="true">
+                    <svg viewBox="0 0 14 10"><path d="M1 9V2l3 2 3-3 3 3 3-2v7z"/><rect x="1" y="8" width="12" height="1.4"/></svg>
+                  </span>
+                  <b class="mod-toybox-mboss-tag">BOSS</b>
+                  <span class="mod-toybox-mboss-name" data-mboss-name>糖果巨像</span>
+                  <span class="mod-toybox-mboss-phase" data-mboss-phase>阶段 1/3</span>
+                  <em class="mod-toybox-mboss-pct" data-mboss-pct>100%</em>
                 </div>
-                <div class="mod-toybox-mactions">
-                  <button type="button" class="mod-toybox-mbtn" data-pause-btn aria-label="暂停">暂停</button>
-                  <button type="button" class="mod-toybox-mbtn" data-fullscreen aria-label="横屏放大">放大</button>
-                  <button type="button" class="mod-toybox-mbtn mod-toybox-msfx" data-m-sfx aria-label="音效开关" aria-pressed="true">音效</button>
+                <div class="mod-toybox-mboss-main">
+                  <i class="mod-toybox-mboss-white" data-mboss-white></i>
+                  <i class="mod-toybox-mboss-fill" data-mboss-fill></i>
+                  <i class="mod-toybox-mboss-shield" data-mboss-shield></i>
+                  <div class="mod-toybox-mboss-ticks" aria-hidden="true"></div>
+                </div>
+                <div class="mod-toybox-mboss-tubes" aria-hidden="true">
+                  <i><b data-mboss-tube="0"></b></i><i><b data-mboss-tube="1"></b></i><i><b data-mboss-tube="2"></b></i>
+                  <i><b data-mboss-tube="3"></b></i><i><b data-mboss-tube="4"></b></i><i><b data-mboss-tube="5"></b></i>
                 </div>
               </div>
-              <div class="mod-toybox-mbottom">
-                <div class="mod-toybox-stick mod-toybox-stick-move mod-toybox-mstick" data-stick="move" aria-label="移动摇杆">
-                  <span class="mod-toybox-stick-label">MOVE</span>
-                  <div class="mod-toybox-knob" data-knob="move"></div>
-                </div>
-                <div class="mod-toybox-maim" data-m-aim-state>待机</div>
-                <div class="mod-toybox-mstatus">
-                  <b class="mod-toybox-mweapon" data-m-weapon>焦糖豆豆枪</b>
-                  <div class="mod-toybox-mstats">
-                    <span class="mod-toybox-mstat-ammo">弹 <b data-m-ammo>16/16</b></span>
-                    <span class="mod-toybox-mstat-charge">充 <b data-m-charge>0/8</b></span>
-                    <span class="mod-toybox-mstat-supply">补 <b data-m-supply>0/12</b></span>
-                  </div>
-                  <div class="mod-toybox-mstatus-actions">
-                    <button type="button" class="mod-toybox-mreload" data-reload-btn aria-label="换弹"><span data-m-reload>换弹</span></button>
-                    <button type="button" class="mod-toybox-mult" data-ult-btn aria-label="释放大招"><span data-m-ult-label>0/100</span><em>大招</em></button>
-                  </div>
+              <div class="mod-toybox-mtouch" data-mtouch>
+                <div class="mod-toybox-mstick" data-stick="move" data-knob="move">
+                  <span class="mod-toybox-mstick-ring"></span>
+                  <span class="mod-toybox-mstick-knob" data-knob-visual="move"></span>
                 </div>
               </div>
+              <div class="mod-toybox-levelup" data-levelup hidden><span>LEVEL UP!</span><small>升级 · 选择糖果强化</small></div>
             </div>
           </div>
         </div>
@@ -371,7 +394,6 @@ function portalHtml() {
         <button type="button" class="mod-toybox-toggles" data-setting-aim-assist aria-pressed="true">瞄准吸附：开</button>
         <button type="button" class="mod-toybox-toggles" data-setting-damage aria-pressed="true">伤害数字：完整</button>
         <button type="button" class="mod-toybox-toggles" data-setting-lowhp aria-pressed="true">低血量红光：开</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-fs-fallback aria-pressed="false">放大兼容模式：关</button>
       </div>
       <div class="mod-toybox-panel-actions">
         <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-resume>继续闯关</button>
@@ -427,7 +449,9 @@ export function mount(root, options = {}) {
   let selectedContractId = CONTRACTS[records.contract] ? records.contract : 'none';
   let codexTab = 'cards';
   let cardLockTimerId = 0;
-  let cssLandscape = false;
+  let cardRevealTimerId = 0;
+  let levelUpTimerId = 0;
+  let stickHideTimer = 0;
   audio.setSettings({ music: records.music, sfx: records.sfx, musicVol: records.musicVol, sfxVol: records.sfxVol });
 
   root.innerHTML = templateHtml();
@@ -435,7 +459,6 @@ export function mount(root, options = {}) {
   const portal = document.createElement('div');
   portal.className = 'mod-toybox-portal';
   portal.innerHTML = portalHtml();
-  // 弹窗必须挂在 rootEl 内部，才能跟随「横屏放大」一起进入浏览器全屏（全屏只渲染 fullscreenElement 子树）
   rootEl.appendChild(portal);
 
   const $ = (sel, base = rootEl) => base.querySelector(sel);
@@ -467,7 +490,6 @@ export function mount(root, options = {}) {
     best: $('[data-best]'),
     toggleMusic: $('[data-toggle-music]'),
     toggleSfx: $('[data-toggle-sfx]'),
-    fullscreenBtn: $('[data-fullscreen]'),
     pauseBtn: $('[data-pause]'),
     bossBar: $('[data-boss]'),
     bossName: $('[data-boss-name]'),
@@ -485,24 +507,26 @@ export function mount(root, options = {}) {
     buffs: $('[data-buffs]'),
     hints: $('[data-hints]'),
     controls: $('[data-controls]'),
-    reloadBtn: $('[data-reload-btn]'),
     pauseBtnTouch: $('[data-pause-btn]'),
-    mSfxBtn: $('[data-m-sfx]'),
     mWave: $('[data-m-wave]'),
     mRemaining: $('[data-m-remaining]'),
     mScore: $('[data-m-score]'),
-    mHpFill: $('[data-m-hp-fill]'),
-    mHpText: $('[data-m-hp-text]'),
-    mAmmo: $('[data-m-ammo]'),
-    mCharge: $('[data-m-charge]'),
-    mSupply: $('[data-m-supply]'),
-    mWeapon: $('[data-m-weapon]'),
-    mReload: $('[data-m-reload]'),
+    mUltFill: $('[data-m-ult-fill]'),
     mUltLabel: $('[data-m-ult-label]'),
-    mAimState: $('[data-m-aim-state]'),
+    mtouch: $('[data-mtouch]'),
+    mboss: $('[data-mboss]'),
+    mbossName: $('[data-mboss-name]'),
+    mbossPhase: $('[data-mboss-phase]'),
+    mbossPct: $('[data-mboss-pct]'),
+    mbossFill: $('[data-mboss-fill]'),
+    mbossWhite: $('[data-mboss-white]'),
+    mbossShield: $('[data-mboss-shield]'),
+    mbossTubes: $$('[data-mboss-tube]'),
+    mbossTicks: $('.mod-toybox-mboss-ticks'),
+    levelUp: $('[data-levelup]'),
     sticks: {
-      move: { el: $('[data-stick="move"]'), knob: $('[data-knob="move"]'), active: false, pointerId: null, dx: 0, dy: 0, mag: 0 },
-      // v7 手机端只保留单移动摇杆，自动锁敌；aim 作为兼容占位，不渲染也不参与输入
+      move: { el: $('[data-stick="move"]'), knob: $('[data-knob-visual="move"]'), active: false, pointerId: null, dx: 0, dy: 0, mag: 0, startX: 0, startY: 0, max: 34 },
+      // 手机端只保留动态单移动摇杆；aim 作为兼容占位，不参与输入
       aim: { el: null, knob: null, active: false, pointerId: null, dx: 0, dy: 0, mag: 0 }
     },
     weaponModal: qp('[data-weapon-modal]'),
@@ -538,7 +562,6 @@ export function mount(root, options = {}) {
     settingAimAssist: qp('[data-setting-aim-assist]'),
     settingDamage: qp('[data-setting-damage]'),
     settingLowHp: qp('[data-setting-lowhp]'),
-    settingFsFallback: qp('[data-setting-fs-fallback]'),
     musicVolLabel: qp('[data-music-vol-label]'),
     sfxVolLabel: qp('[data-sfx-vol-label]'),
     stickScaleLabel: qp('[data-stick-scale-label]'),
@@ -557,7 +580,7 @@ export function mount(root, options = {}) {
   const abort = new AbortController();
   const signal = abort.signal;
   const keys = new Set();
-  const pointerState = { mouseDown: false, mouseWorldX: WORLD_W / 2, mouseWorldY: WORLD_H / 2, mouseInside: false };
+  const pointerState = { mouseDown: false, mouseWorldX: WORLD_W / 2, mouseWorldY: activeWorldH / 2, mouseInside: false };
   let rafId = 0;
   let lastTs = 0;
   let acc = 0;
@@ -614,9 +637,15 @@ export function mount(root, options = {}) {
 
   function createRunState(weaponId = 'peashooter') {
     const rng = createRng(((Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 1e9)) >>> 0 || 1);
-    const arena = buildArena('birthday');
+    const arena = buildArena('birthday', activeWorldH > WORLD_H);
     return {
       phase: 'ready',
+      worldW: activeWorldW,
+      worldH: activeWorldH,
+      bounds: activeBounds,
+      arenaTall: activeWorldH > WORLD_H,
+      mBoss: { wasAlive: false, prevHp: 0, delayedHp: 0, maxHp: 1, name: '', phase: 1, shield: 0,
+        hitUntil: 0, phaseUntil: 0, dyingUntil: 0, lastUpdate: 0 },
       time: 0,
       wave: 0,
       waveKind: 'normal',
@@ -630,7 +659,7 @@ export function mount(root, options = {}) {
       damageDisplayMode: records.damageDisplay,
       inputMode: detectTouch() ? 'touch' : 'mouse',
       mouse: { x: pointerState.mouseWorldX, y: pointerState.mouseWorldY, active: false },
-      camera: { x: 0, y: 0, w: WORLD_W, h: WORLD_H, scale: 1, mode: 'desktop', targetX: 0, targetY: 0 },
+      camera: { x: 0, y: 0, w: WORLD_W, h: activeWorldH, scale: 1, mode: 'desktop', targetX: 0, targetY: 0 },
       autoAim: { active: false, moving: false, targetId: 0, x: 0, y: 0, radius: 0 },
       keysDown: 0,
       shake: 0,
@@ -645,7 +674,8 @@ export function mount(root, options = {}) {
         autoShieldTimer: 0, burstQueue: [], burstIndex: 0, burstTimer: 0,
         speedPadTimer: 0, speedPadDx: 0, speedPadDy: 0,
         aimAngle: 0, moving: false, moveEngaged: false, autoAimTargetId: 0, walkClock: 0, stepTimer: 0, stepToggle: 0,
-        hurtFlash: 0, fireAnim: 0, fireTimer: 0, padCd: 0, spikeCd: 0, spikeSoundCd: 0, terrainKey: ''
+        hurtFlash: 0, fireAnim: 0, fireTimer: 0, padCd: 0, spikeCd: 0, spikeSoundCd: 0, terrainKey: '',
+        hpBarTimer: 0, hpBarFlash: 0, hpBarHeal: 0, lastHpShown: 100
       },
       enemies: [],
       bullets: createPool(POOL.bullets, () => ({ x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, life: 0, maxLife: 1, damage: 1, radius: 1.6, pierceLeft: 0, bounceLeft: 0, color: 'i', hitIds: [] })),
@@ -720,6 +750,15 @@ export function mount(root, options = {}) {
     p.reloadTotal = stats.reloadTime;
     p.chargeNeed = chargeNeedFor(0);
     p.charge = 0;
+    p.hpBarTimer = 2.2;
+    p.hpBarFlash = 0; p.hpBarHeal = 0; p.lastHpShown = p.hp;
+    g.mBoss = { wasAlive: false, prevHp: 0, delayedHp: 0, maxHp: 1, name: '', phase: 1, shield: 0,
+      hitUntil: 0, phaseUntil: 0, dyingUntil: 0, lastUpdate: 0 };
+    if (el.levelUp) el.levelUp.hidden = true;
+    if (el.mboss) el.mboss.hidden = true;
+    if (el.cardModal) { el.cardModal.hidden = true; el.cardModal.classList.remove('is-reveal'); }
+    if (el.specialModal) el.specialModal.hidden = true;
+    if (el.pauseModal) el.pauseModal.hidden = true;
     g.mouse.x = pointerState.mouseWorldX;
     g.mouse.y = pointerState.mouseWorldY;
     setCameraView(currentView || DESKTOP_VIEW, true);
@@ -731,7 +770,7 @@ export function mount(root, options = {}) {
     if (!g || !g.camera) return;
     const cam = g.camera;
     const maxX = Math.max(0, WORLD_W - cam.w);
-    const maxY = Math.max(0, WORLD_H - cam.h);
+    const maxY = Math.max(0, activeWorldH - cam.h);
     cam.x = clamp(cam.x, 0, maxX);
     cam.y = clamp(cam.y, 0, maxY);
   }
@@ -741,7 +780,7 @@ export function mount(root, options = {}) {
     const p = g.player;
     const cam = g.camera;
     const maxX = Math.max(0, WORLD_W - cam.w);
-    const maxY = Math.max(0, WORLD_H - cam.h);
+    const maxY = Math.max(0, activeWorldH - cam.h);
     cam.x = maxX > 0 ? clamp(p.x - cam.w * 0.5, 0, maxX) : 0;
     cam.y = maxY > 0 ? clamp(p.y - cam.h * 0.5, 0, maxY) : 0;
     cam.targetX = cam.x;
@@ -751,6 +790,19 @@ export function mount(root, options = {}) {
   function setCameraView(view, resetToPlayer = false) {
     if (!g || !g.camera || !view) return;
     const cam = g.camera;
+    const tall = view.id !== 'desktop';
+    activeWorldW = WORLD_W;
+    activeWorldH = tall ? MOBILE_WORLD_H : WORLD_H;
+    activeBounds = tall ? MOBILE_ARENA : ARENA;
+    g.worldW = activeWorldW;
+    g.worldH = activeWorldH;
+    g.bounds = activeBounds;
+    if (tall !== g.arenaTall) {
+      g.arenaTall = tall;
+      if (g.phase === 'ready') {
+        g.arena = buildArena(g.arenaId || 'birthday', tall);
+      }
+    }
     const changed = cam.w !== view.w || cam.h !== view.h || cam.scale !== view.scale || cam.mode !== view.id;
     cam.w = view.w;
     cam.h = view.h;
@@ -770,7 +822,7 @@ export function mount(root, options = {}) {
     const p = g.player;
     const cam = g.camera;
     const maxX = Math.max(0, WORLD_W - cam.w);
-    const maxY = Math.max(0, WORLD_H - cam.h);
+    const maxY = Math.max(0, activeWorldH - cam.h);
     let tx = cam.x;
     let ty = cam.y;
     if (maxX > 0) {
@@ -800,7 +852,7 @@ export function mount(root, options = {}) {
   function inCameraView(x, y, margin = 4) {
     if (!g || !g.camera) return true;
     const cam = g.camera;
-    if (cam.w >= WORLD_W && cam.h >= WORLD_H) return true;
+    if (cam.w >= WORLD_W && cam.h >= activeWorldH) return true;
     return x >= cam.x - margin && x <= cam.x + cam.w + margin && y >= cam.y - margin && y <= cam.y + cam.h + margin;
   }
 
@@ -861,32 +913,32 @@ export function mount(root, options = {}) {
   function spawnPointFor(radius) {
     const p = g.player;
     const cam = g.camera;
-    const narrow = Boolean(cam && cam.w < WORLD_W);
+    const narrow = Boolean(cam && (cam.w < activeWorldW || cam.h < activeWorldH));
     const candidates = [];
     if (narrow) {
       // 移动端视口更窄：优先在当前可见镜头内、留出画布边距的位置生成，避免刷在屏幕外远处卡住
-      const vx0 = Math.max(ARENA.left + 14, cam.x + 14);
-      const vx1 = Math.min(ARENA.right - 14, cam.x + cam.w - 14);
-      const vy0 = Math.max(ARENA.top + 14, cam.y + 14);
-      const vy1 = Math.min(ARENA.bottom - 14, cam.y + cam.h - 14);
+      const vx0 = Math.max(activeBounds.left + 14, cam.x + 14);
+      const vx1 = Math.min(activeBounds.right - 14, cam.x + cam.w - 14);
+      const vy0 = Math.max(activeBounds.top + 14, cam.y + 14);
+      const vy1 = Math.min(activeBounds.bottom - 14, cam.y + cam.h - 14);
       if (vx1 > vx0 && vy1 > vy0) {
         for (let i = 0; i < 12; i += 1) candidates.push({ x: vx0 + g.rng() * (vx1 - vx0), y: vy0 + g.rng() * (vy1 - vy0) });
       }
     }
     for (let i = 0; i < 6; i += 1) {
       candidates.push({
-        x: ARENA.left + 16 + g.rng() * (ARENA.right - ARENA.left - 32),
-        y: ARENA.top + 16 + g.rng() * (ARENA.bottom - ARENA.top - 32)
+        x: activeBounds.left + 16 + g.rng() * (activeBounds.right - activeBounds.left - 32),
+        y: activeBounds.top + 16 + g.rng() * (activeBounds.bottom - activeBounds.top - 32)
       });
     }
-    const edge = shuffle(SPAWN_POINTS, g.rng);
+    const edge = shuffle(spawnPoints(), g.rng);
     for (const pt of edge) {
       candidates.push({ x: pt[0] + (g.rng() - 0.5) * 18, y: pt[1] + (g.rng() - 0.5) * 14 });
     }
     const valid = [];
     for (const c of candidates) {
       const pt = { x: c.x, y: c.y };
-      resolveObstacleCollision(pt, radius + 1, g.arena.obstacles);
+      resolveObstacleCollision(pt, radius + 1, g.arena.obstacles, activeBounds);
       const d = Math.hypot(pt.x - p.x, pt.y - p.y);
       if (d < 58 || queryObstacleHit(pt.x, pt.y, radius + 1, g.arena.obstacles)) continue;
       // 尽量避开上一次刷怪点，避免所有敌人从同一个角落排队出来
@@ -896,21 +948,26 @@ export function mount(root, options = {}) {
     }
     let chosen = null;
     if (narrow) {
-      const visible = valid.filter((pt) => inCameraView(pt.x, pt.y, 6));
+      // 严格限定在当前镜头可见矩形内（不借用 inCameraView 的越界余量），避免生成在屏幕仍看不见的边缘
+      const vxMin = Math.max(activeBounds.left + 2, cam.x + 2);
+      const vxMax = Math.min(activeBounds.right - 2, cam.x + cam.w - 2);
+      const vyMin = Math.max(activeBounds.top + 2, cam.y + 2);
+      const vyMax = Math.min(activeBounds.bottom - 2, cam.y + cam.h - 2);
+      const visible = valid.filter((pt) => pt.x >= vxMin && pt.x <= vxMax && pt.y >= vyMin && pt.y <= vyMax);
       if (visible.length) chosen = visible[Math.floor(g.rng() * visible.length)];
     }
     if (!chosen && valid.length) chosen = valid[Math.floor(g.rng() * valid.length)];
     if (!chosen && narrow) {
       // 保底：在当前镜头内再试一轮（可放宽与玩家距离，但不越过障碍/世界边界）
       for (let i = 0; i < 40 && !chosen; i += 1) {
-        const x = clamp(cam.x + 12 + g.rng() * Math.max(1, cam.w - 24), ARENA.left + radius + 2, ARENA.right - radius - 2);
-        const y = clamp(cam.y + 12 + g.rng() * Math.max(1, cam.h - 24), ARENA.top + radius + 2, ARENA.bottom - radius - 2);
+        const x = clamp(cam.x + 12 + g.rng() * Math.max(1, cam.w - 24), activeBounds.left + radius + 2, activeBounds.right - radius - 2);
+        const y = clamp(cam.y + 12 + g.rng() * Math.max(1, cam.h - 24), activeBounds.top + radius + 2, activeBounds.bottom - radius - 2);
         if (queryObstacleHit(x, y, radius + 1, g.arena.obstacles)) continue;
         if (Math.hypot(x - p.x, y - p.y) < 26) continue;
         chosen = { x, y };
       }
     }
-    const fallback = chosen || { x: ARENA.left + 22, y: ARENA.top + 22 };
+    const fallback = chosen || { x: activeBounds.left + 22, y: activeBounds.top + 22 };
     g.lastSpawnPoint = fallback;
     return fallback;
   }
@@ -923,13 +980,13 @@ export function mount(root, options = {}) {
       const obs = g.arena.obstacles;
       if (obs.length) {
         const cam = g.camera;
-        const visibleObs = cam && cam.w < WORLD_W
+        const visibleObs = cam && (cam.w < activeWorldW || cam.h < activeWorldH)
           ? obs.filter((o) => o.x + o.w > cam.x - 10 && o.x < cam.x + cam.w + 10 && o.y + o.h > cam.y - 10 && o.y < cam.y + cam.h + 10)
           : obs;
         const pool = visibleObs.length ? visibleObs : obs;
         const o = pool[Math.floor(g.rng() * pool.length)];
-        x = clamp(o.x + o.w / 2 + (g.rng() - 0.5) * 6, ARENA.left + 4, ARENA.right - 4);
-        y = clamp(o.y - 4, ARENA.top + 4, ARENA.bottom - 4);
+        x = clamp(o.x + o.w / 2 + (g.rng() - 0.5) * 6, activeBounds.left + 4, activeBounds.right - 4);
+        y = clamp(o.y - 4, activeBounds.top + 4, activeBounds.bottom - 4);
       }
     }
     if (x === undefined || y === undefined || x === null || y === null) {
@@ -1027,7 +1084,8 @@ export function mount(root, options = {}) {
     g.chaosRule = g.wavePlan.chaosRuleId ? (CHAOS_RULES.find((r) => r.id === g.wavePlan.chaosRuleId) || null) : null;
     g.noHitWave = true;
     const templateId = pickArenaTemplate(waveNumber, g.rng, g.lastArenaId);
-    g.arena = buildArena(templateId);
+    g.arena = buildArena(templateId, activeWorldH > WORLD_H);
+    g.arenaTall = activeWorldH > WORLD_H;
     g.arenaId = g.arena.id;
     g.lastArenaId = g.arena.id;
     g.waveTime = 0;
@@ -1046,10 +1104,11 @@ export function mount(root, options = {}) {
     // 换图后主角回到安全出生点，避免卡进新地图的障碍物
     g.player.x = PLAYER_START.x;
     g.player.y = PLAYER_START.y;
+    g.player.hpBarTimer = 2.0; g.player.lastHpShown = g.player.hp;
     g.player.speedPadTimer = 0;
     g.player.speedPadDx = 0;
     g.player.speedPadDy = 0;
-    resolveObstacleCollision(g.player, g.player.radius, g.arena.obstacles);
+    resolveObstacleCollision(g.player, g.player.radius, g.arena.obstacles, activeBounds);
     const plan = g.wavePlan;
     let bannerText = `WAVE ${waveNumber}`;
     let bannerSub = 'POP THE TOYS!';
@@ -1608,10 +1667,10 @@ function applySlow(e, time, mult) {
     // 固定敌人、障碍物绑定敌人、Boss 默认不吃普通击退；鲸鱼大招 forceKnock 可强制上推（Boss 减半）
     if ((opts.knockX || opts.knockY) && ((!def.static && !def.obstacleBound && !def.boss) || opts.forceKnock)) {
       const km = opts.forceKnock && def.boss ? 0.35 : 1;
-      const nx = clamp(e.x + (opts.knockX || 0) * km, ARENA.left + e.radius, ARENA.right - e.radius);
-      const ny = clamp(e.y + (opts.knockY || 0) * km, ARENA.top + e.radius, ARENA.bottom - e.radius);
+      const nx = clamp(e.x + (opts.knockX || 0) * km, activeBounds.left + e.radius, activeBounds.right - e.radius);
+      const ny = clamp(e.y + (opts.knockY || 0) * km, activeBounds.top + e.radius, activeBounds.bottom - e.radius);
       e.x = nx; e.y = ny;
-      if (!opts.forceKnock) resolveObstacleCollision(e, e.radius, g.arena.obstacles);
+      if (!opts.forceKnock) resolveObstacleCollision(e, e.radius, g.arena.obstacles, activeBounds);
     }
     // Boss 词缀：荆棘，受击向四周弹射糖弹
     if (e.type === 'boss' && e.affixes && e.affixes.includes('thorn') && g.time >= (e.affixThornCd || 0)) {
@@ -1740,19 +1799,19 @@ function applySlow(e, time, mult) {
     const p = alloc(g.pickups);
     if (!p) return null;
     p.kind = kind;
-    p.x = clamp(x, ARENA.left + 6, ARENA.right - 6);
-    p.y = clamp(y, ARENA.top + 6, ARENA.bottom - 6);
+    p.x = clamp(x, activeBounds.left + 6, activeBounds.right - 6);
+    p.y = clamp(y, activeBounds.top + 6, activeBounds.bottom - 6);
     const cam = g.camera;
-    if (cam && cam.w < WORLD_W) {
+    if (cam && (cam.w < activeWorldW || cam.h < activeWorldH)) {
       // 移动端镜头更窄时把掉落收束在当前视口内，避免拾取物落在屏幕外死角
-      const lx = Math.max(ARENA.left + 6, cam.x + 8);
-      const rx = Math.min(ARENA.right - 6, cam.x + cam.w - 8);
-      const ty = Math.max(ARENA.top + 6, cam.y + 8);
-      const by = Math.min(ARENA.bottom - 6, cam.y + cam.h - 8);
+      const lx = Math.max(activeBounds.left + 6, cam.x + 8);
+      const rx = Math.min(activeBounds.right - 6, cam.x + cam.w - 8);
+      const ty = Math.max(activeBounds.top + 6, cam.y + 8);
+      const by = Math.min(activeBounds.bottom - 6, cam.y + cam.h - 8);
       if (rx > lx) p.x = clamp(p.x, lx, rx);
       if (by > ty) p.y = clamp(p.y, ty, by);
     }
-    resolveObstacleCollision(p, 5, g.arena.obstacles);
+    resolveObstacleCollision(p, 5, g.arena.obstacles, activeBounds);
     p.age = 0;
     p.life = 16;
     p.vx = 0;
@@ -1770,6 +1829,9 @@ function applySlow(e, time, mult) {
       p.shieldTimer = 0;
       p.invuln = Math.max(p.invuln, 0.35);
       p.hurtFlash = 0.16;
+      p.hpBarTimer = Math.max(p.hpBarTimer || 0, 2.0);
+      p.hpBarFlash = Math.max(p.hpBarFlash || 0, 0.22);
+      p.lastHpShown = p.hp;
       addShake(3);
       audio.sfx('shield_break');
       addFloat(p.x, p.y - 14, 'SHIELD BREAK', '#C8F0FF', 1, 0.8);
@@ -1795,6 +1857,7 @@ function applySlow(e, time, mult) {
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = PLAYER_BASE.invuln;
     p.hurtFlash = 0.3;
+    p.hpBarTimer = 2.6; p.hpBarFlash = 0.35; p.hpBarHeal = 0; p.lastHpShown = p.hp;
     g.noHitWave = false;
     g.combo = 0;
     g.comboTimer = 0;
@@ -1807,7 +1870,7 @@ function applySlow(e, time, mult) {
       const ang = Math.atan2(p.y - opts.sourceY, p.x - opts.sourceX);
       p.x += Math.cos(ang) * 9;
       p.y += Math.sin(ang) * 9;
-      if (!p.stats.ghost) resolveObstacleCollision(p, p.radius, g.arena.obstacles);
+      if (!p.stats.ghost) resolveObstacleCollision(p, p.radius, g.arena.obstacles, activeBounds);
     }
     // 天使·免死金牌：每局一次免疫致命伤
     if (p.hp <= 0 && p.stats.cheatDeath && !p.cheatDeathUsed) {
@@ -1926,10 +1989,10 @@ function applySlow(e, time, mult) {
     p.x += (mx * speed + convX + p.speedPadDx * padFactor) * dt;
     p.y += (my * speed + convY + p.speedPadDy * padFactor) * dt;
     if (stats.ghost) {
-      p.x = Math.max(ARENA.left + p.radius, Math.min(ARENA.right - p.radius, p.x));
-      p.y = Math.max(ARENA.top + p.radius, Math.min(ARENA.bottom - p.radius, p.y));
+      p.x = Math.max(activeBounds.left + p.radius, Math.min(activeBounds.right - p.radius, p.x));
+      p.y = Math.max(activeBounds.top + p.radius, Math.min(activeBounds.bottom - p.radius, p.y));
     } else {
-      resolveObstacleCollision(p, p.radius, arena.obstacles);
+      resolveObstacleCollision(p, p.radius, arena.obstacles, activeBounds);
     }
     const moved = Math.hypot(p.x - beforeX, p.y - beforeY);
     p.moving = moved > 0.12;
@@ -1950,6 +2013,10 @@ function applySlow(e, time, mult) {
     if (p.spikeSoundCd > 0) p.spikeSoundCd -= dt;
     if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
     if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+    if (p.hpBarTimer > 0) p.hpBarTimer = Math.max(0, p.hpBarTimer - dt);
+    if (p.hpBarFlash > 0) p.hpBarFlash = Math.max(0, p.hpBarFlash - dt);
+    if (p.hpBarHeal > 0) p.hpBarHeal = Math.max(0, p.hpBarHeal - dt);
+    if (p.lastHpShown === undefined) p.lastHpShown = p.hp;
     if (p.fireAnim > 0) p.fireAnim = Math.max(0, p.fireAnim - dt);
     if (p.shieldTimer > 0) { p.shieldTimer = Math.max(0, p.shieldTimer - dt); if (p.shieldTimer === 0) addFloat(p.x, p.y - 14, 'SHIELD END', '#C8F0FF', 1, 0.6); }
     // 天使·圣光壁垒：每 12 秒自动生成一层护盾
@@ -2050,7 +2117,7 @@ function applySlow(e, time, mult) {
   function moveEnemy(e, vx, vy, dt) {
     e.x += vx * dt;
     e.y += vy * dt;
-    resolveObstacleCollision(e, e.radius, g.arena.obstacles);
+    resolveObstacleCollision(e, e.radius, g.arena.obstacles, activeBounds);
   }
 
   function steerToward(e, tx, ty, speed, dt) {
@@ -2201,7 +2268,7 @@ function applySlow(e, time, mult) {
       const nx = e.x + e.vx * dt;
       const ny = e.y + e.vy * dt;
       const hitObstacle = Boolean(queryObstacleHit(nx, ny, e.radius, g.arena.obstacles));
-      const hitWall = nx <= ARENA.left + e.radius || nx >= ARENA.right - e.radius || ny <= ARENA.top + e.radius || ny >= ARENA.bottom - e.radius;
+      const hitWall = nx <= activeBounds.left + e.radius || nx >= activeBounds.right - e.radius || ny <= activeBounds.top + e.radius || ny >= activeBounds.bottom - e.radius;
       if (hitObstacle || hitWall) {
         e.state = 'stun';
         e.timer = def.stunTime;
@@ -2478,7 +2545,7 @@ function applySlow(e, time, mult) {
         const ang = g.rng() * Math.PI * 2;
         const rad = def.blinkRangeMin + g.rng() * (def.blinkRangeMax - def.blinkRangeMin);
         const pt = { x: p.x + Math.cos(ang) * rad, y: p.y + Math.sin(ang) * rad };
-        resolveObstacleCollision(pt, e.radius + 1, g.arena.obstacles);
+        resolveObstacleCollision(pt, e.radius + 1, g.arena.obstacles, activeBounds);
         e.x = pt.x; e.y = pt.y;
         e.invuln = 0.12;
         e.blinkAngle = Math.atan2(p.y - e.y, p.x - e.x);
@@ -2519,7 +2586,7 @@ function applySlow(e, time, mult) {
       const ang = g.rng() * Math.PI * 2;
       const rad = def.blinkRangeMin + g.rng() * (def.blinkRangeMax - def.blinkRangeMin);
       const pt = { x: p.x + Math.cos(ang) * rad, y: p.y + Math.sin(ang) * rad };
-      resolveObstacleCollision(pt, e.radius + 1, g.arena.obstacles);
+      resolveObstacleCollision(pt, e.radius + 1, g.arena.obstacles, activeBounds);
       e.x = pt.x; e.y = pt.y;
       e.invuln = 0.12;
       e.blinkAngle = Math.atan2(p.y - e.y, p.x - e.x);
@@ -2592,7 +2659,7 @@ function applySlow(e, time, mult) {
       e.timer -= dt;
       const nx = e.x + e.vx * dt;
       const ny = e.y + e.vy * dt;
-      const hitWall = nx <= ARENA.left + e.radius || nx >= ARENA.right - e.radius || ny <= ARENA.top + e.radius || ny >= ARENA.bottom - e.radius;
+      const hitWall = nx <= activeBounds.left + e.radius || nx >= activeBounds.right - e.radius || ny <= activeBounds.top + e.radius || ny >= activeBounds.bottom - e.radius;
       if (hitWall || queryObstacleHit(nx, ny, e.radius, g.arena.obstacles)) {
         e.bossState = 'idle';
         e.chargeCooldown = base === 'duck' && e.bossPhase >= 2 ? 1.5 : 2.8;
@@ -2943,7 +3010,7 @@ function updateSlingshot(e, dt) {
     } else if (ult.id === 'whale-rush') {
       // P1 大肥鲸全屏效果：从舞台下边界外全宽向上横扫，所有敌人（含固定怪）都被海浪向上击退
       g.ultWhale = {
-        active: true, x: WORLD_W / 2, y: ARENA.bottom + 34, waveY: ARENA.bottom + 34,
+        active: true, x: WORLD_W / 2, y: activeBounds.bottom + 34, waveY: activeBounds.bottom + 34,
         t: 0, dur: 1.15, hitIds: []
       };
       addShake(6);
@@ -2987,8 +3054,8 @@ function updateSlingshot(e, dt) {
     if (g.ultWhale && g.ultWhale.active) {
       const w = g.ultWhale;
       w.t += dt;
-      const startY = ARENA.bottom + 34;
-      const endY = ARENA.top - 34;
+      const startY = activeBounds.bottom + 34;
+      const endY = activeBounds.top - 34;
       w.y = startY + (endY - startY) * Math.min(1, w.t / w.dur);
       w.waveY = w.y;
       w.x = WORLD_W / 2;
@@ -3184,10 +3251,10 @@ function updateEnemies(dt) {
       }
       // arena bounds reflect / die
       let bounced = false;
-      if (b.x < ARENA.left + b.radius) { b.x = ARENA.left + b.radius; b.vx = Math.abs(b.vx); bounced = true; }
-      else if (b.x > ARENA.right - b.radius) { b.x = ARENA.right - b.radius; b.vx = -Math.abs(b.vx); bounced = true; }
-      if (b.y < ARENA.top + b.radius) { b.y = ARENA.top + b.radius; b.vy = Math.abs(b.vy); bounced = true; }
-      else if (b.y > ARENA.bottom - b.radius) { b.y = ARENA.bottom - b.radius; b.vy = -Math.abs(b.vy); bounced = true; }
+      if (b.x < activeBounds.left + b.radius) { b.x = activeBounds.left + b.radius; b.vx = Math.abs(b.vx); bounced = true; }
+      else if (b.x > activeBounds.right - b.radius) { b.x = activeBounds.right - b.radius; b.vx = -Math.abs(b.vx); bounced = true; }
+      if (b.y < activeBounds.top + b.radius) { b.y = activeBounds.top + b.radius; b.vy = Math.abs(b.vy); bounced = true; }
+      else if (b.y > activeBounds.bottom - b.radius) { b.y = activeBounds.bottom - b.radius; b.vy = -Math.abs(b.vy); bounced = true; }
       if (bounced) {
         if (b.bounceLeft > 0) {
           b.bounceLeft -= 1;
@@ -3332,7 +3399,7 @@ function updateEnemies(dt) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.life -= dt;
-      const out = b.x <= ARENA.left + b.radius || b.x >= ARENA.right - b.radius || b.y <= ARENA.top + b.radius || b.y >= ARENA.bottom - b.radius;
+      const out = b.x <= activeBounds.left + b.radius || b.x >= activeBounds.right - b.radius || b.y <= activeBounds.top + b.radius || b.y >= activeBounds.bottom - b.radius;
       if (b.life <= 0 || out || queryObstacleHit(b.x, b.y, b.radius, arena.obstacles)) { explodeBubble(b); continue; }
       for (const e of g.enemies) {
         if (e.dead) continue;
@@ -3356,10 +3423,10 @@ function updateEnemies(dt) {
       // 弹弹糖：撞墙 / 障碍反弹
       if (isBounce) {
         let hit = false;
-        if (b.x < ARENA.left + b.radius) { b.x = ARENA.left + b.radius; b.vx = Math.abs(b.vx); hit = true; }
-        else if (b.x > ARENA.right - b.radius) { b.x = ARENA.right - b.radius; b.vx = -Math.abs(b.vx); hit = true; }
-        if (b.y < ARENA.top + b.radius) { b.y = ARENA.top + b.radius; b.vy = Math.abs(b.vy); hit = true; }
-        else if (b.y > ARENA.bottom - b.radius) { b.y = ARENA.bottom - b.radius; b.vy = -Math.abs(b.vy); hit = true; }
+        if (b.x < activeBounds.left + b.radius) { b.x = activeBounds.left + b.radius; b.vx = Math.abs(b.vx); hit = true; }
+        else if (b.x > activeBounds.right - b.radius) { b.x = activeBounds.right - b.radius; b.vx = -Math.abs(b.vx); hit = true; }
+        if (b.y < activeBounds.top + b.radius) { b.y = activeBounds.top + b.radius; b.vy = Math.abs(b.vy); hit = true; }
+        else if (b.y > activeBounds.bottom - b.radius) { b.y = activeBounds.bottom - b.radius; b.vy = -Math.abs(b.vy); hit = true; }
         const ob = queryObstacleHit(b.x, b.y, b.radius, arena.obstacles);
         if (ob) {
           const prevOutsideX = prevX <= ob.x || prevX >= ob.x + ob.w;
@@ -3374,12 +3441,12 @@ function updateEnemies(dt) {
           b.bounces -= 1;
           spawnParticles(b.x, b.y, 2, ['b', 'w'], 30);
           audio.sfx('bouncer_bounce', { throttle: 80, pitch: 1 + (3 - b.bounces) * 0.08 });
-          if (b.bounces <= 0 && (b.x <= ARENA.left + b.radius + 1 || b.x >= ARENA.right - b.radius - 1 || b.y <= ARENA.top + b.radius + 1 || b.y >= ARENA.bottom - b.radius - 1)) {
+          if (b.bounces <= 0 && (b.x <= activeBounds.left + b.radius + 1 || b.x >= activeBounds.right - b.radius - 1 || b.y <= activeBounds.top + b.radius + 1 || b.y >= activeBounds.bottom - b.radius - 1)) {
             b.active = false;
             continue;
           }
         }
-      } else if (b.x < ARENA.left || b.x > ARENA.right || b.y < ARENA.top || b.y > ARENA.bottom) {
+      } else if (b.x < activeBounds.left || b.x > activeBounds.right || b.y < activeBounds.top || b.y > activeBounds.bottom) {
         b.active = false;
         spawnParticles(b.x, b.y, 2, ['w', 's'], 24);
         continue;
@@ -3499,8 +3566,10 @@ function updateEnemies(dt) {
       g.waveSpawnIndex += 1;
       if (sp.type === 'boss') {
         const cam = g.camera;
-        const bx = cam && cam.w < WORLD_W ? clamp(cam.x + cam.w / 2, ARENA.left + 30, ARENA.right - 30) : WORLD_W / 2;
-        const by = cam && cam.h < WORLD_H ? clamp(cam.y + Math.min(44, cam.h * 0.3), ARENA.top + 20, ARENA.bottom - 30) : 46;
+        const bx = cam && cam.w < activeWorldW ? clamp(cam.x + cam.w / 2, activeBounds.left + 30, activeBounds.right - 30) : activeWorldW / 2;
+        const by = cam && cam.h < activeWorldH
+          ? clamp(cam.y + Math.min(116, cam.h * 0.45), activeBounds.top + 24, activeBounds.bottom - 30)
+          : 46;
         spawnEnemy('boss', bx, by, {
           tier: sp.tier || Math.floor(g.wave / 10), variant: sp.variant, affixes: plan.bossAffixes || [], scale: plan.scale, elite: false
         });
@@ -3564,6 +3633,7 @@ function updateEnemies(dt) {
       updateReactions(dt);
       if (g.phase !== 'playing') return;
       updatePickups(dt);
+      syncHpBarFeedback();
       if (checkChargeFull()) return;
       updateParticles(dt);
       return;
@@ -3580,8 +3650,20 @@ function updateEnemies(dt) {
     updateReactions(dt);
     updateParticles(dt);
     updatePickups(dt);
+    syncHpBarFeedback();
     if (checkChargeFull()) return;
     updatePortal(dt);
+  }
+
+  function syncHpBarFeedback() {
+    const p = g && g.player;
+    if (!p) return;
+    if (p.lastHpShown === undefined) p.lastHpShown = p.hp;
+    if (p.hp > p.lastHpShown + 0.01) {
+      p.hpBarHeal = Math.max(p.hpBarHeal || 0, 0.45);
+      p.hpBarTimer = Math.max(p.hpBarTimer || 0, 2.4);
+    }
+    p.lastHpShown = p.hp;
   }
 
   /* ---------------------------- HUD / modals ----------------------------- */
@@ -3592,6 +3674,86 @@ function updateEnemies(dt) {
     if (hudCache[key] === value) return;
     hudCache[key] = value;
     node.textContent = value;
+  }
+
+  // v8 移动端 BOSS 专属血条：登场全程常驻顶部安全区；DNF 延迟白条/受击反馈/阶段变化/多管分段/死亡碎裂收场
+  function updateMobileBossHud() {
+    if (!el.mboss || !g) return;
+    const now = performance.now();
+    const b = g.mBoss || (g.mBoss = { wasAlive: false, prevHp: 0, delayedHp: 0, maxHp: 1, name: '', phase: 1, shield: 0, hitUntil: 0, phaseUntil: 0, dyingUntil: 0, lastUpdate: now });
+    const dtFrame = b.lastUpdate ? Math.min(0.06, Math.max(0, (now - b.lastUpdate) / 1000)) : 0.016;
+    b.lastUpdate = now;
+    const boss = g.boss && !g.boss.dead ? g.boss : null;
+    if (boss) {
+      if (!b.wasAlive || b.maxHp !== boss.maxHp) {
+        b.delayedHp = boss.hp;
+        b.prevHp = boss.hp;
+        b.maxHp = Math.max(1, boss.maxHp);
+        b.phase = boss.bossPhase || 1;
+        b.dyingUntil = 0;
+        b.phaseUntil = 0;
+      }
+      b.wasAlive = true;
+      b.name = boss.bossName || ENEMY_TYPES.boss.name || '糖果巨像';
+      b.phase = boss.bossPhase || 1;
+      b.shield = Math.max(0, boss.bossShield || 0);
+      const hp = Math.max(0, boss.hp);
+      if (hp < b.prevHp - 0.01) { b.hitUntil = now + 240; b.phaseUntil = Math.max(b.phaseUntil, now + 80); }
+      if (hp > b.delayedHp) b.delayedHp = hp;
+      else b.delayedHp = Math.max(hp, b.delayedHp - b.maxHp * 0.42 * dtFrame);
+      b.prevHp = hp;
+      const pct = Math.max(0, Math.min(100, (hp / b.maxHp) * 100));
+      const delayedPct = Math.max(pct, Math.min(100, (b.delayedHp / b.maxHp) * 100));
+      el.mboss.hidden = false;
+      el.mboss.classList.remove('is-dying');
+      el.mboss.classList.toggle('is-hit', now < b.hitUntil);
+      el.mboss.classList.toggle('is-phase', now < b.phaseUntil + 560);
+      el.mboss.classList.toggle('is-shield', b.shield > 0);
+      el.mboss.dataset.phase = String(b.phase);
+      setText(el.mbossName, 'mbossName', b.name);
+      setText(el.mbossPhase, 'mbossPhase', `阶段 ${b.phase}/3`);
+      setText(el.mbossPct, 'mbossPct', `${Math.round(pct)}%`);
+      if (el.mbossFill) el.mbossFill.style.width = `${pct}%`;
+      if (el.mbossWhite) el.mbossWhite.style.width = `${delayedPct}%`;
+      if (el.mbossShield) {
+        el.mbossShield.hidden = b.shield <= 0;
+        el.mbossShield.style.width = `${Math.max(0, Math.min(100, (b.shield / b.maxHp) * 100))}%`;
+      }
+      if (el.mbossTubes) {
+        const tubeSpan = b.maxHp / el.mbossTubes.length;
+        for (let i = 0; i < el.mbossTubes.length; i += 1) {
+          const v = Math.max(0, Math.min(1, (hp - tubeSpan * i) / Math.max(1, tubeSpan)));
+          el.mbossTubes[i].style.width = `${Math.round(v * 100)}%`;
+          el.mbossTubes[i].parentElement.classList.toggle('is-empty', v <= 0);
+          el.mbossTubes[i].parentElement.classList.toggle('is-active', v > 0 && v < 1);
+        }
+      }
+      return;
+    }
+    if (b.wasAlive) {
+      b.wasAlive = false;
+      b.prevHp = 0;
+      b.delayedHp = 0;
+      b.hitUntil = 0;
+      b.phaseUntil = 0;
+      b.dyingUntil = now + 540;
+    }
+    if (b.dyingUntil && now < b.dyingUntil) {
+      el.mboss.hidden = false;
+      el.mboss.classList.remove('is-hit', 'is-phase');
+      el.mboss.classList.add('is-dying');
+      setText(el.mbossName, 'mbossName', b.name || 'BOSS');
+      setText(el.mbossPhase, 'mbossPhase', '击破');
+      setText(el.mbossPct, 'mbossPct', '0%');
+      if (el.mbossFill) el.mbossFill.style.width = '0%';
+      if (el.mbossWhite) el.mbossWhite.style.width = '0%';
+      if (el.mbossShield) el.mbossShield.hidden = true;
+      if (el.mbossTubes) for (const tube of el.mbossTubes) { tube.style.width = '0%'; tube.parentElement.classList.add('is-empty'); tube.parentElement.classList.remove('is-active'); }
+      return;
+    }
+    b.dyingUntil = 0;
+    el.mboss.hidden = true;
+    el.mboss.classList.remove('is-hit', 'is-phase', 'is-dying', 'is-shield');
   }
 
   function updateHud() {
@@ -3622,7 +3784,6 @@ function updateEnemies(dt) {
     if (el.hpFill) el.hpFill.style.width = `${hpPct}%`;
     if (el.mHpFill) { el.mHpFill.style.width = `${hpPct}%`; el.mHpFill.classList.toggle('is-low', hpPct <= 30); }
     setText(el.hpText, 'hpText', `${Math.ceil(p.hp)}/${p.maxHp}`);
-    setText(el.mHpText, 'mHpText', `${Math.ceil(p.hp)}/${p.maxHp}`);
     rootEl.classList.toggle('is-lowhp', p.hp > 0 && p.hp / p.maxHp < 0.3);
     rootEl.dataset.lowhp = records.lowHpGlow ? '1' : '0';
     const need = p.chargeNeed || chargeNeedFor(g.stats.cardsPicked, g.player.recoveryCount || 0);
@@ -3642,7 +3803,6 @@ function updateEnemies(dt) {
     if (el.mAmmo) el.mAmmo.classList.toggle('is-empty', p.ammo <= 0);
     setText(el.reloadText, 'reloadText', p.reloadTimer > 0 ? `换弹 ${p.reloadTimer.toFixed(1)}s` : '');
     if (el.mReload) el.mReload.textContent = p.reloadTimer > 0 ? `${p.reloadTimer.toFixed(1)}s` : '换弹';
-    if (el.reloadBtn) el.reloadBtn.classList.toggle('is-reloading', p.reloadTimer > 0);
     const totalCards = totalCardCount(p.upgrades);
     setText(el.supply, 'supply', `${totalCards}/${CARD_HAND_CAP}`);
     setText(el.mSupply, 'mSupply', `${totalCards}/${CARD_HAND_CAP}`);
@@ -3666,40 +3826,17 @@ function updateEnemies(dt) {
       el.ultBtn.classList.toggle('is-cooling', ultCooling);
     }
     setText(el.ultLabel, 'ultLabel', ultCooling ? `${Math.ceil(g.ultCooldown)}s` : (ultReady ? '就绪' : `${Math.floor(g.ultEnergy)}%`));
-    setText(el.mUltLabel, 'mUltLabel', ultCooling ? `冷却${Math.ceil(g.ultCooldown)}s` : (ultReady ? '就绪' : `${Math.floor(g.ultEnergy)}/${ult.energyMax}`));
+    if (el.mUltFill) el.mUltFill.style.width = `${ultPct}%`;
+    setText(el.mUltLabel, 'mUltLabel', ultCooling ? `${Math.ceil(g.ultCooldown)}s` : (ultReady ? 'READY' : `${Math.floor(g.ultEnergy)}`));
+    if (el.ultBtn) {
+      el.ultBtn.classList.toggle('is-ready', ultReady);
+      el.ultBtn.classList.toggle('is-cooling', ultCooling);
+    }
     if (el.ultBtn) {
       el.ultBtn.disabled = !ultReady && !ultCooling ? g.ultEnergy < ult.energyMax : false;
       el.ultBtn.setAttribute('aria-label', ultReady ? '释放大招（已就绪）' : '大招充能中');
     }
-    if (el.mAimState) {
-      const aa = g.autoAim || {};
-      let aimText = '待机';
-      if (g.inputMode === 'touch') {
-        if (p.reloadTimer > 0) aimText = '换弹';
-        else if (p.moveEngaged) aimText = '移动停火';
-        else if (aa.active) aimText = '自动锁敌';
-        else aimText = '待机';
-      }
-      setText(el.mAimState, 'mAimState', aimText);
-      if (el.mAimState) {
-        el.mAimState.dataset.mode = p.reloadTimer > 0 ? 'reload' : (p.moveEngaged ? 'move' : (aa.active ? 'lock' : 'idle'));
-        el.mAimState.classList.toggle('is-lock', Boolean(aa.active) && !p.moveEngaged && p.reloadTimer <= 0);
-      }
-    }
-    // 主角走到舞台边缘/角落时，动态淡出对应的叠加 HUD，避免被摇杆/状态面板/顶部读数长期挡住
-    if (g.inputMode === 'touch' && g.camera && (g.phase === 'playing' || g.phase === 'portal' || g.phase === 'paused')) {
-      const sx = (p.x - g.camera.x) / Math.max(1, g.camera.w);
-      const sy = (p.y - g.camera.y) / Math.max(1, g.camera.h);
-      const low = sy > 0.78;
-      const high = sy < 0.2;
-      rootEl.classList.toggle('hud-dodge-left', low && sx < 0.34);
-      rootEl.classList.toggle('hud-dodge-right', low && sx > 0.66);
-      rootEl.classList.toggle('hud-dodge-top-left', high && sx < 0.34);
-      rootEl.classList.toggle('hud-dodge-top-mid', high && sx >= 0.34 && sx < 0.68);
-      rootEl.classList.toggle('hud-dodge-top-right', high && sx >= 0.68);
-    } else {
-      rootEl.classList.remove('hud-dodge-left', 'hud-dodge-right', 'hud-dodge-top-left', 'hud-dodge-top-mid', 'hud-dodge-top-right');
-    }
+    rootEl.classList.remove('hud-dodge-left', 'hud-dodge-right', 'hud-dodge-top-left', 'hud-dodge-top-mid', 'hud-dodge-top-right');
     if (el.readyUltPick) {
       for (const btn of el.readyUltPick.querySelectorAll('[data-ult-pick]')) {
         btn.classList.toggle('is-active', btn.dataset.ultPick === selectedUltId);
@@ -3736,14 +3873,10 @@ function updateEnemies(dt) {
     } else {
       el.bossBar.hidden = true;
     }
+    updateMobileBossHud();
     // audio buttons
     setToggle(el.toggleMusic, records.music);
     setToggle(el.toggleSfx, records.sfx);
-    if (el.mSfxBtn) {
-      el.mSfxBtn.classList.toggle('is-on', Boolean(records.sfx));
-      el.mSfxBtn.setAttribute('aria-pressed', records.sfx ? 'true' : 'false');
-      el.mSfxBtn.textContent = records.sfx ? '音效' : '静音';
-    }
     setToggle(el.settingMusic, records.music, '背景音乐');
     setToggle(el.settingSfx, records.sfx, '音效');
     setToggle(el.settingShake, records.shakeLevel > 0, '屏幕震动');
@@ -3759,12 +3892,6 @@ function updateEnemies(dt) {
       el.settingLowHp.classList.toggle('is-off', !records.lowHpGlow);
       el.settingLowHp.textContent = `低血量红光：${records.lowHpGlow ? '开' : '关'}`;
       el.settingLowHp.setAttribute('aria-label', `低血量红光：${records.lowHpGlow ? '开' : '关'}`);
-    }
-    if (el.settingFsFallback) {
-      el.settingFsFallback.setAttribute('aria-pressed', records.fsFallback ? 'true' : 'false');
-      el.settingFsFallback.classList.toggle('is-off', !records.fsFallback);
-      el.settingFsFallback.textContent = `放大兼容模式：${records.fsFallback ? '开' : '关'}`;
-      el.settingFsFallback.setAttribute('aria-label', `放大兼容模式：${records.fsFallback ? '开' : '关'}`);
     }
     if (el.settingAutoFire) {
       el.settingAutoFire.textContent = '手机自动锁敌：开';
@@ -3823,6 +3950,7 @@ function updateEnemies(dt) {
   }
 
   function openCardModal(mode = 'supply', modalOptions = {}) {
+    if (el.cardModal) { el.cardModal.hidden = true; el.cardModal.classList.remove('is-reveal'); }
     g.cardMode = mode;
     if (g.phase !== 'card') g.cardReturnPhase = g.phase === 'portal' ? 'portal' : 'playing';
     g.recoveryMode = cardCapReached(g.player.upgrades);
@@ -3891,20 +4019,55 @@ function updateEnemies(dt) {
         <span class="mod-toybox-card-cta">拿取糖果券</span>
       </button>`;
     }).join('');
-    el.cardModal.hidden = false;
     g.phase = 'card';
-    // 弹卡误触保护：280ms 内不可点；若打开时仍按着射击/摇杆，必须先松手再点
-    g.cardLockUntil = performance.now() + 280;
-    g.cardNeedsRelease = Boolean(pointerState.mouseDown || el.sticks.aim.active || el.sticks.move.active);
-    if (el.cardList) el.cardList.classList.add('is-locked');
-    if (cardLockTimerId) clearTimeout(cardLockTimerId);
-    cardLockTimerId = window.setTimeout(() => {
-      cardLockTimerId = 0;
-      if (el.cardList) el.cardList.classList.remove('is-locked');
-    }, 280);
     cancelLoop();
     audio.setActive(false);
+    if (cardRevealTimerId) { clearTimeout(cardRevealTimerId); cardRevealTimerId = 0; }
+    const revealCardModal = () => {
+      cardRevealTimerId = 0;
+      if (!g || g.phase !== 'card') return;
+      el.cardModal.hidden = false;
+      el.cardModal.classList.remove('is-reveal');
+      if (el.levelUp) el.levelUp.hidden = true;
+      // 弹卡误触保护：淡入后再给 420ms 锁定期；若打开时仍按着射击/摇杆，必须先松手再点
+      g.cardLockUntil = performance.now() + 420;
+      g.cardNeedsRelease = Boolean(pointerState.mouseDown || el.sticks.aim.active || el.sticks.move.active);
+      if (el.cardList) el.cardList.classList.add('is-locked');
+      if (cardLockTimerId) clearTimeout(cardLockTimerId);
+      cardLockTimerId = window.setTimeout(() => {
+        cardLockTimerId = 0;
+        if (el.cardList) el.cardList.classList.remove('is-locked');
+      }, 420);
+      void el.cardModal.offsetWidth;
+      el.cardModal.classList.add('is-reveal');
+      updateHud();
+      renderer.draw(g);
+    };
+    if (reroll) {
+      revealCardModal();
+      return;
+    }
+    // v8 升级节奏：先显示 LEVEL UP 像素提示与光环，约 0.68s 后再缓慢淡入三选一卡片
+    g.cardLockUntil = performance.now() + 1200;
+    g.cardNeedsRelease = true;
+    if (el.cardList) el.cardList.classList.add('is-locked');
+    const p = g.player;
+    if (el.levelUp) {
+      const cam = g.camera;
+      const lx = cam && cam.w > 0 ? ((p.x - cam.x) / cam.w) * 100 : 50;
+      const ly = cam && cam.h > 0 ? ((p.y - cam.y) / cam.h) * 100 : 50;
+      el.levelUp.style.left = `${Math.max(14, Math.min(86, lx))}%`;
+      el.levelUp.style.top = `${Math.max(18, Math.min(84, ly - 12))}%`;
+      el.levelUp.hidden = false;
+      el.levelUp.classList.remove('is-play');
+      void el.levelUp.offsetWidth;
+      el.levelUp.classList.add('is-play');
+    }
+    addRing(p.x, p.y, 26, 'y', 0.45);
+    spawnParticles(p.x, p.y, 12, ['y', 'c', 'w'], 70);
     updateHud();
+    renderer.draw(g);
+    cardRevealTimerId = window.setTimeout(revealCardModal, 680);
   }
 
   function openSpecialModal() {
@@ -4079,6 +4242,9 @@ function updateEnemies(dt) {
     p.chargeReadyPlayed = false;
     p.chargeNeed = chargeNeedFor(g.stats.cardsPicked, g.player.recoveryCount || 0);
     el.cardModal.hidden = true;
+    el.cardModal.classList.remove('is-reveal');
+    if (el.levelUp) el.levelUp.hidden = true;
+    p.hpBarTimer = Math.max(p.hpBarTimer || 0, 2.4);
     g.choices = [];
     g.recoveryMode = false;
     g.phase = g.cardReturnPhase === 'portal' && g.portal ? 'portal' : 'playing';
@@ -4359,7 +4525,7 @@ function codexSummaryHtml() {
     // Canvas mouse input
     const toWorld = (ev) => {
       const rect = el.canvas.getBoundingClientRect();
-      const cam = (g && g.camera) || { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
+      const cam = (g && g.camera) || { x: 0, y: 0, w: WORLD_W, h: activeWorldH };
       return {
         x: cam.x + ((ev.clientX - rect.left) / Math.max(1, rect.width)) * cam.w,
         y: cam.y + ((ev.clientY - rect.top) / Math.max(1, rect.height)) * cam.h
@@ -4395,45 +4561,77 @@ function codexSummaryHtml() {
     el.canvas.addEventListener('pointerleave', () => { if (g) g.mouse.active = false; }, opts);
     el.canvas.addEventListener('contextmenu', (ev) => ev.preventDefault(), opts);
 
-    // Sticks（v7 仅保留单移动摇杆；aim 占位无 DOM 时跳过）
-    for (const key of ['move']) {
-      const stick = el.sticks[key];
-      if (!stick.el) continue;
-      const updateStick = (ev) => {
+    // v8 动态半透明摇杆：下半屏任意位置按下即在触点出现，松手回中，约 1.5s 无操作自动淡出
+    {
+      const stick = el.sticks.move;
+      const layer = el.mtouch;
+      const clearStickTimer = () => {
+        if (stickHideTimer) { clearTimeout(stickHideTimer); stickHideTimer = 0; }
+      };
+      const showStickAt = (clientX, clientY) => {
+        if (!stick.el || !layer) return;
+        const layerRect = layer.getBoundingClientRect();
+        const localX = clientX - layerRect.left;
+        const localY = clientY - layerRect.top;
+        stick.el.style.left = `${Math.round(localX)}px`;
+        stick.el.style.top = `${Math.round(localY)}px`;
+        stick.el.classList.add('is-visible');
+        stick.el.classList.remove('is-release');
+        stick.startX = clientX; stick.startY = clientY;
         const rect = stick.el.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const max = rect.width * 0.36;
-        let dx = (ev.clientX - cx) / max;
-        let dy = (ev.clientY - cy) / max;
+        stick.max = Math.max(22, (rect.width || 84) * 0.38);
+      };
+      const updateStick = (clientX, clientY) => {
+        const max = stick.max || 32;
+        let dx = (clientX - stick.startX) / max;
+        let dy = (clientY - stick.startY) / max;
         const mag = Math.hypot(dx, dy);
         if (mag > 1) { dx /= mag; dy /= mag; }
         stick.dx = dx; stick.dy = dy; stick.mag = Math.min(1, mag);
-        stick.knob.style.transform = `translate(${Math.round(dx * 24)}px, ${Math.round(dy * 24)}px)`;
+        if (stick.knob) stick.knob.style.transform = `translate(${Math.round(dx * max * 0.72)}px, ${Math.round(dy * max * 0.72)}px)`;
       };
-      stick.el.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        stick.active = true; stick.pointerId = ev.pointerId;
-        stick.el.classList.add('is-active');
-        try { stick.el.setPointerCapture(ev.pointerId); } catch (error) { /* optional */ }
-        updateStick(ev);
-        if (g && g.phase === 'playing') audio.unlock();
-      }, opts);
-      stick.el.addEventListener('pointermove', (ev) => {
-        if (!stick.active || ev.pointerId !== stick.pointerId) return;
-        ev.preventDefault();
-        updateStick(ev);
-      }, opts);
       const endStick = (ev) => {
         if (!stick.active) return;
-        if (ev.pointerId !== undefined && stick.pointerId !== null && ev.pointerId !== stick.pointerId) return;
+        if (ev && ev.pointerId !== undefined && stick.pointerId !== null && ev.pointerId !== stick.pointerId) return;
         stick.active = false; stick.pointerId = null; stick.dx = 0; stick.dy = 0; stick.mag = 0;
-        stick.knob.style.transform = 'translate(0px, 0px)';
-        stick.el.classList.remove('is-active');
+        if (stick.knob) stick.knob.style.transform = 'translate(0px, 0px)';
+        if (stick.el) {
+          stick.el.classList.remove('is-active');
+          stick.el.classList.add('is-release');
+        }
+        if (g) g.cardNeedsRelease = false;
+        clearStickTimer();
+        stickHideTimer = window.setTimeout(() => {
+          stickHideTimer = 0;
+          if (!stick.active && stick.el) stick.el.classList.remove('is-visible', 'is-release');
+        }, 1500);
       };
-      stick.el.addEventListener('pointerup', endStick, opts);
-      stick.el.addEventListener('pointercancel', endStick, opts);
-      stick.el.addEventListener('lostpointercapture', endStick, opts);
+      if (layer && stick.el) {
+        layer.addEventListener('pointerdown', (ev) => {
+          if (!g || (g.phase !== 'playing' && g.phase !== 'portal')) return;
+          const rect = layer.getBoundingClientRect();
+          // 上半屏不触发移动摇杆（暂停/大招条位于上层独立按钮，不经过本层）
+          if (ev.clientY - rect.top < rect.height * 0.5) return;
+          ev.preventDefault();
+          if (stick.active) return;
+          clearStickTimer();
+          stick.active = true; stick.pointerId = ev.pointerId;
+          showStickAt(ev.clientX, ev.clientY);
+          stick.el.classList.add('is-active');
+          stick.el.classList.remove('is-release');
+          try { layer.setPointerCapture(ev.pointerId); } catch (error) { /* optional */ }
+          updateStick(ev.clientX, ev.clientY);
+          if (g.phase === 'playing') audio.unlock();
+        }, opts);
+        layer.addEventListener('pointermove', (ev) => {
+          if (!stick.active || ev.pointerId !== stick.pointerId) return;
+          ev.preventDefault();
+          updateStick(ev.clientX, ev.clientY);
+        }, opts);
+        layer.addEventListener('pointerup', endStick, opts);
+        layer.addEventListener('pointercancel', endStick, opts);
+        layer.addEventListener('lostpointercapture', endStick, opts);
+      }
     }
 
     el.startBtn.addEventListener('click', () => {
@@ -4477,7 +4675,6 @@ function codexSummaryHtml() {
     el.quitBtn.addEventListener('click', quitToReady, opts);
     el.pauseBtn.addEventListener('click', () => pauseGame(false), opts);
     el.pauseBtnTouch.addEventListener('click', () => pauseGame(false), opts);
-    el.reloadBtn.addEventListener('click', () => { if (g && (g.phase === 'playing' || g.phase === 'portal')) startReload(); }, opts);
     el.ultBtn.addEventListener('click', () => {
       if (g && (g.phase === 'playing' || g.phase === 'portal')) { audio.unlock(); castUlt(); }
     }, opts);
@@ -4552,31 +4749,10 @@ function codexSummaryHtml() {
     };
     el.toggleMusic.addEventListener('click', toggleMusic, opts);
     el.toggleSfx.addEventListener('click', toggleSfx, opts);
-    if (el.mSfxBtn) el.mSfxBtn.addEventListener('click', toggleSfx, opts);
     el.settingMusic.addEventListener('click', toggleMusic, opts);
     el.settingSfx.addEventListener('click', toggleSfx, opts);
     el.settingShake.addEventListener('click', toggleShake, opts);
     if (el.settingLowHp) el.settingLowHp.addEventListener('click', toggleLowHp, opts);
-    if (el.settingFsFallback) el.settingFsFallback.addEventListener('click', () => {
-      records.fsFallback = !records.fsFallback;
-      saveRecords(records);
-      cssLandscape = false;
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (error) { /* optional */ }
-      }
-      syncFullscreenUi();
-      updateHud();
-      applyStageScale();
-    }, opts);
-    if (el.fullscreenBtn) {
-      el.fullscreenBtn.hidden = !detectTouch();
-      el.fullscreenBtn.addEventListener('click', () => { toggleFullscreen(); }, opts);
-    }
-    document.addEventListener('fullscreenchange', () => {
-      syncFullscreenUi();
-      requestAnimationFrame(applyStageScale);
-    }, opts);
     const applyControlStyle = () => {
       rootEl.style.setProperty('--tb-stick-scale', String(records.stickScale));
       rootEl.style.setProperty('--tb-control-opacity', String(records.controlOpacity));
@@ -4626,51 +4802,12 @@ function codexSummaryHtml() {
     if (g) g.reducedMotion = reducedMotion;
   }
 
-  function syncFullscreenUi() {
-    const active = Boolean(document.fullscreenElement) || cssLandscape;
-    if (el.fullscreenBtn) {
-      el.fullscreenBtn.textContent = active ? '退出' : '放大';
-      el.fullscreenBtn.setAttribute('aria-label', active ? '退出横屏放大' : '横屏放大');
-      el.fullscreenBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    if (active) rootEl.dataset.fullscreen = '1';
-    else delete rootEl.dataset.fullscreen;
-    rootEl.dataset.cssLandscape = cssLandscape ? '1' : '0';
-    rootEl.dataset.cssRotate = cssLandscape && window.innerWidth < window.innerHeight ? '1' : '0';
-  }
-
-  async function toggleFullscreen() {
-    if (records.fsFallback) {
-      cssLandscape = !cssLandscape;
-      syncFullscreenUi();
-      applyStageScale();
-      return;
-    }
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        try {
-          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-        } catch (error) { /* 忽略方向锁释放失败 */ }
-      } else if (rootEl.requestFullscreen) {
-        await rootEl.requestFullscreen();
-        try {
-          if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
-        } catch (error) { /* 浏览器不支持方向锁定则保持当前方向 */ }
-      }
-    } catch (error) { /* 忽略全屏被拒绝 */ }
-    syncFullscreenUi();
-    requestAnimationFrame(applyStageScale);
-  }
-
   function applyStageScale() {
     if (!g) return;
     const touch = detectTouch();
-    syncFullscreenUi();
-    const rotated = rootEl.dataset.cssRotate === '1';
-    const viewW = rotated ? window.innerHeight : window.innerWidth;
-    const viewH = rotated ? window.innerWidth : window.innerHeight;
-    const landscape = touch && (cssLandscape || (window.innerWidth > window.innerHeight && window.innerHeight <= 560));
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    const landscape = touch && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
     rootEl.dataset.touch = touch ? '1' : '0';
     rootEl.dataset.orientation = landscape ? 'landscape' : 'portrait';
     const shellWidth = el.shell.clientWidth || rootEl.clientWidth || WORLD_W;
@@ -4679,7 +4816,7 @@ function codexSummaryHtml() {
     let view;
     if (touch) {
       if (landscape) {
-        // 横屏：整屏铺开，舞台按 4:3 逻辑视口等比放到可用高度；HUD/摇杆叠在舞台内
+        // 横屏：整屏铺开，舞台按 4:3 逻辑视口等比放到可用高度；世界为 368×320 高地图，纵向镜头跟随
         view = MOBILE_VIEWS.classic;
         const availW = Math.max(280, viewW - 16);
         const availH = Math.max(180, viewH - 16);
@@ -4689,10 +4826,10 @@ function codexSummaryHtml() {
         cssH = Math.round(view.h * k);
         stageScale = k;
       } else {
-        // 竖屏：近方形 1:1（短屏 4:3），宽度几乎满宽，高度还给主舞台
-        view = viewH >= 540 ? MOBILE_VIEWS.square : MOBILE_VIEWS.classic;
+        // 竖屏：3:4 纵向加长主舞台（204×272 逻辑视口），宽度几乎满宽，高度明显加长
+        view = MOBILE_VIEWS.tall;
         const availW = Math.max(260, Math.min(viewW - 8, shellWidth - 4));
-        const availH = Math.max(220, viewH - 110);
+        const availH = Math.max(240, viewH - 56);
         const k = Math.max(0.7, Math.min(availW / view.w, availH / view.h, 2.35));
         cssW = Math.round(view.w * k);
         cssH = Math.round(view.h * k);
@@ -4703,11 +4840,11 @@ function codexSummaryHtml() {
       view = DESKTOP_VIEW;
       const maxW = shellWidth;
       const maxH = Math.max(300, viewH - 180);
-      let k = Math.min(3, Math.floor(Math.min(maxW / WORLD_W, maxH / WORLD_H)));
+      let k = Math.min(3, Math.floor(Math.min(maxW / WORLD_W, maxH / activeWorldH)));
       if (k < 1) k = 1;
       stageScale = k;
       cssW = Math.round(WORLD_W * k);
-      cssH = Math.round(WORLD_H * k);
+      cssH = Math.round(activeWorldH * k);
     }
     currentView = view;
     rootEl.dataset.view = view.id;
@@ -4841,6 +4978,8 @@ function codexSummaryHtml() {
         pellets: p.stats.pellets || 1, critBurst: p.stats.critBurst || 0, healOnKill: p.stats.healOnKill || 0,
         shieldTimer: Number(p.shieldTimer.toFixed(2)), speedBoostTimer: Number(p.speedBoostTimer.toFixed(2)),
         invuln: Number(p.invuln.toFixed(2)), aimAngle: Number(p.aimAngle.toFixed(3)),
+        hpBarTimer: Number((p.hpBarTimer || 0).toFixed(2)), hpBarFlash: Number((p.hpBarFlash || 0).toFixed(2)), hpBarHeal: Number((p.hpBarHeal || 0).toFixed(2)),
+        hpBarSegments: Math.max(6, Math.min(20, Math.ceil(Math.max(1, p.maxHp || 1) / 16))),
         moving: p.moving, damage: p.stats.damage, fireInterval: p.stats.fireInterval,
         weakMult: p.stats.weakMult, moveSpeed: p.stats.moveSpeed,
         bulletCount: p.stats.bulletCount, rowCount: p.stats.rowCount,
@@ -4936,7 +5075,7 @@ function codexSummaryHtml() {
       camera: {
         x: Number(g.camera.x.toFixed(2)), y: Number(g.camera.y.toFixed(2)),
         w: g.camera.w, h: g.camera.h, scale: g.camera.scale, mode: g.camera.mode,
-        maxX: Math.max(0, WORLD_W - g.camera.w), maxY: Math.max(0, WORLD_H - g.camera.h)
+        maxX: Math.max(0, WORLD_W - g.camera.w), maxY: Math.max(0, activeWorldH - g.camera.h)
       },
       autoAim: {
         active: Boolean(g.autoAim && g.autoAim.active),
@@ -4949,16 +5088,16 @@ function codexSummaryHtml() {
       stageSize: {
         canvasWidth: el.canvas.clientWidth, canvasHeight: el.canvas.clientHeight,
         internalWidth: el.canvas.width, internalHeight: el.canvas.height,
-        worldWidth: WORLD_W, worldHeight: WORLD_H,
+        worldWidth: activeWorldW, worldHeight: activeWorldH, bounds: { ...activeBounds },
         visibleWidth: g.camera.w, visibleHeight: g.camera.h, pixelScale: g.camera.scale,
         cssWidth: el.stage.clientWidth, cssHeight: el.stage.clientHeight,
         outerWidth: Math.round(el.stage.getBoundingClientRect().width),
         outerHeight: Math.round(el.stage.getBoundingClientRect().height),
         scale: Number(stageScale.toFixed(3)), orientation: rootEl.dataset.orientation,
-        view: g.camera.mode, fullscreen: Boolean(document.fullscreenElement)
+        view: g.camera.mode
       },
       sticks: {
-        move: { active: el.sticks.move.active, dx: el.sticks.move.dx, dy: el.sticks.move.dy },
+        move: { active: el.sticks.move.active, dx: el.sticks.move.dx, dy: el.sticks.move.dy, visible: Boolean(el.sticks.move.el && el.sticks.move.el.classList.contains('is-visible')) },
         aim: { active: el.sticks.aim.active, dx: el.sticks.aim.dx, dy: el.sticks.aim.dy }
       },
       mouse: { x: g.mouse.x, y: g.mouse.y, active: g.mouse.active },
@@ -4976,6 +5115,7 @@ function codexSummaryHtml() {
       if (!g || !g.wavePlan) return false;
       g.waveSpawnIndex = g.wavePlan.spawns.length;
       g.waveTime = 0;
+      g.waveClearDelay = -1e6;
       return true;
     },
     advance(seconds) {
@@ -5026,8 +5166,8 @@ function codexSummaryHtml() {
     damagePlayer(amount, force = false) { return hurtPlayer(amount, { ignoreInvuln: force, ignorePhase: true }); },
     setPlayerPos(x, y, snap = false) {
       if (!g) return false;
-      g.player.x = clamp(Number(x) || 0, ARENA.left + g.player.radius, ARENA.right - g.player.radius);
-      g.player.y = clamp(Number(y) || 0, ARENA.top + g.player.radius, ARENA.bottom - g.player.radius);
+      g.player.x = clamp(Number(x) || 0, activeBounds.left + g.player.radius, activeBounds.right - g.player.radius);
+      g.player.y = clamp(Number(y) || 0, activeBounds.top + g.player.radius, activeBounds.bottom - g.player.radius);
       if (snap) { snapCamera(); updateCamera(0); }
       return true;
     },
@@ -5139,6 +5279,12 @@ function codexSummaryHtml() {
       g.enemies = [];
       g.boss = null;
     },
+    clearObstacles() {
+      if (!g || !g.arena) return false;
+      if (g.arena.obstacles) g.arena.obstacles.length = 0;
+      if (g.arena.terrains) g.arena.terrains.length = 0;
+      return true;
+    },
     killBoss() {
       if (!g || !g.boss || g.boss.dead) return false;
       damageEnemy(g.boss, g.boss.hp + 9999, { source: 'test' });
@@ -5163,6 +5309,9 @@ function codexSummaryHtml() {
     cleanup.isInProgressState = true;
     cancelLoop();
     if (cardLockTimerId) { clearTimeout(cardLockTimerId); cardLockTimerId = 0; }
+    if (cardRevealTimerId) { clearTimeout(cardRevealTimerId); cardRevealTimerId = 0; }
+    if (levelUpTimerId) { clearTimeout(levelUpTimerId); levelUpTimerId = 0; }
+    if (stickHideTimer) { clearTimeout(stickHideTimer); stickHideTimer = 0; }
     abort.abort();
     if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
     if (reducedQuery && reducedQuery.removeEventListener) {

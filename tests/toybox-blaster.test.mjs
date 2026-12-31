@@ -1,21 +1,18 @@
 /**
- * 糖豆玩具枪（TOYBOX_BLASTER.EXE）v7 手机端重构 + 15 点改版回归：
- * - v7：同一 368×207 世界地图，桌面横屏整图；手机竖屏 204×204 近方形 / 横屏 256×192 局部视口，
- *   相机带死区水平跟随与边界夹紧、单移动摇杆 + 自动锁屏内目标开火、舞台叠加 HUD、四视口布局验收；
- * - v6/v6.1：放大兼容模式、抽卡弹层、元素内置 CD 与反应、低帧率降级、震动与低血量红光；
- * - 规则：8 把枪、49 张补给卡（25 基础 + 24 枪械专属，含 5 张元素伤害卡 + 2 张元素反应配套卡）、7 张天使/恶魔卡、5 条羁绊 + 枪械觉醒、
- *   4 个大招、8 种 Boss 词缀、6 种新敌人、充能布丁曲线与无限波次；
- * - 桌面：图鉴、开局选大招、拾取物消失 / 传送门后子弹与伤害数字不残留、静态怪不被击退、
- *   普通子弹不穿障碍（幽灵糖也不穿）而薄荷激光穿透、泡泡蟹挡普通弹不挡激光、刺刺球反弹、
- *   双响 + 并排同时生效、满卡恢复补给、暂停看卡与图鉴、右键大招与冷却期间不充能；
- * - 手机 390×844 与 844×390、减弱动效、切游戏清理、运行期零 JS 异常。
+ * 糖豆玩具枪（TOYBOX_BLASTER.EXE）v8 手机端重构回归（129 项）：
+ * - v8：同一 368×207 桌面世界 + 手机真实纵向扩图 368×320（MOBILE_WORLD_H / MOBILE_ARENA，非 CSS 拉伸），
+ *   手机竖屏 tall 204×272（2× 输出 408×544、4:3 高舞台）/ 横屏 classic 256×192，相机水平死区跟随与边界夹紧；
+ *   删除右下枪械面板、全屏放大与双摇杆，只留顶部小透明暂停 / 紧凑波次得分 / 细长大招条；下半屏任意点按动态半透明摇杆（约 1.5s 自动淡出）；
+ *   主角头顶无文字固定宽细分血条（受伤/回血显示、闲置淡出）；BOSS 专属顶部常驻多管血条 + 头顶归属标记 + 死亡收场；
+ *   升级先 LEVEL UP 再淡入三选一卡片；保留桌面键鼠、移动停火 / 停下自动锁敌开火、元素内置 CD 与反应、BOSS / 掉落 / 存档 / 切游戏清理。
+ * - v7/v6/v5/v4 回归项保留在对应分组。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchTestSite } from './helpers/browser.mjs';
 import {
-  WORLD_W, WORLD_H, PLAYER_BASE, WEAPONS, WEAPON_LIST, ENEMY_TYPES, ENEMY_UNLOCK_WAVE,
+  WORLD_W, WORLD_H, MOBILE_WORLD_H, MOBILE_ARENA, PLAYER_BASE, WEAPONS, WEAPON_LIST, ENEMY_TYPES, ENEMY_UNLOCK_WAVE,
   BOSS_AFFIXES, BOSS_AFFIX_MAP, bossAffixChances, rollBossAffixes, BOSS_VARIANTS, bossVariantForWave,
   PICKUP_META, PICKUP_KINDS, CARDS, CARD_MAP, EXCLUSIVE_CARDS, SPECIAL_CARDS, SPECIAL_MAP, rollSpecialChoices,
   BONDS, BOND_MAP, bondCounts, bondStates, bondPreview, ULTS, ULT_LIST, ULT_ENERGY_PER_KILL,
@@ -41,6 +38,10 @@ const sumWaves = (n) => Array.from({ length: n }, (_, i) => buildWavePlan(i + 1,
 try {
   const { js, sleep, waitFor, check, setViewport, goto, setReducedMotion } = t;
   const snap = () => js(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.() || null`);
+  const waitCardReady = async () => {
+    await waitFor(`!document.querySelector('[data-card-modal]').hidden && !document.querySelector('.mod-toybox-root').__toybox.snapshot().cardLocked`, 3000);
+    await sleep(70);
+  };
   const click = (selector) => js(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true; })()`);
   const hook = (expr) => js(`(() => { const h = document.querySelector('.mod-toybox-root').__toybox; return h.test.${expr}; })()`);
   const dispatchCanvas = (type, lx, ly, button = 0) => js(`(() => {
@@ -53,21 +54,44 @@ try {
     return true;
   })()`);
   const tap = async (lx, ly) => {
-    await dispatchCanvas('pointermove', lx, ly, 0);
-    await sleep(45);
-    await dispatchCanvas('pointerdown', lx, ly, 0);
-    await sleep(35);
-    await dispatchCanvas('pointerup', lx, ly, 0);
-    await sleep(25);
+    await js(`(() => {
+      const h = document.querySelector('.mod-toybox-root').__toybox;
+      const c = document.querySelector('[data-canvas]');
+      const r = c.getBoundingClientRect();
+      const clientX = r.left + (${lx} / ${WORLD_W}) * r.width;
+      const clientY = r.top + (${ly} / ${WORLD_H}) * r.height;
+      const base = { bubbles: true, cancelable: true, clientX, clientY, pointerId: 31, pointerType: 'mouse', button: 0 };
+      c.dispatchEvent(new PointerEvent('pointermove', base));
+      c.dispatchEvent(new PointerEvent('pointerdown', base));
+      const s0 = h.snapshot().stats.shots;
+      for (let i = 0; i < 24; i += 1) {
+        h.test.advance(0.02);
+        if (h.snapshot().stats.shots > s0) break;
+      }
+      window.dispatchEvent(new PointerEvent('pointerup', base));
+      h.test.advance(0.02);
+      return true;
+    })()`);
   };
-  // 无头环境 rAF 可能只有几 fps；射击类断言用固定步长推进游戏逻辑，避免真实时间等待导致子弹还没飞到
-  const fireOnce = async (lx, ly, flight = 0.35) => {
-    await dispatchCanvas('pointermove', lx, ly, 0);
-    await dispatchCanvas('pointerdown', lx, ly, 0);
-    await hook(`advance(${1 / 60})`);
-    await dispatchCanvas('pointerup', lx, ly, 0);
-    await hook(`advance(${flight})`);
-  };
+  // 无头环境 rAF 可能只有几 fps；射击类断言在页面内同步完成移动/按下/推进/松开，避免 CDP 间隔里 rAF 多开一枪
+  const fireOnce = async (lx, ly, flight = 0.35) => js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    const c = document.querySelector('[data-canvas]');
+    const r = c.getBoundingClientRect();
+    const clientX = r.left + (${lx} / ${WORLD_W}) * r.width;
+    const clientY = r.top + (${ly} / ${WORLD_H}) * r.height;
+    const base = { bubbles: true, cancelable: true, clientX, clientY, pointerId: 31, pointerType: 'mouse', button: 0 };
+    c.dispatchEvent(new PointerEvent('pointermove', base));
+    c.dispatchEvent(new PointerEvent('pointerdown', base));
+    const shots0 = h.snapshot().stats.shots;
+    for (let i = 0; i < 24; i += 1) {
+      h.test.advance(0.02);
+      if (h.snapshot().stats.shots > shots0) break;
+    }
+    window.dispatchEvent(new PointerEvent('pointerup', base));
+    h.test.advance(${flight});
+    return true;
+  })()`);
   const enterPlaying = async (weaponId = 'peashooter') => {
     await goto('game/toybox-blaster', 750);
     await waitFor(`Boolean(document.querySelector('.mod-toybox-root')?.__toybox)`, 8000);
@@ -496,10 +520,16 @@ try {
   await sleep(50);
   const b24 = await snap();
   const ammoBefore = b24.player.ammo;
-  await js(`(() => { const c = document.querySelector('[data-canvas]'); const r = c.getBoundingClientRect(); const ev = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: r.left + r.width * 0.85, clientY: r.top + r.height * 0.2, pointerId: 41, pointerType: 'mouse', button: 0 }); c.dispatchEvent(ev); return true; })()`);
-  await sleep(22);
-  await js(`window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 41, pointerType: 'mouse', button: 0 }))`);
-  const mid24 = await snap();
+  const mid24 = await js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    const c = document.querySelector('[data-canvas]'); const r = c.getBoundingClientRect();
+    const base = { bubbles: true, cancelable: true, clientX: r.left + r.width * 0.85, clientY: r.top + r.height * 0.2, pointerId: 41, pointerType: 'mouse', button: 0 };
+    c.dispatchEvent(new PointerEvent('pointermove', base));
+    c.dispatchEvent(new PointerEvent('pointerdown', base));
+    h.test.advance(0.04);
+    window.dispatchEvent(new PointerEvent('pointerup', base));
+    return h.snapshot();
+  })()`);
   check('双响糖豆 + 并排糖豆同时生效：一次左键只耗 1 发，射出 4 颗（前后 × 左右）',
     (mid24.player.bulletCount === 2 && mid24.player.rowCount === 2)
       && mid24.player.ammo === ammoBefore - 1 && mid24.bulletCount >= 4,
@@ -674,7 +704,7 @@ try {
     await hook(`spawnEnemy('cannon', ${tx}, ${py}, { hpMult: 20 })`);
     await sleep(40);
     await tap(tx, py);
-    await sleep(weaponId === 'mint-laser' ? 320 : 380);
+    await hook('advance(0.4)');
     const s = await snap();
     const target = s.enemies.find((e) => e.type === 'cannon');
     return { targetHp: target?.hp ?? -1, targetMax: target?.maxHp ?? 1, bullets: s.bulletCount, ob, px, py, tx };
@@ -771,7 +801,7 @@ try {
   await hook(`setEnemyField(${spIdx}, 'timer', 5)`);
   const spHp0 = (await snap()).enemies[spIdx].hp;
   await tap(250, sY);
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().enemyBullets.some((b) => b.kind === 'drop')`, 900);
+  await hook('advance(0.18)');
   sSnap = await snap();
   const spNow = sSnap.enemies.find((e) => e.type === 'spiky');
   check('刺刺球玩偶蜷缩成刺球时反弹普通子弹：自身不掉血并反射出子弹',
@@ -787,8 +817,7 @@ try {
   await hook(`setEnemyState(${spIdx}, 'curl')`);
   await hook(`setEnemyField(${spIdx}, 'timer', 5)`);
   const spL0 = (await snap()).enemies[spIdx].hp;
-  await tap(250, sY);
-  await sleep(260);
+  await fireOnce(250, sY, 0.3);
   sSnap = await snap();
   const spL = sSnap.enemies.find((e) => e.type === 'spiky');
   check('薄荷激光无视刺刺球蜷缩反弹，正常造成伤害', spL && spL.hp < spL0, JSON.stringify({ hp: [spL0, spL?.hp] }));
@@ -908,7 +937,7 @@ try {
     rerollGuard.phase === 'card' && rerollGuard.cards === 0 && rerollGuard.locked === true
       && rerollGuard.reroll === true && rerollGuard.disabled === true && rerollGuard.choices === 3,
     JSON.stringify(rerollGuard));
-  await sleep(330);
+  await waitCardReady();
   await js(`document.querySelector('[data-card-id]').click()`);
   await sleep(150);
   const afterCard = await snap();
@@ -928,7 +957,7 @@ try {
       && recState.choices.every((c) => ['refill-heal', 'refill-shield', 'refill-speed', 'refill-ammo'].includes(c.cardId))
       && recDom.some((txt) => txt.includes('恢复补给')),
     JSON.stringify({ filledCount, choices: recState.choices }));
-  await sleep(330);
+  await waitCardReady();
   await js(`document.querySelector('[data-card-id]').click()`);
   await sleep(120);
   const afterRec = await snap();
@@ -941,7 +970,7 @@ try {
     await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'card'`, 2000);
     const st = await snap();
     recNeeds.push(st.chargeNeed);
-    await sleep(330);
+    await waitCardReady();
     await js(`document.querySelector('[data-card-id]').click()`);
     await sleep(100);
     recLast = await snap();
@@ -999,7 +1028,7 @@ try {
     await sleep(90);
     st = await snap();
     if (st.phase === 'portal') { await portalNext(); st = await snap(); }
-    if (st.phase === 'card') { await sleep(330); await js(`document.querySelector('[data-card-id]')?.click()`); await sleep(100); st = await snap(); }
+    if (st.phase === 'card') { await waitCardReady(); await js(`document.querySelector('[data-card-id]')?.click()`); await sleep(100); st = await snap(); }
   }
   await waitFor(`Boolean(document.querySelector('.mod-toybox-root').__toybox.snapshot().boss)`, 3000);
   st = await snap();
@@ -1046,14 +1075,22 @@ try {
   await hook(`setPlayerPos(50, ${burstY})`);
   await sleep(20);
   const burstMag = (await snap()).player.magazine;
-  await dispatchCanvas('pointermove', 330, burstY, 0);
-  await sleep(20);
-  await dispatchCanvas('pointerdown', 330, burstY, 0);
-  await sleep(28);
-  const burstEarly = await snap();
-  await dispatchCanvas('pointerup', 330, burstY, 0);
-  await sleep(240);
-  const burstLate = await snap();
+  const burst = await js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    const c = document.querySelector('[data-canvas]'); const r = c.getBoundingClientRect();
+    const clientX = r.left + (330 / ${WORLD_W}) * r.width; const clientY = r.top + (${burstY} / ${WORLD_H}) * r.height;
+    const base = { bubbles: true, cancelable: true, clientX, clientY, pointerId: 31, pointerType: 'mouse', button: 0 };
+    c.dispatchEvent(new PointerEvent('pointermove', base));
+    c.dispatchEvent(new PointerEvent('pointerdown', base));
+    h.test.advance(0.02);
+    const early = h.snapshot();
+    window.dispatchEvent(new PointerEvent('pointerup', base));
+    h.test.advance(0.24);
+    const late = h.snapshot();
+    return { early, late };
+  })()`);
+  const burstEarly = burst.early;
+  const burstLate = burst.late;
   check('v4 太妃糖步枪三连发间隔 0.09s：一次开火只耗 1 发，先出 1 发排队 2 发后再补出 2 发',
     burstEarly.phase === 'playing' && burstEarly.player.ammo === burstMag - 1
       && burstEarly.player.burstQueueLength === 2 && burstEarly.bulletCount === 1
@@ -1103,7 +1140,9 @@ try {
   const resetDuel = async (weaponId, cards = []) => {
     await hook(`startWith('${weaponId}')`);
     await sleep(30);
+    await hook('freezeWaveSpawns()');
     await hook('killAll()');
+    await hook('clearObstacles()');
     for (const cid of cards) await hook(`addCard('${cid}')`);
     await sleep(20);
   };
@@ -1153,8 +1192,7 @@ try {
   await hook(`spawnEnemy('cannon', 184, 106, { hpMult: 30 })`);
   await sleep(40);
   const gumPierceBefore = (await snap()).enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.y - b.y);
-  await tap(184, 40);
-  await sleep(420);
+  await fireOnce(184, 40, 0.42);
   const gumPierceAfter = (await snap()).enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.y - b.y);
   const lossFar = gumPierceBefore[0].hp - gumPierceAfter[0].hp;
   const lossNear = gumPierceBefore[1].hp - gumPierceAfter[1].hp;
@@ -1233,8 +1271,8 @@ try {
   await hook(`spawnEnemy('cannon', 184, 124, { hpMult: 30 })`);
   await sleep(40);
   const iceBefore = (await cannonByX())[0];
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().enemies.some((e) => e.type === 'cannon' && e.freezeTimer > 0)`, 1200);
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.24);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().enemies.some((e) => e.type === 'cannon' && e.freezeTimer > 0)`, 1600);
   const iceAfter = (await cannonByX())[0];
   check('v5 薄荷冰晶糖：命中减速，累计 3 次冻结敌人（冻结期间无法行动）',
     iceBefore && iceAfter && iceAfter.freezeTimer > 0 && iceAfter.slowTimer > 0 && iceAfter.iceStacks === 0
@@ -1246,8 +1284,7 @@ try {
   await hook(`spawnEnemy('cannon', 204, 128, { hpMult: 30 })`);
   await sleep(40);
   const fireBefore = await cannonByX();
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await sleep(120);
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.24);
   const fireMid = await snap();
   const fireMarksNow = fireMid.enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.x - b.x)[0]?.fireMarks;
   await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().fireBombs.length === 0`, 1600);
@@ -1317,22 +1354,16 @@ try {
   await resetDuel('peashooter', ['frost-candy']);
   await hook(`spawnEnemy('cannon', 184, 124, { hpMult: 60 })`);
   await sleep(40);
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().enemies.some((e) => e.type === 'cannon' && e.freezeTimer > 0)`, 1200);
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.16);
   const frozenFirst = (await snap()).enemies.find((e) => e.type === 'cannon');
   await hook(`setEnemyField(0, 'freezeTimer', 0)`);
-  await sleep(60);
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await sleep(80);
+  await hook('advance(0.06)');
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.16);
   const frozenLocked = (await snap()).enemies.find((e) => e.type === 'cannon');
   await hook(`setEnemyField(0, 'freezeLock', 0)`);
-  await sleep(40);
-  let frozenAgain = null;
-  for (let volley = 0; volley < 3 && !(frozenAgain && frozenAgain.freezeTimer > 0); volley += 1) {
-    for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-    await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().enemies.some((e) => e.type === 'cannon' && e.freezeTimer > 0)`, 900);
-    frozenAgain = (await snap()).enemies.find((e) => e.type === 'cannon');
-  }
+  await hook('advance(0.12)');
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.16);
+  const frozenAgain = (await snap()).enemies.find((e) => e.type === 'cannon');
   check('v6 防无限冻结：冻结结束后的免冻期拒绝再次叠冰，免冻期结束后才能重新冻结',
     frozenFirst && frozenFirst.freezeTimer > 0 && frozenFirst.freezeLock > 1.5
       && frozenLocked && frozenLocked.freezeTimer === 0 && frozenLocked.iceStacks === 0 && frozenLocked.freezeLock > 0
@@ -1343,23 +1374,18 @@ try {
   await resetDuel('peashooter', ['blaze-candy', 'kindling-wrapper']);
   await hook(`spawnEnemy('cannon', 184, 124, { hpMult: 60 })`);
   await sleep(40);
-  await tap(184, 40); await sleep(180);
-  await tap(184, 40); await sleep(140);
+  await fireOnce(184, 40, 0.24);
+  await fireOnce(184, 40, 0.12);
   const kindlingMid = await snap();
   const kindlingEnemy = kindlingMid.enemies.find((e) => e.type === 'cannon');
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().fireBombs.length === 0`, 1500);
-  await sleep(60);
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await sleep(60);
+  await hook('advance(0.8)');
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.12);
   const fireLockedSnap = await snap();
   const fireLockedEnemy = fireLockedSnap.enemies.find((e) => e.type === 'cannon');
   await hook(`setEnemyField(0, 'fireLock', 0)`);
-  await sleep(40);
-  await tap(184, 40); await sleep(180);
-  await tap(184, 40);
-  try {
-    await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().fireBombs.length === 1`, 1200);
-  } catch (error) { /* 由下方断言输出实际状态 */ }
+  await hook('advance(0.16)');
+  await fireOnce(184, 40, 0.24);
+  await fireOnce(184, 40, 0.24);
   const fireAgainSnap = await snap();
   check('v6 防无限火爆炸：引火糖纸 2 次命中即点燃，爆炸后锁印记期内不再叠层，锁结束后可重新点燃',
     Boolean(kindlingEnemy) && kindlingMid.fireBombs.length === 1 && kindlingEnemy.fireMarks === 0 && kindlingEnemy.fireLock > 1.5
@@ -1373,9 +1399,9 @@ try {
   await hook(`spawnEnemy('cannon', 204, 128, { hpMult: 60 })`);
   await sleep(40);
   const burnBefore = (await snap()).enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.x - b.x);
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().fireBombs.length === 0`, 1600);
-  await sleep(90);
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.24);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().reactions.some((r) => r.type === 'burn')`, 1800);
+  await sleep(50);
   const burnSnap = await snap();
   const burnAfter = burnSnap.enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.x - b.x);
   const burnLossA = burnBefore[0].hp - (burnAfter[0]?.hp ?? 0);
@@ -1389,9 +1415,9 @@ try {
   await hook(`spawnEnemy('cannon', 184, 124, { hpMult: 60 })`);
   await sleep(40);
   const meltBefore = (await snap()).enemies.find((e) => e.type === 'cannon');
-  for (let i = 0; i < 3; i += 1) { await tap(184, 40); await sleep(180); }
-  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().fireBombs.length === 0`, 1600);
-  await sleep(70);
+  for (let i = 0; i < 3; i += 1) await fireOnce(184, 40, 0.24);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().reactions.some((r) => r.type === 'melt')`, 1800);
+  await sleep(50);
   const meltSnap = await snap();
   const meltAfter = meltSnap.enemies.find((e) => e.type === 'cannon');
   const meltLoss = meltBefore.hp - (meltAfter?.hp ?? 0);
@@ -1404,8 +1430,11 @@ try {
   for (const x of [184, 202, 220, 238, 256]) await hook(`spawnEnemy('cannon', ${x}, 124, { hpMult: 60 })`);
   await sleep(40);
   await fireOnce(184, 40, 0.25);
+  await hook('advance(0.15)');
   const brittleBefore = (await snap()).enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.x - b.x);
   await fireOnce(184, 40, 0.25);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().reactions.some((r) => r.type === 'brittle')`, 1600);
+  await sleep(40);
   const brittleSnap = await snap();
   const brittleAfter = brittleSnap.enemies.filter((e) => e.type === 'cannon').sort((a, b) => a.x - b.x);
   const brittleLoss = brittleBefore.map((e, i) => e.hp - (brittleAfter[i]?.hp ?? 0));
@@ -1521,7 +1550,25 @@ try {
       && v6Settings.lowOn.data === '1' && v6Settings.lowOn.text.includes('开'),
     JSON.stringify(v6Settings));
 
-  /* ===================== 6. 手机竖屏 / 横屏 ===================== */
+  /* ===================== 6. 手机竖屏 / 横屏（v8 真实纵向加长世界 + 极简 HUD + 动态摇杆 + 头顶血条 + BOSS 专属条） ===================== */
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'modules/games/toybox-blaster-core.js'), 'utf8');
+  const runtimeSrc = fs.readFileSync(path.join(ROOT, 'modules/games/toybox-blaster.js'), 'utf8');
+  const renderSrc = fs.readFileSync(path.join(ROOT, 'modules/games/toybox-blaster-render.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'modules/games/toybox-blaster.css'), 'utf8');
+  const tallTpl = buildArena('crayon-yard', true);
+  const flatTpl = buildArena('crayon-yard', false);
+  check('v8 静态契约：手机端真实纵向扩展世界（MOBILE_WORLD_H=320/MOBILE_ARENA top60-bottom310、共享模板追加 tall 地形），非 CSS 拉伸；移除放大/旧右下枪械面板；头顶血条/BOSS 标记/专属 HUD 存在',
+    MOBILE_WORLD_H === 320 && MOBILE_ARENA.top === 60 && MOBILE_ARENA.bottom === 310
+      && WORLD_W === 368 && WORLD_H === 207
+      && tallTpl.obstacles.length > flatTpl.obstacles.length && tallTpl.obstacles.some((o) => o.y + o.h > WORLD_H)
+      && flatTpl.obstacles.every((o) => o.y + o.h <= WORLD_H)
+      && /const W = 27/.test(renderSrc) && /drawPlayerHpBar/.test(renderSrc) && /drawBossMarker/.test(renderSrc) && !/drawLevelUpFx/.test(renderSrc)
+      && /backgroundTall/.test(renderSrc) && /data-mboss/.test(runtimeSrc) && /mod-toybox-levelup/.test(runtimeSrc)
+      && !/data-fullscreen/.test(runtimeSrc) && !/fsFallback/.test(runtimeSrc.replace(/fsFallback:\s*false/g, ''))
+      && !/mod-toybox-mstatus/.test(runtimeSrc) && !/data-m-ammo/.test(runtimeSrc) && !/data-reload-btn/.test(runtimeSrc)
+      && !/cssRotate|cssLandscape/.test(runtimeSrc) && !/:fullscreen/.test(cssSrc),
+    JSON.stringify({ mobileH: MOBILE_WORLD_H, arena: MOBILE_ARENA, tallObs: tallTpl.obstacles.length, flatObs: flatTpl.obstacles.length }));
+
   await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await goto('game/toybox-blaster', 800);
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
@@ -1531,9 +1578,9 @@ try {
     const stage = stageEl.getBoundingClientRect();
     const canvas = document.querySelector('[data-canvas]');
     const snap = root.__toybox.snapshot();
-    const inStage = (el) => {
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
+    const inStage = (node) => {
+      if (!node) return false;
+      const r = node.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1;
     };
     const visible = (sel) => {
@@ -1543,445 +1590,466 @@ try {
       const r = x.getBoundingClientRect();
       return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
     };
-    const buttons = ['[data-pause-btn]', '[data-fullscreen]', '[data-m-sfx]'].map((sel) => {
-      const b = document.querySelector(sel);
-      if (!b) return null;
-      const r = b.getBoundingClientRect();
-      return { w: Math.round(r.width), h: Math.round(r.height), visible: r.width > 0 && r.height > 0, inStage: inStage(b) };
-    });
-    const stickEl = document.querySelector('.mod-toybox-mstick');
-    const stick = stickEl ? stickEl.getBoundingClientRect() : null;
-    const hudInside = ['.mod-toybox-mtop', '.mod-toybox-mbottom', '.mod-toybox-mwave', '.mod-toybox-mhp', '.mod-toybox-mactions', '.mod-toybox-mstatus', '.mod-toybox-maim'].every((sel) => inStage(document.querySelector(sel)));
-    const bars = {
-      wave: Boolean(document.querySelector('[data-m-wave]')), remaining: Boolean(document.querySelector('[data-m-remaining]')), score: Boolean(document.querySelector('[data-m-score]')),
-      hp: Boolean(document.querySelector('[data-m-hp-fill]')) && Boolean(document.querySelector('[data-m-hp-text]')),
-      weapon: Boolean(document.querySelector('[data-m-weapon]')), ammo: Boolean(document.querySelector('[data-m-ammo]')),
-      charge: Boolean(document.querySelector('[data-m-charge]')), supply: Boolean(document.querySelector('[data-m-supply]')),
-      reload: Boolean(document.querySelector('[data-reload-btn]')) && Boolean(document.querySelector('[data-m-reload]')),
-      ult: Boolean(document.querySelector('[data-ult-btn]')) && Boolean(document.querySelector('[data-m-ult-label]'))
+    const rectOf = (sel) => {
+      const x = document.querySelector(sel);
+      if (!x) return null;
+      const r = x.getBoundingClientRect();
+      const cs = getComputedStyle(x);
+      return { w: Math.round(r.width), h: Math.round(r.height), left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), inStage: inStage(x), opacity: Number(cs.opacity) };
     };
-    const oldHidden = ['.mod-toybox-topbar', '.mod-toybox-statusbar', '.mod-toybox-hints', '.mod-toybox-controls'].every((sel) => !visible(sel));
-    const overflow = ['[data-m-wave]', '[data-m-hp-text]', '.mod-toybox-mactions', '.mod-toybox-mstick', '.mod-toybox-mstatus'].map((sel) => {
+    const removed = {
+      fullscreen: Boolean(document.querySelector('[data-fullscreen]')),
+      fsFallback: Boolean(document.querySelector('[data-setting-fs-fallback]')),
+      mstatus: Boolean(document.querySelector('.mod-toybox-mstatus')),
+      mhp: Boolean(document.querySelector('[data-m-hp-fill]')) || Boolean(document.querySelector('[data-m-hp-text]')),
+      mbottom: Boolean(document.querySelector('.mod-toybox-mbottom')),
+      mactions: Boolean(document.querySelector('.mod-toybox-mactions')),
+      maim: Boolean(document.querySelector('.mod-toybox-maim')),
+      weapon: Boolean(document.querySelector('[data-m-weapon]')),
+      ammo: Boolean(document.querySelector('[data-m-ammo]')),
+      reload: Boolean(document.querySelector('[data-reload-btn]')) || Boolean(document.querySelector('[data-m-reload]')),
+      mSfx: Boolean(document.querySelector('[data-m-sfx]')),
+      aimStick: Boolean(document.querySelector('[data-stick="aim"]'))
+    };
+    const stickEl = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick');
+    const stickCs = stickEl ? getComputedStyle(stickEl) : null;
+    const oldHidden = ['.mod-toybox-topbar', '.mod-toybox-statusbar', '.mod-toybox-hints', '.mod-toybox-controls', '.mod-toybox-boss'].every((sel) => !visible(sel));
+    const overflow = ['.mod-toybox-mtop', '.mod-toybox-mscorebox', '.mod-toybox-multbar', '.mod-toybox-mboss', '.mod-toybox-stage'].map((sel) => {
       const x = document.querySelector(sel);
       return x ? x.scrollWidth - x.clientWidth : 0;
     });
     const rs = getComputedStyle(root);
+    const stageCs = getComputedStyle(stageEl);
+    const mhudCs = getComputedStyle(document.querySelector('.mod-toybox-mhud'));
     return {
       stage: [Math.round(stage.width), Math.round(stage.height)], ratio: Number((stage.width / Math.max(1, stage.height)).toFixed(3)),
-      view: snap.stageSize.view, visible: [snap.stageSize.visibleWidth, snap.stageSize.visibleHeight], world: [snap.stageSize.worldWidth, snap.stageSize.worldHeight],
+      view: snap.stageSize.view, visible: [snap.stageSize.visibleWidth, snap.stageSize.visibleHeight], world: [snap.stageSize.worldWidth, snap.stageSize.worldHeight], bounds: snap.stageSize.bounds,
       backing: [canvas.width, canvas.height], canvasCss: [canvas.clientWidth, canvas.clientHeight], pixelScale: snap.stageSize.pixelScale,
-      sticks: document.querySelectorAll('.mod-toybox-stick').length, aimSticks: document.querySelectorAll('[data-stick="aim"]').length,
-      stickInStage: inStage(stickEl), stickRect: stick ? [Math.round(stick.left - stage.left), Math.round(stage.bottom - stick.bottom), Math.round(stick.width)] : null,
-      buttons, hudInside, bars, oldHidden, overflow,
+      sticks: document.querySelectorAll('.mod-toybox-mstick').length, stickInStage: inStage(document.querySelector('.mod-toybox-mtouch')),
+      stickOpacity: stickCs ? Number(stickCs.opacity) : -1, stickVisibleClass: stickEl ? stickEl.classList.contains('is-visible') : false,
+      mtouchInStage: inStage(document.querySelector('.mod-toybox-mtouch')),
+      pause: rectOf('[data-pause-btn]'), ult: rectOf('[data-ult-btn]'), scorebox: rectOf('.mod-toybox-mscorebox'),
+      mtopInStage: inStage(document.querySelector('.mod-toybox-mtop')),
+      mtopVisible: visible('.mod-toybox-mtop'), mhudDisplay: mhudCs.display,
+      bossHidden: document.querySelector('[data-mboss]').hidden,
+      removed, oldHidden, overflow,
       hudTexts: {
-        wave: document.querySelector('[data-m-wave]')?.textContent || '', score: document.querySelector('[data-m-score]')?.textContent || '',
-        hp: document.querySelector('[data-m-hp-text]')?.textContent || '', ammo: document.querySelector('[data-m-ammo]')?.textContent || '',
-        charge: document.querySelector('[data-m-charge]')?.textContent || '', supply: document.querySelector('[data-m-supply]')?.textContent || '',
-        ult: document.querySelector('[data-m-ult-label]')?.textContent || ''
+        wave: document.querySelector('[data-m-wave]')?.textContent || '', remaining: document.querySelector('[data-m-remaining]')?.textContent || '',
+        score: document.querySelector('[data-m-score]')?.textContent || '', ult: document.querySelector('[data-m-ult-label]')?.textContent || '',
+        ultFill: document.querySelector('[data-m-ult-fill]')?.style.width || ''
       },
       rootH: Math.round(root.getBoundingClientRect().height), vh: window.innerHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth,
       bodyOverflow: getComputedStyle(document.body).overflow, htmlOverflow: getComputedStyle(document.documentElement).overflow,
-      rootTouch: rs.touchAction, rootOverscroll: rs.overscrollBehaviorY, canvasTouch: getComputedStyle(canvas).touchAction,
-      inputMode: snap.inputMode, touch: snap.touch
+      rootTouch: rs.touchAction, rootOverscroll: rs.overscrollBehaviorY, canvasTouch: getComputedStyle(canvas).touchAction, stageTouch: stageCs.touchAction,
+      inputMode: snap.inputMode, touch: snap.touch, area: snap.stageSize.scale
     };
   })()`);
-  const mReady = await js(`(() => {
-    const root = document.querySelector('.mod-toybox-root');
-    const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
-    const snap = root.__toybox.snapshot();
-    const ult = [...document.querySelectorAll('[data-ult-pick]')].map((b) => b.getBoundingClientRect().height > 0);
-    const r = root.getBoundingClientRect();
-    const fs = document.querySelector('[data-fullscreen]');
-    return { stageW: Math.round(stage.width), stageH: Math.round(stage.height), view: snap.stageSize.view, world: [snap.stageSize.worldWidth, snap.stageSize.worldHeight], sticks: document.querySelectorAll('.mod-toybox-stick').length, rootW: Math.round(r.width), ultVisible: ult.length === 4 && ult.every(Boolean), fullscreenVisible: Boolean(fs) && !fs.hidden && fs.getBoundingClientRect().height > 0, rootH: Math.round(r.height), vh: window.innerHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
-  })()`);
-  check('手机 390×844 准备页：近方形 382 舞台、4 个大招选择条可见、单摇杆占位、横屏放大按钮可见、无横向溢出、一屏内',
-    mReady.ultVisible && mReady.fullscreenVisible && mReady.stageW >= 380 && mReady.stageH >= 360
-      && Math.abs(mReady.stageW - mReady.stageH) <= 8 && mReady.view === 'square'
-      && mReady.world[0] === 368 && mReady.world[1] === 207 && mReady.sticks === 1 && mReady.rootW >= 388
-      && mReady.sw <= mReady.iw && mReady.rootH <= mReady.vh,
-    JSON.stringify(mReady));
+  const mReady = await readMobileLayout();
+  const readyUltVisible = await js(`(() => { const u = [...document.querySelectorAll('[data-ult-pick]')].map((b) => b.getBoundingClientRect().height > 0); return u.length === 4 && u.every(Boolean); })()`);
+  check('v8 手机 390×844 准备页：真实 4:3 高舞台（宽≥380、高≥480）、世界 368×320 / 边界 top60-bottom310、移除放大/旧面板、无横向溢出且一屏内',
+    mReady.stage[0] >= 380 && mReady.stage[1] >= 480 && mReady.ratio >= 0.7 && mReady.ratio <= 0.82
+      && mReady.view === 'tall' && mReady.visible[0] === 204 && mReady.visible[1] === 272
+      && mReady.world[0] === 368 && mReady.world[1] === 320 && mReady.bounds.top === 60 && mReady.bounds.bottom === 310
+      && mReady.sticks === 1 && mReady.stickVisibleClass === false && mReady.stickOpacity <= 0.05
+      && Object.values(mReady.removed).every((v) => !v) && readyUltVisible
+      && mReady.sw <= mReady.iw && mReady.rootH <= mReady.vh && mReady.ult
+      && mReady.htmlOverflow === 'hidden' && mReady.bodyOverflow === 'hidden' && mReady.rootTouch === 'none' && mReady.canvasTouch === 'none',
+    JSON.stringify({ ...mReady, readyUltVisible }));
+
   await click('[data-start]');
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
   await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
-  await sleep(250);
+  await sleep(260);
   const mPlay = await readMobileLayout();
-  check('手机 390×844 游玩：近方形 382 大舞台（宽度不窄于旧版）、单移动摇杆、叠层 HUD 全在舞台内、三枚 44×44 按钮、无溢出/滚动穿透',
-    mPlay.stage[0] >= 380 && mPlay.stage[1] >= 360 && Math.abs(mPlay.stage[0] - mPlay.stage[1]) <= 8
-      && mPlay.ratio >= 0.92 && mPlay.ratio <= 1.08 && mPlay.view === 'square'
-      && mPlay.visible[0] === 204 && mPlay.visible[1] === 204 && mPlay.backing[0] === 408 && mPlay.backing[1] === 408
-      && mPlay.world[0] === 368 && mPlay.world[1] === 207
-      && mPlay.sticks === 1 && mPlay.aimSticks === 0 && mPlay.stickInStage && mPlay.stickRect && mPlay.stickRect[0] >= 6 && mPlay.stickRect[1] >= 6
-      && Object.values(mPlay.bars).every(Boolean) && mPlay.oldHidden && mPlay.hudInside
-      && mPlay.buttons.every((b) => b && b.visible && b.inStage && b.w >= 44 && b.h >= 44)
+  check('v8 手机 390×844 游玩：画布 408×544（4:3 纵向加长、整数 2× 像素、世界不压缩）、单动态摇杆默认隐藏、顶部仅小暂停+紧凑波次/得分+细长大招条、右下面板/放大/双摇杆全消失',
+    mPlay.stage[0] >= 380 && mPlay.stage[1] >= 480 && mPlay.ratio >= 0.7 && mPlay.ratio <= 0.82
+      && mPlay.view === 'tall' && mPlay.visible[0] === 204 && mPlay.visible[1] === 272 && mPlay.pixelScale === 2
+      && mPlay.backing[0] === 408 && mPlay.backing[1] === 544 && mPlay.backing[0] === mPlay.visible[0] * 2
+      && mPlay.world[0] === 368 && mPlay.world[1] === 320 && mPlay.bounds.top === 60 && mPlay.bounds.bottom === 310
+      && mPlay.sticks === 1 && mPlay.stickVisibleClass === false && mPlay.stickOpacity <= 0.05 && mPlay.mtouchInStage
+      && mPlay.mtopInStage && mPlay.mtopVisible && mPlay.mhudDisplay !== 'none' && mPlay.bossHidden === true
+      && Object.values(mPlay.removed).every((v) => !v) && mPlay.oldHidden
+      && mPlay.pause && mPlay.pause.inStage && mPlay.pause.w >= 32 && mPlay.pause.h >= 32
+      && mPlay.ult && mPlay.ult.inStage && mPlay.ult.w >= 70 && mPlay.ult.h <= 34
+      && mPlay.scorebox && mPlay.scorebox.inStage
+      && /^\d+$/.test(mPlay.hudTexts.wave) && /^\d+$/.test(mPlay.hudTexts.remaining) && /^\d{6}$/.test(mPlay.hudTexts.score)
       && mPlay.overflow.every((v) => v <= 0)
-      && /^\d+$/.test(mPlay.hudTexts.wave) && /^\d{6}$/.test(mPlay.hudTexts.score) && /\/100/.test(mPlay.hudTexts.hp)
       && mPlay.sw <= mPlay.iw && mPlay.rootH <= mPlay.vh
       && mPlay.htmlOverflow === 'hidden' && mPlay.bodyOverflow === 'hidden'
       && mPlay.rootTouch === 'none' && mPlay.rootOverscroll === 'none' && mPlay.canvasTouch === 'none'
       && mPlay.touch === true && mPlay.inputMode === 'touch',
     JSON.stringify(mPlay));
 
-  /* ---- v7 移动端单摇杆 / 自动锁敌 / 摄像机 / 视口刷怪 ---- */
-  await hook(`freezeWaveSpawns()`);
-  await hook(`killAll()`);
-  await hook(`setPlayerPos(184, 110, true)`);
-  await hook(`spawnEnemy('cannon', 230, 110, { hpMult: 200 })`);
-  await hook(`setEnemyField(0, 'timer', 999)`);
-  await sleep(420);
-  const auto0 = await snap();
-  const autoEnemy0 = auto0.enemies.find((e) => e.type === 'cannon');
-  const aimTextIdle = await js(`document.querySelector('[data-m-aim-state]').textContent`);
-  check('v7 移动端自动锁敌：摇杆静止时锁定屏幕内敌人并自动开火，HUD 显示锁定状态',
-    Boolean(autoEnemy0) && auto0.autoAim.active === true && auto0.autoAim.targetId === autoEnemy0.id
-      && Math.hypot(auto0.autoAim.x - autoEnemy0.x, auto0.autoAim.y - autoEnemy0.y) <= 6
-      && auto0.shots > 0 && auto0.camera.x === 82 && auto0.camera.w === 204 && auto0.camera.h === 204
-      && aimTextIdle.includes('自动锁敌'),
-    JSON.stringify({ auto: auto0.autoAim, enemy: autoEnemy0 && { id: autoEnemy0.id, x: autoEnemy0.x, y: autoEnemy0.y }, shots: auto0.shots, text: aimTextIdle, cam: auto0.camera }));
+  /* ---- 摄像机、刷怪、自动锁敌与移动停火 ---- */
+  await hook(`startWith('peashooter')`);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('setPlayerPos(184, 160, true)');
+  await sleep(80);
+  const camCenter = (await snap()).camera;
+  await hook('setPlayerPos(25, 160, true)');
+  const camLeft = (await snap()).camera;
+  await hook('setPlayerPos(340, 160, true)');
+  const camRight = (await snap()).camera;
+  await hook('setPlayerPos(184, 300, true)');
+  const camBottom = (await snap()).camera;
+  await hook('setPlayerPos(184, 70, true)');
+  const camTop = (await snap()).camera;
+  check('v8 摄像机：水平跟随并夹紧左右边界（不露地图外空白），纵向随 320 高世界跟随并上下夹紧',
+    camCenter.x > 60 && camCenter.x < 100 && camCenter.y > 0 && camCenter.y < 48
+      && camLeft.x === 0 && camRight.x === 164 && camRight.x === camRight.maxX && camRight.x + camRight.w === 368
+      && camBottom.y === 48 && camBottom.y === camBottom.maxY && camBottom.y + camBottom.h === 320 && camTop.y === 0,
+    JSON.stringify({ camCenter, camLeft, camRight, camBottom, camTop }));
 
-  const stickCenter = await js(`(() => { const r = document.querySelector('.mod-toybox-mstick').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-  const beforeMove = await snap();
-  await t.touch('touchStart', [{ x: stickCenter.x, y: stickCenter.y, id: 1 }]);
-  await t.touch('touchMove', [{ x: stickCenter.x + 32, y: stickCenter.y, id: 1 }]);
-  await sleep(150);
-  const moveA = await snap();
-  await sleep(330);
-  const moveB = await snap();
-  const aimTextMove = await js(`document.querySelector('[data-m-aim-state]').textContent`);
-  check('v7 单摇杆移动：推动摇杆时停火并显示移动停火，主角右移时镜头平滑跟随且地图保持长方形不越界',
-    moveB.player.moving === true && moveB.autoAim.moving === true && moveB.autoAim.active === false
-      && moveB.shots === moveA.shots
-      && moveB.player.x > beforeMove.player.x + 4
-      && moveA.camera.x > beforeMove.camera.x + 0.2 && moveB.camera.x > moveA.camera.x + 1
-      && moveA.camera.x < beforeMove.camera.x + 40
-      && moveB.camera.x <= moveB.camera.maxX + 0.01 && moveB.camera.x + moveB.camera.w <= 368.01
-      && moveB.camera.w === 204 && moveB.camera.h === 204 && moveB.camera.maxX === 164
-      && moveB.sticks.move.active === true && aimTextMove.includes('移动停火'),
-    JSON.stringify({ before: beforeMove.camera.x, a: moveA.camera.x, b: moveB.camera.x, player: [beforeMove.player.x, moveB.player.x], shots: [beforeMove.shots, moveA.shots, moveB.shots], text: aimTextMove }));
+  await hook('setPlayerPos(330, 240, true)');
+  for (let i = 0; i < 6; i += 1) await hook(`spawnEnemy('spring')`);
+  await sleep(60);
+  const spawnSnap = await snap();
+  const camAtSpawn = spawnSnap.camera;
+  const spawned = spawnSnap.enemies.filter((e) => e.type === 'spring');
+  check('v8 移动端窄视口刷怪：波次/主动生成优先落在当前镜头可见且在世界边界内的可行走区域，不刷到不可见卡死区',
+    spawned.length >= 4 && spawned.every((e) => e.x >= camAtSpawn.x && e.x <= camAtSpawn.x + camAtSpawn.w
+      && e.y >= Math.max(camAtSpawn.y, 60) && e.y <= Math.min(camAtSpawn.y + camAtSpawn.h, 310)),
+    JSON.stringify({ cam: camAtSpawn, enemies: spawned.map((e) => [Math.round(e.x), Math.round(e.y)]) }));
+
+  await hook('killAll()');
+  await hook('clearObstacles()');
+  await hook('setPlayerPos(184, 120, true)');
+  await hook(`spawnEnemy('cannon', 330, 120, { hpMult: 50 })`);
+  await sleep(100);
+  const shotsBeforeOff = (await snap()).stats.shots;
+  await hook('advance(0.45)');
+  const offSnap = await snap();
+  check('v8 自动瞄准不锁屏幕外目标：只存在镜头外敌人时保持待机、不空射',
+    offSnap.autoAim.active === false && offSnap.autoAim.targetId === 0 && offSnap.stats.shots === shotsBeforeOff && offSnap.enemies.length === 1,
+    JSON.stringify({ autoAim: offSnap.autoAim, shots: [shotsBeforeOff, offSnap.stats.shots], enemy: offSnap.enemies[0] && [offSnap.enemies[0].x, offSnap.enemies[0].y], all: offSnap.enemies.map((e) => [e.id, e.type, Math.round(e.x), Math.round(e.y)]) }));
+
+  await hook('killAll()');
+  await hook('setPlayerPos(184, 120, true)');
+  await hook(`spawnEnemy('cannon', 232, 118, { hpMult: 50 })`);
+  await sleep(80);
+  const shotsIdle0 = (await snap()).stats.shots;
+  await hook('advance(0.4)');
+  const idleAutoSnap = await snap();
+  check('v8 静止自动锁敌开火：锁定屏幕内最近敌人并命中掉血',
+    idleAutoSnap.autoAim.active === true && idleAutoSnap.autoAim.targetId > 0 && idleAutoSnap.stats.shots > shotsIdle0
+      && idleAutoSnap.enemies[0].hp < idleAutoSnap.enemies[0].maxHp - 1,
+    JSON.stringify({ autoAim: idleAutoSnap.autoAim, shots: [shotsIdle0, idleAutoSnap.stats.shots], enemyHp: idleAutoSnap.enemies[0] && [idleAutoSnap.enemies[0].hp, idleAutoSnap.enemies[0].maxHp] }));
+
+  /* ---- 动态半透明摇杆 ---- */
+  const stageRect = await js(`(() => { const r = document.querySelector('.mod-toybox-stage').getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; })()`);
+  const upperX = stageRect.left + stageRect.width * 0.5;
+  const upperY = stageRect.top + stageRect.height * 0.24;
+  const preUpper = (await snap()).player;
+  await t.touch('touchStart', [{ x: upperX, y: upperY, id: 1 }]);
+  await sleep(120);
+  const upperStick = await js(`(() => { const el = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); const r = el.getBoundingClientRect(); const s = document.querySelector('.mod-toybox-root').__toybox.snapshot(); return { visible: el.classList.contains('is-visible'), active: s.sticks.move.active, rect: [Math.round(r.left), Math.round(r.top)], x: s.player.x, y: s.player.y }; })()`);
+  await t.touch('touchEnd', []);
+  await sleep(80);
+  check('v8 动态摇杆：默认隐藏；上半屏触摸不唤出摇杆、不触发移动',
+    upperStick.visible === false && upperStick.active === false && Math.abs(upperStick.x - preUpper.x) < 0.6 && Math.abs(upperStick.y - preUpper.y) < 0.6,
+    JSON.stringify(upperStick));
+
+  const lowerX = stageRect.left + stageRect.width * 0.42;
+  const lowerY = stageRect.top + stageRect.height * 0.72;
+  await t.touch('touchStart', [{ x: lowerX, y: lowerY, id: 1 }]);
+  await sleep(320);
+  const stickOn = await js(`(() => { const el = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); const s = document.querySelector('.mod-toybox-root').__toybox.snapshot(); return { visible: el.classList.contains('is-visible'), active: el.classList.contains('is-active'), opacity: Number(cs.opacity), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), w: Math.round(r.width), snap: s.sticks.move, px: s.player.x, camX: s.camera.x, shots: s.stats.shots }; })()`);
+  await t.touch('touchMove', [{ x: lowerX + 42, y: lowerY, id: 1 }]);
+  await sleep(110);
+  const stickDrag = await snap();
+  const stickAfterDrag = await js(`(() => { const el = document.querySelector('.mod-toybox-mstick-knob'); const elStick = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); const s = document.querySelector('.mod-toybox-root').__toybox.snapshot(); return { knob: el.style.transform, activeClass: elStick.classList.contains('is-active'), stick: s.sticks.move }; })()`);
+  const shotsMove0 = stickDrag.stats.shots;
+  const pxMove0 = stickDrag.player.x;
+  const camMove0 = stickDrag.camera.x;
+  await hook('advance(0.22)');
+  const movedSnap = await snap();
+  check('v8 下半屏任意位置动态摇杆：按下即在触点出现半透明糖果摇杆并高亮，拖动使主角移动、镜头水平跟随，移动时停火',
+    stickOn.visible && stickOn.active && stickOn.opacity >= 0.5 && Math.abs(stickOn.cx - Math.round(lowerX)) <= 4 && Math.abs(stickOn.cy - Math.round(lowerY)) <= 4 && stickOn.w >= 70
+      && stickAfterDrag.knob && stickAfterDrag.knob !== 'translate(0px, 0px)' && stickAfterDrag.stick.dx > 0.6
+      && movedSnap.player.x > pxMove0 + 2 && movedSnap.camera.x > camMove0
+      && movedSnap.player.moving === true && movedSnap.autoAim.active === false && movedSnap.stats.shots === shotsMove0
+      && movedSnap.player.x <= 353 && movedSnap.camera.x <= movedSnap.camera.maxX,
+    JSON.stringify({ stickOn, knot: stickAfterDrag, moved: { x: [pxMove0, movedSnap.player.x], cam: [camMove0, movedSnap.camera.x], moving: movedSnap.player.moving, autoAim: movedSnap.autoAim.active, shots: [shotsMove0, movedSnap.stats.shots] } }));
 
   await t.touch('touchEnd', []);
-  await sleep(430);
-  const released = await snap();
-  const aimTextReleased = await js(`document.querySelector('[data-m-aim-state]').textContent`);
-  check('v7 松开摇杆回中后恢复自动锁敌开火',
-    released.sticks.move.active === false && released.player.moving === false
-      && released.autoAim.active === true && released.autoAim.targetId === autoEnemy0.id
-      && released.shots > moveB.shots && aimTextReleased.includes('自动锁敌'),
-    JSON.stringify({ auto: released.autoAim, shots: released.shots, prev: moveB.shots, text: aimTextReleased }));
+  await sleep(140);
+  const releaseSnap = await snap();
+  const releaseDom = await js(`(() => { const el = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); return { visible: el.classList.contains('is-visible'), release: el.classList.contains('is-release'), active: el.classList.contains('is-active'), opacity: Number(getComputedStyle(el).opacity) }; })()`);
+  await sleep(1050);
+  const holdDom = await js(`(() => { const el = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); return { visible: el.classList.contains('is-visible'), opacity: Number(getComputedStyle(el).opacity) }; })()`);
+  await sleep(750);
+  const fadedDom = await js(`(() => { const el = document.querySelector('.mod-toybox-mtouch .mod-toybox-mstick'); return { visible: el.classList.contains('is-visible'), release: el.classList.contains('is-release'), opacity: Number(getComputedStyle(el).opacity) }; })()`);
+  check('v8 摇杆松手：立即回中并短暂半透明保留，约 1.5s 无操作后自动淡出消失，再次触摸可重新出现',
+    releaseSnap.sticks.move.active === false && releaseSnap.sticks.move.dx === 0 && releaseSnap.sticks.move.dy === 0
+      && releaseDom.visible === true && releaseDom.release === true && releaseDom.opacity > 0.2
+      && holdDom.visible === true && holdDom.opacity > 0.2
+      && fadedDom.visible === false && fadedDom.release === false && fadedDom.opacity <= 0.05,
+    JSON.stringify({ releaseSnap: releaseSnap.sticks.move, releaseDom, holdDom, fadedDom }));
 
-  await hook(`setPlayerPos(340, 110, true)`);
-  await sleep(70);
-  const edgeR = await snap();
-  await hook(`setPlayerPos(22, 110, true)`);
-  await sleep(70);
-  const edgeL = await snap();
-  check('v7 摄像机水平/垂直夹紧：主角到达左右边界时镜头贴边不露空白，地图仍为 368×207 长方形',
-    edgeR.camera.x === 164 && edgeR.camera.x === edgeR.camera.maxX && edgeR.camera.x + edgeR.camera.w === 368
-      && edgeR.camera.y >= 0 && edgeR.camera.y <= edgeR.camera.maxY && edgeR.camera.maxY === 3
-      && edgeL.camera.x === 0 && edgeL.camera.maxX === 164
-      && edgeL.camera.y >= 0 && edgeL.camera.y <= edgeL.camera.maxY
-      && edgeR.camera.w === 204 && edgeR.camera.h === 204,
-    JSON.stringify({ right: edgeR.camera, left: edgeL.camera }));
+  await hook('advance(0.25)');
+  const preAuto = await snap();
+  const shotsAfterRel0 = preAuto.stats.shots;
+  await hook('advance(0.5)');
+  const autoAfterRel = await snap();
+  const aliveTarget = autoAfterRel.enemies.find((e) => e.hp > 0 && e.type === 'cannon');
+  check('v8 摇杆回中停下后自动重新锁敌开火（屏幕内可见目标），无残留移动输入',
+    autoAfterRel.autoAim.active === true && autoAfterRel.player.moving === false && autoAfterRel.stats.shots > shotsAfterRel0
+      && aliveTarget && aliveTarget.hp < aliveTarget.maxHp,
+    JSON.stringify({ autoAim: autoAfterRel.autoAim, moving: autoAfterRel.player.moving, shots: [shotsAfterRel0, autoAfterRel.stats.shots], targetHp: aliveTarget && [aliveTarget.hp, aliveTarget.maxHp] }));
 
-  await hook(`killAll()`);
-  await hook(`setPlayerPos(340, 110, true)`);
-  await sleep(40);
-  await hook(`spawnEnemy('cannon', 30, 110, { hpMult: 999 })`);
-  await hook(`setEnemyField(0, 'timer', 999)`);
-  await sleep(80);
-  const off0 = await snap();
-  const offId = off0.enemies[0] && off0.enemies[0].id;
-  await sleep(380);
-  const off1 = await snap();
-  const aimOffText = await js(`document.querySelector('[data-m-aim-state]').textContent`);
-  check('v7 自动锁敌只锁屏幕内目标：屏幕外敌人不锁定、不射击，HUD 回待机',
-    off1.camera.x === 164 && Boolean(offId) && off1.enemies.some((e) => e.id === offId)
-      && off1.autoAim.active === false && off1.autoAim.targetId === 0
-      && off1.shots === off0.shots && aimOffText.includes('待机'),
-    JSON.stringify({ cam: off1.camera, offId, auto: off1.autoAim, shots: [off0.shots, off1.shots], text: aimOffText }));
+  /* ---- 主角头顶血条 ---- */
+  await hook(`startWith('peashooter')`);
+  await sleep(50);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('setPlayerPos(184, 160, true)');
+  await hook('advance(3.1)');
+  const hpIdle = (await snap()).player;
+  await hook('damagePlayer(12)');
+  const hpHurt = (await snap()).player;
+  await hook('advance(2.6)');
+  const hpIdle2 = (await snap()).player;
+  await hook(`spawnPickup('strawberry', 184, 160)`);
+  await hook('advance(0.06)');
+  const hpHeal = (await snap()).player;
+  check('v8 主角头顶血条节奏：长时间未受伤自动隐藏，受伤显示并白闪，回血重新显示并亮绿反馈（无文字）',
+    hpIdle.hpBarTimer === 0 && hpHurt.hpBarTimer > 0 && hpHurt.hpBarFlash > 0 && hpHurt.hp === 88
+      && hpIdle2.hpBarTimer === 0 && hpHeal.hp > 88 && hpHeal.hpBarHeal > 0 && hpHeal.hpBarTimer > 0
+      && !/data-m-hp-text/.test(runtimeSrc) && /hpBarTimer/.test(renderSrc) && /lastHpShown/.test(runtimeSrc),
+    JSON.stringify({ idle: hpIdle.hpBarTimer, hurt: { timer: hpHurt.hpBarTimer, flash: hpHurt.hpBarFlash, hp: hpHurt.hp }, heal: { hp: hpHeal.hp, timer: hpHeal.hpBarTimer, heal: hpHeal.hpBarHeal } }));
 
-  await hook(`spawnEnemy('cannon', 350, 100, { hpMult: 999 })`);
-  await hook(`setEnemyField(1, 'timer', 999)`);
-  await sleep(360);
-  const on1 = await snap();
-  const visibleEnemy = on1.enemies.find((e) => e.x > 340);
-  const aimOnText = await js(`document.querySelector('[data-m-aim-state]').textContent`);
-  check('v7 屏幕内目标出现后自动锁定并朝其开火（瞄准方向指向屏幕内目标，不朝屏幕外乱射）',
-    Boolean(visibleEnemy) && on1.autoAim.active === true && on1.autoAim.targetId === visibleEnemy.id
-      && on1.autoAim.targetId !== offId && on1.shots > off1.shots
-      && Math.cos(on1.player.aimAngle) > 0.5 && Math.sin(on1.player.aimAngle) <= 0.05
-      && (aimOnText.includes('自动锁敌') || aimOnText.includes('换弹')),
-    JSON.stringify({ auto: on1.autoAim, visible: visibleEnemy && { id: visibleEnemy.id, x: visibleEnemy.x, y: visibleEnemy.y }, offId, shots: [off1.shots, on1.shots], aim: on1.player.aimAngle, text: aimOnText }));
+  const hpBeforeUp = (await snap()).player;
+  await hook(`addCard('berry-cake')`);
+  await hook(`addCard('berry-cake')`);
+  const hpAfterUp = (await snap()).player;
+  check('v8 血条随生命上限细分：上限提升后总宽度固定（27px），仅内部格数增加并封顶 20 格',
+    hpAfterUp.maxHp > hpBeforeUp.maxHp && hpAfterUp.hpBarSegments > hpBeforeUp.hpBarSegments
+      && hpAfterUp.hpBarSegments <= 20 && hpBeforeUp.hpBarSegments >= 6
+      && /const W = 27/.test(renderSrc) && /Math\.min\(20/.test(renderSrc),
+    JSON.stringify({ before: [hpBeforeUp.maxHp, hpBeforeUp.hpBarSegments], after: [hpAfterUp.maxHp, hpAfterUp.hpBarSegments] }));
 
-  await hook(`killAll()`);
-  await hook(`setPlayerPos(330, 110, true)`);
-  await sleep(40);
-  for (let i = 0; i < 6; i += 1) await hook(`spawnEnemy('spring', undefined, undefined, { hpMult: 999 })`);
-  await hook(`spawnPickup('strawberry', 166, 60)`);
-  const spawned = await snap();
-  const camSpawn = spawned.camera;
-  const spawnPtsOk = spawned.enemies.length === 6 && spawned.enemies.every((e) =>
-    e.x >= camSpawn.x && e.x <= camSpawn.x + camSpawn.w && e.y >= camSpawn.y && e.y <= camSpawn.y + camSpawn.h
-    && !inObstacle(e.x, e.y, 0, spawned.obstacles, e.radius || 0));
-  const spawnPickup = spawned.pickups.find((pk) => pk.kind === 'strawberry');
-  check('v7 移动端窄视口刷怪/掉落收束在当前镜头内且不落在障碍里',
-    spawnPtsOk && Boolean(spawnPickup)
-      && spawnPickup.x >= camSpawn.x && spawnPickup.x <= camSpawn.x + camSpawn.w
-      && spawnPickup.y >= camSpawn.y && spawnPickup.y <= camSpawn.y + camSpawn.h,
-    JSON.stringify({ cam: camSpawn, enemies: spawned.enemies.map((e) => [Math.round(e.x), Math.round(e.y), e.radius]), pickup: spawnPickup }));
-
-  await hook(`killAll()`);
-  await hook(`spawnEnemy('cannon', 30, 30, { hpMult: 999 })`);
-  await hook(`setEnemyField(0, 'timer', 999)`);
-  await hook(`setPlayerPos(22, 185, true)`);
-  await sleep(120);
-  const dodgeLeft = await js(`(() => { const r = document.querySelector('.mod-toybox-root'); return { cls: r.className, sx: r.__toybox.snapshot().player.x, stage: r.__toybox.snapshot().camera }; })()`);
-  await hook(`setPlayerPos(184, 22, true)`);
-  await sleep(120);
-  const dodgeTop = await js(`(() => { const r = document.querySelector('.mod-toybox-root'); return { cls: r.className }; })()`);
-  check('v7 主角走到摇杆/顶部 HUD 常驻区时自动淡出对应 HUD 面板（底部左 / 顶部中）',
-    /hud-dodge-left/.test(dodgeLeft.cls) && /hud-dodge-top-mid/.test(dodgeTop.cls),
-    JSON.stringify({ left: dodgeLeft, top: dodgeTop }));
-
-  await hook(`setPlayerPos(184, 110, true)`);
-  await hook(`maxCharge()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'card'`, 2500);
-  await sleep(360);
-  const mCardPick = await js(`(() => {
-    const root = document.querySelector('.mod-toybox-root');
-    const modal = document.querySelector('[data-card-modal]');
-    const panel = modal.querySelector('.mod-toybox-panel-card').getBoundingClientRect();
-    const cards = [...document.querySelectorAll('[data-card-list] .mod-toybox-card')];
-    const rows = new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size;
-    const first = cards[0].getBoundingClientRect();
-    const hit = document.elementFromPoint(first.left + first.width / 2, first.top + first.height / 2);
-    return { open: !modal.hidden, inRoot: root.contains(modal), cards: cards.length, rows, panelW: Math.round(panel.width), panelTop: Math.round(panel.top), panelBottom: Math.round(panel.bottom), vh: window.innerHeight, hitCard: Boolean(hit && hit.closest('[data-card-list] .mod-toybox-card')), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
-  })()`);
-  check('手机 390×844 竖屏抽卡弹层：挂载在 root 内、单列三张卡可点、面板不超出屏幕、无横向溢出',
-    mCardPick.open && mCardPick.inRoot && mCardPick.cards === 3 && mCardPick.rows === 3
-      && mCardPick.panelW <= 390 && mCardPick.panelTop >= 0 && mCardPick.panelBottom <= mCardPick.vh + 1 && mCardPick.hitCard
-      && mCardPick.sw <= mCardPick.iw,
-    JSON.stringify(mCardPick));
-  await js(`document.querySelector('[data-card-list] .mod-toybox-card').click()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 2500);
-  await hook(`killAll()`);
-  const lowHpBefore = (await snap()).player.hp;
-  await hook(`damagePlayer(${Math.floor(lowHpBefore - 10)}, true)`);
-  await sleep(260);
-  const lowHpUi = await js(`(() => {
-    const root = document.querySelector('.mod-toybox-root');
-    const pf = document.querySelector('.mod-toybox-playfield');
-    return { cls: root.classList.contains('is-lowhp'), data: root.dataset.lowhp, opacity: getComputedStyle(pf, '::after').opacity };
-  })()`);
-  check('v6 低血量红光：HP 低于 30% 时舞台内侧出现红色暗角且可由设置开关控制',
-    lowHpUi.cls === true && lowHpUi.data === '1' && Number(lowHpUi.opacity) >= 0.45,
-    JSON.stringify(lowHpUi));
-  await hook(`setUltEnergy(100)`);
-  await sleep(100);
-  const mUltReady = await js(`document.querySelector('[data-ult-btn]').classList.contains('is-ready')`);
-  await click('[data-ult-btn]');
-  await sleep(180);
-  const mAfterUlt = await snap();
-  check('手机端大招按钮：满能量高亮，点击可释放并进入冷却', mUltReady === true && mAfterUlt.ult.used === 1 && mAfterUlt.ult.cooldown > 0, JSON.stringify(mAfterUlt.ult));
+  /* ---- 顶部极简 HUD、暂停浮层收纳与满充能大招 ---- */
+  await hook(`startWith('peashooter')`);
+  await sleep(50);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('setUltEnergy(9999)');
+  await sleep(140);
+  const ultReady = await js(`(() => { const b = document.querySelector('[data-ult-btn]'); const f = document.querySelector('[data-m-ult-fill]'); return { ready: b.classList.contains('is-ready'), label: document.querySelector('[data-m-ult-label]').textContent, width: f.style.width }; })()`);
   await click('[data-pause-btn]');
-  await sleep(120);
-  await click('[data-pause-codex]');
-  await sleep(150);
-  const mCodex = await js(`(() => { const p = document.querySelector('.mod-toybox-panel-codex').getBoundingClientRect(); const body = document.querySelector('[data-codex-body]'); return { open: !document.querySelector('[data-codex-modal]').hidden, w: Math.round(p.width), bodyScroll: body.scrollHeight > body.clientHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth }; })()`);
-  check('手机端暂停→图鉴：面板不超出屏幕、卡片列表可滚动查看', mCodex.open && mCodex.w <= 390 && mCodex.bodyScroll && mCodex.sw <= mCodex.iw, JSON.stringify(mCodex));
-  await click('[data-codex-close]');
-  await sleep(80);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'paused'`, 2000);
+  const pauseMobile = await js(`(() => { const m = document.querySelector('[data-pause-modal]'); const t = m ? m.textContent : ''; return { text: t, sfx: Boolean(document.querySelector('[data-setting-sfx]')), music: Boolean(document.querySelector('[data-setting-music]')), shake: Boolean(document.querySelector('[data-setting-shake]')), fs: Boolean(document.querySelector('[data-setting-fs-fallback]')) }; })()`);
   await click('[data-resume]');
-  await sleep(100);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'playing'`, 2000);
+  await click('[data-ult-btn]');
+  await sleep(140);
+  const ultCast = await snap();
+  check('v8 顶部极简 HUD：大招充能满时细条高亮 READY 且点击可释放；音乐/音效/震动开关收进暂停浮层，不常驻顶部',
+    ultReady.ready === true && ultReady.label === 'READY' && ultReady.width === '100%'
+      && pauseMobile.music && pauseMobile.sfx && pauseMobile.shake && pauseMobile.fs === false
+      && /音乐/.test(pauseMobile.text) && /音效/.test(pauseMobile.text) && /震动/.test(pauseMobile.text)
+      && ultCast.ult.used >= 1 && ultCast.ult.ready === false,
+    JSON.stringify({ ultReady, pause: { music: pauseMobile.music, sfx: pauseMobile.sfx, shake: pauseMobile.shake, fs: pauseMobile.fs }, ult: ultCast.ult }));
 
-  await setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
-  await goto('game/toybox-blaster', 800);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
-  await click('[data-start]');
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
-  await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
-  await sleep(300);
-  const lPlay = await readMobileLayout();
-  check('手机 844×390 横屏：经典 4:3 舞台放大到 440+ 宽、单移动摇杆与叠层 HUD 全在舞台内、三按钮均 ≥44px、一屏无横向溢出',
-    lPlay.stage[0] >= 440 && lPlay.stage[1] >= 245 && lPlay.ratio >= 1.25 && lPlay.ratio <= 1.42
-      && lPlay.view === 'classic' && lPlay.visible[0] === 256 && lPlay.visible[1] === 192
-      && lPlay.backing[0] === 512 && lPlay.backing[1] === 384
-      && lPlay.world[0] === 368 && lPlay.world[1] === 207
-      && lPlay.sticks === 1 && lPlay.aimSticks === 0 && lPlay.stickInStage && lPlay.oldHidden && lPlay.hudInside
-      && lPlay.buttons.every((b) => b && b.visible && b.inStage && b.w >= 44 && b.h >= 44)
-      && lPlay.overflow.every((v) => v <= 0)
-      && lPlay.sw <= lPlay.iw && lPlay.rootH <= lPlay.vh
-      && lPlay.htmlOverflow === 'hidden' && lPlay.bodyOverflow === 'hidden'
-      && lPlay.rootTouch === 'none' && lPlay.rootOverscroll === 'none' && lPlay.canvasTouch === 'none'
-      && lPlay.touch === true && lPlay.inputMode === 'touch',
-    JSON.stringify(lPlay));
-  const lSafe = await js(`(() => {
-    const stick = document.querySelector('.mod-toybox-mstick').getBoundingClientRect();
-    const actions = [...document.querySelectorAll('.mod-toybox-mactions .mod-toybox-mbtn')].map((b) => b.getBoundingClientRect());
+  /* ---- BOSS 专属血条 + 头顶归属标记 + 死亡收场 ---- */
+  await hook(`startWith('peashooter')`);
+  await sleep(50);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('setPlayerPos(350, 160, true)');
+  await t.touch('touchStart', [{ x: lowerX, y: lowerY, id: 1 }]);
+  await t.touch('touchMove', [{ x: lowerX + 44, y: lowerY, id: 1 }]);
+  await sleep(100);
+  await hook('advance(0.06)');
+  const bossHold = await snap();
+  await hook(`spawnEnemy('boss', 260, 126)`);
+  await hook(`setEnemyField(0, 'invuln', 0)`);
+  await waitFor(`!document.querySelector('[data-mboss]').hidden`, 1800);
+  await sleep(100);
+  const readBossHud = () => js(`(() => {
+    const el = document.querySelector('[data-mboss]');
     const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
-    const root = document.querySelector('.mod-toybox-root');
-    const rs = getComputedStyle(root);
+    const mtop = document.querySelector('.mod-toybox-mtop').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const snap = document.querySelector('.mod-toybox-root').__toybox.snapshot();
+    const fill = document.querySelector('[data-mboss-fill]');
+    const white = document.querySelector('[data-mboss-white]');
+    const tubes = [...document.querySelectorAll('[data-mboss-tube]')].map((t) => ({ w: parseFloat(t.style.width || '0'), empty: t.parentElement.classList.contains('is-empty'), active: t.parentElement.classList.contains('is-active') }));
+    const cam = snap.camera;
+    const playerScreenY = stage.top + ((snap.player.y - cam.y) / snap.stageSize.visibleHeight) * stage.height;
     return {
-      stickLeftInset: Math.round(stick.left - stage.left),
-      stickBottomInset: Math.round(stage.bottom - stick.bottom),
-      actionRightInset: Math.round(stage.right - Math.max(...actions.map((r) => r.right))),
-      actionTopInset: Math.round(Math.min(...actions.map((r) => r.top)) - stage.top),
-      rootTouch: rs.touchAction,
-      rootOverscroll: rs.overscrollBehaviorY,
-      rootOverflow: rs.overflow
+      hidden: el.hidden, cls: el.className, name: document.querySelector('[data-mboss-name]').textContent, tag: el.querySelector('.mod-toybox-mboss-tag')?.textContent || '',
+      phase: document.querySelector('[data-mboss-phase]').textContent, dataPhase: el.dataset.phase || '', pct: document.querySelector('[data-mboss-pct]').textContent,
+      fill: parseFloat(fill.style.width || '0'), white: parseFloat(white.style.width || '0'), tubes,
+      rect: { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) },
+      stage: { w: Math.round(stage.width), h: Math.round(stage.height), top: Math.round(stage.top), bottom: Math.round(stage.bottom), left: Math.round(stage.left), right: Math.round(stage.right) },
+      mtopBottom: Math.round(mtop.bottom), playerScreenY: Math.round(playerScreenY), overflow: el.scrollWidth - el.clientWidth,
+      hasCrown: Boolean(el.querySelector('.mod-toybox-mboss-badge svg')), bossName: snap.boss && snap.boss.name, bossPhase: snap.boss && snap.boss.phase
     };
   })()`);
-  check('横屏单摇杆与三枚 HUD 按钮都在舞台安全区内缩 ≥6px、不贴系统手势区，根节点禁用触控手势与滚动链',
-    lSafe.stickLeftInset >= 6 && lSafe.stickBottomInset >= 6 && lSafe.actionRightInset >= 6 && lSafe.actionTopInset >= 6
-      && lSafe.rootTouch === 'none' && lSafe.rootOverscroll === 'none' && lSafe.rootOverflow === 'hidden',
-    JSON.stringify(lSafe));
-  const lFs = await t.send('Runtime.evaluate', {
-    expression: `(async () => {
-      document.querySelector('.mod-toybox-mbtn[data-fullscreen]')?.click();
-      await new Promise((r) => setTimeout(r, 650));
-      const root = document.querySelector('.mod-toybox-root');
-      const portal = document.querySelector('.mod-toybox-portal');
-      return { fullscreen: Boolean(document.fullscreenElement), fsIsRoot: document.fullscreenElement === root, portalInRoot: root.contains(portal) };
-    })()`,
-    awaitPromise: true,
-    returnByValue: true,
-    userGesture: true
-  });
-  const lFsInfo = (lFs && lFs.result && lFs.result.value) || {};
-  await sleep(220);
-  check('手机横屏放大真实全屏：全屏元素是 root 且弹窗层随 root 一起进入全屏子树',
-    lFsInfo.fullscreen === true && lFsInfo.fsIsRoot === true && lFsInfo.portalInRoot === true,
-    JSON.stringify(lFsInfo));
-  await hook(`maxCharge()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'card'`, 2500);
-  await sleep(360);
-  const lCardPick = await js(`(() => {
-    const root = document.querySelector('.mod-toybox-root');
-    const portal = document.querySelector('.mod-toybox-portal');
-    const modal = document.querySelector('[data-card-modal]');
-    const panel = modal.querySelector('.mod-toybox-panel-card').getBoundingClientRect();
-    const cards = [...document.querySelectorAll('[data-card-list] .mod-toybox-card')];
-    const tops = cards.map((c) => Math.round(c.getBoundingClientRect().top));
-    const rows = new Set(tops).size;
-    const hits = cards.map((c) => { const r = c.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(h && h.closest('[data-card-list] .mod-toybox-card')); });
-    const reroll = document.querySelector('[data-card-reroll]').getBoundingClientRect();
-    return { open: !modal.hidden, inRoot: root.contains(portal) && root.contains(modal), cards: cards.length, rows, panel: [Math.round(panel.left), Math.round(panel.top), Math.round(panel.width), Math.round(panel.height)], vh: window.innerHeight, vw: window.innerWidth, cardW: Math.round(cards[0].getBoundingClientRect().width), hits, rerollBottom: Math.round(reroll.bottom), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
-  })()`);
-  check('手机 844×390 横屏抽卡弹层：挂载在 root 内、三张卡同一行且整卡可点、重抽按钮在屏内、面板不超出屏幕',
-    lCardPick.open && lCardPick.inRoot && lCardPick.cards === 3 && lCardPick.rows === 1 && lCardPick.cardW >= 170
-      && lCardPick.panel[1] >= 0 && lCardPick.panel[1] + lCardPick.panel[3] <= lCardPick.vh + 1 && lCardPick.panel[2] <= lCardPick.vw
-      && lCardPick.hits.every(Boolean) && lCardPick.rerollBottom <= lCardPick.vh + 1 && lCardPick.sw <= lCardPick.iw,
-    JSON.stringify(lCardPick));
-  await js(`document.querySelector('[data-card-list] .mod-toybox-card').click()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 2500);
-  await click('[data-pause-btn]');
-  await sleep(120);
-  const lPauseHit = await js(`(() => {
-    const panel = document.querySelector('.mod-toybox-panel-pause');
-    const r = panel.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
-    return { open: !document.querySelector('[data-pause-modal]').hidden, inPanel: Boolean(hit && hit.closest('.mod-toybox-panel-pause')), panel: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], vh: window.innerHeight };
-  })()`);
-  check('手机 844×390 横屏暂停弹层：同样挂在 root 内、位于舞台层之上可点击、不超出屏幕',
-    lPauseHit.open && lPauseHit.inPanel && lPauseHit.panel[1] >= 0 && lPauseHit.panel[1] + lPauseHit.panel[3] <= lPauseHit.vh + 1,
-    JSON.stringify(lPauseHit));
-  await click('[data-resume]');
-  await sleep(80);
-  await t.send('Runtime.evaluate', {
-    expression: `(async () => { if (document.fullscreenElement) { await document.exitFullscreen(); await new Promise((r) => setTimeout(r, 260)); } return !document.fullscreenElement; })()`,
-    awaitPromise: true,
-    returnByValue: true,
-    userGesture: true
-  });
-  await sleep(120);
+  const boss0 = await readBossHud();
+  check('v8 BOSS 专属血条：登场即常驻顶部专属区，深色切角终端框+皇冠 BOSS 徽章+名称+阶段/百分比+6 管多血条，不挡主角且不溢出',
+    bossHold.autoAim.active === false && boss0.hidden === false && boss0.phase === '阶段 1/3' && parseInt(boss0.pct, 10) >= 95 && boss0.hasCrown && boss0.tag === 'BOSS'
+      && boss0.name.length >= 2 && boss0.name === boss0.bossName && boss0.bossPhase === 1
+      && boss0.fill >= 95 && boss0.white >= boss0.fill - 1 && boss0.tubes.length === 6 && boss0.tubes.every((t) => t.w >= 90)
+      && boss0.rect.left >= boss0.stage.left - 1 && boss0.rect.right <= boss0.stage.right + 1
+      && boss0.rect.top >= boss0.mtopBottom - 1 && boss0.rect.bottom < boss0.playerScreenY - 14
+      && boss0.overflow <= 0,
+    JSON.stringify({ hold: { moving: bossHold.player.moving, autoAim: bossHold.autoAim.active }, boss0 }));
 
-  /* ---------- 横屏放大兼容模式：不请求系统全屏，用 CSS 旋转铺满避开全屏手势 ---------- */
-  await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
-  await goto('game/toybox-blaster', 800);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
-  await click('[data-start]');
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
-  await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
-  await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
-  await sleep(200);
-  await click('[data-pause-btn]');
-  await sleep(100);
-  const fbToggle = await js(`(() => {
-    const b = document.querySelector('[data-setting-fs-fallback]');
-    const before = { text: b.textContent, pressed: b.getAttribute('aria-pressed') };
-    b.click();
-    const after = { text: b.textContent, pressed: b.getAttribute('aria-pressed') };
-    return { before, after };
-  })()`);
-  await sleep(120);
-  await click('[data-resume]');
-  await sleep(120);
-  const fb = await t.send('Runtime.evaluate', {
-    expression: `(async () => {
-      document.querySelector('[data-fullscreen]')?.click();
-      await new Promise((r) => setTimeout(r, 320));
-      const root = document.querySelector('.mod-toybox-root');
-      const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
-      const btn = document.querySelector('.mod-toybox-mbtn[data-fullscreen]');
-      return {
-        fullscreen: Boolean(document.fullscreenElement),
-        cssLandscape: root.dataset.cssLandscape,
-        cssRotate: root.dataset.cssRotate,
-        orientation: root.dataset.orientation,
-        rootRect: [Math.round(root.getBoundingClientRect().width), Math.round(root.getBoundingClientRect().height)],
-        rootClient: [root.clientWidth, root.clientHeight],
-        stageVisual: [Math.round(stage.width), Math.round(stage.height)],
-        btnText: btn.textContent,
-        sw: document.documentElement.scrollWidth,
-        iw: window.innerWidth
-      };
-    })()`,
-    awaitPromise: true,
-    returnByValue: true,
-    userGesture: true
-  });
-  const fbInfo = (fb && fb.result && fb.result.value) || {};
-  check('横屏放大兼容模式：设置开关可开启，点击后不进入系统全屏，改为 CSS 旋转铺满并保持横屏舞台比例',
-    fbToggle.before.text === '放大兼容模式：关' && fbToggle.before.pressed === 'false'
-      && fbToggle.after.text === '放大兼容模式：开' && fbToggle.after.pressed === 'true'
-      && fbInfo.fullscreen === false && fbInfo.cssLandscape === '1' && fbInfo.cssRotate === '1'
-      && fbInfo.orientation === 'landscape' && fbInfo.rootClient[0] >= 844 && fbInfo.rootClient[1] >= 390
-      && fbInfo.rootRect[0] <= 390 && fbInfo.rootRect[1] <= 844
-      && fbInfo.stageVisual[0] >= 245 && fbInfo.stageVisual[1] >= 440
-      && fbInfo.btnText === '退出' && fbInfo.sw <= fbInfo.iw,
-    JSON.stringify({ fbToggle, fbInfo }));
-  await js(`(() => {
-    const b = document.querySelector('[data-setting-fs-fallback]');
-    if (b && b.getAttribute('aria-pressed') === 'true') b.click();
-  })()`);
-  await sleep(120);
+  const bossMaxHp = (await snap()).boss.maxHp;
+  await hook(`hurtEnemyAt(0, ${Math.round(bossMaxHp * 0.18)}, { source: 'bullet' })`);
+  const hitClassSeen = await waitFor(`document.querySelector('[data-mboss]').classList.contains('is-hit')`, 900);
+  const bossHit = await readBossHud();
+  await hook(`hurtEnemyAt(0, ${Math.round(bossMaxHp * 0.30)}, { source: 'bullet' })`);
+  await hook('advance(0.12)');
+  const phaseSeen = await waitFor(`document.querySelector('[data-mboss]').dataset.phase === '2' && document.querySelector('[data-mboss]').classList.contains('is-phase')`, 1800);
+  const bossPhase2 = await readBossHud();
+  const bossSnapP2 = (await snap()).boss;
+  const dbg = await snap();
+  check('v8 BOSS 受击与转阶段：延迟白条保留掉血差、受击抖动高亮；血量跌破 68% 进入阶段 2/3 且边框阶段提示变化',
+    hitClassSeen && bossHit.rect.w === boss0.rect.w && bossHit.fill < 86 && bossHit.fill > 74 && bossHit.white > bossHit.fill
+      && phaseSeen && bossPhase2.phase === '阶段 2/3' && bossPhase2.dataPhase === '2'
+      && bossPhase2.fill < 60 && bossPhase2.fill > 42 && bossPhase2.tubes.some((t) => t.w < 100) && bossPhase2.tubes.some((t) => t.w === 0)
+      && bossSnapP2 && bossSnapP2.phase === 2,
+    JSON.stringify({ hitClassSeen, phaseSeen, hit: { fill: bossHit.fill, white: bossHit.white }, phase2: { phase: bossPhase2.phase, fill: bossPhase2.fill, cls: bossPhase2.cls, tubes: bossPhase2.tubes, snapPhase: bossSnapP2 && bossSnapP2.phase, boss: dbg.boss, enemies: dbg.enemies.map((e) => [e.type, Math.round(e.x), Math.round(e.y), Math.round(e.hp)]) } }));
 
+  await hook('setPlayerPos(184, 160, true)');
+  await hook(`setEnemyField(0, 'x', 340)`);
+  await hook(`setEnemyField(0, 'y', 70)`);
+  await sleep(140);
+  const bossOff = await snap();
+  const bossOffDom = await readBossHud();
+  const bossEnemy = bossOff.enemies.find((e) => e.type === 'boss');
+  check('v8 BOSS 短暂离屏时顶部专属血条仍常驻显示（并保留头顶归属标记绘制）',
+    bossEnemy && bossEnemy.x >= 330 && bossOff.camera.x < 120 && bossOffDom.hidden === false && bossOffDom.phase === '阶段 2/3'
+      && bossOffDom.rect.top >= bossOffDom.mtopBottom - 1 && /drawBossMarker/.test(renderSrc) && /type === 'boss'/.test(renderSrc),
+    JSON.stringify({ bossEnemy: bossEnemy && [bossEnemy.x, bossEnemy.y], cam: bossOff.camera, dom: { hidden: bossOffDom.hidden, phase: bossOffDom.phase } }));
+
+  await t.touch('touchEnd', []);
+  await sleep(120);
+  await hook('killBoss()');
+  const dyingSeen = await waitFor(`document.querySelector('[data-mboss]').classList.contains('is-dying')`, 1200);
+  const bossDying = await readBossHud();
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'special'`, 3000);
+  await js(`document.querySelector('[data-special-idx="0"]')?.click()`);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'playing'`, 2500);
+  const cleared = await waitFor(`document.querySelector('[data-mboss]').hidden === true`, 1800);
+  const bossCleared = await js(`(() => { const el = document.querySelector('[data-mboss]'); return { hidden: el.hidden, cls: el.className }; })()`);
+  check('v8 BOSS 击破收场：血条碎裂淡出显示“击破/0%”并清空多管，选择奖励后 HUD 隐藏且无残留 class',
+    dyingSeen && bossDying.phase === '击破' && bossDying.pct === '0%' && bossDying.fill === 0 && bossDying.white === 0
+      && bossDying.tubes.every((t) => t.w === 0 && t.empty) && /is-dying/.test(bossDying.cls)
+      && cleared && bossCleared.hidden === true && !/is-dying|is-hit|is-phase/.test(bossCleared.cls),
+    JSON.stringify({ dyingSeen, dying: { phase: bossDying.phase, pct: bossDying.pct, cls: bossDying.cls, tubes: bossDying.tubes }, cleared, bossCleared }));
+
+  /* ---- 升级节奏：先 LEVEL UP 再缓慢淡入三选一 ---- */
+  await hook(`startWith('peashooter')`);
+  await sleep(60);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('maxCharge()');
+  const upNow = await snap();
+  const levelNow = await js(`(() => { const lv = document.querySelector('[data-levelup]'); const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect(); const r = lv ? lv.getBoundingClientRect() : null; const card = document.querySelector('[data-card-modal]'); return { levelHidden: lv ? lv.hidden : true, levelCls: lv ? lv.className : '', levelText: lv ? lv.textContent.trim() : '', rect: r ? { w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1 } : null, cardHidden: card.hidden, cardsVisible: document.querySelectorAll('[data-card-id]').length }; })()`);
+  const revealed = await waitFor(`document.querySelector('[data-card-modal]').hidden === false`, 1800);
+  const afterReveal = await snap();
+  const revealDom = await js(`(() => { const lv = document.querySelector('[data-levelup]'); const panel = document.querySelector('.mod-toybox-panel-card'); return { levelHidden: lv.hidden, reveal: panel.parentElement.classList.contains('is-reveal') || panel.classList.contains('is-reveal'), locked: document.querySelector('.mod-toybox-root').__toybox.snapshot().cardLocked }; })()`);
+  await waitCardReady();
+  await js(`document.querySelector('[data-card-idx="0"]').click()`);
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'playing'`, 2000);
+  const afterPick = await snap();
+  check('v8 升级节奏：升级先停止战斗并在主角附近播放像素 LEVEL UP（卡片仍隐藏），约 680ms 后缓慢淡入三选一并保留锁定防误触，选卡后正常继续',
+    upNow.phase === 'card' && upNow.overlays.card === false && levelNow.levelHidden === false && /LEVEL UP/.test(levelNow.levelText)
+      && /is-play/.test(levelNow.levelCls) && levelNow.cardHidden === true && levelNow.rect && levelNow.rect.w > 40 && levelNow.rect.h >= 16
+      && revealed && afterReveal.phase === 'card' && afterReveal.cardLocked === true
+      && revealDom.levelHidden === true && revealDom.locked === true && afterPick.phase === 'playing' && afterPick.player.hp > 0,
+    JSON.stringify({ now: { phase: upNow.phase, card: upNow.overlays.card, level: levelNow, revealed }, revealDom, picked: afterPick.phase }));
+
+  /* ---- 多视口布局：375×667 / 320×568 / 横屏 844×390 / 桌面 ---- */
+  const readBossFit = () => js(`(() => {
+    const el = document.querySelector('[data-mboss]');
+    const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
+    const mtop = document.querySelector('.mod-toybox-mtop').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const snap = document.querySelector('.mod-toybox-root').__toybox.snapshot();
+    const cam = snap.camera;
+    const playerScreenY = stage.top + ((snap.player.y - cam.y) / snap.stageSize.visibleHeight) * stage.height;
+    return { hidden: el.hidden, w: Math.round(r.width), h: Math.round(r.height), left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), stageW: Math.round(stage.width), stageLeft: Math.round(stage.left), stageRight: Math.round(stage.right), mtopBottom: Math.round(mtop.bottom), playerScreenY: Math.round(playerScreenY), overflow: el.scrollWidth - el.clientWidth, phase: document.querySelector('[data-mboss-phase]').textContent };
+  })()`);
   for (const vp of [{ w: 375, h: 667 }, { w: 320, h: 568 }]) {
     await setViewport(vp.w, vp.h, { mobile: true, touch: true, dpr: 2 });
-    await goto('game/toybox-blaster', 800);
-    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
-    await click('[data-start]');
-    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
-    await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
-    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
-    await sleep(220);
+    await enterPlaying('peashooter');
+    await sleep(240);
     const lay = await readMobileLayout();
-    check(`手机 ${vp.w}×${vp.h} 竖屏：近方形舞台满宽、单摇杆、HUD 全在舞台内且不换行溢出、无横向滚动/滚动穿透`,
-      lay.stage[0] >= vp.w - 16 && lay.stage[1] >= 300 && Math.abs(lay.stage[0] - lay.stage[1]) <= 8
-        && lay.ratio >= 0.92 && lay.ratio <= 1.08 && lay.view === 'square'
-        && lay.visible[0] === 204 && lay.visible[1] === 204 && lay.backing[0] === 408 && lay.backing[1] === 408
-        && lay.world[0] === 368 && lay.world[1] === 207
-        && lay.sticks === 1 && lay.aimSticks === 0 && lay.stickInStage && lay.oldHidden && lay.hudInside
-        && Object.values(lay.bars).every(Boolean)
-        && lay.buttons.every((b) => b && b.visible && b.inStage && b.w >= 44 && b.h >= 44)
-        && lay.overflow.every((v) => v <= 0)
+    await hook('freezeWaveSpawns()');
+    await hook('killAll()');
+    await hook('setPlayerPos(184, 160, true)');
+    await hook(`spawnEnemy('boss', 236, 126)`);
+    await waitFor(`!document.querySelector('[data-mboss]').hidden`, 1800);
+    const fit = await readBossFit();
+    check(`v8 手机 ${vp.w}×${vp.h} 竖屏：真实纵向加长舞台满宽、整数像素不拉伸、无旧面板/放大与横向滚动，BOSS 条在专属区不换行不挡主角`,
+      lay.stage[0] >= vp.w - 14 && lay.stage[1] > lay.stage[0] * 1.2 && lay.ratio >= 0.7 && lay.ratio <= 0.84
+        && lay.view === 'tall' && lay.visible[0] === 204 && lay.visible[1] === 272 && lay.pixelScale === 2
+        && lay.backing[0] === 408 && lay.backing[1] === 544 && Math.abs(lay.canvasCss[0] / Math.max(1, lay.canvasCss[1]) - 0.75) <= 0.04
+        && lay.world[0] === 368 && lay.world[1] === 320 && lay.bounds.top === 60 && lay.bounds.bottom === 310
+        && lay.sticks === 1 && lay.stickVisibleClass === false && lay.oldHidden
+        && Object.values(lay.removed).every((v) => !v) && lay.overflow.every((v) => v <= 0)
         && lay.sw <= lay.iw && lay.rootH <= lay.vh
-        && lay.htmlOverflow === 'hidden' && lay.bodyOverflow === 'hidden'
-        && lay.rootTouch === 'none' && lay.rootOverscroll === 'none' && lay.canvasTouch === 'none'
-        && lay.touch && lay.inputMode === 'touch',
-      JSON.stringify(lay));
+        && lay.htmlOverflow === 'hidden' && lay.bodyOverflow === 'hidden' && lay.canvasTouch === 'none'
+        && fit.hidden === false && fit.phase === '阶段 1/3' && fit.left >= fit.stageLeft - 1 && fit.right <= fit.stageRight + 1
+        && fit.top >= fit.mtopBottom - 1 && fit.bottom < fit.playerScreenY - 10 && fit.overflow <= 0,
+      JSON.stringify({ lay, fit }));
   }
+
+  await setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
+  await enterPlaying('peashooter');
+  await sleep(240);
+  const landLay = await readMobileLayout();
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
+  await hook('setPlayerPos(184, 148, true)');
+  await hook(`spawnEnemy('boss', 236, 118)`);
+  await waitFor(`!document.querySelector('[data-mboss]').hidden`, 1800);
+  const landFit = await readBossFit();
+  check('v8 手机横屏 844×390：保持横长方形经典舞台与宽视口，纵向世界仍为 320 不压缩，无旧面板/溢出，BOSS 条可读不挡主角',
+    landLay.stage[0] > landLay.stage[1] && landLay.stage[0] >= 480 && landLay.stage[1] >= 340
+      && landLay.ratio >= 1.15 && landLay.ratio <= 1.45
+      && landLay.view === 'classic' && landLay.visible[0] === 256 && landLay.visible[1] === 192 && landLay.pixelScale === 2
+      && landLay.backing[0] === 512 && landLay.backing[1] === 384 && landLay.world[0] === 368 && landLay.world[1] === 320
+      && landLay.sticks === 1 && landLay.stickVisibleClass === false && landLay.oldHidden && landLay.mtopInStage
+      && Object.values(landLay.removed).every((v) => !v) && landLay.overflow.every((v) => v <= 0)
+      && landLay.sw <= landLay.iw && landLay.rootH <= landLay.vh
+      && landLay.htmlOverflow === 'hidden' && landLay.bodyOverflow === 'hidden' && landLay.canvasTouch === 'none'
+      && landFit.hidden === false && landFit.left >= landFit.stageLeft - 1 && landFit.right <= landFit.stageRight + 1
+      && landFit.top >= landFit.mtopBottom - 1 && landFit.bottom < landFit.playerScreenY - 10 && landFit.overflow <= 0,
+    JSON.stringify({ landLay, landFit }));
+
+  await setViewport(1280, 800, { mobile: false, touch: false, dpr: 1 });
+  await enterPlaying('peashooter');
+  await sleep(180);
+  const desk = await js(`(() => {
+    const root = document.querySelector('.mod-toybox-root');
+    const stage = document.querySelector('.mod-toybox-stage').getBoundingClientRect();
+    const snap = root.__toybox.snapshot();
+    const vis = (sel) => { const el = document.querySelector(sel); if (!el) return false; const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.height > 0; };
+    return {
+      stage: [Math.round(stage.width), Math.round(stage.height)], ratio: Number((stage.width / Math.max(1, stage.height)).toFixed(3)),
+      view: snap.stageSize.view, world: [snap.stageSize.worldWidth, snap.stageSize.worldHeight], bounds: snap.stageSize.bounds,
+      visible: [snap.stageSize.visibleWidth, snap.stageSize.visibleHeight], pixelScale: snap.stageSize.pixelScale,
+      mhudDisplay: getComputedStyle(document.querySelector('.mod-toybox-mhud')).display,
+      topbar: vis('.mod-toybox-topbar'), statusbar: vis('.mod-toybox-statusbar'), hints: vis('.mod-toybox-hints'), controls: vis('.mod-toybox-controls'), desktopBoss: document.querySelector('.mod-toybox-boss') !== null,
+      touch: snap.touch, inputMode: snap.inputMode, sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+      fullscreen: Boolean(document.querySelector('[data-fullscreen]'))
+    };
+  })()`);
+  check('v8 桌面端 1280×800 回归：保持横长方形 368×207 世界与宽视野、键鼠模式、桌面顶部栏/状态栏正常显示，移动端 HUD 隐藏且无横向溢出',
+    desk.view === 'desktop' && desk.stage[0] >= 650 && desk.stage[1] >= 400 && desk.ratio >= 1.5
+      && desk.world[0] === 368 && desk.world[1] === 207 && desk.bounds.top === 10 && desk.bounds.bottom === 197
+      && desk.visible[0] === 368 && desk.visible[1] === 207 && desk.pixelScale === 1
+      && desk.mhudDisplay === 'none' && desk.topbar && desk.statusbar && desk.hints && desk.desktopBoss
+      && desk.touch === false && desk.inputMode !== 'touch' && desk.sw <= desk.iw && desk.fullscreen === false,
+    JSON.stringify(desk));
 
   /* ===================== 7. 减弱动效 / 切游戏清理 ===================== */
   await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });

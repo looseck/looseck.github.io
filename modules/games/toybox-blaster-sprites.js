@@ -1050,9 +1050,8 @@ function paintPickup(kind) {
 
 /* ---------------------------- Background -------------------------------- */
 
-function paintBackground() {
+function paintBackground(H = 207) {
   const W = 368;
-  const H = 207;
   const canvas = makeCanvas(W, H);
   const ctx = ctx2d(canvas);
 
@@ -1086,7 +1085,8 @@ function paintBackground() {
   ctx.fillRect(8, 8, 1, H - 16); ctx.fillRect(W - 9, 8, 1, H - 16);
 
   // Scattered tiny low-contrast sugar dots (decor, non-colliding)
-  const dots = [[28, 78], [340, 132], [118, 22], [232, 176], [22, 166], [330, 28]];
+  const dots = [[28, 78], [340, 132], [118, 22], [232, 176], [22, 166], [330, 28], [90, 226], [294, 252], [176, 292], [336, 296], [36, 286]]
+    .filter(([, y]) => y < H - 10);
   for (const [x, y] of dots) {
     px(ctx, x, y, 'h');
     px(ctx, x + 2, y + 1, 'k');
@@ -1601,7 +1601,8 @@ export function createSprites() {
     boss: bossFrames,
     critters,
     pickups,
-    background: paintBackground()
+    background: paintBackground(207),
+    backgroundTall: paintBackground(320)
   };
 }
 

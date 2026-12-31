@@ -6,6 +6,9 @@
 export const WORLD_W = 368;
 export const WORLD_H = 207;
 export const ARENA = Object.freeze({ left: 10, top: 10, right: 358, bottom: 197 });
+// v8 手机端真实纵向加长：同一张地图数据 + 下方扩展可玩区与顶部 HUD 安全留白；桌面端继续使用 368×207 原版世界
+export const MOBILE_WORLD_H = 320;
+export const MOBILE_ARENA = Object.freeze({ left: 10, top: 60, right: 358, bottom: 310 });
 
 export const PLAYER_BASE = Object.freeze({
   maxHp: 100,
@@ -1145,13 +1148,51 @@ export const ARENA_TEMPLATES = Object.freeze([
 
 export const OBSTACLES = ARENA_TEMPLATES[0].obstacles;
 
-export function buildArena(templateId = 'birthday') {
+// 手机纵向扩展区的共享场景布置（按同一套模板 id 追加，不复制第二份地图数据）
+const TALL_EXTRAS = Object.freeze({
+  birthday: {
+    obstacles: [{ kind: 'toybox', x: 52, y: 226, w: 32, h: 18 }],
+    terrains: [{ kind: 'boost', x: 272, y: 226, w: 48, h: 16 }]
+  },
+  'block-castle': {
+    obstacles: [{ kind: 'blocks', x: 60, y: 232, w: 20, h: 22 }, { kind: 'blocks', x: 284, y: 232, w: 20, h: 22 }],
+    terrains: [{ kind: 'pad', x: 172, y: 250, w: 22, h: 22 }]
+  },
+  'snack-corner': {
+    obstacles: [{ kind: 'gift', x: 46, y: 236, w: 24, h: 18 }],
+    terrains: [{ kind: 'conveyor', x: 136, y: 224, w: 88, h: 16, dx: 1, dy: 0 }]
+  },
+  'crayon-yard': {
+    obstacles: [{ kind: 'crayon', x: 118, y: 216, w: 8, h: 62 }],
+    terrains: [{ kind: 'syrup', x: 220, y: 244, w: 60, h: 24 }]
+  },
+  bookshelf: {
+    obstacles: [{ kind: 'book', x: 62, y: 238, w: 26, h: 16 }],
+    terrains: [{ kind: 'boost', x: 272, y: 232, w: 44, h: 18 }]
+  },
+  'marble-pit': {
+    obstacles: [{ kind: 'marble', x: 284, y: 238, w: 22, h: 22 }],
+    terrains: [{ kind: 'spike', x: 150, y: 244, w: 48, h: 18 }]
+  },
+  picnic: {
+    obstacles: [{ kind: 'can', x: 280, y: 222, w: 18, h: 22 }],
+    terrains: [{ kind: 'boost', x: 118, y: 242, w: 52, h: 18 }]
+  },
+  'boss-stage': {
+    obstacles: [{ kind: 'blocks', x: 46, y: 246, w: 20, h: 22 }, { kind: 'blocks', x: 302, y: 246, w: 20, h: 22 }],
+    terrains: [{ kind: 'pad', x: 174, y: 250, w: 20, h: 20 }]
+  }
+});
+
+export function buildArena(templateId = 'birthday', tall = false) {
   const template = ARENA_TEMPLATES.find((tpl) => tpl.id === templateId) || ARENA_TEMPLATES[0];
+  const extra = tall ? (TALL_EXTRAS[template.id] || null) : null;
   return {
     id: template.id,
     name: template.name,
-    obstacles: template.obstacles.map((o) => ({ ...o })),
-    terrains: template.terrains.map((t, i) => ({ ...t, phase: (i * 0.47) % 1 }))
+    tall: Boolean(tall),
+    obstacles: template.obstacles.concat(extra ? extra.obstacles : []).map((o) => ({ ...o })),
+    terrains: template.terrains.concat(extra ? extra.terrains : []).map((t, i) => ({ ...t, phase: (i * 0.47) % 1 }))
   };
 }
 
@@ -1190,7 +1231,7 @@ export function queryObstacleHit(x, y, radius = 0, obstacles = OBSTACLES) {
   return null;
 }
 
-export function resolveObstacleCollision(entity, radius = 5, obstacles = OBSTACLES) {
+export function resolveObstacleCollision(entity, radius = 5, obstacles = OBSTACLES, boundsOverride = ARENA) {
   for (let pass = 0; pass < 2; pass += 1) {
     for (let i = 0; i < obstacles.length; i += 1) {
       const o = obstacles[i];
@@ -1219,8 +1260,9 @@ export function resolveObstacleCollision(entity, radius = 5, obstacles = OBSTACL
       }
     }
   }
-  entity.x = Math.max(ARENA.left + radius, Math.min(ARENA.right - radius, entity.x));
-  entity.y = Math.max(ARENA.top + radius, Math.min(ARENA.bottom - radius, entity.y));
+  const bounds = boundsOverride;
+  entity.x = Math.max(bounds.left + radius, Math.min(bounds.right - radius, entity.x));
+  entity.y = Math.max(bounds.top + radius, Math.min(bounds.bottom - radius, entity.y));
   return entity;
 }
 
@@ -1380,7 +1422,7 @@ export function formatTime(seconds) {
 }
 
 export default {
-  WORLD_W, WORLD_H, ARENA, PLAYER_BASE, WEAPONS, WEAPON_LIST, SKILL, ENEMY_TYPES,
+  WORLD_W, WORLD_H, ARENA, MOBILE_WORLD_H, MOBILE_ARENA, PLAYER_BASE, WEAPONS, WEAPON_LIST, SKILL, ENEMY_TYPES,
   PICKUP_META, CARDS, CARD_MAP, RECOVERY_CARDS, ARENA_TEMPLATES, OBSTACLES,
   BONDS, ULTS, ULT_LIST, BOSS_AFFIXES, ELEMENT_ICD, ELEMENT_META, ELEMENT_REACTIONS
 };
