@@ -522,18 +522,37 @@ export function mount(root, options = {}) {
       const meta = RARITY_META[rarity];
       const known = Boolean(record);
       const pattern = known && tab === 'fish' ? SLIDER_PATTERN_META[entry.sliderPattern] : null;
+      const badge = known ? meta.label : '???';
+      const blurb = known ? entry.blurb : (tab === 'junk' ? '还没捞到，继续钓。' : '没见过的鱼，先钓上来再说。');
+      const patternText = pattern ? `滑块：${pattern.label}` : (known ? '无滑块' : '滑块：???');
+      const countText = known ? `×${record.count}` : '×0';
+      const bestText = known
+        ? `最大 ${formatKg(record.bestKg)}${record.bestLen ? ` / ${formatLen(record.bestLen)}` : ''}`
+        : '待发现';
       return html`
-        <div class="mod-cf-dexitem ${known ? 'is-known' : 'is-unknown'}">
+        <div class="mod-cf-dexitem ${known ? `is-known is-${rarity}` : 'is-unknown'}" data-rarity="${known ? rarity : 'unknown'}">
           <div class="mod-cf-dexitem-top">
-            <b>${known ? esc(entry.name) : '???'}</b>
-            ${known ? `<span class="mod-cf-dexrarity" style="color:${meta.color}">${esc(meta.label)}</span>` : ''}
+            <span class="mod-cf-dexart">
+              <canvas class="mod-cf-dexart-canvas" width="48" height="48" role="img" aria-label="${known ? `${esc(entry.name)}的像素图` : '未解锁的像素剪影'}"></canvas>
+            </span>
+            <span class="mod-cf-dexitem-head">
+              <b class="mod-cf-dexname">${known ? esc(entry.name) : '???'}</b>
+              <span class="mod-cf-dexrarity">${esc(badge)}</span>
+            </span>
           </div>
-          <p>${known ? esc(entry.blurb) : (tab === 'junk' ? '还没捞到，继续钓。' : '没见过的鱼，先钓上来再说。')}</p>
-          ${known && pattern ? `<span class="mod-cf-dexpattern">滑块：${esc(pattern.label)}</span>` : ''}
-          ${known ? `<em>×${record.count} · 最大 ${formatKg(record.bestKg)}${record.bestLen ? ` / ${formatLen(record.bestLen)}` : ''}</em>` : ''}
+          <p class="mod-cf-dexblurb">${esc(blurb)}</p>
+          <span class="mod-cf-dexpattern${pattern ? '' : ' is-muted'}">${esc(patternText)}</span>
+          <em class="mod-cf-dexmeta"><span class="mod-cf-dexcount">${esc(countText)}</span><span class="mod-cf-dexbest">${esc(bestText)}</span></em>
         </div>
       `;
     }).join('');
+    // 像素图在结构落盘后统一绘制：已解锁用彩色像素稿，未解锁用同形状剪影。
+    const canvases = dom.dex.querySelectorAll('.mod-cf-dexart-canvas');
+    list.forEach((entry, index) => {
+      const canvas = canvases[index];
+      if (!canvas) return;
+      renderer.drawCreatureIcon(canvas, entry, entry.rarity || 'junk', { silhouette: !state.dex[entry.id] });
+    });
   }
 
   function overlayIsOpen(overlay) {

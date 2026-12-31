@@ -53,6 +53,86 @@ const RARITY_COLORS = {
   junk: '#8fa3b8'
 };
 
+const ICON_ACCENTS = ['#ff9f45', '#ff7bd5', '#5be7ff', '#ffd479', '#3ee6c4', '#b08cff'];
+
+/* 没有专属 FISH_ART 的鱼：用 id 哈希生成独立像素鱼矩阵（13×9 格，与专属
+   鱼稿共用同一 3px 像素密度与绘制通道），保证每条鱼图标各不相同且清晰。 */
+function buildFishIconArt(entry, rarity) {
+  const seed = hashString(entry?.id || 'fish');
+  const main = RARITY_COLORS[rarity] || PALETTE.cyan;
+  const accent = ICON_ACCENTS[seed % ICON_ACCENTS.length];
+  const palette = [main, accent, '#061423', '#eaf3ff'];
+  const cols = 13;
+  const rows = 9;
+  const grid = Array.from({ length: rows }, () => Array(cols).fill('.'));
+  const set = (x, y, value) => {
+    if (x >= 0 && x < cols && y >= 0 && y < rows) grid[y][x] = value;
+  };
+  const bw = 6 + (seed % 4);
+  const bh = 4 + ((seed >> 3) % 3);
+  const x0 = 4;
+  const cy = 4;
+  const half = Math.floor(bh / 2);
+  const bodyMid = x0 + Math.floor((bw - 1) / 2);
+  for (let r = -half; r <= half; r += 1) {
+    const t = r / (half + 0.45);
+    const w = Math.max(1, Math.round((bw / 2) * Math.sqrt(Math.max(0.1, 1 - t * t))));
+    for (let x = bodyMid - w; x <= bodyMid + w; x += 1) set(x, cy + r, '1');
+  }
+  // 尾鳍（三种剪影）
+  const tailType = (seed >> 6) % 3;
+  const tx = x0 - 1;
+  if (tailType === 0) {
+    for (let k = 0; k <= 2; k += 1) {
+      const spread = k === 0 ? 0 : k === 1 ? 1 : 2;
+      for (let dy = -spread; dy <= spread; dy += 1) set(tx - k, cy + dy, '2');
+    }
+  } else if (tailType === 1) {
+    for (let dy = -2; dy <= 2; dy += 1) set(tx, cy + dy, '2');
+    set(tx - 1, cy - 2, '2');
+    set(tx - 1, cy, '2');
+    set(tx - 1, cy + 2, '2');
+  } else {
+    set(tx, cy, '2');
+    set(tx - 1, cy - 1, '2');
+    set(tx - 1, cy + 1, '2');
+    set(tx - 2, cy - 2, '2');
+    set(tx - 2, cy + 2, '2');
+  }
+  // 背鳍
+  set(bodyMid - 1, cy - half - 1, '2');
+  set(bodyMid, cy - half - 1, '2');
+  set(bodyMid + 1, cy - half - 1, '2');
+  // 腹部高光
+  for (let x = bodyMid - 2; x <= bodyMid + 2; x += 1) {
+    if (grid[cy + half][x] === '1') set(x, cy + half, '4');
+  }
+  // 花纹（五种）
+  const pattern = (seed >> 9) % 5;
+  if (pattern === 1) {
+    for (let x = x0 + 1; x < x0 + bw - 1; x += 2) {
+      for (let y = cy - half; y <= cy + half; y += 1) if (grid[y][x] === '1') set(x, y, '2');
+    }
+  } else if (pattern === 2) {
+    for (let y = cy - half; y <= cy + half; y += 1) {
+      for (let x = x0; x < x0 + bw; x += 1) {
+        if (grid[y][x] === '1' && (x + y + seed) % 4 === 0) set(x, y, '2');
+      }
+    }
+  } else if (pattern === 3) {
+    for (let x = x0; x < x0 + bw; x += 1) if (grid[cy][x] === '1') set(x, cy, '2');
+  } else if (pattern === 4) {
+    for (let x = x0 + 1; x < x0 + bw - 1; x += 3) {
+      if (grid[cy - 1][x] === '1') set(x, cy - 1, '2');
+      if (grid[cy + 1][x + 1] === '1') set(x + 1, cy + 1, '2');
+    }
+  }
+  // 眼睛 + 嘴
+  set(x0 + bw - 2, cy - (half > 1 ? 1 : 0), '3');
+  set(x0 + bw - 1, cy + 1, '2');
+  return { palette, rows: grid.map((row) => row.join('')) };
+}
+
 function hashString(text) {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
@@ -162,6 +242,57 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     portrait.fillRect(14, 16, 2, 2);
     portrait.globalAlpha = 1;
     void isReduced;
+    return true;
+  }
+
+  /* 图鉴卡片 48×48 像素图标：与舞台 / 结算弹窗共用同一套鱼与电子垃圾像素画
+     （专属 FISH_ART / 参数化像素鱼 / JUNK_ART），统一 3px 像素密度、关闭平滑。
+     silhouette=true 时把同一形状转成剪影，用于未解锁 ??? 卡片。 */
+  function drawCreatureIcon(targetCanvas, entry, rarity = 'common', { silhouette = false } = {}) {
+    if (!targetCanvas || !entry) return false;
+    const icon = targetCanvas.getContext('2d');
+    if (!icon) return false;
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    icon.setTransform(1, 0, 0, 1, 0, 0);
+    icon.clearRect(0, 0, w, h);
+    icon.imageSmoothingEnabled = false;
+    const offDoc = targetCanvas.ownerDocument || document;
+    const off = offDoc.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return false;
+    offCtx.imageSmoothingEnabled = false;
+    const cx = Math.round(w / 2);
+    const cy = Math.round(h / 2);
+    const isJunk = Boolean(JUNK_IDS.has(entry.id)) || rarity === 'junk';
+    const swap = ctx;
+    ctx = offCtx;
+    try {
+      if (isJunk) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(3, 3);
+        drawJunkShape(entry, 0, 0);
+        ctx.restore();
+      } else if (FISH_ART[entry.id]) {
+        drawFishShape(entry, rarity, cx, cy, 1, 0, 1);
+      } else {
+        drawPixelGrid(buildFishIconArt(entry, rarity), cx, cy, 1, 3);
+      }
+    } finally {
+      ctx = swap;
+    }
+    if (silhouette) {
+      icon.drawImage(off, 0, 0);
+      icon.globalCompositeOperation = 'source-in';
+      icon.fillStyle = '#22415d';
+      icon.fillRect(0, 0, w, h);
+      icon.globalCompositeOperation = 'source-over';
+    } else {
+      icon.drawImage(off, 0, 0);
+    }
     return true;
   }
 
@@ -1198,6 +1329,7 @@ const JUNK_ART = {
     step,
     draw,
     drawCreaturePortrait,
+    drawCreatureIcon,
     shake(amp = 2, dur = 120) {
       if (reducedMotion || !shakeEnabled) return;
       shakeAmp = Math.max(shakeAmp * (shakeTime > 0 ? 0.4 : 0), amp);

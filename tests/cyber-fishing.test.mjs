@@ -1175,24 +1175,26 @@ try {
     return new Promise((resolve) => setTimeout(() => {
     const drawer = sheetEl.querySelector('.mod-cf-drawer');
     const dex = sheetEl.querySelector('[data-dex]');
-    dex.scrollTop = dex.scrollHeight;
     const items = [...sheetEl.querySelectorAll('.mod-cf-dexitem')];
     const dr = drawer.getBoundingClientRect();
+    const head = sheetEl.querySelector('.mod-cf-drawer-head');
+    const titleOverlap = items.length > 0 && items[0].getBoundingClientRect().top < head.getBoundingClientRect().bottom - 1;
+    dex.scrollTop = dex.scrollHeight;
     const last = items[items.length - 1].getBoundingClientRect();
-    const first = items[0].getBoundingClientRect();
     const tabs = [...sheetEl.querySelectorAll('[data-tab]')].map((b) => b.getBoundingClientRect());
     const cs = items.map((it) => getComputedStyle(it));
     const overflowX = items.some((it) => { const r = it.getBoundingClientRect(); return r.left < dr.left - 1 || r.right > dr.right + 1; });
     const footer = document.querySelector('footer');
     const lastCardCovered = footer ? document.elementFromPoint(Math.round(last.left + last.width / 2), Math.round(last.top + last.height / 2))?.closest('footer') !== null : false;
-    const titleOverlap = items.some((it, i) => { const r = it.getBoundingClientRect(); return i === 0 && r.top < dr.top + 44; });
     const flow = getComputedStyle(dex).gridTemplateColumns.split(' ').length;
+    const heights = [...new Set(items.map((it) => Math.round(it.getBoundingClientRect().height * 10) / 10))];
+    const hasArt = items.every((it) => Boolean(it.querySelector('.mod-cf-dexart-canvas')));
+    const hasPatternSlot = items.every((it) => Boolean(it.querySelector('.mod-cf-dexpattern')));
     const res = {
-      count: items.length, cols: flow,
+      count: items.length, cols: flow, heights, hasArt, hasPatternSlot,
       lastVisible: last.bottom <= dr.bottom + 1 && last.top >= dr.top + 40 && last.bottom <= window.innerHeight + 1,
       overflowX, lastCardCovered, titleOverlap,
-      sameBg: new Set(cs.map((c) => c.backgroundColor)).size, radii: new Set(cs.map((c) => c.borderRadius)).size,
-      knownBg: getComputedStyle(items.find((it) => it.classList.contains('is-known'))).backgroundColor,
+      radii: new Set(cs.map((c) => c.borderRadius)).size,
       unknownStyle: getComputedStyle(items.find((it) => it.classList.contains('is-unknown'))).borderStyle,
       tabH: tabs.map((r) => Math.round(r.height))
     };
@@ -1200,11 +1202,13 @@ try {
     resolve(res);
     }, 320));
   })()`);
-  check('图鉴卡片排版整齐：两列等高卡片、已解锁/未解锁底色统一、无横向溢出、滚到底最后一张完整可见且不被页脚 / 悬浮件压住、标题不挡内容',
-    dexLayout.count === 12 && dexLayout.cols === 2 && dexLayout.lastVisible === true && dexLayout.overflowX === false
-      && dexLayout.lastCardCovered === false && dexLayout.titleOverlap === false && dexLayout.sameBg === 2 && dexLayout.radii === 1
+  check('图鉴卡片排版整齐：两列固定等高卡片、每张都有像素图框与标签槽、无横向溢出、滚到底最后一张完整可见且不被页脚 / 悬浮件压住、标题不挡内容',
+    dexLayout.count === 12 && dexLayout.cols === 2 && dexLayout.heights.length === 1 && Number.isFinite(dexLayout.heights[0])
+      && dexLayout.hasArt === true && dexLayout.hasPatternSlot === true
+      && dexLayout.lastVisible === true && dexLayout.overflowX === false
+      && dexLayout.lastCardCovered === false && dexLayout.titleOverlap === false && dexLayout.radii === 1
       && dexLayout.unknownStyle === 'dashed' && dexLayout.tabH.every((h) => h >= 40),
-    JSON.stringify({ ...dexLayout, knownBg: undefined }));
+    JSON.stringify(dexLayout));
 
   /* ---------------------- 钓点切换 ---------------------- */
   await js(`(() => { ${HOOK}.setLevel(1); document.querySelector('[data-spot-cycle]').click(); return true; })()`);
