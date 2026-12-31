@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-labelledby="vg-cover-title">
+  <title id="vg-cover-title">赛博垃圾桶封面：深夜回收湾里的荧光绿垃圾箱睁着豆豆眼，箱口飞出几张发光卡牌与漂浮垃圾</title>
+  <defs>
+    <linearGradient id="vgSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04100b"/>
+      <stop offset="0.6" stop-color="#07160f"/>
+      <stop offset="1" stop-color="#020705"/>
+    </linearGradient>
+    <radialGradient id="vgGlow" cx="50%" cy="62%" r="52%">
+      <stop offset="0" stop-color="#b8ff5c" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#b8ff5c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vgBeam" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#b8ff5c" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#b8ff5c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="vgBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16301f"/>
+      <stop offset="1" stop-color="#08150e"/>
+    </linearGradient>
+    <linearGradient id="vgCardA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd44d" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#b07d00" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="vgCardB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7bd5" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#8a2a6a" stop-opacity=".28"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="225" fill="url(#vgSky)"/>
+  <g stroke="#5abbb0" stroke-opacity=".13" stroke-width="1">
+    <path d="M0 40h400M0 72h400M0 104h400M0 136h400M0 168h400"/>
+    <path d="M40 0v170M90 0v170M140 0v170M190 0v170M240 0v170M290 0v170M340 0v170"/>
+  </g>
+
+  <ellipse cx="200" cy="150" rx="118" ry="66" fill="url(#vgGlow)"/>
+  <path d="M172 150h56l-9 -76h-38z" fill="url(#vgBeam)" opacity=".8"/>
+
+  <g fill="#b8ff5c" opacity=".55">
+    <circle cx="86" cy="58" r="1.5"/>
+    <circle cx="132" cy="34" r="1.1"/>
+    <circle cx="308" cy="46" r="1.4"/>
+    <circle cx="342" cy="88" r="1"/>
+    <circle cx="64" cy="118" r="1.2"/>
+    <circle cx="258" cy="28" r="1"/>
+  </g>
+
+  <!-- 地面 -->
+  <path d="M0 172h400" stroke="#b8ff5c" stroke-opacity=".34" stroke-width="1.4"/>
+  <path d="M0 172h400v53H0z" fill="#020805" opacity=".7"/>
+
+  <!-- 飞出的发光卡牌 -->
+  <g transform="rotate(-16 268 84)">
+    <rect x="246" y="58" width="40" height="52" rx="5" fill="#0b1a12" stroke="url(#vgCardA)" stroke-width="2"/>
+    <path d="M266 74l8 6-8 6-8-6z" fill="none" stroke="#ffd44d" stroke-width="1.8"/>
+    <path d="M258 92h16" stroke="#ffd44d" stroke-opacity=".7" stroke-width="1.6"/>
+  </g>
+  <g transform="rotate(14 118 76)">
+    <rect x="98" y="52" width="36" height="48" rx="5" fill="#0d1016" stroke="url(#vgCardB)" stroke-width="2"/>
+    <path d="M108 74c6-8 16-8 16 0-6 6-10 6-16 0z" fill="none" stroke="#ff7bd5" stroke-width="1.8"/>
+    <path d="M110 88h14" stroke="#ff7bd5" stroke-opacity=".65" stroke-width="1.6"/>
+  </g>
+
+  <!-- 垃圾桶 -->
+  <g>
+    <rect x="178" y="126" width="44" height="7" rx="3.5" fill="#b8ff5c" opacity=".8"/>
+    <path d="M158 138h84l-9 52a8 8 0 0 1-8 7h-50a8 8 0 0 1-8-7z" fill="url(#vgBody)" stroke="#b8ff5c" stroke-width="2.2"/>
+    <path d="M186 150v40M200 150v40M214 150v40" stroke="#b8ff5c" stroke-opacity=".3" stroke-width="1.2"/>
+    <path d="M164 158h72" stroke="#b8ff5c" stroke-opacity=".45" stroke-width="1.2"/>
+    <path d="M164 166h72" stroke="#b8ff5c" stroke-opacity=".28" stroke-width="1.2"/>
+    <circle cx="188" cy="178" r="4.2" fill="#b8ff5c"/>
+    <circle cx="212" cy="178" r="4.2" fill="#b8ff5c"/>
+    <path d="M191 190c6 4 12 4 18 0" stroke="#b8ff5c" stroke-opacity=".8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M152 138l4-11h88l4 11" fill="#12301d" stroke="#b8ff5c" stroke-width="2.2"/>
+  </g>
+
+  <!-- 散落垃圾 -->
+  <g stroke="#8a9bb0" stroke-opacity=".75" stroke-width="1.6" fill="none">
+    <rect x="60" y="188" width="18" height="18" rx="2"/>
+    <path d="M60 192h18M65 192v14"/>
+    <path d="M300 196l12-12 12 12" stroke="#6fd6ff" stroke-opacity=".7"/>
+    <path d="M320 190h14v10h-14z" stroke="#6fd6ff" stroke-opacity=".55"/>
+  </g>
+
+  <text x="20" y="212" font-family="ui-monospace, 'Segoe UI', monospace" font-size="9" fill="#b8ff5c" fill-opacity=".55" letter-spacing="2">VOID_GACHA.EXE // RECYCLE BAY</text>
+</svg>

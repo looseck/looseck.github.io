@@ -122,8 +122,8 @@ try {
 
   /* ===================== 1. 静态契约 / 纯规则 ===================== */
   const game = GAMES.find((item) => item.id === 'toybox-blaster');
-  check('GAMES 收录第 8 款游戏 toybox-blaster，游戏总数已随第 9 款中的霓虹钓手上线变成 9（工具 7）',
-    GAMES.length === 9 && TOOLS.length === 7 && Boolean(game) && game.order === 8,
+  check('GAMES 收录第 8 款游戏 toybox-blaster，游戏总数与最大序号一致（工具 7）',
+    GAMES.length === Math.max(...GAMES.map((g) => g.order)) && TOOLS.length === 7 && Boolean(game) && game.order === 8,
     JSON.stringify({ games: GAMES.length, tools: TOOLS.length, game: game?.id }));
 
   const requiredFiles = [

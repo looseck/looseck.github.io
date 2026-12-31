@@ -277,7 +277,7 @@ try {
   })()`);
   t.check('360 紧凑模式：底部面板承载全部游戏、标题 GAME_SWITCH、选项 54px、无溢出',
     !sheet.hidden && sheet.mode === 'sheet' && sheet.eyebrow === 'GAME_SWITCH // 切换游戏' && sheet.title === '切换游戏'
-    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪', 'GAME_09 · 霓虹钓手'])
+    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪', 'GAME_09 · 霓虹钓手', 'GAME_10 · 赛博垃圾桶'])
     && JSON.stringify(sheet.selected) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇'])
     && sheet.heights.every((x) => x >= 54)
     && sheet.left >= -0.5 && sheet.right <= sheet.vw + 0.5 && sheet.bottom <= sheet.vh + 0.5

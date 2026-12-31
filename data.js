@@ -113,6 +113,18 @@ export const GAMES = [
     cover: "assets/covers/cyber-fishing.svg",
     coverAlt: "霓虹钓手封面：霓虹夜色下的港湾，浮漂悬在水面，水下一条发光鱼影",
   },
+  {
+    id: "void-gacha",
+    title: "赛博垃圾桶",
+    summary: "单抽 / 十连开盒的本地抽卡模拟器：28 张离谱垃圾、SR 保底与 80 抽硬保底、图鉴收集、碎片商店与欧非战绩卡。",
+    tags: ["抽卡模拟器", "图鉴收集", "概率公示", "本地存档", "无付费"],
+    status: "available",
+    featured: true,
+    order: 10,
+    accent: "#b8ff5c",
+    cover: "assets/covers/void-gacha.svg",
+    coverAlt: "赛博垃圾桶封面：深夜回收湾里睁着豆豆眼的荧光绿垃圾箱，箱口飞出两张发光卡牌",
+  },
 ];
 
 export const TOOLS = [

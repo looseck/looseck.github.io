@@ -88,8 +88,9 @@ try {
      1. 静态契约与纯函数
      ======================================================================== */
   const game = GAMES.find((item) => item.id === 'cat-command');
-  check('GAMES 收录第七款游戏 cat-command，第 8 款加入后总数同步为 8',
-    GAMES.length === 9 && Boolean(game) && game.order === 7, JSON.stringify({ count: GAMES.length, game: game?.id, order: game?.order }));
+  check('GAMES 收录第七款游戏 cat-command，order 连续且总数与最大序号一致',
+    GAMES.length === Math.max(...GAMES.map((item) => item.order)) && Boolean(game) && game.order === 7,
+    JSON.stringify({ count: GAMES.length, game: game?.id, order: game?.order }));
 
   check('cat-command 元数据完整：标题、可玩状态、第 7 位、封面与标签',
     Boolean(game)
@@ -148,18 +149,20 @@ try {
   check('站点注册：app.js 的 GAME_MODULES / MODULE_STYLES 均包含 cat-command，桌面切换条上限 ≥ 8',
     /'cat-command':\s*\(\)\s*=>\s*import\('\.\/modules\/games\/cat-command\.js'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
       && /'cat-command':\s*'modules\/games\/cat-command\.css'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))
-      && /GAME_SWITCH_WIDE_LIMIT\s*=\s*9/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')));
+      && /GAME_SWITCH_WIDE_LIMIT\s*=\s*10/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')));
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  check('首页与工具箱口径同步：9 款游戏 / 7 件工具、09 GAMES、猫令如山与糖豆玩具枪、霓虹钓手、雨窗解压、建造日志含第九款记录',
+  check('首页与工具箱口径同步：10 款游戏 / 7 件工具、10 GAMES、猫令如山与糖豆玩具枪、霓虹钓手、赛博垃圾桶、雨窗解压、建造日志含第十款记录',
     TOOLS.length === 7
-      && indexHtml.includes('09 GAMES')
-      && indexHtml.includes('九款小游戏')
+      && indexHtml.includes('10 GAMES')
+      && indexHtml.includes('十款：')
       && indexHtml.includes('七件工具')
       && indexHtml.includes('雨窗解压')
       && indexHtml.includes('猫令如山')
       && indexHtml.includes('糖豆玩具枪')
       && indexHtml.includes('霓虹钓手')
+      && indexHtml.includes('赛博垃圾桶')
+      && indexHtml.includes('第十款小游戏「赛博垃圾桶」上线')
       && indexHtml.includes('第九款小游戏「霓虹钓手」上线')
       && indexHtml.includes('第八款小游戏「糖豆玩具枪」上线')
       && indexHtml.includes('第七款小游戏「猫令如山」上线'));
@@ -195,6 +198,7 @@ try {
   await js('localStorage.clear()');
   await t.goto('game/cat-command', 700);
   await waitFor(`Boolean(document.querySelector('.mod-catcmd-root')?.__catCommand)`, 7000);
+  await waitFor(`(() => { const img = document.querySelector('.mod-catcmd-hero__art img'); return Boolean(img && img.complete && img.naturalWidth === 400); })()`, 6000);
   await sleep(300);
 
   const homeInfo = await js(`(() => {
@@ -210,13 +214,13 @@ try {
       switchCount: document.querySelectorAll('.detail-game-switch__item[data-game-switch]').length
     };
   })()`);
-  check('1280 首页：9 夜关卡卡、08 张初始锁定、第 1 夜为推荐、开始按钮与封面正常加载',
+  check('1280 首页：9 夜关卡卡、08 张初始锁定、第 1 夜为推荐、开始按钮与封面正常加载（切换条 10 项）',
     homeInfo.levels.length === 9
       && homeInfo.levels.filter((l) => l.locked).length === 8
       && homeInfo.levels[0].name === '第一只小贼' && !homeInfo.levels[0].locked
       && homeInfo.startText.includes('第 1 夜') && homeInfo.progress.includes('0 / 9')
       && homeInfo.imgComplete && homeInfo.heroTitle === '今晚，听猫的。'
-      && homeInfo.guideItems === 3 && homeInfo.switchCount === 9,
+      && homeInfo.guideItems === 3 && homeInfo.switchCount === GAMES.length,
     JSON.stringify(homeInfo));
   await t.shot('cat-command-desktop-home.png');
 
