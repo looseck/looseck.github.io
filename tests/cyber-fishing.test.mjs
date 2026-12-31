@@ -612,14 +612,14 @@ try {
   const resultDom = await js(`(() => {
     const r = document.querySelector('[data-result]');
     const tug = document.querySelector('[data-tug]');
-    return { hidden: r.hidden, text: r.textContent.replace(/\\s+/g, ' ').trim(), tugHidden: tug.hidden, buttons: [...r.querySelectorAll('button')].map((b) => b.textContent.trim()) };
+    return { hidden: r.hidden, text: r.textContent.replace(/\\s+/g, ' ').trim(), tugHidden: tug.hidden, buttons: [...r.querySelectorAll('button')].map((b) => b.textContent.trim()), coinIcons: r.querySelectorAll('.mod-cf-coin-ico').length, xpBadges: r.querySelectorAll('.mod-cf-xpbadge').length, legacy: r.textContent.includes('◎') };
   })()`);
   check('蓝条拉满自动判定上鱼：弹出收获结算、图鉴 +1、金币与经验到账、轨道隐藏（不需要额外按键）',
     won.phase === 'result' && won.resultKind !== 'fail' && resultDom.hidden === false && resultDom.tugHidden === true
       && won.coins > 0 && won.xp > 0 && Object.keys(won.dex).includes(won.catch.id) && resultDom.buttons.includes('再来一竿'),
     JSON.stringify({ phase: won.phase, coins: won.coins, xp: won.xp, text: resultDom.text.slice(0, 80) }));
-  check('结算卡展示鱼名、金币、经验', resultDom.text.includes('◎') && resultDom.text.includes('XP') && resultDom.text.length > 10,
-    resultDom.text.slice(0, 120));
+  check('结算卡展示鱼名、像素金币图标、XP 徽章与经验（不再使用旧 ◎ 字符）', resultDom.coinIcons === 1 && resultDom.xpBadges === 1 && resultDom.text.includes('XP') && !resultDom.legacy && resultDom.text.length > 10,
+    JSON.stringify({ coin: resultDom.coinIcons, xp: resultDom.xpBadges, legacy: resultDom.legacy, text: resultDom.text.slice(0, 80) }));
   check('上鱼结算播放对应稀有度音效与金币音效',
     won.audio.plays.some((name) => name.startsWith('catch-')) && won.audio.plays.includes('coins'), won.audio.plays.slice(-6).join(','));
 
@@ -977,7 +977,7 @@ try {
 
   // 先把页面滚到中间，打开图鉴
   await js(`(() => { window.scrollTo(0, 96); ${HOOK}.openCodex(true); return true; })()`);
-  await sleep(260);
+  await sleep(320);
   const layer = await js(`(() => {
     const sheetEl = document.querySelector('[data-sheet]');
     const mask = sheetEl.querySelector('[data-mask]');

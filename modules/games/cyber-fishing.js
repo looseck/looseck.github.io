@@ -56,6 +56,12 @@ function stars(rarity) {
   return Array.from({ length: meta.stars }, () => '<span class="mod-cf-star">★</span>').join('');
 }
 
+/** 新像素金币图标：顶部 HUD / 鱼竿价格 / 渔获奖励 / 收工结算共用同一枚，不再用旧 ◎ 字符 */
+const PIXEL_COIN = '<svg class="mod-cf-ico mod-cf-coin-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h6v1H3zM1 1h2v1H1zM9 1h2v1H9zM0 3h1v6H0zM11 3h1v6h-1zM1 10h2v1H1zM9 10h2v1H9zM3 11h6v1H3z"/><path fill="#ffd479" d="M4 4h4v4H4z"/><path fill="#fff4c2" d="M4 4h1v1H4z"/><path fill="#b9791f" d="M7 7h1v1H7z"/></svg>';
+
+/** XP 等宽终端徽章：与 HUD 等级槽 / 结算奖励统一，不使用 emoji 或旧符号 */
+const XP_BADGE = '<span class="mod-cf-xpbadge" aria-hidden="true">XP</span>';
+
 export function mount(root, options = {}) {
   const reduced = prefersReducedMotion();
   const state = normalizeState(readJSON(RECORDS_KEY, defaultState()));
@@ -91,6 +97,8 @@ export function mount(root, options = {}) {
   let sessionElapsed = 0;
   let sessionCatches = 0;
   let sessionScore = 0;
+  let sessionXp = 0;
+  let sessionNew = 0;
 
   const dom = {};
   const shellId = `mod-cf-${Math.random().toString(36).slice(2, 8)}`;
@@ -100,7 +108,7 @@ export function mount(root, options = {}) {
       <div class="mod-cf-top" aria-label="终端状态 HUD">
         <div class="mod-cf-hudrow is-meta">
           <span class="mod-cf-chip mod-cf-slot mod-cf-coins" title="金币">
-            <svg class="mod-cf-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h6v1H3zM1 1h2v1H1zM9 1h2v1H9zM0 3h1v6H0zM11 3h1v6h-1zM1 10h2v1H1zM9 10h2v1H9zM3 11h6v1H3z"/><path fill="#ffd479" d="M4 4h4v4H4z"/></svg>
+            ${PIXEL_COIN}
             <b data-coins>0</b>
           </span>
           <span class="mod-cf-chip mod-cf-slot mod-cf-level">
@@ -380,7 +388,7 @@ export function mount(root, options = {}) {
       const owned = index <= currentIndex;
       const active = rod.id === state.rod;
       const affordable = state.coins >= rod.price;
-      const status = active ? '使用中' : owned ? '已拥有 · 点击切换' : `◎ ${rod.price}`;
+      const status = active ? '使用中' : owned ? '已拥有 · 点击切换' : `<span class="mod-cf-price">${PIXEL_COIN}<b>${rod.price}</b></span>`;
       const pattern = rod.id === 'pixel' ? '朴素木竿' : rod.id === 'neon' ? '青粉霓虹发光' : rod.id === 'quantum' ? '紫蓝几何科技竿' : '暗金深海触装';
       return html`
         <button type="button" class="mod-cf-roditem ${active ? 'is-active' : ''} ${owned ? 'is-owned' : ''} ${!owned && !affordable ? 'is-poor' : ''}"
@@ -501,7 +509,7 @@ export function mount(root, options = {}) {
     resultKind = kind;
     clearResultGuards();
     const actions = kind === 'summary'
-      ? '<button type="button" data-again>继续钓鱼</button>'
+      ? '<button type="button" class="mod-cf-result-primary" data-again>继续钓鱼</button>'
       : '<button type="button" data-again>再来一竿</button><button type="button" data-close-result>收工</button>';
     const art = portrait ? html`
             <div class="mod-cf-result-art is-${portrait.rarity || 'common'}" style="--cf-rarity:${portrait.color || '#5be7ff'}">
@@ -518,6 +526,10 @@ export function mount(root, options = {}) {
       </div>`;
     dom.result.hidden = false;
     dom.result.className = `mod-cf-result is-${kind}`;
+    if (kind === 'summary') {
+      dom.result.setAttribute('aria-label', '收工结算');
+      document.documentElement.classList.add('mod-cf-result-open');
+    }
     const card = dom.result.querySelector('.mod-cf-result-card');
     bindResultGuards(card);
     if (portrait && portrait.entry) {
@@ -536,6 +548,8 @@ export function mount(root, options = {}) {
     dom.result.hidden = true;
     dom.result.innerHTML = '';
     dom.result.className = 'mod-cf-result';
+    dom.result.removeAttribute('aria-label');
+    document.documentElement.classList.remove('mod-cf-result-open');
     dom.shell.classList.remove('is-result');
     setBottomLocked(false);
   }
@@ -550,21 +564,30 @@ export function mount(root, options = {}) {
     const seconds = Math.floor((sessionElapsed % 60000) / 1000);
     const clock = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     const progress = codexProgress(state);
-    const stats = { catches: sessionCatches, score: sessionScore };
+    const stats = { catches: sessionCatches, score: sessionScore, xp: sessionXp, first: sessionNew };
+    const summaryTags = [];
+    if (stats.xp > 0) summaryTags.push(`<span class="mod-cf-summary-tag is-xp">${XP_BADGE}<b>+${stats.xp}</b></span>`);
+    if (stats.first > 0) summaryTags.push(`<span class="mod-cf-summary-tag is-new"><i aria-hidden="true"></i><b>新收录 +${stats.first}</b></span>`);
     showResult('summary', html`
-      <div class="mod-cf-result-top"><span class="mod-cf-result-rarity">收工结算</span></div>
-      <b class="mod-cf-result-name">本次作钓</b>
+      <div class="mod-cf-summary-head">
+        <span class="mod-cf-result-rarity is-summary-kicker">收工结算</span>
+        <span class="mod-cf-summary-code" aria-hidden="true">SESSION_COMPLETE</span>
+      </div>
+      <b class="mod-cf-result-name mod-cf-summary-title">本次作钓</b>
       <dl class="mod-cf-summary-grid">
-        <div><dt>用时</dt><dd>${clock}</dd></div>
-        <div><dt>得分</dt><dd>+${stats.score} ◎</dd></div>
-        <div><dt>上鱼</dt><dd>${stats.catches} 条</dd></div>
-        <div><dt>图鉴</dt><dd>${progress.found}/${CODEX_TOTAL}</dd></div>
+        <div class="mod-cf-summary-slot"><dt>用时</dt><dd>${clock}</dd></div>
+        <div class="mod-cf-summary-slot is-score"><dt>得分</dt><dd class="is-coin-score">${PIXEL_COIN}<span>+${stats.score}</span></dd></div>
+        <div class="mod-cf-summary-slot"><dt>上鱼</dt><dd>${stats.catches} 条</dd></div>
+        <div class="mod-cf-summary-slot"><dt>图鉴</dt><dd>${progress.found}/${CODEX_TOTAL}</dd></div>
       </dl>
-      <p class="mod-cf-result-size">金币与进度都已存好，冷却一下再继续。</p>
+      ${summaryTags.length ? `<div class="mod-cf-summary-tags" aria-label="本局摘要">${summaryTags.join('')}</div>` : ''}
+      <p class="mod-cf-result-size mod-cf-summary-note">金币与进度已保存</p>
     `);
     sessionElapsed = 0;
     sessionCatches = 0;
     sessionScore = 0;
+    sessionXp = 0;
+    sessionNew = 0;
     setHint('本次作钓的收获都记下了');
     setCastButton('收工结算', '点「继续钓鱼」回来');
   }
@@ -900,11 +923,13 @@ export function mount(root, options = {}) {
     const tags = [];
     if (applied.first) tags.push('<span class="mod-cf-tag is-first">首次收录</span>');
     if (applied.record) tags.push('<span class="mod-cf-tag is-record">新纪录</span>');
-    if (isJunk) tags.push('<span class="mod-cf-tag is-junk">电子垃圾</span>');
+    // 电子垃圾分类已由左侧稀有度标签（meta.label）展示一次，这里不再重复叠一枚同名标签
     if (applied.levelUps > 0) tags.push(`<span class="mod-cf-tag is-level">升到 Lv.${state.level}</span>`);
 
     sessionCatches += 1;
     sessionScore += applied.coins;
+    sessionXp += applied.xp;
+    if (applied.first) sessionNew += 1;
 
     showResult(applied.first ? 'first' : rarity, html`
       <div class="mod-cf-result-top">
@@ -914,7 +939,8 @@ export function mount(root, options = {}) {
       <b class="mod-cf-result-name">${esc(entry.name)}</b>
       <p class="mod-cf-result-size">${isJunk ? '这玩意儿也钓上来了。' : `${formatKg(size.kg)} · ${formatLen(size.len)}`}</p>
       <div class="mod-cf-result-reward">
-        <span>+${applied.coins} ◎</span><span>+${applied.xp} XP</span>
+        <span class="mod-cf-reward-chip is-coin">${PIXEL_COIN}<b>+${applied.coins}</b></span>
+        <span class="mod-cf-reward-chip is-xp">${XP_BADGE}<b>+${applied.xp}</b></span>
       </div>
     `, { portrait: { entry, rarity, color: meta.color, label: `${entry.name}的像素图` } });
 
@@ -1277,7 +1303,7 @@ export function mount(root, options = {}) {
         renderer.step(0.016, renderModel());
       } else if (result.reason === 'coins') {
         audio.play('miss');
-        setHint(`金币不够，还差 ${rod.price - state.coins} ◎`);
+        setHint(`金币不够，还差 ${rod.price - state.coins} 金币`);
       }
     }
     refreshRodList();
@@ -1418,6 +1444,7 @@ export function mount(root, options = {}) {
     resultKind,
     overlays: { rods: overlayIsOpen(dom.rodSheet), spots: overlayIsOpen(dom.spotSheet), codex: overlayIsOpen(dom.sheet) },
     scrollLocked: document.documentElement.classList.contains('mod-cf-modal-open'),
+    resultScrollLocked: document.documentElement.classList.contains('mod-cf-result-open'),
     inertBg: bgLocks.length,
     resultOpen: Boolean(resultKind),
     resultLocked,
@@ -1427,7 +1454,7 @@ export function mount(root, options = {}) {
     shellClass: dom.shell.className,
     portrait: Boolean(dom.result.querySelector('[data-portrait]')),
     summary: resultKind === 'summary',
-    session: { elapsed: Math.round(sessionElapsed), catches: sessionCatches, score: sessionScore },
+    session: { elapsed: Math.round(sessionElapsed), catches: sessionCatches, score: sessionScore, xp: sessionXp, first: sessionNew },
     resultText: dom.result.hidden ? '' : dom.result.textContent.replace(/\s+/g, ' ').trim(),
     hint: dom.hint.textContent,
     castLabel: dom.castLabel.textContent,
@@ -1585,6 +1612,7 @@ export function mount(root, options = {}) {
     timers.clear();
     listeners.forEach((off) => off());
     listeners.length = 0;
+    document.documentElement.classList.remove('mod-cf-result-open');
     unlockBackground();
     dom.rodSheet.remove();
     dom.spotSheet.remove();
