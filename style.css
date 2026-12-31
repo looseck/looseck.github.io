@@ -6444,14 +6444,37 @@ html.is-mobile-nav-open {
 
 /* Shared popup layer (appended to <body>, fixed so it never clips in panels) */
 html.ui-select-open {
-  overflow: hidden;
+  overflow: hidden !important;
+  overscroll-behavior: none;
 }
 
+/* Full-screen mask: sits above the whole page (header, bottom nav, footer,
+   edge rail, floating buttons) and below the sheet. It stays in the render
+   tree and only switches visibility/opacity so the mask and the panel fade in
+   and out together — never a display:none frame without a mask.
+   The site-wide `[hidden] { display: none !important }` rule is overridden
+   on purpose for these two layers. */
 .ui-select__backdrop {
   position: fixed;
   inset: 0;
   z-index: 10004;
-  background: rgba(1, 5, 11, 0.66);
+  display: block;
+  background: rgba(3, 8, 20, 0.62);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 180ms var(--ease-standard, ease), visibility 0s linear 0s;
+}
+
+.ui-select__backdrop[hidden] {
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-standard, ease), visibility 0s linear 160ms;
 }
 
 .ui-select__panel {
@@ -6466,13 +6489,28 @@ html.ui-select-open {
   border: 1px solid rgba(var(--ui-select-accent-rgb), 0.34);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(174, 255, 241, 0.08);
   font-family: var(--font-sans, "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei", sans-serif);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 180ms var(--ease-standard, ease), transform 180ms var(--ease-standard, ease), visibility 0s linear 0s;
+}
+
+.ui-select__panel[hidden] {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-standard, ease), transform 150ms var(--ease-standard, ease), visibility 0s linear 150ms;
 }
 
 .ui-select__panel[data-mode="menu"] {
   max-height: min(280px, calc(100vh - 16px));
   padding: 6px;
   border-radius: 13px;
-  animation: ui-select-menu-in var(--motion-standard) var(--ease-standard);
+}
+
+.ui-select__panel[data-mode="menu"][hidden] {
+  transform: translateY(-6px);
 }
 
 .ui-select__panel[data-mode="sheet"] {
@@ -6480,13 +6518,20 @@ html.ui-select-open {
   bottom: 0;
   left: 0;
   width: min(100%, 430px);
-  max-height: min(82vh, 520px);
+  max-height: min(86vh, 560px);
+  max-height: min(86dvh, 560px);
   margin: 0 auto;
   padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
   border-bottom: 0;
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(174, 255, 241, 0.09);
-  animation: ui-select-sheet-in var(--motion-standard) var(--ease-standard);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  isolation: isolate;
+}
+
+.ui-select__panel[data-mode="sheet"][hidden] {
+  transform: translateY(18px);
 }
 
 .ui-select__sheet-head {
@@ -6563,11 +6608,15 @@ html.ui-select-open {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .ui-select__panel[data-mode="sheet"] .ui-select__list {
   max-height: min(52vh, 360px);
+  max-height: min(52dvh, 360px);
   padding-top: 2px;
+  overscroll-behavior: contain;
 }
 
 .ui-select__option {
@@ -6708,10 +6757,13 @@ html.ui-select-open {
     transition: none;
   }
 
+  .ui-select__backdrop,
+  .ui-select__backdrop[hidden],
   .ui-select__panel,
+  .ui-select__panel[hidden],
   .ui-select__panel[data-mode="menu"],
   .ui-select__panel[data-mode="sheet"] {
-    animation: none;
+    transition: none;
   }
 }
 
