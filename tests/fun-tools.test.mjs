@@ -172,6 +172,9 @@ try {
       && cmInitial.woodPressed === 'true' && cmInitial.indReady && cmInitial.indW > 20 && cmInitial.stats === 3,
     JSON.stringify(cmInitial));
 
+  // Deterministic non-crit random for the legacy flow (pity is 10 eligible misses).
+  await js(`window.__cmOrigRandom = Math.random; Math.random = () => 0.99; true`);
+
   for (let i = 0; i < 3; i += 1) {
     await click('[data-cm-hit]');
     await sleep(60);
@@ -263,18 +266,12 @@ try {
   })`);
   const fortuneBeforeDraw = await js(`document.querySelector('[data-cm-fortune-text]').textContent`);
   await click('[data-cm-draw]');
-  await sleep(100);
+  await waitFor(`document.querySelector('[data-cm-status]').textContent.includes('新签')`, 2500).catch(() => {});
+  await sleep(80);
   const cmDraw = await js(`({
     text: document.querySelector('[data-cm-fortune-text]').textContent,
     status: document.querySelector('[data-cm-status]').textContent
   })`);
-  let firstFortune = cmDraw.text;
-  for (let i = 0; i < 5; i += 1) {
-    await click('[data-cm-draw]');
-    await sleep(30);
-    firstFortune = await js(`document.querySelector('[data-cm-fortune-text]').textContent`);
-    if (firstFortune !== fortuneBeforeDraw) break;
-  }
   check('电子木鱼音效开关与求签：关闭音效写入存储，手动求签更新签文与状态且不与原签重复',
     cmSoundOff.pressed === 'false' && cmSoundOff.label === '音效 关' && cmSoundOff.stored === false
       && cmDraw.text.length >= 8 && cmDraw.text !== fortuneBeforeDraw && cmDraw.status.includes('新签'),
@@ -291,7 +288,7 @@ try {
     combo: document.querySelector('[data-cm-combo]').textContent,
     best: document.querySelector('[data-cm-best]').textContent
   })`);
-  await sleep(1020);
+  await sleep(1760);
   const cmComboReset = await js(`document.querySelector('[data-cm-combo]').textContent`);
   await js(`(() => {
     const root = document.querySelector('.mod-cm-root');
@@ -306,7 +303,7 @@ try {
   const cmMilestoneCombo = Number(cmMilestone.combo.replace(/[^\d]/g, ''));
   const cmMilestoneBest = Number(cmMilestone.best.replace(/[^\d]/g, ''));
   const expectedBest = cmMilestone.best;
-  check('电子木鱼里程碑与键盘：累计 10 功德自动求签，1 秒后连击断开归零，空格键可继续敲击',
+  check('电子木鱼里程碑与键盘：累计 10 功德自动求签，1.6 秒后连击断开归零，空格键可继续敲击',
     cmMilestone.merits === '10' && cmMilestone.status.includes('自动求到一支新签')
       && cmMilestoneCombo >= 5 && cmMilestoneBest === cmMilestoneCombo
       && cmComboReset === '×0' && cmSpace.merits === '11' && cmSpace.combo === '×1',
@@ -325,6 +322,7 @@ try {
   check('电子木鱼刷新恢复：皮肤大肥鱼、功德 11、最高连击保持、音效关闭均从本地存储恢复',
     cmReload.skin === 'fatfish' && cmReload.merits === '11' && cmReload.best === expectedBest && cmReload.sound === 'false',
     JSON.stringify({ cmReload, expectedBest }));
+  await js(`Math.random = window.__cmOrigRandom; delete window.__cmOrigRandom; true`);
 
   // ---------- 4. 赛博夸夸 / 吐槽机 ----------
   await t.goto('tool/rng-arcade/praise-roast', 620);
