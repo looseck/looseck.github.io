@@ -28,7 +28,8 @@ import {
   fogBaseFor,
   mergeRadius,
   findMergePair,
-  formatClock
+  formatClock,
+  audioProfileFor
 } from '../modules/tools/rain-window.js';
 import { TOOLS } from '../data.js';
 
@@ -214,6 +215,34 @@ try {
       && JSON.stringify(findMergePair(closeDrops)) === '[0,1]' && findMergePair(farDrops) === null
       && formatClock(0) === '00:00' && formatClock(192000) === '03:12' && formatClock(59999) === '00:59',
     JSON.stringify({ config: RAIN_WINDOW_CONFIG, merge: [mergeRadius(6, 8), mergeRadius(12, 12)], close: findMergePair(closeDrops), far: findMergePair(farDrops), clocks: [formatClock(0), formatClock(192000), formatClock(59999)] })
+  );
+
+  const audioMixes = [];
+  for (const scene of ['neon', 'warm', 'mountain']) {
+    for (const rain of ['drizzle', 'medium', 'storm']) audioMixes.push({ scene, rain, mix: audioProfileFor(scene, rain, true) });
+  }
+  const mixNeon = (rain) => audioProfileFor('neon', rain, true);
+  check(
+    '音频混音配置：主增益 0.15–0.25 且关闭降到 0.0001；三场景滤波区分、三雨量只适度加厚不线性拉满；雨滴稀疏上限受控',
+    audioMixes.every(({ mix }) => mix.master >= 0.15 && mix.master <= 0.25)
+      && audioProfileFor('neon', 'medium', false).master <= 0.001
+      && audioProfileFor('warm', 'medium', true).farCut < audioProfileFor('neon', 'medium', true).farCut
+      && audioProfileFor('neon', 'medium', true).farCut < audioProfileFor('mountain', 'medium', true).farCut
+      && audioProfileFor('mountain', 'medium', true).woodChance > 0
+      && audioProfileFor('neon', 'medium', true).woodChance === 0
+      && mixNeon('drizzle').farGain < mixNeon('medium').farGain && mixNeon('medium').farGain < mixNeon('storm').farGain
+      && mixNeon('storm').farGain / mixNeon('medium').farGain < 1.25
+      && mixNeon('drizzle').rumbleGain < mixNeon('medium').rumbleGain && mixNeon('medium').rumbleGain < mixNeon('storm').rumbleGain
+      && mixNeon('drizzle').dropRate < mixNeon('medium').dropRate && mixNeon('medium').dropRate < mixNeon('storm').dropRate
+      && mixNeon('drizzle').glassRate < mixNeon('medium').glassRate && mixNeon('medium').glassRate < mixNeon('storm').glassRate
+      && audioMixes.every(({ mix }) => mix.dropMaxVoices <= 24 && mix.lfoDepth > 0 && mix.lfoDepth <= mix.farGain * 0.25)
+      && audioProfileFor('mountain', 'medium', true).thunderPeak > audioProfileFor('neon', 'medium', true).thunderPeak
+      && /AUDIO_MASTER_LEVEL = 0\.2/.test(moduleSource)
+      && /createDynamicsCompressor/.test(moduleSource)
+      && /fillSeamlessNoiseBuffer/.test(moduleSource)
+      && /createDropletBuffer/.test(moduleSource)
+      && !/type = 'highpass'/.test(moduleSource),
+    JSON.stringify({ mixes: audioMixes.map(({ scene, rain, mix }) => ({ scene, rain, master: mix.master, farCut: mix.farCut, farGain: mix.farGain, rumbleGain: mix.rumbleGain, dropRate: mix.dropRate, glassRate: mix.glassRate, dropMaxVoices: mix.dropMaxVoices, thunderPeak: mix.thunderPeak, woodChance: mix.woodChance })), off: audioProfileFor('neon', 'medium', false).master })
   );
 
   const externalAssetPattern = /(?:src|href)\s*=\s*["']https?:|fetch\s*\(|XMLHttpRequest|new\s+Audio\s*\(|\.(?:mp3|wav|ogg|m4a)\b/;

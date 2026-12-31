@@ -47,12 +47,26 @@ export const RAIN_SCENES = Object.freeze({
     fogRegen: 0.14,
     fogColor: Object.freeze([122, 168, 210]),
     fogAlpha: 0.5,
-    rainFilter: 600,
-    highFilter: 1500,
-    lowGain: 1,
-    highGain: 1,
-    thunderMin: 19000,
-    thunderMax: 42000,
+    audio: Object.freeze({
+      farCut: 900,
+      midCut: 1500,
+      farGain: 0.68,
+      midGain: 0.16,
+      rumbleCut: 110,
+      rumbleGain: 0.11,
+      lfoFreq: 0.058,
+      lfoDepth: 0.18,
+      dropCutLo: 520,
+      dropCutHi: 1500,
+      dropGain: 1,
+      glassGain: 1,
+      thunderCut: 115,
+      thunderPeak: 0.16,
+      breathGain: 1,
+      wood: false
+    }),
+    thunderMin: 26000,
+    thunderMax: 54000,
     thunderScale: 1,
     lightningChance: 0.72,
     carSweep: true,
@@ -66,12 +80,26 @@ export const RAIN_SCENES = Object.freeze({
     fogRegen: 0.16,
     fogColor: Object.freeze([212, 174, 142]),
     fogAlpha: 0.5,
-    rainFilter: 360,
-    highFilter: 1000,
-    lowGain: 0.96,
-    highGain: 0.52,
-    thunderMin: 34000,
-    thunderMax: 62000,
+    audio: Object.freeze({
+      farCut: 520,
+      midCut: 820,
+      farGain: 0.6,
+      midGain: 0.1,
+      rumbleCut: 90,
+      rumbleGain: 0.075,
+      lfoFreq: 0.046,
+      lfoDepth: 0.2,
+      dropCutLo: 380,
+      dropCutHi: 900,
+      dropGain: 0.82,
+      glassGain: 0.72,
+      thunderCut: 95,
+      thunderPeak: 0.18,
+      breathGain: 0.9,
+      wood: false
+    }),
+    thunderMin: 46000,
+    thunderMax: 86000,
     thunderScale: 1.85,
     lightningChance: 0.12,
     carSweep: false,
@@ -85,12 +113,26 @@ export const RAIN_SCENES = Object.freeze({
     fogRegen: 0.13,
     fogColor: Object.freeze([170, 198, 190]),
     fogAlpha: 0.55,
-    rainFilter: 480,
-    highFilter: 1200,
-    lowGain: 1.08,
-    highGain: 0.86,
-    thunderMin: 16000,
-    thunderMax: 36000,
+    audio: Object.freeze({
+      farCut: 1150,
+      midCut: 1720,
+      farGain: 0.72,
+      midGain: 0.18,
+      rumbleCut: 132,
+      rumbleGain: 0.14,
+      lfoFreq: 0.07,
+      lfoDepth: 0.16,
+      dropCutLo: 500,
+      dropCutHi: 1700,
+      dropGain: 0.95,
+      glassGain: 0.9,
+      thunderCut: 125,
+      thunderPeak: 0.23,
+      breathGain: 1.05,
+      wood: true
+    }),
+    thunderMin: 22000,
+    thunderMax: 48000,
     thunderScale: 0.82,
     lightningChance: 0.9,
     carSweep: false,
@@ -108,8 +150,18 @@ export const RAIN_LEVELS = Object.freeze({
     fallSpeed: 0.78,
     mergeRate: 0.55,
     fogMul: 0.9,
-    lowGain: 0.62,
-    highGain: 0.42,
+    audio: Object.freeze({
+      farMul: 0.62,
+      midMul: 0.55,
+      rumbleMul: 0.42,
+      dropRate: 1.05,
+      dropGain: 0.78,
+      dropMaxVoices: 6,
+      glassRate: 0.1,
+      glassGain: 0.75,
+      glassMinGap: 1800,
+      woodChance: 0.035
+    }),
     thunderScale: 1.45,
     streakCount: 38,
     outsideSpeed: 0.8
@@ -122,8 +174,18 @@ export const RAIN_LEVELS = Object.freeze({
     fallSpeed: 1,
     mergeRate: 1,
     fogMul: 1,
-    lowGain: 1,
-    highGain: 1,
+    audio: Object.freeze({
+      farMul: 0.92,
+      midMul: 0.85,
+      rumbleMul: 0.85,
+      dropRate: 2.6,
+      dropGain: 1,
+      dropMaxVoices: 12,
+      glassRate: 0.22,
+      glassGain: 1,
+      glassMinGap: 1300,
+      woodChance: 0.06
+    }),
     thunderScale: 1,
     streakCount: 64,
     outsideSpeed: 1
@@ -136,13 +198,57 @@ export const RAIN_LEVELS = Object.freeze({
     fallSpeed: 1.3,
     mergeRate: 1.45,
     fogMul: 1.07,
-    lowGain: 1.35,
-    highGain: 1.5,
+    audio: Object.freeze({
+      farMul: 1.06,
+      midMul: 1,
+      rumbleMul: 1.4,
+      dropRate: 4.6,
+      dropGain: 1.08,
+      dropMaxVoices: 20,
+      glassRate: 0.34,
+      glassGain: 1.05,
+      glassMinGap: 1050,
+      woodChance: 0.11
+    }),
     thunderScale: 0.65,
     streakCount: 96,
     outsideSpeed: 1.3
   })
 });
+
+const AUDIO_MASTER_LEVEL = 0.2;
+const AMBIENT_TICK_MS = 160;
+
+export function audioProfileFor(sceneId = DEFAULT_RAIN_SETTINGS.scene, rainId = DEFAULT_RAIN_SETTINGS.rain, sound = true) {
+  const scene = RAIN_SCENES[sceneId] || RAIN_SCENES[DEFAULT_RAIN_SETTINGS.scene];
+  const rain = RAIN_LEVELS[rainId] || RAIN_LEVELS[DEFAULT_RAIN_SETTINGS.rain];
+  const sa = scene.audio;
+  const ra = rain.audio;
+  const farGain = sa.farGain * ra.farMul;
+  return {
+    master: sound ? AUDIO_MASTER_LEVEL : 0.0001,
+    farCut: sa.farCut,
+    midCut: sa.midCut,
+    farGain,
+    midGain: sa.midGain * ra.midMul,
+    rumbleCut: sa.rumbleCut,
+    rumbleGain: sa.rumbleGain * ra.rumbleMul,
+    lfoFreq: sa.lfoFreq,
+    lfoDepth: Math.max(0.01, farGain * sa.lfoDepth),
+    dropCutLo: sa.dropCutLo,
+    dropCutHi: sa.dropCutHi,
+    dropRate: ra.dropRate,
+    dropGain: sa.dropGain * ra.dropGain,
+    dropMaxVoices: ra.dropMaxVoices,
+    glassRate: ra.glassRate,
+    glassGain: sa.glassGain * ra.glassGain,
+    glassMinGap: ra.glassMinGap,
+    thunderCut: sa.thunderCut,
+    thunderPeak: sa.thunderPeak,
+    breathGain: sa.breathGain,
+    woodChance: sa.wood ? ra.woodChance : 0
+  };
+}
 
 const STORAGE_KEY = RAIN_WINDOW_CONFIG.storageKey;
 const MOVE_THRESHOLD = RAIN_WINDOW_CONFIG.moveThreshold;
@@ -709,9 +815,18 @@ export function mount(container) {
   let gestureTimer = 0;
   let audioCtx = null;
   let audioGraph = null;
-  let rainBuffer = null;
+  let pinkBuffer = null;
+  let brownBuffer = null;
+  let dropletBuffer = null;
   let thunderTimer = 0;
+  let ambientTimer = 0;
+  let suspendTimer = 0;
   let lastPingAt = 0;
+  let lastGlassAt = 0;
+  let midVoices = 0;
+  let glassVoices = 0;
+  let woodVoices = 0;
+  const audioStats = { midDrops: 0, glassDrops: 0, woodTicks: 0, thunders: 0, knocks: 0, breaths: 0 };
 
   function setTimer(fn, delay) {
     const id = window.setTimeout(() => {
@@ -743,13 +858,108 @@ export function mount(container) {
 
   /* ----------------------------- audio ---------------------------------- */
 
-  function trackAudioNode(node) {
-    transientAudio.add(node);
-    node.addEventListener('ended', () => {
-      transientAudio.delete(node);
-      try { node.disconnect(); } catch (error) { /* ignore */ }
+  function trackVoice(source, nodes = [], onEnded = null) {
+    transientAudio.add(source);
+    source.addEventListener('ended', () => {
+      transientAudio.delete(source);
+      try { source.disconnect(); } catch (error) { /* ignore */ }
+      for (const node of nodes) {
+        try { node.disconnect(); } catch (error) { /* ignore */ }
+      }
+      if (onEnded) onEnded();
     }, { once: true });
-    return node;
+    return source;
+  }
+
+  function fillSeamlessNoiseBuffer(ctx, kind, seconds) {
+    const sr = ctx.sampleRate;
+    const length = Math.max(1, Math.floor(sr * seconds));
+    const fade = Math.max(64, Math.floor(sr * 0.35));
+    const raw = new Float32Array(length + fade);
+    let b0 = 0; let b1 = 0; let b2 = 0; let b3 = 0; let b4 = 0; let b5 = 0; let b6 = 0;
+    let brown = 0;
+    let dc = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      if (kind === 'brown') {
+        brown = (brown + 0.02 * white) / 1.02;
+        const value = brown * 3.4;
+        dc += (value - dc) * 0.0006;
+        raw[i] = value - dc;
+      } else {
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.969 * b2 + white * 0.153852;
+        b3 = 0.8665 * b3 + white * 0.3104856;
+        b4 = 0.55 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.016898;
+        const pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+        b6 = white * 0.115926;
+        raw[i] = pink * 0.11;
+      }
+    }
+    let energy = 0;
+    for (let i = 0; i < length; i += 1) energy += raw[i] * raw[i];
+    const rms = Math.sqrt(energy / Math.max(1, length)) || 1;
+    const scale = 0.22 / rms;
+    for (let i = 0; i < raw.length; i += 1) raw[i] = Math.tanh(raw[i] * scale);
+    const buffer = ctx.createBuffer(1, length, sr);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = raw[i];
+    for (let i = 0; i < fade; i += 1) {
+      const t = i / fade;
+      data[i] = raw[i] * t + raw[length + i] * (1 - t);
+    }
+    return buffer;
+  }
+
+  function createDropletBuffer(ctx) {
+    const sr = ctx.sampleRate;
+    const duration = 0.42;
+    const length = Math.floor(sr * duration);
+    const buffer = ctx.createBuffer(1, length, sr);
+    const data = buffer.getChannelData(0);
+    let phase = 0;
+    let peak = 0;
+    const tau = TAU;
+    for (let i = 0; i < length; i += 1) {
+      const t = i / sr;
+      const freq = 620 + 280 * Math.exp(-t * 16);
+      phase += (tau * freq) / sr;
+      const attack = Math.min(1, t / 0.008);
+      const tail = Math.min(1, (duration - t) / 0.05);
+      const env = attack * Math.exp(-t * 10) * tail;
+      const sample = (Math.sin(phase) + 0.08 * Math.sin(phase * 2) * Math.exp(-t * 22)) * env;
+      data[i] = sample;
+      const mag = Math.abs(sample);
+      if (mag > peak) peak = mag;
+    }
+    const norm = peak > 0 ? 0.8 / peak : 1;
+    for (let i = 0; i < length; i += 1) data[i] *= norm;
+    return buffer;
+  }
+
+  function setAudioParam(param, value, time, immediate = false) {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      param.cancelScheduledValues(now);
+      if (immediate) param.setValueAtTime(value, now);
+      else param.setTargetAtTime(value, now, Math.max(0.08, time / 3));
+    } catch (error) { /* param unavailable after close */ }
+  }
+
+  function rampMaster(target, seconds) {
+    if (!audioCtx || !audioGraph) return;
+    try {
+      const now = audioCtx.currentTime;
+      const gain = audioGraph.master.gain;
+      const current = Math.max(0.0001, gain.value);
+      const to = Math.max(0.0001, target);
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
+      gain.linearRampToValueAtTime(to, now + Math.max(0.08, seconds));
+    } catch (error) { /* param unavailable after close */ }
   }
 
   function buildAudioGraph() {
@@ -763,90 +973,259 @@ export function mount(container) {
     }
     state.audioCreated = true;
 
-    const sampleCount = Math.max(1, Math.floor(audioCtx.sampleRate * 2.5));
-    rainBuffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
-    const data = rainBuffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < sampleCount; i += 1) {
-      const white = Math.random() * 2 - 1;
-      // Gentle brown-ish tilt keeps the low layer from sounding harsh on phones.
-      last = (last + 0.035 * white) / 1.035;
-      data[i] = white * 0.52 + last * 3.2;
-    }
+    pinkBuffer = fillSeamlessNoiseBuffer(audioCtx, 'pink', 4.5);
+    brownBuffer = fillSeamlessNoiseBuffer(audioCtx, 'brown', 5.2);
+    dropletBuffer = createDropletBuffer(audioCtx);
 
-    const lowSrc = audioCtx.createBufferSource();
-    lowSrc.buffer = rainBuffer;
-    lowSrc.loop = true;
-    const lowFilter = audioCtx.createBiquadFilter();
-    lowFilter.type = 'lowpass';
-    lowFilter.Q.value = 0.4;
-    const lowGain = audioCtx.createGain();
-    lowGain.gain.value = 0.0001;
+    const makeLoop = (buffer) => {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      return src;
+    };
 
-    const highSrc = audioCtx.createBufferSource();
-    highSrc.buffer = rainBuffer;
-    highSrc.loop = true;
-    highSrc.loopStart = 0.4;
-    const highFilter = audioCtx.createBiquadFilter();
-    highFilter.type = 'highpass';
-    highFilter.Q.value = 0.3;
-    const highGain = audioCtx.createGain();
-    highGain.gain.value = 0.0001;
+    const farSrc = makeLoop(pinkBuffer);
+    const farFilter = audioCtx.createBiquadFilter();
+    farFilter.type = 'lowpass';
+    farFilter.Q.value = 0.42;
+    farFilter.frequency.value = 900;
+    const farGain = audioCtx.createGain();
+    farGain.gain.value = 0.0001;
+
+    const midSrc = makeLoop(pinkBuffer);
+    const midFilter = audioCtx.createBiquadFilter();
+    midFilter.type = 'lowpass';
+    midFilter.Q.value = 0.45;
+    midFilter.frequency.value = 1400;
+    const midGain = audioCtx.createGain();
+    midGain.gain.value = 0.0001;
+
+    const rumbleSrc = makeLoop(brownBuffer);
+    const rumbleFilter = audioCtx.createBiquadFilter();
+    rumbleFilter.type = 'lowpass';
+    rumbleFilter.Q.value = 0.55;
+    rumbleFilter.frequency.value = 110;
+    const rumbleGain = audioCtx.createGain();
+    rumbleGain.gain.value = 0.0001;
+
+    const lfoOsc = audioCtx.createOscillator();
+    lfoOsc.type = 'sine';
+    lfoOsc.frequency.value = 0.058;
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 0;
 
     const compressor = audioCtx.createDynamicsCompressor();
-    compressor.threshold.value = -18;
-    compressor.knee.value = 18;
-    compressor.ratio.value = 5;
-    compressor.attack.value = 0.005;
-    compressor.release.value = 0.28;
+    compressor.threshold.value = -14;
+    compressor.knee.value = 10;
+    compressor.ratio.value = 8;
+    compressor.attack.value = 0.012;
+    compressor.release.value = 0.35;
 
     const master = audioCtx.createGain();
     master.gain.value = 0.0001;
 
-    lowSrc.connect(lowFilter);
-    lowFilter.connect(lowGain);
-    lowGain.connect(compressor);
-    highSrc.connect(highFilter);
-    highFilter.connect(highGain);
-    highGain.connect(compressor);
+    lfoOsc.connect(lfoGain);
+    lfoGain.connect(farGain.gain);
+    farSrc.connect(farFilter);
+    farFilter.connect(farGain);
+    farGain.connect(compressor);
+    midSrc.connect(midFilter);
+    midFilter.connect(midGain);
+    midGain.connect(compressor);
+    rumbleSrc.connect(rumbleFilter);
+    rumbleFilter.connect(rumbleGain);
+    rumbleGain.connect(compressor);
     compressor.connect(master);
     master.connect(audioCtx.destination);
 
-    try { lowSrc.start(); highSrc.start(); } catch (error) { /* already started */ }
+    try {
+      farSrc.start(0, 0);
+      midSrc.start(0, 1.7);
+      rumbleSrc.start(0, 0.6);
+      lfoOsc.start(0);
+    } catch (error) { /* already started */ }
 
-    audioGraph = { lowSrc, lowFilter, lowGain, highSrc, highFilter, highGain, compressor, master };
+    audioGraph = {
+      farSrc, farFilter, farGain,
+      midSrc, midFilter, midGain,
+      rumbleSrc, rumbleFilter, rumbleGain,
+      lfoOsc, lfoGain, compressor, master
+    };
+    lastGlassAt = 0;
+    lastPingAt = 0;
     return true;
   }
 
-  function applyAudioMix(time = 0.25, immediate = false) {
+  function applyAudioMix(time = 0.5, immediate = false) {
     if (!audioCtx || !audioGraph) return;
-    const scene = RAIN_SCENES[state.scene] || RAIN_SCENES.neon;
-    const rain = RAIN_LEVELS[state.rain] || RAIN_LEVELS.medium;
-    const now = audioCtx.currentTime;
-    const set = (param, value) => {
-      try {
-        param.cancelScheduledValues(now);
-        if (immediate || time <= 0) param.setValueAtTime(value, now);
-        else param.setTargetAtTime(value, now, Math.max(0.03, time / 3));
-      } catch (error) { /* param unavailable after close */ }
-    };
-    set(audioGraph.lowFilter.frequency, scene.rainFilter + (state.rain === 'storm' ? -40 : 0));
-    set(audioGraph.highFilter.frequency, scene.highFilter * (state.rain === 'drizzle' ? 1.15 : 1));
-    set(audioGraph.lowGain.gain, 0.22 * rain.lowGain * scene.lowGain);
-    set(audioGraph.highGain.gain, 0.065 * rain.highGain * scene.highGain);
-    set(audioGraph.master.gain, state.sound ? 0.9 : 0.0001);
+    const profile = audioProfileFor(state.scene, state.rain, state.sound && state.visible);
+    const set = (param, value) => setAudioParam(param, value, time, immediate);
+    set(audioGraph.farFilter.frequency, profile.farCut);
+    set(audioGraph.midFilter.frequency, profile.midCut);
+    set(audioGraph.rumbleFilter.frequency, profile.rumbleCut);
+    set(audioGraph.farGain.gain, profile.farGain);
+    set(audioGraph.midGain.gain, profile.midGain);
+    set(audioGraph.rumbleGain.gain, profile.rumbleGain);
+    set(audioGraph.lfoOsc.frequency, profile.lfoFreq);
+    set(audioGraph.lfoGain.gain, profile.lfoDepth);
+    rampMaster(profile.master, immediate ? 0.15 : Math.max(0.35, time));
+  }
+
+  function startAudioTransport(fade = 0.9) {
+    if (!audioCtx || !audioGraph || !state.sound || !state.visible || state.disposed) return;
+    applyAudioMix(fade);
+    if (!ambientTimer) scheduleAmbient();
+    if (!thunderTimer) scheduleThunder();
   }
 
   function ensureAudio() {
     if (!state.sound || state.disposed) return null;
-    if (!audioCtx && !buildAudioGraph()) return null;
-    if (!audioCtx) return null;
-    if (audioCtx.state === 'suspended' && state.visible) {
-      audioCtx.resume().catch(() => {});
+    clearSuspendTimer();
+    if (!audioCtx) {
+      if (!buildAudioGraph()) return null;
+      if (audioCtx.state === 'suspended' && state.visible) {
+        audioCtx.resume().then(() => {
+          if (audioCtx && state.sound && state.visible && !state.disposed) startAudioTransport(0.9);
+        }).catch(() => {});
+      } else {
+        startAudioTransport(1.1);
+      }
+      return audioCtx;
     }
-    applyAudioMix(0.3, true);
-    scheduleThunder();
+    if (!state.visible) return audioCtx;
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(() => {
+        if (audioCtx && state.sound && state.visible && !state.disposed) startAudioTransport(0.9);
+      }).catch(() => {});
+    } else {
+      if (!ambientTimer) scheduleAmbient();
+      if (!thunderTimer) scheduleThunder();
+    }
     return audioCtx;
+  }
+
+  function clearAmbientTimer() {
+    if (!ambientTimer) return;
+    window.clearTimeout(ambientTimer);
+    ambientTimer = 0;
+  }
+
+  function clearSuspendTimer() {
+    if (!suspendTimer) return;
+    window.clearTimeout(suspendTimer);
+    suspendTimer = 0;
+  }
+
+  function scheduleAmbient() {
+    clearAmbientTimer();
+    if (!audioCtx || !audioGraph || !state.sound || !state.visible || state.disposed) return;
+    if (audioCtx.state !== 'running') return;
+    ambientTimer = window.setTimeout(ambientTick, AMBIENT_TICK_MS);
+  }
+
+  function ambientTick() {
+    ambientTimer = 0;
+    if (!audioCtx || !audioGraph || !state.sound || !state.visible || state.disposed) return;
+    if (audioCtx.state !== 'running') return;
+    const profile = audioProfileFor(state.scene, state.rain, true);
+    const dt = AMBIENT_TICK_MS / 1000;
+    const quality = clamp(state.quality, 0.55, 1);
+    if (Math.random() < profile.dropRate * dt * quality) spawnMidDrop(profile);
+    const nowMs = performance.now();
+    if (nowMs - lastGlassAt >= profile.glassMinGap && Math.random() < profile.glassRate * dt * (0.8 + 0.2 * quality)) {
+      lastGlassAt = nowMs;
+      spawnGlassDrop(profile);
+    }
+    if (profile.woodChance > 0 && Math.random() < profile.woodChance * dt * quality) spawnWoodTick(profile);
+    ambientTimer = window.setTimeout(ambientTick, AMBIENT_TICK_MS);
+  }
+
+  function connectWithPan(nodes, panValue = null) {
+    for (let i = 0; i < nodes.length - 1; i += 1) nodes[i].connect(nodes[i + 1]);
+    let tail = nodes[nodes.length - 1];
+    let panner = null;
+    if (panValue !== null && typeof audioCtx.createStereoPanner === 'function') {
+      panner = audioCtx.createStereoPanner();
+      panner.pan.value = clamp(panValue, -1, 1);
+      tail.connect(panner);
+      tail = panner;
+    }
+    tail.connect(audioGraph.compressor);
+    return panner;
+  }
+
+  function spawnMidDrop(profile) {
+    if (!audioCtx || !audioGraph || !pinkBuffer || audioCtx.state !== 'running') return;
+    const cap = Math.max(2, Math.round(profile.dropMaxVoices * clamp(state.quality, 0.55, 1)));
+    if (midVoices >= cap || transientAudio.size > 28) return;
+    try {
+      const now = audioCtx.currentTime;
+      const duration = rand(0.07, 0.19);
+      const src = audioCtx.createBufferSource();
+      src.buffer = pinkBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = profile.dropCutLo * Math.pow(profile.dropCutHi / profile.dropCutLo, Math.random());
+      filter.Q.value = rand(1.1, 2.6);
+      const gain = audioCtx.createGain();
+      const peak = rand(0.03, 0.062) * profile.dropGain;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      const panner = connectWithPan([src, filter, gain], rand(-0.38, 0.38));
+      src.start(now, Math.random() * 3.4, duration + 0.04);
+      src.stop(now + duration + 0.05);
+      midVoices += 1;
+      audioStats.midDrops += 1;
+      const chain = panner ? [filter, gain, panner] : [filter, gain];
+      trackVoice(src, chain, () => { midVoices = Math.max(0, midVoices - 1); });
+    } catch (error) { /* ignore audio scheduling failures */ }
+  }
+
+  function spawnGlassDrop(profile) {
+    if (!audioCtx || !audioGraph || !dropletBuffer || audioCtx.state !== 'running') return;
+    if (glassVoices >= 3 || transientAudio.size > 28) return;
+    try {
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = dropletBuffer;
+      src.playbackRate.value = rand(0.82, 1.35);
+      const gain = audioCtx.createGain();
+      gain.gain.value = rand(0.036, 0.062) * profile.glassGain;
+      const panner = connectWithPan([src, gain], rand(-0.55, 0.55));
+      src.start(now);
+      glassVoices += 1;
+      audioStats.glassDrops += 1;
+      const chain = panner ? [gain, panner] : [gain];
+      trackVoice(src, chain, () => { glassVoices = Math.max(0, glassVoices - 1); });
+    } catch (error) { /* ignore audio scheduling failures */ }
+  }
+
+  function spawnWoodTick(profile) {
+    if (!audioCtx || !audioGraph || !pinkBuffer || audioCtx.state !== 'running') return;
+    if (woodVoices >= 2 || transientAudio.size > 28) return;
+    try {
+      const now = audioCtx.currentTime;
+      const duration = rand(0.07, 0.12);
+      const src = audioCtx.createBufferSource();
+      src.buffer = pinkBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = rand(650, 1250);
+      filter.Q.value = rand(1.8, 2.8);
+      const gain = audioCtx.createGain();
+      const peak = rand(0.018, 0.034) * profile.dropGain;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      const panner = connectWithPan([src, filter, gain], rand(-0.45, 0.45));
+      src.start(now, Math.random() * 3.4, duration + 0.03);
+      src.stop(now + duration + 0.04);
+      woodVoices += 1;
+      audioStats.woodTicks += 1;
+      const chain = panner ? [filter, gain, panner] : [filter, gain];
+      trackVoice(src, chain, () => { woodVoices = Math.max(0, woodVoices - 1); });
+    } catch (error) { /* ignore audio scheduling failures */ }
   }
 
   function clearThunderTimer() {
@@ -857,10 +1236,10 @@ export function mount(container) {
 
   function scheduleThunder() {
     clearThunderTimer();
-    if (!audioCtx || !state.sound || !state.visible || state.disposed) return;
+    if (!audioCtx || !audioGraph || !state.sound || !state.visible || state.disposed) return;
     const scene = RAIN_SCENES[state.scene] || RAIN_SCENES.neon;
     const rain = RAIN_LEVELS[state.rain] || RAIN_LEVELS.medium;
-    const delay = clamp(rand(scene.thunderMin, scene.thunderMax) * rain.thunderScale, 12000, 68000);
+    const delay = clamp(rand(scene.thunderMin, scene.thunderMax) * rain.thunderScale, 16000, 92000);
     thunderTimer = window.setTimeout(() => {
       thunderTimer = 0;
       if (state.disposed || !state.sound || !state.visible) return;
@@ -870,57 +1249,58 @@ export function mount(container) {
   }
 
   function playThunder() {
-    if (!audioCtx || !rainBuffer || audioCtx.state !== 'running') return;
+    if (!audioCtx || !audioGraph || !brownBuffer || !state.sound || audioCtx.state !== 'running') return;
     try {
       const now = audioCtx.currentTime;
+      const profile = audioProfileFor(state.scene, state.rain, true);
       const src = audioCtx.createBufferSource();
-      src.buffer = rainBuffer;
+      src.buffer = brownBuffer;
       src.loop = true;
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 135;
-      filter.Q.value = 0.6;
+      filter.frequency.value = profile.thunderCut;
+      filter.Q.value = 0.5;
       const gain = audioCtx.createGain();
-      const peak = state.scene === 'mountain' ? 0.36 : 0.27;
+      const attack = rand(0.9, 1.7);
+      const hold = rand(0.2, 0.45);
+      const decay = rand(2.8, 3.9);
+      const peak = clamp(profile.thunderPeak * rand(0.85, 1.1), 0.02, 0.3);
+      const total = attack + hold + decay;
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peak, now + 0.22);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.9);
+      gain.gain.linearRampToValueAtTime(peak, now + attack);
+      gain.gain.setValueAtTime(peak, now + attack + hold);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + total);
       src.connect(filter);
       filter.connect(gain);
       gain.connect(audioGraph.compressor);
-      src.start(now, Math.random() * 1.2);
-      src.stop(now + 3.05);
-      trackAudioNode(src);
-      src.addEventListener('ended', () => {
-        try { filter.disconnect(); gain.disconnect(); } catch (error) { /* ignore */ }
-      }, { once: true });
+      src.start(now, Math.random() * 3);
+      src.stop(now + total + 0.12);
+      audioStats.thunders += 1;
+      trackVoice(src, [filter, gain]);
     } catch (error) { /* ignore audio scheduling failures */ }
   }
 
   function playDropPing(radius = 4, merged = false) {
-    if (!audioCtx || !audioGraph || !state.sound || audioCtx.state !== 'running') return;
+    if (!audioCtx || !audioGraph || !dropletBuffer || !state.sound || audioCtx.state !== 'running') return;
     const nowMs = performance.now();
-    if (nowMs - lastPingAt < 85) return;
+    if (nowMs - lastPingAt < 1500) return;
+    if (!merged && Math.random() < 0.65) return;
     lastPingAt = nowMs;
+    if (glassVoices >= 3 || transientAudio.size > 28) return;
     try {
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
+      const profile = audioProfileFor(state.scene, state.rain, true);
+      const src = audioCtx.createBufferSource();
+      src.buffer = dropletBuffer;
+      src.playbackRate.value = clamp(0.86 + (radius - 4) * 0.018 + rand(-0.05, 0.05), 0.8, 1.35);
       const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      const base = clamp(1080 - radius * 34 + rand(-90, 110) + (merged ? 170 : 0), 430, 1700);
-      osc.frequency.setValueAtTime(base, now);
-      osc.frequency.exponentialRampToValueAtTime(base * (merged ? 0.72 : 0.86), now + 0.13);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(merged ? 0.05 : 0.032, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-      osc.connect(gain);
-      gain.connect(audioGraph.compressor);
-      osc.start(now);
-      osc.stop(now + 0.18);
-      trackAudioNode(osc);
-      osc.addEventListener('ended', () => {
-        try { gain.disconnect(); } catch (error) { /* ignore */ }
-      }, { once: true });
+      gain.gain.value = rand(0.024, 0.042) * profile.glassGain * (merged ? 1 : 0.75);
+      const panner = connectWithPan([src, gain], rand(-0.5, 0.5));
+      src.start(now);
+      glassVoices += 1;
+      audioStats.glassDrops += 1;
+      const chain = panner ? [gain, panner] : [gain];
+      trackVoice(src, chain, () => { glassVoices = Math.max(0, glassVoices - 1); });
     } catch (error) { /* ignore */ }
   }
 
@@ -931,71 +1311,117 @@ export function mount(container) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(96, now);
-      osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+      osc.frequency.setValueAtTime(84, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.32);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.34, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
       osc.connect(gain);
       gain.connect(audioGraph.compressor);
       osc.start(now);
-      osc.stop(now + 0.24);
-      trackAudioNode(osc);
-      osc.addEventListener('ended', () => {
-        try { gain.disconnect(); } catch (error) { /* ignore */ }
-      }, { once: true });
+      osc.stop(now + 0.48);
+      audioStats.knocks += 1;
+      trackVoice(osc, [gain]);
 
-      if (rainBuffer) {
+      if (brownBuffer) {
         const burst = audioCtx.createBufferSource();
-        burst.buffer = rainBuffer;
+        burst.buffer = brownBuffer;
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 320;
+        filter.frequency.value = 180;
+        filter.Q.value = 0.6;
         const burstGain = audioCtx.createGain();
         burstGain.gain.setValueAtTime(0.0001, now);
-        burstGain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-        burstGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        burstGain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+        burstGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
         burst.connect(filter);
         filter.connect(burstGain);
         burstGain.connect(audioGraph.compressor);
-        burst.start(now, Math.random());
-        burst.stop(now + 0.13);
-        trackAudioNode(burst);
-        burst.addEventListener('ended', () => {
-          try { filter.disconnect(); burstGain.disconnect(); } catch (error) { /* ignore */ }
-        }, { once: true });
+        burst.start(now, Math.random() * 2.5, 0.34);
+        burst.stop(now + 0.36);
+        trackVoice(burst, [filter, burstGain]);
       }
     } catch (error) { /* ignore */ }
   }
 
+  function playBreath() {
+    if (!audioCtx || !audioGraph || !pinkBuffer || !state.sound || audioCtx.state !== 'running') return;
+    try {
+      const now = audioCtx.currentTime;
+      const profile = audioProfileFor(state.scene, state.rain, true);
+      const duration = 0.75;
+      const src = audioCtx.createBufferSource();
+      src.buffer = pinkBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 720;
+      filter.Q.value = 0.7;
+      const gain = audioCtx.createGain();
+      const peak = 0.045 * profile.breathGain;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.16);
+      gain.gain.setValueAtTime(peak, now + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioGraph.compressor);
+      src.start(now, Math.random() * 3, duration + 0.05);
+      src.stop(now + duration + 0.08);
+      audioStats.breaths += 1;
+      trackVoice(src, [filter, gain]);
+    } catch (error) { /* ignore */ }
+  }
+
   function suspendAudio() {
+    clearAmbientTimer();
     clearThunderTimer();
-    if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+    clearSuspendTimer();
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    rampMaster(0.0001, 0.15);
+    suspendTimer = window.setTimeout(() => {
+      suspendTimer = 0;
+      if (state.disposed || state.visible || !audioCtx) return;
+      if (audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+    }, 180);
   }
 
   function resumeAudioFromVisibility() {
+    clearSuspendTimer();
     if (!audioCtx || !state.sound || state.disposed) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    applyAudioMix(0.25, true);
-    scheduleThunder();
+    const resumed = audioCtx.state === 'suspended' ? audioCtx.resume() : Promise.resolve();
+    Promise.resolve(resumed).then(() => {
+      if (!audioCtx || !state.sound || state.disposed || !state.visible) return;
+      applyAudioMix(0.9);
+      if (!ambientTimer) scheduleAmbient();
+      if (!thunderTimer) scheduleThunder();
+    }).catch(() => {});
   }
 
   function closeAudio() {
+    clearAmbientTimer();
     clearThunderTimer();
+    clearSuspendTimer();
     transientAudio.forEach((node) => {
       try { if (typeof node.stop === 'function') node.stop(); } catch (error) { /* ignore */ }
       try { node.disconnect(); } catch (error) { /* ignore */ }
     });
     transientAudio.clear();
     if (audioGraph) {
-      try { audioGraph.lowSrc.stop(); } catch (error) { /* ignore */ }
-      try { audioGraph.highSrc.stop(); } catch (error) { /* ignore */ }
-      Object.values(audioGraph).forEach((node) => {
+      const graph = audioGraph;
+      for (const source of [graph.farSrc, graph.midSrc, graph.rumbleSrc, graph.lfoOsc]) {
+        try { if (typeof source.stop === 'function') source.stop(); } catch (error) { /* ignore */ }
+      }
+      Object.values(graph).forEach((node) => {
         try { node.disconnect(); } catch (error) { /* ignore */ }
       });
       audioGraph = null;
     }
-    rainBuffer = null;
+    pinkBuffer = null;
+    brownBuffer = null;
+    dropletBuffer = null;
+    midVoices = 0;
+    glassVoices = 0;
+    woodVoices = 0;
     const closing = audioCtx;
     audioCtx = null;
     if (!closing) return { closeCalled: false, state: 'none' };
@@ -1930,6 +2356,7 @@ export function mount(container) {
     state.breathX = gesture.x;
     state.breathY = gesture.y;
     breathAt(gesture.x, gesture.y, 0.2);
+    playBreath();
     state.breathGlow = Math.min(1, state.breathGlow + 0.55);
     announce('呼出一口热气，玻璃又起雾了。');
     if (state.reduced) {
@@ -2172,7 +2599,8 @@ export function mount(container) {
     state.nextLightningAt = rand(6500, 12000);
     state.nextCarAt = rand(5200, 9500);
     if (!state.reduced) seedDrops();
-    if (audioCtx) applyAudioMix(0.3);
+    if (audioCtx) applyAudioMix(0.55);
+    if (audioCtx && state.sound && state.visible && !ambientTimer) scheduleAmbient();
     scheduleThunder();
     announce(`已切换到${RAIN_SCENES[state.scene].label}。`);
     renderImmediate();
@@ -2191,7 +2619,8 @@ export function mount(container) {
     const max = effectiveMaxDrops();
     while (state.drops.length > max) releaseDropAt(state.drops.length - 1);
     if (state.reduced) resetDropsArray();
-    if (audioCtx) applyAudioMix(0.3);
+    if (audioCtx) applyAudioMix(0.55);
+    if (audioCtx && state.sound && state.visible && !ambientTimer) scheduleAmbient();
     scheduleThunder();
     announce(`雨量已调为${RAIN_LEVELS[state.rain].label}。`);
     renderImmediate();
@@ -2204,12 +2633,16 @@ export function mount(container) {
     updateSoundUi();
     if (state.sound) {
       ensureAudio();
-      if (audioCtx) applyAudioMix(0.2);
-      scheduleThunder();
+      if (audioCtx) {
+        applyAudioMix(0.95);
+        if (!ambientTimer) scheduleAmbient();
+      }
+      if (!thunderTimer) scheduleThunder();
       announce('雨声音效已开启。');
     } else {
+      clearAmbientTimer();
       clearThunderTimer();
-      applyAudioMix(0.18);
+      if (audioCtx) applyAudioMix(0.4);
       announce('雨声音效已关闭。');
     }
   }
@@ -2446,6 +2879,13 @@ export function mount(container) {
         carSweepCount: state.carSweepCount,
         audioCreated: Boolean(audioCtx),
         audioState: audioCtx ? audioCtx.state : 'none',
+        audioMaster: audioGraph ? Number(audioGraph.master.gain.value.toFixed(3)) : 0,
+        audioVoices: transientAudio.size,
+        audioMidVoices: midVoices,
+        audioGlassVoices: glassVoices,
+        audioScheduler: Boolean(ambientTimer),
+        audioThunderTimer: Boolean(thunderTimer),
+        audioStats: { ...audioStats },
         stored: readJSON(STORAGE_KEY, null),
         quality: Number(state.quality.toFixed(2)),
         canvasW: canvas.width,
