@@ -19,7 +19,7 @@ import {
   cardPickValue, rollCardChoices, applyCardPick, totalCardCount, cardCapReached,
   describeUpgrades, createRng, damageFor, computeAccuracy, formatTime
 } from './toybox-blaster-core.js';
-import { PALETTE, createSprites, iconSvg, drawPixelText } from './toybox-blaster-sprites.js';
+import { PALETTE, createSprites, iconSvg, drawPixelText, paintBackground } from './toybox-blaster-sprites.js';
 import { createRenderer } from './toybox-blaster-render.js';
 import { createAudio } from './toybox-blaster-audio.js';
 
@@ -196,7 +196,7 @@ function pointSegClosest(px, py, x1, y1, x2, y2) {
 
 function templateHtml() {
   return `
-  <div class="mod-toybox-root" data-touch="0" data-orientation="portrait" data-css-landscape="0" data-css-rotate="0" data-phase="ready" data-view="desktop">
+  <div class="mod-toybox-root" data-touch="0" data-orientation="portrait" data-css-landscape="0" data-css-rotate="0" data-phase="ready" data-expanded="0" data-detail-pin-switch="1" data-view="desktop">
     <div class="mod-toybox-shell" data-shell>
       <div class="mod-toybox-topbar">
         <div class="mod-toybox-wavebox">
@@ -232,23 +232,30 @@ function templateHtml() {
           <div class="mod-toybox-stage" data-stage>
             <canvas width="${WORLD_W}" height="${activeWorldH}" data-canvas aria-label="糖豆玩具枪游戏舞台"></canvas>
             <div class="mod-toybox-ready" data-ready>
-              <span class="mod-toybox-ready-kicker">TOYBOX_BLASTER.EXE // INFINITE</span>
-              <h4>糖豆玩具枪</h4>
-              <p>开局选一把玩具枪，无限波次闯关：击败敌人掉充能布丁，充能条满就弹补给卡；击杀积攒大招能量，集齐卡片还能触发羁绊；清场后走进中央传送门换图，每 5 波暴走，每 10 波改造 Boss。</p>
-              <div class="mod-toybox-ready-ult" data-ready-ults>
-                <span>开局大招</span>
-                <div>${ULT_LIST.map((uid) => `<button type="button" class="mod-toybox-ult-pick" data-ult-pick="${uid}">${ULTS[uid].name}</button>`).join('')}</div>
+              <div class="mod-toybox-ready-card">
+                <span class="mod-toybox-ready-kicker">TOYBOX_BLASTER.EXE // INFINITE</span>
+                <h4>糖豆玩具枪</h4>
+                <p class="mod-toybox-ready-lead">选开局大招与契约，无限波次闯关；拾取充能布丁弹补给卡，凑卡牌羁绊，击杀攒大招。</p>
+                <section class="mod-toybox-ready-group" aria-label="开局大招">
+                  <div class="mod-toybox-ready-label"><span>开局大招</span><small>选一个开局大杀器</small></div>
+                  <div class="mod-toybox-ready-ult" data-ready-ults>
+                    ${ULT_LIST.map((uid) => `<button type="button" class="mod-toybox-ult-pick" data-ult-pick="${uid}" aria-label="${ULTS[uid].name} · ${ULTS[uid].label}">${ULTS[uid].name}</button>`).join('')}
+                  </div>
+                  <small class="mod-toybox-ready-desc" data-ult-desc>${ULTS[ULT_LIST[0]].desc}</small>
+                </section>
+                <section class="mod-toybox-ready-group" aria-label="挑战契约">
+                  <div class="mod-toybox-ready-label"><span>挑战契约</span><small>本局难度修正</small></div>
+                  <div class="mod-toybox-ready-contract" data-ready-contracts>
+                    ${CONTRACT_LIST.map((cid) => `<button type="button" class="mod-toybox-contract-pick" data-contract-pick="${cid}" aria-label="${CONTRACTS[cid].name} · ${CONTRACTS[cid].label}">${CONTRACTS[cid].name}</button>`).join('')}
+                  </div>
+                  <small class="mod-toybox-ready-desc" data-contract-desc>${CONTRACTS.none.desc}</small>
+                </section>
+                <div class="mod-toybox-ready-actions">
+                  <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-start>开始闯关</button>
+                  <button type="button" class="mod-toybox-btn" data-open-codex>图鉴</button>
+                </div>
+                <span class="mod-toybox-ready-best" data-ready-best>最佳：W0 · 0 分</span>
               </div>
-              <div class="mod-toybox-ready-contract" data-ready-contracts>
-                <span>挑战契约</span>
-                <div>${CONTRACT_LIST.map((cid) => `<button type="button" class="mod-toybox-contract-pick" data-contract-pick="${cid}">${CONTRACTS[cid].name}</button>`).join('')}</div>
-                <small data-contract-desc>${CONTRACTS.none.desc}</small>
-              </div>
-              <div class="mod-toybox-ready-actions">
-                <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-start>开始闯关</button>
-                <button type="button" class="mod-toybox-btn" data-open-codex>图鉴</button>
-              </div>
-              <span class="mod-toybox-ready-best" data-ready-best>最佳：W0 · 0 分</span>
             </div>
             <!-- v8 移动端叠加式终端 HUD：顶部仅暂停/得分/大招细条 + BOSS 专属区 + 动态下半屏摇杆 + 升级提示 -->
             <div class="mod-toybox-mhud" data-mhud>
@@ -374,32 +381,57 @@ function portalHtml() {
   </div>
   <div class="mod-toybox-modal" data-pause-modal hidden>
     <div class="mod-toybox-panel mod-toybox-panel-pause" role="dialog" aria-modal="true" aria-label="暂停">
-      <span class="mod-toybox-panel-kicker">PAUSED</span>
-      <h4>暂停一下</h4>
-      <p data-pause-sub>糖豆工坊暂时停工。</p>
-      <div class="mod-toybox-pause-cards" data-pause-cards></div>
-      <div class="mod-toybox-setting-row">
-        <button type="button" class="mod-toybox-toggles" data-setting-music aria-pressed="true">背景音乐：开</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-sfx aria-pressed="true">音效：开</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-shake aria-pressed="true">屏幕震动：开</button>
+      <header class="mod-toybox-pause-head">
+        <span class="mod-toybox-panel-kicker">PAUSED // SUGAR BREAK</span>
+        <h4>暂停一下</h4>
+        <p data-pause-sub>糖豆工坊暂时停工。</p>
+      </header>
+      <div class="mod-toybox-pause-tabs" role="tablist" aria-label="暂停分组">
+        <button type="button" class="mod-toybox-pause-tab is-active" data-pause-tab="build" role="tab" aria-selected="true">本局构筑</button>
+        <button type="button" class="mod-toybox-pause-tab" data-pause-tab="settings" role="tab" aria-selected="false">设置</button>
       </div>
-      <div class="mod-toybox-setting-grid">
-        <label class="mod-toybox-slider"><span>音乐音量 <b data-music-vol-label>80%</b></span><input type="range" min="0" max="100" step="5" value="80" data-setting-music-vol></label>
-        <label class="mod-toybox-slider"><span>音效音量 <b data-sfx-vol-label>90%</b></span><input type="range" min="0" max="100" step="5" value="90" data-setting-sfx-vol></label>
-        <label class="mod-toybox-slider"><span>摇杆大小 <b data-stick-scale-label>100%</b></span><input type="range" min="75" max="130" step="5" value="100" data-setting-stick-scale></label>
-        <label class="mod-toybox-slider"><span>控件透明度 <b data-opacity-label>90%</b></span><input type="range" min="35" max="100" step="5" value="90" data-setting-opacity></label>
+      <div class="mod-toybox-pause-body" data-pause-body>
+        <section class="mod-toybox-pause-pane" data-pause-pane="build" role="tabpanel" aria-label="本局构筑">
+          <div class="mod-toybox-pause-cards" data-pause-cards></div>
+        </section>
+        <section class="mod-toybox-pause-pane" data-pause-pane="settings" role="tabpanel" aria-label="设置" hidden>
+          <div class="mod-toybox-setting-group">
+            <div class="mod-toybox-setting-group-title">声音</div>
+            <div class="mod-toybox-setting-line">
+              <button type="button" class="mod-toybox-toggles" data-setting-music aria-pressed="true">背景音乐：开</button>
+              <label class="mod-toybox-slider"><span>音量 <b data-music-vol-label>80%</b></span><input type="range" min="0" max="100" step="5" value="80" data-setting-music-vol></label>
+            </div>
+            <div class="mod-toybox-setting-line">
+              <button type="button" class="mod-toybox-toggles" data-setting-sfx aria-pressed="true">音效：开</button>
+              <label class="mod-toybox-slider"><span>音量 <b data-sfx-vol-label>90%</b></span><input type="range" min="0" max="100" step="5" value="90" data-setting-sfx-vol></label>
+            </div>
+          </div>
+          <div class="mod-toybox-setting-group">
+            <div class="mod-toybox-setting-group-title">操控与反馈</div>
+            <div class="mod-toybox-setting-grid">
+              <label class="mod-toybox-slider"><span>摇杆大小 <b data-stick-scale-label>100%</b></span><input type="range" min="75" max="130" step="5" value="100" data-setting-stick-scale></label>
+              <label class="mod-toybox-slider"><span>控件透明度 <b data-opacity-label>90%</b></span><input type="range" min="35" max="100" step="5" value="90" data-setting-opacity></label>
+            </div>
+            <div class="mod-toybox-setting-row">
+              <button type="button" class="mod-toybox-toggles" data-setting-shake aria-pressed="true">屏幕震动：开</button>
+              <button type="button" class="mod-toybox-toggles" data-setting-auto-fire aria-pressed="false">手机自动锁敌：开</button>
+              <button type="button" class="mod-toybox-toggles" data-setting-aim-assist aria-pressed="true">自动优先威胁：开</button>
+              <button type="button" class="mod-toybox-toggles" data-setting-damage aria-pressed="true">伤害数字：完整</button>
+              <button type="button" class="mod-toybox-toggles" data-setting-lowhp aria-pressed="true">低血量红光：开</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <div class="mod-toybox-setting-row">
-        <button type="button" class="mod-toybox-toggles" data-setting-auto-fire aria-pressed="false">手机自动开火：关</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-aim-assist aria-pressed="true">瞄准吸附：开</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-damage aria-pressed="true">伤害数字：完整</button>
-        <button type="button" class="mod-toybox-toggles" data-setting-lowhp aria-pressed="true">低血量红光：开</button>
-      </div>
-      <div class="mod-toybox-panel-actions">
-        <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-resume>继续闯关</button>
-        <button type="button" class="mod-toybox-btn" data-pause-codex>查看图鉴</button>
-        <button type="button" class="mod-toybox-btn" data-quit>返回准备</button>
-      </div>
+      <footer class="mod-toybox-pause-foot">
+        <div class="mod-toybox-panel-actions">
+          <button type="button" class="mod-toybox-btn mod-toybox-btn-primary" data-resume>继续闯关</button>
+          <button type="button" class="mod-toybox-btn" data-pause-codex>查看图鉴</button>
+        </div>
+        <div class="mod-toybox-pause-minor">
+          <button type="button" class="mod-toybox-pause-link" data-restart>重新开始</button>
+          <button type="button" class="mod-toybox-pause-link" data-quit>返回准备</button>
+        </div>
+      </footer>
     </div>
   </div>
   <div class="mod-toybox-modal" data-codex-modal hidden>
@@ -447,6 +479,12 @@ export function mount(root, options = {}) {
   let codex = loadCodex();
   let selectedUltId = 'sugar-overload';
   let selectedContractId = CONTRACTS[records.contract] ? records.contract : 'none';
+  const READY_ULT_DESC = {
+    'sugar-overload': '8 秒内射速 +40%、伤害 +25%；结束后短暂虚弱。',
+    'time-stop': '敌人与敌弹静止 3.5 秒（Boss 缩短为 1.5 秒）。',
+    'whale-rush': '大肥鲸全屏海浪横扫，击退敌人并重创 Boss。',
+    'cream-barrier': '立刻获得 6 秒护盾并回复 20% 生命。'
+  };
   let codexTab = 'cards';
   let cardLockTimerId = 0;
   let cardRevealTimerId = 0;
@@ -470,6 +508,8 @@ export function mount(root, options = {}) {
     stage: $('[data-stage]'),
     canvas: $('[data-canvas]'),
     ready: $('[data-ready]'),
+    readyCard: $('.mod-toybox-ready-card'),
+    readyUltDesc: $('[data-ult-desc]'),
     readyBest: $('[data-ready-best]'),
     startBtn: $('[data-start]'),
     readyUltPick: $('[data-ready-ults]'),
@@ -539,7 +579,10 @@ export function mount(root, options = {}) {
     cardReroll: qp('[data-card-reroll]'),
     pauseModal: qp('[data-pause-modal]'),
     pauseSub: qp('[data-pause-sub]'),
+    pauseBody: qp('[data-pause-body]'),
     pauseCards: qp('[data-pause-cards]'),
+    pauseTabs: Array.from(portal.querySelectorAll('[data-pause-tab]')),
+    pausePanes: Array.from(portal.querySelectorAll('[data-pause-pane]')),
     specialModal: qp('[data-special-modal]'),
     specialList: qp('[data-special-list]'),
     specialNote: qp('[data-special-note]'),
@@ -567,6 +610,7 @@ export function mount(root, options = {}) {
     stickScaleLabel: qp('[data-stick-scale-label]'),
     opacityLabel: qp('[data-opacity-label]'),
     resumeBtn: qp('[data-resume]'),
+    restartBtn: qp('[data-restart]'),
     quitBtn: qp('[data-quit]'),
     resultModal: qp('[data-result-modal]'),
     resultSub: qp('[data-result-sub]'),
@@ -591,6 +635,20 @@ export function mount(root, options = {}) {
   let currentView = null;
   let resizeObserver = null;
   let disposed = false;
+  let expanded = false;
+  let expanding = false;
+  let expandRaf = 0;
+  let expandTimer = 0;
+  let expandEndTimer = 0;
+  let pinTimer = 0;
+  let savedReadyScrollY = 0;
+  let didSaveReadyScroll = false;
+  let pinnedScrollY = 0;
+  let pauseTab = 'build';
+  let restartArmed = false;
+  let restartArmTimer = 0;
+  let quitArmed = false;
+  let quitArmTimer = 0;
 
   /* ---------------------------- Run state -------------------------------- */
 
@@ -792,8 +850,13 @@ export function mount(root, options = {}) {
     const cam = g.camera;
     const tall = view.id !== 'desktop';
     activeWorldW = WORLD_W;
-    activeWorldH = tall ? MOBILE_WORLD_H : WORLD_H;
-    activeBounds = tall ? MOBILE_ARENA : ARENA;
+    activeWorldH = tall ? Math.max(MOBILE_WORLD_H, Math.ceil(view.h)) : WORLD_H;
+    activeBounds = tall
+      ? { left: MOBILE_ARENA.left, top: MOBILE_ARENA.top, right: MOBILE_ARENA.right, bottom: Math.max(MOBILE_ARENA.bottom, activeWorldH - 10) }
+      : ARENA;
+    if (tall && sprites.backgroundTall && (sprites.backgroundTall.height !== activeWorldH || sprites.backgroundTall.width !== WORLD_W)) {
+      sprites.backgroundTall = paintBackground(activeWorldH);
+    }
     g.worldW = activeWorldW;
     g.worldH = activeWorldH;
     g.bounds = activeBounds;
@@ -808,8 +871,8 @@ export function mount(root, options = {}) {
     cam.h = view.h;
     cam.scale = view.scale;
     cam.mode = view.id;
-    const cw = view.w * view.scale;
-    const ch = view.h * view.scale;
+    const cw = Math.round(view.w * view.scale);
+    const ch = Math.round(view.h * view.scale);
     if (el.canvas.width !== cw) el.canvas.width = cw;
     if (el.canvas.height !== ch) el.canvas.height = ch;
     if (changed || resetToPlayer) snapCamera();
@@ -3839,9 +3902,12 @@ function updateEnemies(dt) {
     rootEl.classList.remove('hud-dodge-left', 'hud-dodge-right', 'hud-dodge-top-left', 'hud-dodge-top-mid', 'hud-dodge-top-right');
     if (el.readyUltPick) {
       for (const btn of el.readyUltPick.querySelectorAll('[data-ult-pick]')) {
-        btn.classList.toggle('is-active', btn.dataset.ultPick === selectedUltId);
+        const active = btn.dataset.ultPick === selectedUltId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     }
+    if (el.readyUltDesc && ULTS[selectedUltId]) el.readyUltDesc.textContent = READY_ULT_DESC[selectedUltId] || ULTS[selectedUltId].desc;
     // buffs line
     const buffParts = [];
     if (p.shieldTimer > 0) buffParts.push(`护盾 ${p.shieldTimer.toFixed(1)}s`);
@@ -3910,7 +3976,9 @@ function updateEnemies(dt) {
     if (el.opacityLabel) el.opacityLabel.textContent = `${Math.round(records.controlOpacity * 100)}%`;
     if (el.readyContractPick) {
       for (const btn of el.readyContractPick.querySelectorAll('[data-contract-pick]')) {
-        btn.classList.toggle('is-active', btn.dataset.contractPick === selectedContractId);
+        const active = btn.dataset.contractPick === selectedContractId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     }
     if (el.contractDesc && CONTRACTS[selectedContractId]) el.contractDesc.textContent = CONTRACTS[selectedContractId].desc;
@@ -4261,7 +4329,7 @@ function updateEnemies(dt) {
     const specials = describeSpecials(p.specials || []);
     const parts = [];
     if (!list.length && !specials.length) {
-      return '<span class="mod-toybox-build-empty">本局还没拿到补给卡：击败敌人捡充能布丁，充满后弹出三选一</span>';
+      return '<span class="mod-toybox-build-empty">本局还没拿到补给卡：击败敌人捡充能布丁，充满后弹出三选一。</span>';
     }
     for (const sp of specials) {
       parts.push(`<span class="mod-toybox-build-chip mod-toybox-build-special" style="--chip-color:${sp.color}">${sp.name}×${sp.count}</span>`);
@@ -4270,11 +4338,46 @@ function updateEnemies(dt) {
       parts.push(`<span class="mod-toybox-build-chip" style="--chip-color:${u.color}">${u.name} ${u.count}/${u.max}</span>`);
     }
     const bondParts = bondStates(p.upgrades).filter((b) => b.count > 0).map((b) => `<span class="mod-toybox-build-chip mod-toybox-bond-chip" style="--chip-color:${b.color}">${b.name} ${b.count}${b.level > 0 ? ` · ${b.level}阶` : ''}</span>`);
-    const bondsHtml = bondParts.length ? `<div class="mod-toybox-build-title">卡片羁绊</div>${bondParts.join('')}` : '';
-    return `<div class="mod-toybox-build-title">已选补给卡 ${totalCardCount(p.upgrades)}/${CARD_HAND_CAP}${specials.length ? ` · 神魔契约 ${specialCapInfo(p.specials || []).total}/${SPECIAL_CAPS.total}` : ''}</div>${parts.join('')}${bondsHtml}`;
+    const cardsHead = `<div class="mod-toybox-build-title">已选补给卡 ${totalCardCount(p.upgrades)}/${CARD_HAND_CAP}${specials.length ? ` · 神魔契约 ${specialCapInfo(p.specials || []).total}/${SPECIAL_CAPS.total}` : ''}</div>`;
+    const bondsHtml = bondParts.length ? `<div class="mod-toybox-build-section"><div class="mod-toybox-build-title">卡片羁绊</div><div class="mod-toybox-pause-chips">${bondParts.join('')}</div></div>` : '';
+    return `<div class="mod-toybox-build-section"><div class="mod-toybox-build-head">${cardsHead}</div><div class="mod-toybox-pause-chips">${parts.join('')}</div></div>${bondsHtml}`;
+  }
+
+  function disarmPauseMinor() {
+    restartArmed = false;
+    quitArmed = false;
+    if (restartArmTimer) { clearTimeout(restartArmTimer); restartArmTimer = 0; }
+    if (quitArmTimer) { clearTimeout(quitArmTimer); quitArmTimer = 0; }
+    if (el.restartBtn) {
+      el.restartBtn.classList.remove('is-armed');
+      el.restartBtn.textContent = '重新开始';
+      el.restartBtn.removeAttribute('data-armed');
+    }
+    if (el.quitBtn) {
+      el.quitBtn.classList.remove('is-armed');
+      el.quitBtn.textContent = '返回准备';
+      el.quitBtn.removeAttribute('data-armed');
+    }
+  }
+
+  function setPauseTab(tab) {
+    pauseTab = tab === 'settings' ? 'settings' : 'build';
+    for (const btn of el.pauseTabs) {
+      const active = btn.dataset.pauseTab === pauseTab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    for (const pane of el.pausePanes) {
+      const active = pane.dataset.pausePane === pauseTab;
+      pane.hidden = !active;
+    }
+    if (el.pauseBody) el.pauseBody.scrollTop = 0;
+    if (el.pauseCards) el.pauseCards.scrollTop = 0;
   }
 
   function openPauseModal(auto = false) {
+    disarmPauseMinor();
+    setPauseTab('build');
     el.pauseModal.hidden = false;
     el.pauseSub.textContent = auto ? '窗口失去焦点，已自动暂停。' : '糖豆工坊暂时停工。';
     if (el.pauseCards) el.pauseCards.innerHTML = pauseCardsHtml();
@@ -4311,14 +4414,36 @@ function updateEnemies(dt) {
   function quitToReady() {
     cancelLoop();
     audio.setBgm('');
+    disarmPauseMinor();
     el.pauseModal.hidden = true;
     el.cardModal.hidden = true;
     el.specialModal.hidden = true;
     el.weaponModal.hidden = true;
     el.resultModal.hidden = true;
     if (el.codexModal) el.codexModal.hidden = true;
+    leaveExpandedLayout();
     resetRun('peashooter');
     g.phase = 'ready';
+    updateHud();
+    applyStageScale();
+    renderer.draw(g);
+    restoreReadyScroll();
+  }
+
+  function restartCurrentRun() {
+    if (!g || g.phase !== 'paused') return;
+    const wid = WEAPONS[g.player.weaponId] ? g.player.weaponId : 'peashooter';
+    cancelLoop();
+    disarmPauseMinor();
+    el.pauseModal.hidden = true;
+    resetRun(wid);
+    g.phase = 'playing';
+    audio.unlock();
+    audio.setBgm('normal');
+    audio.sfx('card_pick');
+    ensureExpandedLayout();
+    startWave(1);
+    ensureLoop();
     updateHud();
     renderer.draw(g);
   }
@@ -4636,13 +4761,52 @@ function codexSummaryHtml() {
 
     el.startBtn.addEventListener('click', () => {
       if (!g || g.phase !== 'ready') return;
-      audio.unlock();
-      audio.setBgm('menu');
-      g.phase = 'weapon';
-      el.ready.hidden = true;
-      openWeaponModal();
-      updateHud();
+      startExpandFlow();
     }, opts);
+    for (const tab of el.pauseTabs) {
+      tab.addEventListener('click', () => {
+        if (!g || g.phase !== 'paused') return;
+        setPauseTab(tab.dataset.pauseTab || 'build');
+        audio.sfx('card_hover', { throttle: 80 });
+      }, opts);
+    }
+    if (el.restartBtn) el.restartBtn.addEventListener('click', () => {
+      if (!g || g.phase !== 'paused') return;
+      if (!restartArmed) {
+        disarmPauseMinor();
+        restartArmed = true;
+        el.restartBtn.classList.add('is-armed');
+        el.restartBtn.dataset.armed = '1';
+        el.restartBtn.textContent = '再点一次确认重开';
+        restartArmTimer = window.setTimeout(() => {
+          restartArmTimer = 0;
+          if (restartArmed) disarmPauseMinor();
+        }, 2600);
+        return;
+      }
+      if (restartArmTimer) { clearTimeout(restartArmTimer); restartArmTimer = 0; }
+      restartCurrentRun();
+    }, opts);
+    if (el.quitBtn) {
+      el.quitBtn.removeEventListener('click', quitToReady, opts);
+      el.quitBtn.addEventListener('click', () => {
+        if (!g || g.phase !== 'paused') return;
+        if (!quitArmed) {
+          disarmPauseMinor();
+          quitArmed = true;
+          el.quitBtn.classList.add('is-armed');
+          el.quitBtn.dataset.armed = '1';
+          el.quitBtn.textContent = '再点一次确认退出';
+          quitArmTimer = window.setTimeout(() => {
+            quitArmTimer = 0;
+            if (quitArmed) disarmPauseMinor();
+          }, 2600);
+          return;
+        }
+        if (quitArmTimer) { clearTimeout(quitArmTimer); quitArmTimer = 0; }
+        quitToReady();
+      }, opts);
+    }
     el.weaponCards.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-weapon-id]');
       if (!btn) return;
@@ -4672,7 +4836,6 @@ function codexSummaryHtml() {
       if (ev.target.closest('[data-special-idx]')) audio.sfx('card_hover', { throttle: 60 });
     }, opts);
     el.resumeBtn.addEventListener('click', resumeGame, opts);
-    el.quitBtn.addEventListener('click', quitToReady, opts);
     el.pauseBtn.addEventListener('click', () => pauseGame(false), opts);
     el.pauseBtnTouch.addEventListener('click', () => pauseGame(false), opts);
     el.ultBtn.addEventListener('click', () => {
@@ -4717,8 +4880,10 @@ function codexSummaryHtml() {
     }
     el.retryBtn.addEventListener('click', () => {
       el.resultModal.hidden = true;
+      ensureExpandedLayout();
       resetRun(g ? g.player.weaponId : 'peashooter');
       g.phase = 'weapon';
+      applyStageScale();
       openWeaponModal();
       updateHud();
       renderer.draw(g);
@@ -4786,10 +4951,19 @@ function codexSummaryHtml() {
       updateHud();
     }, opts);
 
-    window.addEventListener('resize', applyStageScale, opts);
-    window.addEventListener('orientationchange', applyStageScale, opts);
+    window.addEventListener('resize', onViewportChange, opts);
+    window.addEventListener('orientationchange', onViewportChange, opts);
+    window.addEventListener('wheel', guardPageScroll, { signal, passive: false });
+    window.addEventListener('touchmove', guardPageScroll, { signal, passive: false });
+    window.addEventListener('scroll', guardScrollPosition, { signal, passive: true });
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      window.visualViewport.addEventListener('resize', onViewportChange, opts);
+    }
     if (typeof ResizeObserver === 'function') {
-      resizeObserver = new ResizeObserver(() => applyStageScale());
+      resizeObserver = new ResizeObserver(() => {
+        if (!g || expanding) return;
+        applyStageScale();
+      });
       resizeObserver.observe(rootEl);
     }
     if (reducedQuery && reducedQuery.addEventListener) {
@@ -4802,56 +4976,308 @@ function codexSummaryHtml() {
     if (g) g.reducedMotion = reducedMotion;
   }
 
+  function pageChrome() {
+    return {
+      header: document.querySelector('.site-header'),
+      switchBar: document.querySelector('[data-game-switch-bar]') || document.querySelector('.detail-game-switch')
+    };
+  }
+
+  function measurePinHeight() {
+    const chrome = pageChrome();
+    if (!chrome.header || !chrome.switchBar) return 0;
+    const headerH = chrome.header.getBoundingClientRect().height;
+    const switchH = chrome.switchBar.getBoundingClientRect().height;
+    return Math.max(0, Math.round(headerH + switchH));
+  }
+
+  function computeStageMetrics(isExpanded, touch, landscape) {
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    const pinH = measurePinHeight();
+    if (touch) {
+      const availW = Math.max(260, viewW - 8);
+      const availH = Math.max(220, viewH - pinH);
+      const stageBorder = 4; // 2px 边框 × 2（border-box）
+      // 横屏超宽时把舞台限制在世界宽度整数 2× 内并居中，避免超出世界边界或非整数拉伸
+      const outerW = Math.min(availW, WORLD_W * 2 + stageBorder);
+      const outerH = isExpanded ? availH : 0;
+      const innerW = Math.max(120, outerW - stageBorder);
+      const innerH = Math.max(120, (isExpanded ? availH : availH) - stageBorder);
+      const view = { id: 'tall', w: innerW / 2, h: innerH / 2, scale: 2 };
+      return { touch: true, landscape, view, outerW, outerH, scale: 2, pinH };
+    }
+    const maxW = Math.max(320, Math.min(el.shell.clientWidth || rootEl.clientWidth || 1120, 1180));
+    const availH = Math.max(200, viewH - pinH);
+    const stageBorder = 6; // 桌面 3px 边框 × 2（border-box）
+    let k = Math.floor(Math.min((maxW - stageBorder) / WORLD_W, (availH - stageBorder) / WORLD_H));
+    k = Math.max(1, Math.min(3, k));
+    const view = { ...DESKTOP_VIEW, scale: k };
+    return {
+      touch: false, landscape: false, view,
+      outerW: WORLD_W * k + stageBorder,
+      outerH: isExpanded ? WORLD_H * k + stageBorder : 0,
+      scale: k, pinH
+    };
+  }
+
+  function applyExpandedChromeVar(pinH, expandedNow) {
+    if (expandedNow && pinH > 0) rootEl.style.setProperty('--tbx-pin-bottom', `${pinH}px`);
+    else rootEl.style.removeProperty('--tbx-pin-bottom');
+  }
+
+  function instantScrollTo(y) {
+    try {
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+    } catch (error) {
+      const html = document.documentElement;
+      const prev = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      html.style.scrollBehavior = prev;
+    }
+  }
+
+  function scrollToPin(behavior = 'auto') {
+    if (!g || rootEl.dataset.expanded !== '1') return;
+    const chrome = pageChrome();
+    if (!chrome.header || !chrome.switchBar) return;
+    const headerH = Math.round(chrome.header.getBoundingClientRect().height);
+    const swTopDoc = chrome.switchBar.getBoundingClientRect().top + window.scrollY;
+    const target = Math.max(0, Math.round(swTopDoc - headerH));
+    pinnedScrollY = target;
+    if (Math.abs(window.scrollY - target) < 1) return;
+    if (behavior === 'smooth' && !reducedMotion) {
+      try { window.scrollTo({ top: target, left: 0, behavior: 'smooth' }); } catch (error) { instantScrollTo(target); }
+    } else {
+      instantScrollTo(target);
+    }
+  }
+
   function applyStageScale() {
     if (!g) return;
     const touch = detectTouch();
     const viewW = window.innerWidth;
     const viewH = window.innerHeight;
-    const landscape = touch && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+    const landscape = touch && viewW > viewH && viewH <= 560;
     rootEl.dataset.touch = touch ? '1' : '0';
     rootEl.dataset.orientation = landscape ? 'landscape' : 'portrait';
-    const shellWidth = el.shell.clientWidth || rootEl.clientWidth || WORLD_W;
-    let cssW;
-    let cssH;
-    let view;
-    if (touch) {
-      if (landscape) {
-        // 横屏：整屏铺开，舞台按 4:3 逻辑视口等比放到可用高度；世界为 368×320 高地图，纵向镜头跟随
-        view = MOBILE_VIEWS.classic;
-        const availW = Math.max(280, viewW - 16);
-        const availH = Math.max(180, viewH - 16);
-        let k = Math.min(availW / view.w, availH / view.h, 2.4);
-        k = Math.max(0.7, k);
-        cssW = Math.round(view.w * k);
-        cssH = Math.round(view.h * k);
-        stageScale = k;
-      } else {
-        // 竖屏：3:4 纵向加长主舞台（204×272 逻辑视口），宽度几乎满宽，高度明显加长
-        view = MOBILE_VIEWS.tall;
-        const availW = Math.max(260, Math.min(viewW - 8, shellWidth - 4));
-        const availH = Math.max(240, viewH - 56);
-        const k = Math.max(0.7, Math.min(availW / view.w, availH / view.h, 2.35));
-        cssW = Math.round(view.w * k);
-        cssH = Math.round(view.h * k);
-        stageScale = k;
-      }
-    } else {
-      // 桌面：保持横长方形 368×207 舞台与整数倍像素缩放，视野覆盖整张世界地图
-      view = DESKTOP_VIEW;
-      const maxW = shellWidth;
-      const maxH = Math.max(300, viewH - 180);
-      let k = Math.min(3, Math.floor(Math.min(maxW / WORLD_W, maxH / activeWorldH)));
-      if (k < 1) k = 1;
-      stageScale = k;
-      cssW = Math.round(WORLD_W * k);
-      cssH = Math.round(activeWorldH * k);
-    }
+    const isExpanded = rootEl.dataset.expanded === '1';
+    const metrics = computeStageMetrics(isExpanded, touch, landscape);
+    const view = metrics.view;
+    stageScale = metrics.scale;
     currentView = view;
     rootEl.dataset.view = view.id;
-    el.stage.style.width = `${cssW}px`;
-    el.stage.style.height = `${cssH}px`;
+    applyExpandedChromeVar(metrics.pinH, isExpanded);
+    el.stage.style.width = `${metrics.outerW}px`;
+    if (isExpanded) {
+      el.stage.style.height = `${metrics.outerH}px`;
+    } else {
+      el.stage.style.height = 'auto';
+    }
     setCameraView(view, false);
     if (g && renderer) renderer.draw(g);
+  }
+
+  function saveReadyScrollIfNeeded() {
+    if (didSaveReadyScroll || rootEl.dataset.expanded === '1') return;
+    savedReadyScrollY = window.scrollY;
+    didSaveReadyScroll = true;
+  }
+
+  function restoreReadyScroll() {
+    if (!didSaveReadyScroll) return;
+    const y = savedReadyScrollY;
+    didSaveReadyScroll = false;
+    const apply = () => {
+      if (disposed || !g || g.phase !== 'ready' || rootEl.dataset.expanded === '1') return;
+      instantScrollTo(y);
+    };
+    apply();
+    if (pinTimer) clearTimeout(pinTimer);
+    pinTimer = window.setTimeout(() => {
+      pinTimer = 0;
+      apply();
+    }, 80);
+  }
+
+  function lockExpandedScroll() {
+    scrollToPin('auto');
+    pinnedScrollY = Math.round(window.scrollY);
+    rootEl.dataset.locked = '1';
+  }
+
+  function guardPageScroll(ev) {
+    if (!g || rootEl.dataset.expanded !== '1' || rootEl.dataset.locked !== '1') return;
+    if (expanding) return;
+    const target = ev.target instanceof Element ? ev.target : null;
+    const modal = target ? target.closest('.mod-toybox-modal') : null;
+    if (modal && modal.contains(target) && !modal.hidden) {
+      // 弹层内部滚动区域自行处理；阻止冒泡到页面回弹由 overscroll-behavior 与 scroll 兜底
+      return;
+    }
+    if (ev.type === 'touchmove' || ev.type === 'wheel') {
+      if (ev.cancelable) ev.preventDefault();
+    }
+  }
+
+  function guardScrollPosition() {
+    if (!g || rootEl.dataset.expanded !== '1' || rootEl.dataset.locked !== '1' || expanding) return;
+    if (Math.abs(window.scrollY - pinnedScrollY) > 1) instantScrollTo(pinnedScrollY);
+  }
+
+  function leaveExpandedLayout() {
+    if (expandRaf) { cancelAnimationFrame(expandRaf); expandRaf = 0; }
+    if (expandTimer) { clearTimeout(expandTimer); expandTimer = 0; }
+    if (expandEndTimer) { clearTimeout(expandEndTimer); expandEndTimer = 0; }
+    if (pinTimer) { clearTimeout(pinTimer); pinTimer = 0; }
+    expandRaf = 0; expandTimer = 0; expandEndTimer = 0; pinTimer = 0;
+    expanding = false;
+    expanded = false;
+    pinnedScrollY = 0;
+    rootEl.dataset.expanded = '0';
+    delete rootEl.dataset.locked;
+    delete rootEl.dataset.expanding;
+    el.stage.classList.remove('is-expanding');
+    el.stage.style.transition = '';
+    rootEl.classList.remove('is-expanded');
+    if (el.startBtn) {
+      el.startBtn.disabled = false;
+      el.startBtn.removeAttribute('aria-busy');
+    }
+    applyExpandedChromeVar(0, false);
+    if (resizeObserver) {
+      try { resizeObserver.observe(rootEl); } catch (error) { /* noop */ }
+    }
+  }
+
+  function ensureExpandedLayout(immediate = true) {
+    if (rootEl.dataset.expanded === '1' && !expanding) {
+      if (rootEl.dataset.locked !== '1') {
+        applyStageScale();
+        scrollToPin('auto');
+        lockExpandedScroll();
+      }
+      return;
+    }
+    if (expanding) {
+      if (expandRaf) { cancelAnimationFrame(expandRaf); expandRaf = 0; }
+      if (expandTimer) { clearTimeout(expandTimer); expandTimer = 0; }
+      if (expandEndTimer) { clearTimeout(expandEndTimer); expandEndTimer = 0; }
+      expanding = false;
+      delete rootEl.dataset.expanding;
+      el.stage.classList.remove('is-expanding');
+      el.stage.style.transition = '';
+    }
+    expanded = true;
+    rootEl.dataset.expanded = '1';
+    rootEl.classList.add('is-expanded');
+    applyStageScale();
+    if (immediate) {
+      scrollToPin('auto');
+      lockExpandedScroll();
+    }
+  }
+
+  function finishStartExpand() {
+    if (!expanding || disposed) return;
+    if (expandEndTimer) { clearTimeout(expandEndTimer); expandEndTimer = 0; }
+    if (expandTimer) { clearTimeout(expandTimer); expandTimer = 0; }
+    expanding = false;
+    delete rootEl.dataset.expanding;
+    el.stage.classList.remove('is-expanding');
+    el.stage.style.transition = '';
+    if (el.startBtn) {
+      el.startBtn.disabled = false;
+      el.startBtn.removeAttribute('aria-busy');
+    }
+    applyStageScale();
+    scrollToPin('auto');
+    lockExpandedScroll();
+    if (!g || g.phase !== 'ready') return;
+    audio.setBgm('menu');
+    g.phase = 'weapon';
+    el.ready.hidden = true;
+    openWeaponModal();
+    updateHud();
+    renderer.draw(g);
+    if (pinTimer) clearTimeout(pinTimer);
+    pinTimer = window.setTimeout(() => {
+      pinTimer = 0;
+      if (!rootEl.dataset.expanded || rootEl.dataset.expanded !== '1' || !g || g.phase === 'ready') return;
+      applyStageScale();
+      scrollToPin('auto');
+    }, 90);
+  }
+
+  function startExpandFlow() {
+    if (!g || g.phase !== 'ready' || expanding) return;
+    saveReadyScrollIfNeeded();
+    audio.unlock();
+    audio.setBgm('menu');
+    audio.sfx('card_pick');
+    if (el.startBtn) {
+      el.startBtn.disabled = true;
+      el.startBtn.setAttribute('aria-busy', 'true');
+    }
+    expanded = true;
+    expanding = true;
+    rootEl.dataset.expanded = '1';
+    rootEl.dataset.expanding = '1';
+    rootEl.classList.add('is-expanded');
+    const fromRect = el.stage.getBoundingClientRect();
+    const fromW = Math.max(200, Math.round(fromRect.width));
+    const fromH = Math.max(160, Math.round(fromRect.height));
+    const metrics = computeStageMetrics(true, detectTouch(), rootEl.dataset.orientation === 'landscape');
+    applyExpandedChromeVar(metrics.pinH, true);
+    if (reducedMotion) {
+      applyStageScale();
+      scrollToPin('auto');
+      lockExpandedScroll();
+      finishStartExpand();
+      return;
+    }
+    scrollToPin('smooth');
+    el.stage.style.transition = 'none';
+    el.stage.style.width = `${fromW}px`;
+    el.stage.style.height = `${fromH}px`;
+    void el.stage.offsetHeight;
+    el.stage.classList.add('is-expanding');
+    el.stage.style.transition = '';
+    const startExpandAnim = () => {
+      expandRaf = 0;
+      if (!expanding || disposed) return;
+      el.stage.style.width = `${metrics.outerW}px`;
+      el.stage.style.height = `${metrics.outerH}px`;
+    };
+    expandRaf = requestAnimationFrame(startExpandAnim);
+    const onEnd = (ev) => {
+      if (ev && ev.target !== el.stage) return;
+      if (ev && ev.propertyName && ev.propertyName !== 'height' && ev.propertyName !== 'width') return;
+      el.stage.removeEventListener('transitionend', onEnd);
+      finishStartExpand();
+    };
+    el.stage.addEventListener('transitionend', onEnd, { signal });
+    expandTimer = window.setTimeout(() => {
+      expandTimer = 0;
+      el.stage.removeEventListener('transitionend', onEnd);
+      finishStartExpand();
+    }, 620);
+  }
+
+  function onViewportChange() {
+    if (!g) return;
+    if (expanding) return;
+    applyStageScale();
+    if (rootEl.dataset.expanded === '1') {
+      if (pinTimer) clearTimeout(pinTimer);
+      pinTimer = window.setTimeout(() => {
+        pinTimer = 0;
+        if (!g || disposed || rootEl.dataset.expanded !== '1') return;
+        applyStageScale();
+        scrollToPin('auto');
+      }, 60);
+    }
   }
 
   /* ---------------------------- Main loop -------------------------------- */
@@ -4906,11 +5332,13 @@ function codexSummaryHtml() {
 
   function startRunWithWeapon(weaponId) {
     const wid = WEAPONS[weaponId] ? weaponId : 'peashooter';
+    ensureExpandedLayout();
     resetRun(wid);
     recordCodex('weapons', wid);
     g.phase = 'playing';
     el.weaponModal.hidden = true;
     el.ready.hidden = true;
+    applyStageScale();
     audio.unlock();
     audio.setBgm('normal');
     audio.sfx('card_pick');
@@ -5085,6 +5513,15 @@ function codexSummaryHtml() {
         y: Number(((g.autoAim && g.autoAim.y) || 0).toFixed(2)),
         range: Number(Math.max(150, Math.hypot(g.camera.w, g.camera.h) * 0.62).toFixed(1))
       },
+      layout: {
+        expanded: rootEl.dataset.expanded === '1',
+        expanding: Boolean(expanding),
+        locked: rootEl.dataset.locked === '1',
+        pauseTab,
+        pinBottom: Math.round(parseFloat(getComputedStyle(rootEl).getPropertyValue('--tbx-pin-bottom')) || 0),
+        stageTransition: getComputedStyle(el.stage).transitionProperty,
+        startDisabled: Boolean(el.startBtn.disabled)
+      },
       stageSize: {
         canvasWidth: el.canvas.clientWidth, canvasHeight: el.canvas.clientHeight,
         internalWidth: el.canvas.width, internalHeight: el.canvas.height,
@@ -5242,11 +5679,13 @@ function codexSummaryHtml() {
     startWith(weaponId) {
       if (!g || !WEAPONS[weaponId]) return false;
       cancelLoop();
+      ensureExpandedLayout();
       resetRun(weaponId);
       recordCodex('weapons', weaponId);
       g.phase = 'playing';
       el.weaponModal.hidden = true;
       el.ready.hidden = true;
+      applyStageScale();
       startWave(1);
       ensureLoop();
       updateHud();
@@ -5312,6 +5751,18 @@ function codexSummaryHtml() {
     if (cardRevealTimerId) { clearTimeout(cardRevealTimerId); cardRevealTimerId = 0; }
     if (levelUpTimerId) { clearTimeout(levelUpTimerId); levelUpTimerId = 0; }
     if (stickHideTimer) { clearTimeout(stickHideTimer); stickHideTimer = 0; }
+    if (expandRaf) { cancelAnimationFrame(expandRaf); expandRaf = 0; }
+    if (expandTimer) { clearTimeout(expandTimer); expandTimer = 0; }
+    if (expandEndTimer) { clearTimeout(expandEndTimer); expandEndTimer = 0; }
+    if (pinTimer) { clearTimeout(pinTimer); pinTimer = 0; }
+    if (restartArmTimer) { clearTimeout(restartArmTimer); restartArmTimer = 0; }
+    if (quitArmTimer) { clearTimeout(quitArmTimer); quitArmTimer = 0; }
+    if (rootEl) {
+      rootEl.dataset.expanded = '0';
+      delete rootEl.dataset.locked;
+      delete rootEl.dataset.expanding;
+      rootEl.style.removeProperty('--tbx-pin-bottom');
+    }
     abort.abort();
     if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
     if (reducedQuery && reducedQuery.removeEventListener) {

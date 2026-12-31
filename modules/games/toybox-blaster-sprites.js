@@ -1050,7 +1050,7 @@ function paintPickup(kind) {
 
 /* ---------------------------- Background -------------------------------- */
 
-function paintBackground(H = 207) {
+export function paintBackground(H = 207) {
   const W = 368;
   const canvas = makeCanvas(W, H);
   const ctx = ctx2d(canvas);

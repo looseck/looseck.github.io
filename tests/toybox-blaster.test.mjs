@@ -1,11 +1,10 @@
 /**
- * 糖豆玩具枪（TOYBOX_BLASTER.EXE）v8 手机端重构回归（129 项）：
- * - v8：同一 368×207 桌面世界 + 手机真实纵向扩图 368×320（MOBILE_WORLD_H / MOBILE_ARENA，非 CSS 拉伸），
- *   手机竖屏 tall 204×272（2× 输出 408×544、4:3 高舞台）/ 横屏 classic 256×192，相机水平死区跟随与边界夹紧；
- *   删除右下枪械面板、全屏放大与双摇杆，只留顶部小透明暂停 / 紧凑波次得分 / 细长大招条；下半屏任意点按动态半透明摇杆（约 1.5s 自动淡出）；
- *   主角头顶无文字固定宽细分血条（受伤/回血显示、闲置淡出）；BOSS 专属顶部常驻多管血条 + 头顶归属标记 + 死亡收场；
- *   升级先 LEVEL UP 再淡入三选一卡片；保留桌面键鼠、移动停火 / 停下自动锁敌开火、元素内置 CD 与反应、BOSS / 掉落 / 存档 / 切游戏清理。
- * - v7/v6/v5/v4 回归项保留在对应分组。
+ * 糖豆玩具枪（TOYBOX_BLASTER.EXE）v9 界面与定位重构回归：
+ * - v9：开始界面改为舞台内紧凑糖果像素待机卡片（顶部站点导航 + GAME_08 切换栏始终可见可点、不再整屏蒙层）；
+ *   点击开始闯关后舞台容器 480ms 平滑纵向展开（禁止 scaleY/拉伸像素），展开后自动平滑滚动使导航+切换栏贴顶、舞台填满剩余视口；
+ *   画布 backing 与 CSS 像素 1:1（逻辑 2× 整数像素），高屏按可视高度动态扩展纵向世界与背景，不拉伸、不露黑边；
+ *   暂停界面改为奶油白糖果像素风、固定标题/底部按钮、「本局构筑 / 设置」两 Tab 内部滚动，重新开始/返回准备为两段确认小入口；
+ *   保留 v8 动态摇杆、头顶血条、BOSS 专属多管血条 + 归属标记 + 击破收场、升级 LEVEL UP 节奏、移动停火/自动锁敌、桌面键鼠与切游戏清理。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -991,15 +990,20 @@ try {
   await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'paused'`, 2000);
   const pauseInfo = await js(`(() => {
     const p = document.querySelector('.mod-toybox-panel-pause');
-    const btns = [...p.querySelectorAll('.mod-toybox-panel-actions .mod-toybox-btn')].map((b) => ({ text: b.textContent.trim(), parent: b.parentElement.className, top: Math.round(b.getBoundingClientRect().top) }));
-    return { text: p.textContent, btns, chips: p.querySelectorAll('.mod-toybox-bond-chip').length };
+    const btns = [...p.querySelectorAll('.mod-toybox-panel-actions .mod-toybox-btn')].map((b) => ({ text: b.textContent.trim(), parent: b.parentElement.className, top: Math.round(b.getBoundingClientRect().top), h: Math.round(b.getBoundingClientRect().height) }));
+    const minor = [...p.querySelectorAll('.mod-toybox-pause-minor .mod-toybox-pause-link')].map((b) => b.textContent.trim());
+    const tabs = [...p.querySelectorAll('[data-pause-tab]')].map((b) => b.textContent.trim());
+    const buildPane = p.querySelector('[data-pause-pane="build"]');
+    return { text: p.textContent, btns, minor, tabs, buildVisible: Boolean(buildPane && !buildPane.hidden), settingsHidden: Boolean(p.querySelector('[data-pause-pane="settings"]')?.hidden), chips: p.querySelectorAll('.mod-toybox-bond-chip').length };
   })()`);
-  check('暂停面板：显示全部已选补给卡、天使/恶魔卡与卡片羁绊；继续闯关/查看图鉴/返回准备同层排列',
+  check('暂停面板（v9 糖果风）：本局构筑/设置两 Tab，构筑显示已选补给卡、天使/恶魔卡与羁绊；底部继续闯关/查看图鉴固定，重新开始/返回准备收为小入口',
     (await snap()).phase === 'paused' && pauseInfo.text.includes('跳跳糖鞋') && pauseInfo.text.includes('幽灵糖') && pauseInfo.text.includes('大号糖豆')
       && pauseInfo.text.includes('血肉契约') && pauseInfo.text.includes('灵异茶会') && pauseInfo.chips >= 1
-      && ['继续闯关', '查看图鉴', '返回准备'].every((label) => pauseInfo.btns.some((b) => b.text === label))
-      && pauseInfo.btns.every((b) => b.parent === pauseInfo.btns[0].parent),
-    JSON.stringify(pauseInfo.btns));
+      && pauseInfo.tabs.join('|') === '本局构筑|设置' && pauseInfo.buildVisible === true && pauseInfo.settingsHidden === true
+      && pauseInfo.btns.length === 2 && pauseInfo.btns[0].text === '继续闯关' && pauseInfo.btns[1].text === '查看图鉴'
+      && pauseInfo.btns.every((b) => b.parent === 'mod-toybox-panel-actions' && b.h >= 44)
+      && pauseInfo.minor.includes('重新开始') && pauseInfo.minor.includes('返回准备'),
+    JSON.stringify({ btns: pauseInfo.btns, minor: pauseInfo.minor, tabs: pauseInfo.tabs, buildVisible: pauseInfo.buildVisible }));
 
   await click('[data-pause-codex]');
   await sleep(150);
@@ -1572,6 +1576,28 @@ try {
   await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await goto('game/toybox-blaster', 800);
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
+  await sleep(380);
+  const readUiV9 = () => js(`(() => {
+    const R = (sel) => { const x = document.querySelector(sel); if (!x) return null; const b = x.getBoundingClientRect(); const cs = getComputedStyle(x); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width), h: Math.round(b.height), display: cs.display, visibility: cs.visibility, opacity: Number(cs.opacity) }; };
+    const root = document.querySelector('.mod-toybox-root');
+    const snap = root?.__toybox?.snapshot?.();
+    const canvas = document.querySelector('[data-canvas]');
+    const swEl = document.querySelector('[data-game-switch-bar]');
+    const swB = swEl ? swEl.getBoundingClientRect() : null;
+    const hit = (x, y) => { const e = document.elementFromPoint(x, y); return e ? { inHeader: Boolean(e.closest('.site-header')), inSwitch: Boolean(e.closest('[data-game-switch-bar]')), tag: e.tagName, cls: String(e.className || '') } : null; };
+    return {
+      vp: [innerWidth, innerHeight], scrollY: Math.round(scrollY), swOverflow: document.documentElement.scrollWidth - innerWidth,
+      sw: swB ? { top: Math.round(swB.top), bottom: Math.round(swB.bottom), left: Math.round(swB.left), right: Math.round(swB.right), w: Math.round(swB.width), h: Math.round(swB.height) } : null,
+      header: R('.site-header'), stage: R('.mod-toybox-stage'), ready: R('.mod-toybox-ready'), start: R('[data-start]'), codex: R('[data-open-codex]'),
+      detailHeader: R('.detail-header'), footer: R('.site-footer'),
+      hitHeader: hit(Math.min(40, innerWidth / 2), 24), hitSwitch: hit(swB ? swB.left + swB.width / 2 : 120, swB ? swB.top + swB.height / 2 : 100),
+      phase: snap?.phase || '', layout: snap?.layout || null,
+      stageSize: snap?.stageSize ? { outer: [snap.stageSize.outerWidth, snap.stageSize.outerHeight], css: [snap.stageSize.cssWidth, snap.stageSize.cssHeight], vis: [snap.stageSize.visibleWidth, snap.stageSize.visibleHeight], backing: [snap.stageSize.internalWidth, snap.stageSize.internalHeight], pixelScale: snap.stageSize.pixelScale, view: snap.stageSize.view, world: [snap.stageSize.worldWidth, snap.stageSize.worldHeight], bounds: snap.stageSize.bounds } : null,
+      canvasCss: [canvas.clientWidth, canvas.clientHeight], backing: [canvas.width, canvas.height],
+      readyBg: getComputedStyle(document.querySelector('.mod-toybox-ready')).backgroundColor,
+      readyState: root?.dataset.expanded || '', locked: root?.dataset.locked || '', expandingAttr: root?.dataset.expanding || ''
+    };
+  })()`);
   const readMobileLayout = () => js(`(() => {
     const root = document.querySelector('.mod-toybox-root');
     const stageEl = document.querySelector('.mod-toybox-stage');
@@ -1644,42 +1670,127 @@ try {
       inputMode: snap.inputMode, touch: snap.touch, area: snap.stageSize.scale
     };
   })()`);
-  const mReady = await readMobileLayout();
-  const readyUltVisible = await js(`(() => { const u = [...document.querySelectorAll('[data-ult-pick]')].map((b) => b.getBoundingClientRect().height > 0); return u.length === 4 && u.every(Boolean); })()`);
-  check('v8 手机 390×844 准备页：真实 4:3 高舞台（宽≥380、高≥480）、世界 368×320 / 边界 top60-bottom310、移除放大/旧面板、无横向溢出且一屏内',
-    mReady.stage[0] >= 380 && mReady.stage[1] >= 480 && mReady.ratio >= 0.7 && mReady.ratio <= 0.82
-      && mReady.view === 'tall' && mReady.visible[0] === 204 && mReady.visible[1] === 272
-      && mReady.world[0] === 368 && mReady.world[1] === 320 && mReady.bounds.top === 60 && mReady.bounds.bottom === 310
-      && mReady.sticks === 1 && mReady.stickVisibleClass === false && mReady.stickOpacity <= 0.05
-      && Object.values(mReady.removed).every((v) => !v) && readyUltVisible
-      && mReady.sw <= mReady.iw && mReady.rootH <= mReady.vh && mReady.ult
-      && mReady.htmlOverflow === 'hidden' && mReady.bodyOverflow === 'hidden' && mReady.rootTouch === 'none' && mReady.canvasTouch === 'none',
-    JSON.stringify({ ...mReady, readyUltVisible }));
+  const r390 = await readUiV9();
+  const r390Content = await js(`(() => {
+    const q = (s) => document.querySelector(s);
+    const txt = (s) => q(s)?.textContent.trim() || '';
+    return {
+      kicker: txt('.mod-toybox-ready-kicker'), title: txt('.mod-toybox-ready h4'), lead: txt('.mod-toybox-lead, .mod-toybox-ready-lead'),
+      ults: [...document.querySelectorAll('[data-ult-pick]')].map((b) => ({ id: b.dataset.ultPick, h: Math.round(b.getBoundingClientRect().height), active: b.classList.contains('is-active'), pressed: b.getAttribute('aria-pressed') })),
+      contracts: [...document.querySelectorAll('[data-contract-pick]')].map((b) => ({ id: b.dataset.contractPick, h: Math.round(b.getBoundingClientRect().height), active: b.classList.contains('is-active') })),
+      ultDesc: txt('[data-ult-desc]'), contractDesc: txt('[data-contract-desc]'), best: txt('[data-ready-best], .mod-toybox-ready-best'),
+      startH: Math.round(q('[data-start]')?.getBoundingClientRect().height || 0), codexH: Math.round(q('[data-open-codex]')?.getBoundingClientRect().height || 0),
+      cardH: Math.round(q('.mod-toybox-ready-card')?.getBoundingClientRect().height || 0)
+    };
+  })()`);
+  check('v9 390×844 开始界面：舞台内紧凑糖果像素待机卡片（非全屏蒙层），顶部导航与 GAME_08 切换栏始终可见可点，标题/简介/4 大招/3 契约/开始闯关/图鉴/最佳成绩完整且触控≥44px',
+    r390.phase === 'ready' && r390.header.top === 0 && r390.header.bottom <= r390.sw.top + 4 && r390.sw.top < r390.header.bottom + 8
+      && r390.stage.top >= r390.sw.bottom - 1 && r390.ready.bottom <= r390.vp[1] && r390.stage.h <= r390.vp[1] * 0.62
+      && r390.readyBg === 'rgba(0, 0, 0, 0)' && r390.hitHeader.inHeader && r390.hitSwitch.inSwitch
+      && r390.swOverflow <= 0 && r390.detailHeader.top <= r390.header.bottom
+      && /TOYBOX_BLASTER\.EXE \/\/ INFINITE/.test(r390Content.kicker) && r390Content.title === '糖豆玩具枪'
+      && /无限波次/.test(r390Content.lead) && /充能布丁/.test(r390Content.lead)
+      && r390Content.ults.length === 4 && r390Content.ults.every((u) => u.h >= 44) && r390Content.ults[0].active && r390Content.ults[0].pressed === 'true'
+      && r390Content.contracts.length === 3 && r390Content.contracts.every((c) => c.h >= 44) && r390Content.contracts[0].active
+      && r390Content.ultDesc.length > 4 && r390Content.ultDesc.length <= 40 && r390Content.contractDesc.includes('标准难度')
+      && r390Content.startH >= 44 && r390Content.codexH >= 44 && /最佳/.test(r390Content.best) && r390Content.cardH <= 490,
+    JSON.stringify({ ui: { header: r390.header, sw: r390.sw, stage: r390.stage, ready: r390.ready, hitHeader: r390.hitHeader, hitSwitch: r390.hitSwitch, readyBg: r390.readyBg, scrollY: r390.scrollY }, content: r390Content }));
 
+  await click('[data-ult-pick="whale-rush"]');
+  await sleep(60);
+  const ultSwitch = await js(`({ active: document.querySelector('[data-ult-pick="whale-rush"]').classList.contains('is-active'), old: document.querySelector('[data-ult-pick="sugar-overload"]').classList.contains('is-active'), desc: document.querySelector('[data-ult-desc]').textContent.trim() })`);
+  await click('[data-contract-pick="hard-candy"]');
+  await sleep(60);
+  const contractSwitch = await js(`({ active: document.querySelector('[data-contract-pick="hard-candy"]').classList.contains('is-active'), desc: document.querySelector('[data-contract-desc]').textContent.trim(), cid: document.querySelector('.mod-toybox-root').__toybox.snapshot().contractId })`);
+  await click('[data-contract-pick="none"]');
+  await click('[data-ult-pick="sugar-overload"]');
+  await sleep(50);
+  check('v9 开始界面选择交互：切换开局大招/挑战契约高亮唯一且仅显示当前选中项一句短说明/难度修正（描述随之更新）',
+    ultSwitch.active && !ultSwitch.old && /大肥鲸|鲸/.test(ultSwitch.desc) && ultSwitch.desc.length <= 36
+      && contractSwitch.active && /15%/.test(contractSwitch.desc) && contractSwitch.cid === 'hard-candy',
+    JSON.stringify({ ultSwitch, contractSwitch }));
+
+  await t.shot('v9-ready-390.png');
+
+  /* ---- 点击开始：舞台缓动展开 + 自动平滑滚动贴顶 + 展开后锁页 ---- */
   await click('[data-start]');
+  await sleep(120);
+  const midUi = await readUiV9();
+  const midExtra = await js(`(() => { const stage = document.querySelector('.mod-toybox-stage'); const canvas = document.querySelector('[data-canvas]'); const btn = document.querySelector('[data-start]'); const s = document.querySelector('.mod-toybox-root').__toybox.snapshot(); return { transitioning: stage.classList.contains('is-expanding'), canvasOpacity: Number(getComputedStyle(canvas).opacity), startDisabled: btn.disabled, phase: s.phase, layout: s.layout }; })()`);
+  // 防重复点击：展开期间再次点击不启动第二次流程
+  await js(`(() => { const b = document.querySelector('[data-start]'); b.click(); b.click(); return true; })()`);
+  await sleep(30);
+  const midDup = await js(`(() => { const s = document.querySelector('.mod-toybox-root').__toybox.snapshot(); return { phase: s.phase, expanding: s.layout.expanding, expandingAttr: document.querySelector('.mod-toybox-root').dataset.expanding || '' }; })()`);
+  await t.shot('v9-mid-390.png');
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3000);
+  await sleep(360);
+  const wpnUi = await readUiV9();
+  await t.shot('v9-weapon-390.png');
+  // 展开完成后进入武器三选一；选择武器进入战斗
   await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
   await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3000);
   await sleep(260);
-  const mPlay = await readMobileLayout();
-  check('v8 手机 390×844 游玩：画布 408×544（4:3 纵向加长、整数 2× 像素、世界不压缩）、单动态摇杆默认隐藏、顶部仅小暂停+紧凑波次/得分+细长大招条、右下面板/放大/双摇杆全消失',
-    mPlay.stage[0] >= 380 && mPlay.stage[1] >= 480 && mPlay.ratio >= 0.7 && mPlay.ratio <= 0.82
-      && mPlay.view === 'tall' && mPlay.visible[0] === 204 && mPlay.visible[1] === 272 && mPlay.pixelScale === 2
-      && mPlay.backing[0] === 408 && mPlay.backing[1] === 544 && mPlay.backing[0] === mPlay.visible[0] * 2
-      && mPlay.world[0] === 368 && mPlay.world[1] === 320 && mPlay.bounds.top === 60 && mPlay.bounds.bottom === 310
-      && mPlay.sticks === 1 && mPlay.stickVisibleClass === false && mPlay.stickOpacity <= 0.05 && mPlay.mtouchInStage
-      && mPlay.mtopInStage && mPlay.mtopVisible && mPlay.mhudDisplay !== 'none' && mPlay.bossHidden === true
-      && Object.values(mPlay.removed).every((v) => !v) && mPlay.oldHidden
-      && mPlay.pause && mPlay.pause.inStage && mPlay.pause.w >= 32 && mPlay.pause.h >= 32
-      && mPlay.ult && mPlay.ult.inStage && mPlay.ult.w >= 70 && mPlay.ult.h <= 34
-      && mPlay.scorebox && mPlay.scorebox.inStage
-      && /^\d+$/.test(mPlay.hudTexts.wave) && /^\d+$/.test(mPlay.hudTexts.remaining) && /^\d{6}$/.test(mPlay.hudTexts.score)
-      && mPlay.overflow.every((v) => v <= 0)
-      && mPlay.sw <= mPlay.iw && mPlay.rootH <= mPlay.vh
-      && mPlay.htmlOverflow === 'hidden' && mPlay.bodyOverflow === 'hidden'
-      && mPlay.rootTouch === 'none' && mPlay.rootOverscroll === 'none' && mPlay.canvasTouch === 'none'
-      && mPlay.touch === true && mPlay.inputMode === 'touch',
-    JSON.stringify(mPlay));
+  const playUi = await readUiV9();
+  await t.shot('v9-play-390.png');
+  const expStage = playUi.stage;
+  const expSize = playUi.stageSize;
+  check('v9 点击开始：舞台 480ms 纵向缓动展开（画布展开前隐藏不拉伸、不可重复触发），完成后导航+切换栏贴顶、舞台精确填满剩余视口、像素 1:1 整数 2× 无变形且有动态高世界',
+    midExtra.transitioning && midExtra.phase === 'ready' && midExtra.startDisabled === true && midExtra.canvasOpacity <= 0.05
+      && midUi.stage.h > r390.stage.h + 8 && midUi.stage.h < expStage.h - 8
+      && midDup.phase === 'ready' && midDup.expanding === true
+      && wpnUi.phase === 'weapon' && playUi.phase === 'playing'
+      && playUi.header.top === 0 && Math.abs(playUi.sw.top - playUi.header.bottom) <= 1
+      && Math.abs(expStage.top - playUi.sw.bottom) <= 1 && Math.abs(expStage.bottom - playUi.vp[1]) <= 1
+      && Math.abs(expStage.left - 4) <= 1 && Math.abs(expStage.right - (playUi.vp[0] - 4)) <= 1
+      && playUi.footer.top >= playUi.vp[1] - 1 && playUi.detailHeader.top < playUi.header.bottom
+      && playUi.hitHeader.inHeader && playUi.hitSwitch.inSwitch && playUi.swOverflow <= 0
+      && playUi.layout.expanded === true && playUi.layout.expanding === false && playUi.layout.locked === true
+      && playUi.locked === '1' && playUi.expandingAttr === ''
+      && playUi.canvasCss[0] === playUi.backing[0] && playUi.canvasCss[1] === playUi.backing[1]
+      && expSize.pixelScale === 2 && expSize.view === 'tall'
+      && Math.abs(expSize.vis[0] * 2 - expSize.backing[0]) <= 1 && Math.abs(expSize.vis[1] * 2 - expSize.backing[1]) <= 1
+      && Math.abs(playUi.canvasCss[0] / playUi.canvasCss[1] - expSize.vis[0] / expSize.vis[1]) <= 0.003
+      && expSize.world[0] === 368 && expSize.world[1] >= 320 && expSize.bounds.bottom === expSize.world[1] - 10
+      && expSize.outer[0] === expStage.w && expSize.outer[1] === expStage.h,
+    JSON.stringify({ readyH: r390.stage.h, mid: { stage: midUi.stage, extra: midExtra }, dup: midDup, stage: expStage, size: expSize, sw: playUi.sw, header: playUi.header, footer: playUi.footer, layout: playUi.layout }));
+
+  // 展开/点击开始后，重复布局校准稳定（不二次跳动）
+  await sleep(260);
+  const stableUi = await readUiV9();
+  check('v9 展开后定位稳定：延时校准后滚动位置/舞台贴顶贴底不跳动，加载完成后保持；页面无横向溢出',
+    Math.abs(stableUi.stage.top - playUi.stage.top) <= 1 && Math.abs(stableUi.stage.bottom - playUi.stage.bottom) <= 1
+      && Math.abs(stableUi.scrollY - playUi.scrollY) <= 1 && stableUi.scrollY <= stableUi.stage.top + 500
+      && stableUi.swOverflow <= 0 && Math.abs(stableUi.stage.h - (stableUi.vp[1] - stableUi.sw.bottom)) <= 1,
+    JSON.stringify({ before: { top: playUi.stage.top, bottom: playUi.stage.bottom, scrollY: playUi.scrollY }, after: { top: stableUi.stage.top, bottom: stableUi.stage.bottom, scrollY: stableUi.scrollY }, vp: stableUi.vp }));
+
+  /* ---- 页面滚动锁定 + 顶部导航/切换栏在战斗中可点 + 手势不穿透 ---- */
+  const pinnedY = playUi.scrollY;
+  await js(`window.scrollTo(0, 0)`);
+  await sleep(120);
+  const afterForceScroll = await js(`Math.round(scrollY)`);
+  const gestureGuard = await js(`(() => {
+    const stage = document.querySelector('.mod-toybox-stage');
+    const canvas = document.querySelector('[data-canvas]');
+    const w = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+    stage.dispatchEvent(w);
+    const tm = new Event('touchmove', { bubbles: true, cancelable: true });
+    canvas.dispatchEvent(tm);
+    const root = document.querySelector('.mod-toybox-root');
+    const cs = getComputedStyle(root);
+    return { wheelBlocked: w.defaultPrevented, touchBlocked: tm.defaultPrevented, rootTouch: cs.touchAction, rootOverscroll: cs.overscrollBehaviorY, canvasTouch: getComputedStyle(canvas).touchAction };
+  })()`);
+  const afterGuardUi = await readUiV9();
+  check('v9 战斗中禁止页面滚动/回弹穿透：强制滚动被拉回贴顶位置，wheel/touchmove 被拦截，root/canvas touch-action:none，顶部导航与切换框仍可正常点按',
+    Math.abs(afterForceScroll - pinnedY) <= 1 && gestureGuard.wheelBlocked && gestureGuard.touchBlocked
+      && gestureGuard.rootTouch === 'none' && gestureGuard.rootOverscroll === 'none' && gestureGuard.canvasTouch === 'none'
+      && afterGuardUi.hitHeader.inHeader && afterGuardUi.hitSwitch.inSwitch && Math.abs(afterGuardUi.scrollY - pinnedY) <= 1,
+    JSON.stringify({ pinnedY, afterForceScroll, gestureGuard, hits: [afterGuardUi.hitHeader, afterGuardUi.hitSwitch] }));
+
+  // 恢复 390 战斗页供后续摇杆/血条/BOSS 机制测试
+  await hook(`startWith('peashooter')`);
+  await sleep(80);
+  await hook('freezeWaveSpawns()');
+  await hook('killAll()');
 
   /* ---- 摄像机、刷怪、自动锁敌与移动停火 ---- */
   await hook(`startWith('peashooter')`);
@@ -1696,11 +1807,13 @@ try {
   const camBottom = (await snap()).camera;
   await hook('setPlayerPos(184, 70, true)');
   const camTop = (await snap()).camera;
-  check('v8 摄像机：水平跟随并夹紧左右边界（不露地图外空白），纵向随 320 高世界跟随并上下夹紧',
-    camCenter.x > 60 && camCenter.x < 100 && camCenter.y > 0 && camCenter.y < 48
-      && camLeft.x === 0 && camRight.x === 164 && camRight.x === camRight.maxX && camRight.x + camRight.w === 368
-      && camBottom.y === 48 && camBottom.y === camBottom.maxY && camBottom.y + camBottom.h === 320 && camTop.y === 0,
-    JSON.stringify({ camCenter, camLeft, camRight, camBottom, camTop }));
+  const camWorldH = (await snap()).stageSize.worldHeight;
+  check('v9 摄像机：水平跟随并夹紧左右边界（不露地图外空白），纵向随动态高世界（≥320）夹紧且不越界',
+    camCenter.x > 60 && camCenter.x < 100 && camCenter.y >= 0 && camCenter.y <= 4
+      && camLeft.x === 0 && camRight.x === camRight.maxX && Math.abs(camRight.x + camRight.w - 368) <= 0.01
+      && Math.abs(camBottom.y - camBottom.maxY) <= 0.01 && Math.abs(camBottom.y + camBottom.h - camWorldH) <= 0.01 && camTop.y === 0
+      && camWorldH >= 320 && camWorldH === 354,
+    JSON.stringify({ camWorldH, camCenter, camLeft, camRight, camBottom, camTop }));
 
   await hook('setPlayerPos(330, 240, true)');
   for (let i = 0; i < 6; i += 1) await hook(`spawnEnemy('spring')`);
@@ -1708,10 +1821,11 @@ try {
   const spawnSnap = await snap();
   const camAtSpawn = spawnSnap.camera;
   const spawned = spawnSnap.enemies.filter((e) => e.type === 'spring');
-  check('v8 移动端窄视口刷怪：波次/主动生成优先落在当前镜头可见且在世界边界内的可行走区域，不刷到不可见卡死区',
+  const spawnBottom = spawnSnap.stageSize.bounds.bottom;
+  check('v9 移动端窄视口刷怪：波次/主动生成优先落在当前镜头可见且在世界动态边界内的可行走区域，不刷到不可见卡死区',
     spawned.length >= 4 && spawned.every((e) => e.x >= camAtSpawn.x && e.x <= camAtSpawn.x + camAtSpawn.w
-      && e.y >= Math.max(camAtSpawn.y, 60) && e.y <= Math.min(camAtSpawn.y + camAtSpawn.h, 310)),
-    JSON.stringify({ cam: camAtSpawn, enemies: spawned.map((e) => [Math.round(e.x), Math.round(e.y)]) }));
+      && e.y >= Math.max(camAtSpawn.y, 60) && e.y <= Math.min(camAtSpawn.y + camAtSpawn.h, spawnBottom)),
+    JSON.stringify({ cam: camAtSpawn, bottom: spawnBottom, enemies: spawned.map((e) => [Math.round(e.x), Math.round(e.y)]) }));
 
   await hook('killAll()');
   await hook('clearObstacles()');
@@ -1966,6 +2080,140 @@ try {
       && revealDom.levelHidden === true && revealDom.locked === true && afterPick.phase === 'playing' && afterPick.player.hp > 0,
     JSON.stringify({ now: { phase: upNow.phase, card: upNow.overlays.card, level: levelNow, revealed }, revealDom, picked: afterPick.phase }));
 
+  /* ---- v9 局内暂停界面（390×844）：糖果风两 Tab、内部滚动、底部固定、二次确认重开/退出 ---- */
+  await hook(`addCard('light-soles')`);
+  await hook(`addCard('ghost-candy')`);
+  await hook(`addCard('big-bean')`);
+  await hook(`addSpecial('demon-pact')`);
+  await click('[data-pause-btn]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'paused'`, 2000);
+  await sleep(140);
+  const p390 = await js(`(() => {
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const modal = document.querySelector('[data-pause-modal]');
+    const panel = document.querySelector('.mod-toybox-panel-pause');
+    const body = document.querySelector('[data-pause-body]');
+    const cards = document.querySelector('[data-pause-cards]');
+    const foot = document.querySelector('.mod-toybox-pause-foot');
+    const resume = document.querySelector('[data-resume]');
+    const codex = document.querySelector('[data-pause-codex]');
+    const restart = document.querySelector('[data-restart]');
+    const quit = document.querySelector('[data-quit]');
+    const sw = document.querySelector('[data-game-switch-bar]');
+    const hit = (x, y) => { const e = document.elementFromPoint(x, y); return e ? Boolean(e.closest('[data-game-switch-bar]')) : false; };
+    const swR = sw.getBoundingClientRect();
+    const cs = getComputedStyle(panel);
+    const range = document.querySelector('[data-setting-sfx-vol]');
+    const rangeCs = getComputedStyle(range);
+    return {
+      phase: document.querySelector('.mod-toybox-root').__toybox.snapshot().phase,
+      hasRaf: document.querySelector('.mod-toybox-root').__toybox.snapshot().hasRaf,
+      modalHidden: modal.hidden, modalTop: Math.round(modal.getBoundingClientRect().top), swBottom: Math.round(swR.bottom), hitSwitch: hit(swR.left + swR.width / 2, swR.top + swR.height / 2),
+      panel: rect(panel), body: rect(body), foot: rect(foot), resume: rect(resume), codex: rect(codex), restart: rect(restart), quit: rect(quit),
+      title: panel.querySelector('h4')?.textContent.trim() || '', kicker: panel.querySelector('.mod-toybox-panel-kicker')?.textContent.trim() || '', sub: document.querySelector('[data-pause-sub]')?.textContent.trim() || '',
+      tabs: [...panel.querySelectorAll('[data-pause-tab]')].map((b) => ({ id: b.dataset.pauseTab, text: b.textContent.trim(), active: b.classList.contains('is-active'), selected: b.getAttribute('aria-selected'), h: Math.round(b.getBoundingClientRect().height) })),
+      buildHidden: document.querySelector('[data-pause-pane="build"]').hidden, settingsHidden: document.querySelector('[data-pause-pane="settings"]').hidden,
+      buildText: cards.textContent, chips: panel.querySelectorAll('.mod-toybox-pause-chips .mod-toybox-build-chip').length, bondChips: panel.querySelectorAll('.mod-toybox-bond-chip').length,
+      buildOverflowY: getComputedStyle(cards).overflowY, buildScroll: [cards.scrollHeight, cards.clientHeight], bodyScroll: [body.scrollHeight, body.clientHeight],
+      bg: cs.backgroundColor, radius: parseFloat(cs.borderRadius), borderColor: cs.borderColor,
+      range: { w: Math.round(range.getBoundingClientRect().width), h: Math.round(range.getBoundingClientRect().height), appearance: rangeCs.webkitAppearance || rangeCs.appearance, bg: rangeCs.backgroundColor },
+      vp: [innerWidth, innerHeight]
+    };
+  })()`);
+  check('v9 390×844 暂停界面：糖果奶油面板/深棕描边，固定标题“暂停一下/糖豆工坊暂时停工”，本局构筑与设置两 Tab，构筑糖果标签展示卡牌/神魔契约/羁绊且内部可滚，底部继续闯关/查看图鉴固定可见、重开/返回准备为小入口',
+    p390.phase === 'paused' && p390.hasRaf === false && p390.modalHidden === false && p390.modalTop === p390.swBottom && p390.hitSwitch === true
+      && p390.title === '暂停一下' && /PAUSED/i.test(p390.kicker) && p390.sub === '糖豆工坊暂时停工。'
+      && p390.tabs.length === 2 && p390.tabs[0].text === '本局构筑' && p390.tabs[1].text === '设置'
+      && p390.tabs[0].active && p390.tabs[0].selected === 'true' && p390.tabs.every((t) => t.h >= 44)
+      && p390.buildHidden === false && p390.settingsHidden === true
+      && /跳跳糖鞋/.test(p390.buildText) && /幽灵糖/.test(p390.buildText) && /大号糖豆/.test(p390.buildText) && /血肉契约/.test(p390.buildText) && /灵异茶会/.test(p390.buildText)
+      && p390.chips >= 4 && p390.bondChips >= 1 && p390.buildOverflowY === 'auto'
+      && p390.panel.top >= p390.swBottom && p390.panel.bottom <= p390.vp[1] && p390.panel.left >= 0 && p390.panel.right <= p390.vp[0]
+      && p390.body.h >= 80 && p390.foot.bottom <= p390.panel.bottom && p390.foot.top <= p390.panel.bottom - 40
+      && p390.resume.bottom <= p390.vp[1] - 4 && p390.resume.top >= p390.foot.top && p390.resume.h >= 44
+      && p390.codex.bottom <= p390.vp[1] - 4 && p390.codex.h >= 44 && p390.restart.h >= 24 && p390.quit.h >= 24
+      && p390.bg !== 'rgba(0, 0, 0, 0)' && p390.radius >= 12,
+    JSON.stringify(p390));
+
+  await click('[data-pause-tab="settings"]');
+  await sleep(100);
+  const set390 = await js(`(() => {
+    const pane = document.querySelector('[data-pause-pane="settings"]');
+    const foot = document.querySelector('.mod-toybox-pause-foot').getBoundingClientRect();
+    const resume = document.querySelector('[data-resume]').getBoundingClientRect();
+    const range = document.querySelector('[data-setting-sfx-vol]');
+    const val0 = range.value;
+    range.value = '55';
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    const rec = JSON.parse(localStorage.getItem('mod-toybox-blaster-records-v1') || '{}');
+    const toggles = { music: Boolean(document.querySelector('[data-setting-music]')), sfx: Boolean(document.querySelector('[data-setting-sfx]')), shake: Boolean(document.querySelector('[data-setting-shake]')), stick: Boolean(document.querySelector('[data-setting-stick-scale]')), opacity: Boolean(document.querySelector('[data-setting-opacity]')), autoFire: Boolean(document.querySelector('[data-setting-auto-fire]')), aim: Boolean(document.querySelector('[data-setting-aim-assist]')), damage: Boolean(document.querySelector('[data-setting-damage]')), lowhp: Boolean(document.querySelector('[data-setting-lowhp]')) };
+    const footBefore = Math.round(foot.top);
+    pane.scrollTop = 9999;
+    const footAfter = Math.round(document.querySelector('.mod-toybox-pause-foot').getBoundingClientRect().top);
+    return { hidden: pane.hidden, buildHidden: document.querySelector('[data-pause-pane="build"]').hidden, tabActive: document.querySelector('[data-pause-tab="settings"]').classList.contains('is-active'), scroll: [pane.scrollHeight, pane.clientHeight, pane.scrollTop], footBefore, footAfter, resumeTop: Math.round(resume.top), resumeBottom: Math.round(resume.bottom), val0, val1: range.value, sfxVol: rec.sfxVol, toggles, vh: innerHeight, rangeH: Math.round(range.getBoundingClientRect().height) };
+  })()`);
+  await t.shot('v9-pause-settings-390.png');
+  await click('[data-pause-tab="build"]');
+  await sleep(80);
+  const backBuild = await js(`({ buildVisible: !document.querySelector('[data-pause-pane="build"]').hidden, settingsHidden: document.querySelector('[data-pause-pane="settings"]').hidden, tab: document.querySelector('[data-pause-tab="build"]').classList.contains('is-active') })`);
+  check('v9 暂停设置 Tab：音乐/音效/震动/摇杆大小/透明度/自动锁敌/优先威胁/伤害数字/低血量红光控件齐全，自定义细轨道滑块可拖改并持久化，中间区域内部滚动而底部按钮位置不动，可切回本局构筑',
+    set390.hidden === false && set390.buildHidden === true && set390.tabActive
+      && Object.values(set390.toggles).every(Boolean) && set390.rangeH >= 24
+      && set390.val0 !== '55' && set390.val1 === '55' && Math.abs(Number(set390.sfxVol) - 0.55) < 0.001
+      && set390.scroll[0] >= set390.scroll[1] && set390.scroll[1] >= 80 && (set390.scroll[0] <= set390.scroll[1] + 2 || set390.scroll[2] > 0)
+      && set390.footBefore === set390.footAfter && set390.resumeBottom <= set390.vh - 4 && set390.resumeBottom <= set390.footAfter + 60
+      && backBuild.buildVisible && backBuild.settingsHidden && backBuild.tab,
+    JSON.stringify(set390));
+
+  // 图鉴从暂停打开 / 关闭回到暂停
+  await click('[data-pause-codex]');
+  await sleep(120);
+  const codexOverlay = (await snap()).overlays;
+  await click('[data-codex-close]');
+  await sleep(100);
+  const backPause390 = (await snap()).overlays;
+  check('v9 暂停中查看图鉴：打开图鉴覆盖且仍保持暂停，关闭后回到暂停面板',
+    codexOverlay.codex === true && codexOverlay.pause === true && backPause390.codex === false && backPause390.pause === true && (await snap()).phase === 'paused',
+    JSON.stringify({ codexOverlay, backPause390 }));
+
+  // 重新开始两段确认
+  await click('[data-restart]');
+  await sleep(60);
+  const restartArmed = await js(`({ text: document.querySelector('[data-restart]').textContent.trim(), armed: document.querySelector('[data-restart]').dataset.armed, phase: document.querySelector('.mod-toybox-root').__toybox.snapshot().phase })`);
+  await click('[data-restart]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'playing'`, 2500);
+  await sleep(140);
+  const afterRestart = await readUiV9();
+  const restartSnap = await snap();
+  check('v9 暂停“重新开始”两段确认防误触：首次只进入待确认不重开，二次确认后立刻以当前布局重开第 1 波并保持贴顶填满舞台、不残留暂停弹层',
+    restartArmed.text === '再点一次确认重开' && restartArmed.armed === '1' && restartArmed.phase === 'paused'
+      && restartSnap.phase === 'playing' && restartSnap.wave === 1
+      && afterRestart.layout.expanded === true && afterRestart.layout.locked === true
+      && Math.abs(afterRestart.stage.top - afterRestart.sw.bottom) <= 1 && Math.abs(afterRestart.stage.bottom - afterRestart.vp[1]) <= 1
+      && (await js(`document.querySelector('[data-pause-modal]').hidden`)) === true,
+    JSON.stringify({ restartArmed, after: { phase: restartSnap.phase, wave: restartSnap.wave, stage: afterRestart.stage, sw: afterRestart.sw } }));
+
+  // 返回准备两段确认 + 恢复页面滚动与紧凑待机布局
+  await click('[data-pause-btn]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'paused'`, 2000);
+  await click('[data-quit]');
+  await sleep(60);
+  const quitArmed = await js(`({ text: document.querySelector('[data-quit]').textContent.trim(), armed: document.querySelector('[data-quit]').dataset.armed, phase: document.querySelector('.mod-toybox-root').__toybox.snapshot().phase })`);
+  await click('[data-quit]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'ready'`, 2500);
+  await sleep(220);
+  const backReady = await readUiV9();
+  await js(`window.scrollTo({ top: 0, left: 0, behavior: 'instant' })`);
+  await sleep(60);
+  const freedScroll = await js(`Math.round(scrollY)`);
+  check('v9 暂停“返回准备”两段确认：退出后恢复紧凑待机卡片与原始滚动位置、解除滚动锁（可自由滚动页面），顶部导航/切换栏正常，无残留监听/弹层',
+    quitArmed.text === '再点一次确认退出' && quitArmed.armed === '1' && quitArmed.phase === 'paused'
+      && backReady.phase === 'ready' && backReady.layout.expanded === false && backReady.layout.locked === false && backReady.locked === ''
+      && backReady.ready.bottom <= backReady.vp[1] && backReady.stage.h <= backReady.vp[1] * 0.62
+      && backReady.header.top === 0 && backReady.hitHeader.inHeader && backReady.hitSwitch.inSwitch
+      && backReady.swOverflow <= 0 && Math.abs(backReady.scrollY - r390.scrollY) <= 3 && freedScroll === 0,
+    JSON.stringify({ quitArmed, back: { phase: backReady.phase, layout: backReady.layout, stage: backReady.stage, ready: backReady.ready, scrollY: backReady.scrollY, originalScroll: r390.scrollY, freedScroll } }));
+
   /* ---- 多视口布局：375×667 / 320×568 / 横屏 844×390 / 桌面 ---- */
   const readBossFit = () => js(`(() => {
     const el = document.querySelector('[data-mboss]');
@@ -1979,51 +2227,133 @@ try {
   })()`);
   for (const vp of [{ w: 375, h: 667 }, { w: 320, h: 568 }]) {
     await setViewport(vp.w, vp.h, { mobile: true, touch: true, dpr: 2 });
-    await enterPlaying('peashooter');
+    await goto('game/toybox-blaster', 750);
+    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'ready'`, 8000);
+    await sleep(380);
+    const readyUi = await readUiV9();
+    const readyCard = await js(`(() => { const r = document.querySelector('.mod-toybox-ready').getBoundingClientRect(); const s = document.querySelector('[data-start]').getBoundingClientRect(); const c = document.querySelector('[data-open-codex]').getBoundingClientRect(); return { ready: [Math.round(r.top), Math.round(r.bottom)], start: [Math.round(s.top), Math.round(s.bottom), Math.round(s.height)], codex: [Math.round(c.top), Math.round(c.bottom), Math.round(c.height)] }; })()`);
+    check(`v9 手机 ${vp.w}×${vp.h} 开始页：舞台保持紧凑待机卡片且完整在一屏内（不裁切不溢出），顶部导航/切换栏可见可点，按钮触控≥44px`,
+      readyUi.phase === 'ready' && readyUi.header.top === 0 && readyUi.sw.top >= readyUi.header.bottom - 1 && readyUi.sw.top <= readyUi.header.bottom + 8
+        && readyUi.stage.top >= readyUi.sw.bottom - 1 && readyUi.stage.h <= vp.h * 0.8
+        && readyUi.ready.bottom <= vp.h && readyCard.start[1] <= vp.h && readyCard.ready[1] <= vp.h
+        && readyUi.stage.w >= vp.w - 14 && readyCard.start[2] >= 44 && readyCard.codex[2] >= 44
+        && readyUi.hitHeader.inHeader && readyUi.hitSwitch.inSwitch && readyUi.swOverflow <= 0
+        && readyUi.layout.expanded === false && readyUi.layout.locked === false,
+      JSON.stringify({ ui: { header: readyUi.header, sw: readyUi.sw, stage: readyUi.stage, scrollY: readyUi.scrollY, vp: readyUi.vp }, readyCard }));
+
+    await click('[data-start]');
+    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'weapon'`, 3500);
+    await sleep(80);
+    await js(`document.querySelectorAll('[data-weapon-id]')[0].click()`);
+    await waitFor(`document.querySelector('.mod-toybox-root')?.__toybox?.snapshot?.().phase === 'playing'`, 3500);
     await sleep(240);
     const lay = await readMobileLayout();
+    const playUi = await readUiV9();
     await hook('freezeWaveSpawns()');
     await hook('killAll()');
     await hook('setPlayerPos(184, 160, true)');
     await hook(`spawnEnemy('boss', 236, 126)`);
     await waitFor(`!document.querySelector('[data-mboss]').hidden`, 1800);
     const fit = await readBossFit();
-    check(`v8 手机 ${vp.w}×${vp.h} 竖屏：真实纵向加长舞台满宽、整数像素不拉伸、无旧面板/放大与横向滚动，BOSS 条在专属区不换行不挡主角`,
-      lay.stage[0] >= vp.w - 14 && lay.stage[1] > lay.stage[0] * 1.2 && lay.ratio >= 0.7 && lay.ratio <= 0.84
-        && lay.view === 'tall' && lay.visible[0] === 204 && lay.visible[1] === 272 && lay.pixelScale === 2
-        && lay.backing[0] === 408 && lay.backing[1] === 544 && Math.abs(lay.canvasCss[0] / Math.max(1, lay.canvasCss[1]) - 0.75) <= 0.04
-        && lay.world[0] === 368 && lay.world[1] === 320 && lay.bounds.top === 60 && lay.bounds.bottom === 310
-        && lay.sticks === 1 && lay.stickVisibleClass === false && lay.oldHidden
-        && Object.values(lay.removed).every((v) => !v) && lay.overflow.every((v) => v <= 0)
+    check(`v9 手机 ${vp.w}×${vp.h} 竖屏：舞台满宽占满切换栏下剩余视口、整数 2× 像素 backing 与 CSS 1:1 无拉伸、动态高世界/边界不露空，顶部仅小透明暂停/得分/大招条，无旧面板/放大，BOSS 条在专属区不换行不挡主角`,
+      lay.stage[0] === vp.w - 8 && lay.stage[1] === vp.h - playUi.sw.bottom
+        && Math.abs(playUi.stage.top - playUi.sw.bottom) <= 1 && Math.abs(playUi.stage.bottom - vp.h) <= 1
+        && playUi.header.top === 0 && playUi.sw.top === playUi.header.bottom && playUi.hitSwitch.inSwitch
+        && playUi.footer.top >= vp.h - 1 && playUi.swOverflow <= 0
+        && lay.view === 'tall' && lay.pixelScale === 2
+        && lay.backing[0] === lay.canvasCss[0] && lay.backing[1] === lay.canvasCss[1]
+        && Math.abs(lay.backing[0] - lay.visible[0] * 2) <= 1 && Math.abs(lay.backing[1] - lay.visible[1] * 2) <= 1
+        && Math.abs(lay.canvasCss[0] / lay.canvasCss[1] - lay.visible[0] / lay.visible[1]) <= 0.003
+        && lay.world[0] === 368 && lay.world[1] >= 320 && lay.bounds.top === 60 && lay.bounds.bottom === lay.world[1] - 10
+        && lay.sticks === 1 && lay.stickVisibleClass === false && lay.stickInStage && lay.mtouchInStage && lay.mtopInStage && lay.mtopVisible && lay.mhudDisplay !== 'none' && lay.bossHidden === true
+        && Object.values(lay.removed).every((v) => !v) && lay.oldHidden
+        && lay.pause && lay.pause.inStage && lay.pause.w >= 32 && lay.pause.h >= 32
+        && lay.ult && lay.ult.inStage && lay.ult.w >= 70 && lay.ult.h <= 34
+        && lay.scorebox && lay.scorebox.inStage && lay.overflow.every((v) => v <= 0)
         && lay.sw <= lay.iw && lay.rootH <= lay.vh
-        && lay.htmlOverflow === 'hidden' && lay.bodyOverflow === 'hidden' && lay.canvasTouch === 'none'
+        && lay.rootTouch === 'none' && lay.rootOverscroll === 'none' && lay.canvasTouch === 'none'
         && fit.hidden === false && fit.phase === '阶段 1/3' && fit.left >= fit.stageLeft - 1 && fit.right <= fit.stageRight + 1
         && fit.top >= fit.mtopBottom - 1 && fit.bottom < fit.playerScreenY - 10 && fit.overflow <= 0,
-      JSON.stringify({ lay, fit }));
+      JSON.stringify({ lay, play: { header: playUi.header, sw: playUi.sw, stage: playUi.stage, vp: playUi.vp }, fit }));
   }
 
+  /* ---- 横屏 844×390：舞台居中填满剩余高度、暂停紧凑可读、横竖屏切换重算 ---- */
   await setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
   await enterPlaying('peashooter');
-  await sleep(240);
+  await sleep(260);
+  const landUi = await readUiV9();
   const landLay = await readMobileLayout();
+  check('v9 手机横屏 844×390 游玩：导航+切换栏压缩贴顶，舞台占满下方高度并居中（740×282），backing 与 CSS 1:1 整数 2× 不拉伸、世界 368×320 不压缩，无旧面板/横向滚动',
+    landUi.header.top === 0 && landUi.header.bottom === landUi.sw.top && Math.abs(landUi.stage.top - landUi.sw.bottom) <= 1 && Math.abs(landUi.stage.bottom - 390) <= 1
+      && landUi.stage.w === 740 && Math.abs(landUi.stage.left - 52) <= 1 && Math.abs(landUi.stage.right - 792) <= 1
+      && landUi.hitHeader.inHeader && landUi.hitSwitch.inSwitch && landUi.swOverflow <= 0 && landUi.footer.top >= 389
+      && landLay.view === 'tall' && landLay.pixelScale === 2
+      && landLay.backing[0] === 736 && landLay.backing[1] === 278 && landLay.canvasCss[0] === 736 && landLay.canvasCss[1] === 278
+      && landLay.visible[0] === 368 && landLay.visible[1] === 139
+      && landLay.world[0] === 368 && landLay.world[1] === 320 && landLay.bounds.top === 60 && landLay.bounds.bottom === 310
+      && landLay.sticks === 1 && landLay.stickVisibleClass === false && landLay.oldHidden
+      && Object.values(landLay.removed).every((v) => !v) && landLay.overflow.every((v) => v <= 0)
+      && landLay.sw <= landLay.iw && landLay.rootH <= landLay.vh
+      && landLay.rootTouch === 'none' && landLay.canvasTouch === 'none',
+    JSON.stringify({ ui: { header: landUi.header, sw: landUi.sw, stage: landUi.stage, vp: landUi.vp }, lay: { stage: landLay.stage, backing: landLay.backing, canvasCss: landLay.canvasCss, visible: landLay.visible, world: landLay.world } }));
+
+  // 横屏暂停紧凑布局：标题/两 Tab/内容/底部按钮全部在视口内，中间可滚、底部固定
+  await click('[data-pause-btn]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'paused'`, 2000);
+  await sleep(140);
+  const landPause = await js(`(() => {
+    const R = (s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; };
+    const sw = document.querySelector('[data-game-switch-bar]').getBoundingClientRect();
+    const panel = R('.mod-toybox-panel-pause'); const body = R('[data-pause-body]'); const foot = R('.mod-toybox-pause-foot'); const resume = R('[data-resume]'); const codexEl = R('[data-pause-codex]');
+    return { modalTop: Math.round(document.querySelector('[data-pause-modal]').getBoundingClientRect().top), swBottom: Math.round(sw.bottom), panel, body, foot, resume, codex: codexEl, tabs: [...document.querySelectorAll('[data-pause-tab]')].map((b) => b.textContent.trim()), title: document.querySelector('.mod-toybox-panel-pause h4')?.textContent.trim() || '', hScroll: document.querySelector('.mod-toybox-panel-pause').scrollWidth - document.querySelector('.mod-toybox-panel-pause').clientWidth, vp: [innerWidth, innerHeight] };
+  })()`);
+  await t.shot('v9-pause-land.png');
+  await click('[data-pause-tab="settings"]');
+  await sleep(100);
+  const landSet = await js(`(() => { const pane = document.querySelector('[data-pause-pane="settings"]'); const foot = document.querySelector('.mod-toybox-pause-foot').getBoundingClientRect(); const r = document.querySelector('[data-setting-sfx-vol]').getBoundingClientRect(); pane.scrollTop = 999; return { hidden: pane.hidden, scroll: [pane.scrollHeight, pane.clientHeight, pane.scrollTop], footBottom: Math.round(foot.bottom), footTop: Math.round(foot.top), range: [Math.round(r.width), Math.round(r.height)], vh: innerHeight }; })()`);
+  await t.shot('v9-settings-land.png');
+  await click('[data-resume]');
+  await waitFor(`document.querySelector('.mod-toybox-root').__toybox.snapshot().phase === 'playing'`, 2000);
+  await sleep(80);
+  check('v9 手机横屏 844×390 暂停界面：紧凑单行标题+两 Tab+内部滚动内容区+底部继续闯关/查看图鉴固定，全部落在切换栏下方且不换行不溢出，设置区可滚动可操作',
+    landPause.modalTop === landPause.swBottom && landPause.panel.top >= landPause.swBottom && landPause.panel.bottom <= landPause.vp[1]
+      && landPause.title === '暂停一下' && landPause.tabs.join('|') === '本局构筑|设置'
+      && landPause.body.h >= 40 && landPause.foot.bottom <= landPause.panel.bottom
+      && landPause.resume.bottom <= landPause.vp[1] - 2 && landPause.codex.bottom <= landPause.vp[1] - 2 && landPause.resume.h >= 36 && landPause.codex.h >= 36
+      && landPause.hScroll <= 0 && landPause.panel.w <= 560
+      && landSet.hidden === false && landSet.scroll[0] > landSet.scroll[1] && landSet.scroll[1] >= 40 && landSet.scroll[2] > 0
+      && landSet.footBottom <= landSet.vh && landSet.footTop < landSet.footBottom && landSet.range[1] >= 24,
+    JSON.stringify({ landPause, landSet }));
+
+  // 横竖屏切换：保持展开布局、重新计算舞台/世界与贴顶滚动
+  await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  await sleep(320);
+  const rotPortraitUi = await readUiV9();
+  const rotPortraitLay = await readMobileLayout();
+  await setViewport(844, 390, { mobile: true, touch: true, dpr: 2 });
+  await sleep(320);
+  const rotLandUi = await readUiV9();
+  const rotLandLay = await readMobileLayout();
+  check('v9 横竖屏切换（已展开战斗中 resize/orientation）：自动重算舞台尺寸、视口、动态世界高度与贴顶滚动，像素保持 1:1 整数 2×，无错位/无横向滚动',
+    rotPortraitUi.layout.expanded === true && rotPortraitUi.layout.locked === true
+      && Math.abs(rotPortraitUi.stage.top - rotPortraitUi.sw.bottom) <= 1 && Math.abs(rotPortraitUi.stage.bottom - 844) <= 1
+      && rotPortraitLay.backing[0] === rotPortraitLay.canvasCss[0] && rotPortraitLay.backing[1] === rotPortraitLay.canvasCss[1]
+      && rotPortraitLay.pixelScale === 2 && rotPortraitLay.world[1] === 354 && rotPortraitLay.bounds.bottom === 344
+      && rotLandUi.layout.expanded === true && Math.abs(rotLandUi.stage.top - rotLandUi.sw.bottom) <= 1 && Math.abs(rotLandUi.stage.bottom - 390) <= 1
+      && rotLandUi.stage.w === 740 && rotLandLay.backing[0] === 736 && rotLandLay.backing[1] === 278
+      && rotLandLay.world[1] === 320 && rotLandLay.sw <= rotLandLay.iw && rotPortraitUi.swOverflow <= 0 && rotLandUi.swOverflow <= 0,
+    JSON.stringify({ portrait: { stage: rotPortraitUi.stage, sw: rotPortraitUi.sw, backing: rotPortraitLay.backing, canvasCss: rotPortraitLay.canvasCss, world: rotPortraitLay.world, bounds: rotPortraitLay.bounds }, land: { stage: rotLandUi.stage, sw: rotLandUi.sw, backing: rotLandLay.backing, world: rotLandLay.world } }));
+
   await hook('freezeWaveSpawns()');
   await hook('killAll()');
   await hook('setPlayerPos(184, 148, true)');
   await hook(`spawnEnemy('boss', 236, 118)`);
   await waitFor(`!document.querySelector('[data-mboss]').hidden`, 1800);
   const landFit = await readBossFit();
-  check('v8 手机横屏 844×390：保持横长方形经典舞台与宽视口，纵向世界仍为 320 不压缩，无旧面板/溢出，BOSS 条可读不挡主角',
-    landLay.stage[0] > landLay.stage[1] && landLay.stage[0] >= 480 && landLay.stage[1] >= 340
-      && landLay.ratio >= 1.15 && landLay.ratio <= 1.45
-      && landLay.view === 'classic' && landLay.visible[0] === 256 && landLay.visible[1] === 192 && landLay.pixelScale === 2
-      && landLay.backing[0] === 512 && landLay.backing[1] === 384 && landLay.world[0] === 368 && landLay.world[1] === 320
-      && landLay.sticks === 1 && landLay.stickVisibleClass === false && landLay.oldHidden && landLay.mtopInStage
-      && Object.values(landLay.removed).every((v) => !v) && landLay.overflow.every((v) => v <= 0)
-      && landLay.sw <= landLay.iw && landLay.rootH <= landLay.vh
-      && landLay.htmlOverflow === 'hidden' && landLay.bodyOverflow === 'hidden' && landLay.canvasTouch === 'none'
-      && landFit.hidden === false && landFit.left >= landFit.stageLeft - 1 && landFit.right <= landFit.stageRight + 1
+  check('v9 手机横屏 BOSS 血条仍可读：位于顶部专属区、不换行不溢出、不挡主角',
+    landFit.hidden === false && landFit.left >= landFit.stageLeft - 1 && landFit.right <= landFit.stageRight + 1
       && landFit.top >= landFit.mtopBottom - 1 && landFit.bottom < landFit.playerScreenY - 10 && landFit.overflow <= 0,
-    JSON.stringify({ landLay, landFit }));
+    JSON.stringify(landFit));
 
   await setViewport(1280, 800, { mobile: false, touch: false, dpr: 1 });
   await enterPlaying('peashooter');
@@ -2043,13 +2373,15 @@ try {
       fullscreen: Boolean(document.querySelector('[data-fullscreen]'))
     };
   })()`);
-  check('v8 桌面端 1280×800 回归：保持横长方形 368×207 世界与宽视野、键鼠模式、桌面顶部栏/状态栏正常显示，移动端 HUD 隐藏且无横向溢出',
-    desk.view === 'desktop' && desk.stage[0] >= 650 && desk.stage[1] >= 400 && desk.ratio >= 1.5
+  const deskCanvas = await js(`(() => { const c = document.querySelector('[data-canvas]'); const r = c.getBoundingClientRect(); return { backing: [c.width, c.height], css: [c.clientWidth, c.clientHeight], visual: [Math.round(r.width), Math.round(r.height)] }; })()`);
+  check('v9 桌面端 1280×800 回归：保持横长方形 368×207 世界与宽视野、整数 3× 舞台 backing 与 CSS 1:1 无变形、键鼠模式、桌面顶部栏/状态栏正常，移动端 HUD 隐藏且无横向溢出',
+    desk.view === 'desktop' && desk.stage[0] === 1110 && desk.stage[1] === 627 && desk.ratio >= 1.7 && desk.ratio <= 1.8
       && desk.world[0] === 368 && desk.world[1] === 207 && desk.bounds.top === 10 && desk.bounds.bottom === 197
-      && desk.visible[0] === 368 && desk.visible[1] === 207 && desk.pixelScale === 1
+      && desk.visible[0] === 368 && desk.visible[1] === 207 && desk.pixelScale === 3
+      && deskCanvas.backing[0] === 1104 && deskCanvas.backing[1] === 621 && deskCanvas.css[0] === 1104 && deskCanvas.css[1] === 621
       && desk.mhudDisplay === 'none' && desk.topbar && desk.statusbar && desk.hints && desk.desktopBoss
       && desk.touch === false && desk.inputMode !== 'touch' && desk.sw <= desk.iw && desk.fullscreen === false,
-    JSON.stringify(desk));
+    JSON.stringify({ ...desk, deskCanvas }));
 
   /* ===================== 7. 减弱动效 / 切游戏清理 ===================== */
   await setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });

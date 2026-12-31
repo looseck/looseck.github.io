@@ -336,6 +336,12 @@ function cancelDetailAutoScroll() {
 }
 
 function resolveDetailScrollTarget(mountElement) {
+  const pinSwitch = mountElement.querySelector('[data-detail-pin-switch="1"]');
+  if (pinSwitch) {
+    const shell = mountElement.closest('.detail-shell');
+    const switcher = shell ? shell.querySelector('[data-game-switch-bar]') : null;
+    if (switcher instanceof HTMLElement && switcher.getClientRects().length > 0) return switcher;
+  }
   const marked = Array.from(mountElement.querySelectorAll('[data-detail-scroll-target]'));
   const visible = marked.find((el) => el instanceof HTMLElement && !el.hidden && el.getClientRects().length > 0);
   if (visible) return visible;
@@ -361,7 +367,8 @@ function alignDetailTarget(mountElement, version) {
   if (!(target instanceof HTMLElement) || !target.isConnected) return;
   const header = document.querySelector('.site-header');
   const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-  const targetTop = Math.max(0, getDocumentOffsetTop(target) - headerBottom - DETAIL_AUTO_SCROLL_GAP);
+  const gap = target.hasAttribute('data-game-switch-bar') ? 0 : DETAIL_AUTO_SCROLL_GAP;
+  const targetTop = Math.max(0, getDocumentOffsetTop(target) - headerBottom - gap);
   if (Math.abs(targetTop - window.scrollY) < 2) return;
   const rootStyle = document.documentElement.style;
   const previousBehavior = rootStyle.scrollBehavior;

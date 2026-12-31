@@ -2656,39 +2656,829 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) :is(.ed
   .mod-toybox-mstick-knob { transition: none !important; }
 }
 
-/* 手机端只保留游戏舞台：隐藏站点页头/游戏切换条/详情壳多余块，竖屏把舞台在整屏垂直居中 */
-body:has(.mod-toybox-root[data-touch="1"]) :is(.site-header, .site-footer, .detail-game-switch, .view-back, .detail-header) {
+
+/* ==========================================================================
+   v9: 糖果像素待机舞台 / 自动贴顶展开 / 分组暂停界面
+   ========================================================================== */
+
+/* ---- 顶部导航 + 游戏切换栏：始终可见可点；仅展开并定位后锁页面滚动 ---- */
+body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) :is(.site-header, .site-footer) {
+  visibility: visible !important;
+  display: block !important;
+}
+
+.mod-toybox-root[data-touch="1"][data-orientation="landscape"] {
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 0 0 calc(50% - 50vw) !important;
+  padding: 0 4px !important;
+  overflow: visible !important;
+  touch-action: pan-y;
+  overscroll-behavior: auto;
+  background: transparent !important;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-shell {
+  height: auto !important;
+  max-width: none !important;
+  display: block !important;
+}
+.mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-playfield {
+  margin-top: 0 !important;
+  height: auto !important;
+}
+
+.mod-toybox-root[data-touch="1"][data-expanded="0"]:not([data-orientation="landscape"]) {
+  padding: 0 4px !important;
+  overflow: visible !important;
+  touch-action: pan-y;
+  overscroll-behavior: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mod-toybox-root[data-touch="1"][data-expanded="1"] {
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  overflow: hidden !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mod-toybox-root[data-touch="1"][data-expanded="1"]:not([data-orientation="landscape"]) {
+  padding: 0 4px !important;
+}
+.mod-toybox-root[data-touch="1"][data-expanded="1"][data-orientation="landscape"] {
+  padding: 0 4px !important;
+}
+
+body:has(.mod-toybox-root[data-touch="1"][data-expanded="0"]) .detail-game-switch {
+  margin-bottom: 8px !important;
+}
+body:has(.mod-toybox-root[data-expanded="1"]) .detail-game-switch {
+  margin-bottom: 0 !important;
+  position: relative;
+  z-index: 290;
+}
+body:has(.mod-toybox-root[data-expanded="1"]) .detail-mount {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+body:has(.mod-toybox-root[data-expanded="1"]) .site-header {
+  visibility: visible !important;
+  z-index: 300 !important;
+}
+
+html:has(.mod-toybox-root[data-expanded="1"][data-locked="1"]),
+body:has(.mod-toybox-root[data-expanded="1"][data-locked="1"]) {
+  overscroll-behavior-y: none !important;
+  overscroll-behavior-x: none !important;
+}
+body:has(.mod-toybox-root[data-expanded="1"][data-locked="1"]) :is(.edge-rail, .assistant-edge) {
   display: none !important;
 }
-body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) :is(.detail-mount, .detail-shell) {
-  min-height: calc(100dvh - 8px);
+
+/* 横屏展开时压缩顶部导航与切换条，给舞台留出更多高度 */
+@media (max-height: 560px) {
+  body:has(.mod-toybox-root[data-touch="1"][data-expanded="1"][data-orientation="landscape"]) .site-header {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px)) !important;
+  }
+  body:has(.mod-toybox-root[data-touch="1"][data-expanded="1"][data-orientation="landscape"]) .nav-shell {
+    min-height: 46px !important;
+    padding: 3px 8px !important;
+  }
+  body:has(.mod-toybox-root[data-touch="1"][data-expanded="1"][data-orientation="landscape"]) .detail-game-switch {
+    padding: 4px 8px !important;
+    gap: 4px !important;
+  }
+  body:has(.mod-toybox-root[data-touch="1"][data-expanded="1"][data-orientation="landscape"]) .detail-game-switch__compact .detail-game-switch__select.ui-select__native {
+    height: 40px !important;
+  }
 }
-body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .detail-mount {
+
+/* ---- 舞台框：统一糖果像素边框；展开时只动画容器宽高，画布不拉伸 ---- */
+.mod-toybox-root .mod-toybox-stage {
+  box-sizing: border-box !important;
+  margin: 0 auto;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-stage {
+  border: 2px solid #3b2a2a !important;
+  border-radius: 12px !important;
+  background-color: #fff4df !important;
+  box-shadow: 0 4px 0 #c98b5a, 0 12px 22px rgba(59, 42, 42, 0.22) !important;
+  border-color: #3b2a2a !important;
+}
+.mod-toybox-root .mod-toybox-stage.is-expanding {
+  transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1), height 480ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  overflow: hidden;
+  will-change: width, height;
+}
+.mod-toybox-root[data-phase="ready"] .mod-toybox-stage,
+.mod-toybox-root[data-expanding="1"] .mod-toybox-stage {
+  background-color: #fff4df !important;
+  background-image:
+    linear-gradient(45deg, rgba(255, 159, 67, 0.09) 25%, transparent 25%, transparent 75%, rgba(255, 159, 67, 0.09) 75%),
+    linear-gradient(45deg, rgba(255, 159, 67, 0.09) 25%, transparent 25%, transparent 75%, rgba(255, 159, 67, 0.09) 75%) !important;
+  background-size: 16px 16px !important;
+  background-position: 0 0, 8px 8px !important;
+}
+.mod-toybox-root[data-phase="ready"] .mod-toybox-stage canvas,
+.mod-toybox-root[data-expanding="1"] .mod-toybox-stage canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.mod-toybox-root .mod-toybox-stage.is-expanding .mod-toybox-ready {
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+/* ---- 开始界面：紧凑糖果像素待机卡片（不再整屏深灰蒙层） ---- */
+.mod-toybox-root[data-touch] .mod-toybox-ready,
+.mod-toybox-root .mod-toybox-ready {
+  position: relative !important;
+  inset: auto !important;
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  text-align: left !important;
+  color: #3b2a2a !important;
+  background: transparent !important;
+  z-index: 2;
+}
+.mod-toybox-ready-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 14px 12px;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-kicker,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ready-kicker {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 9px;
+  border: 1.5px dashed #d89a5b;
+  border-radius: 999px;
+  background: #fff1d6;
+  color: #b56430 !important;
+  font-family: var(--tbx-mono);
+  font-size: 9.5px !important;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready h4,
+.mod-toybox-root .mod-toybox-ready h4 {
+  margin: 0 !important;
+  text-align: center;
+  font-size: 26px !important;
+  line-height: 1.12 !important;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #3b2a2a !important;
+  text-shadow: 0 2px 0 #ffd9a8 !important;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready p.mod-toybox-ready-lead,
+.mod-toybox-root .mod-toybox-ready p.mod-toybox-ready-lead {
+  margin: 0 auto !important;
+  max-width: 48ch;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: #6b5146 !important;
+  text-align: center;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+}
+.mod-toybox-ready-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px 8px;
+  border: 2px solid #e1c29b;
+  border-radius: 14px;
+  background: #fffdf7;
+  box-shadow: 0 2px 0 rgba(185, 138, 99, 0.3);
+  min-width: 0;
+}
+.mod-toybox-ready-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.mod-toybox-ready-label span {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #3b2a2a;
+  letter-spacing: 0.02em;
+}
+.mod-toybox-ready-label small {
+  font-size: 9px;
+  color: #a17a5d;
+  white-space: nowrap;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-ult,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ready-ult {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 100%;
+  margin: 0 !important;
+  align-items: stretch;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-contract,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ready-contract {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 100%;
+  margin: 0 !important;
+  align-items: stretch;
+  font-size: inherit !important;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ult-pick,
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-contract-pick,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ult-pick,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-contract-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px !important;
+  padding: 3px 4px !important;
+  border: 2px solid #d9b18c !important;
+  border-radius: 10px !important;
+  background: #fff9ec !important;
+  color: #3b2a2a !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 2px 0 #e0bf9d !important;
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease, border-color 120ms ease;
+  touch-action: manipulation;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ult-pick.is-active,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ult-pick.is-active {
+  background: #ffb35c !important;
+  border-color: #3b2a2a !important;
+  box-shadow: 0 3px 0 #c96a2c, inset 0 0 0 2px rgba(255, 246, 200, 0.75) !important;
+  transform: translateY(-1px);
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-contract-pick.is-active,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-contract-pick.is-active {
+  background: #8fe3c3 !important;
+  border-color: #3b2a2a !important;
+  box-shadow: 0 3px 0 #4ea88a, inset 0 0 0 2px rgba(255, 255, 236, 0.65) !important;
+  transform: translateY(-1px);
+}
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ult-pick:active,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-contract-pick:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c98b5a !important;
+}
+.mod-toybox-ready-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(1.38em * 2);
+  font-size: 9.5px;
+  line-height: 1.38;
+  color: #7a6558;
+  text-align: left;
+  padding: 0 1px;
+}
+.mod-toybox-ready-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 1px;
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-btn,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-btn {
+  min-height: 46px !important;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 0 #c96a2c !important;
+  touch-action: manipulation;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+.mod-toybox-root .mod-toybox-ready .mod-toybox-btn:not(.mod-toybox-btn-primary) {
+  background: #fffdf7 !important;
+  color: #3b2a2a !important;
+  box-shadow: 0 3px 0 #c98b5a !important;
+}
+.mod-toybox-root .mod-toybox-ready .mod-toybox-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b98a63 !important;
+}
+.mod-toybox-root .mod-toybox-ready .mod-toybox-btn[disabled] {
+  opacity: 0.72;
+  filter: saturate(0.7);
+}
+.mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-best,
+.mod-toybox-root .mod-toybox-ready .mod-toybox-ready-best {
+  display: block;
+  text-align: center;
+  font-family: var(--tbx-mono);
+  font-size: 9px !important;
+  line-height: 1.25;
+  color: #9b7b62 !important;
+}
+
+@media (max-width: 360px) {
+  .mod-toybox-ready-card { padding: 10px 9px 9px; gap: 6px; }
+  .mod-toybox-root[data-touch] .mod-toybox-ready h4,
+  .mod-toybox-root .mod-toybox-ready h4 { font-size: 23px !important; }
+  .mod-toybox-root[data-touch] .mod-toybox-ready p.mod-toybox-ready-lead,
+  .mod-toybox-root .mod-toybox-ready p.mod-toybox-ready-lead { font-size: 10.5px !important; }
+  .mod-toybox-ready-group { padding: 7px 7px 7px; gap: 5px; border-radius: 12px; }
+  .mod-toybox-ready-label small { display: none; }
+  .mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-ult,
+  .mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ready-contract { gap: 4px !important; }
+  .mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-ult-pick,
+  .mod-toybox-root[data-touch] .mod-toybox-ready .mod-toybox-contract-pick {
+    font-size: 10px !important;
+    padding: 2px 2px !important;
+  }
+  .mod-toybox-ready-desc { font-size: 9px; }
+}
+
+/* ---- 暂停弹层：糖果可爱像素风，顶部/底部分组固定，中间内容内部滚动 ---- */
+.mod-toybox-portal .mod-toybox-modal {
+  background: rgba(59, 34, 24, 0.5);
+}
+.mod-toybox-root[data-expanded="1"] .mod-toybox-modal {
+  top: var(--tbx-pin-bottom, 0px) !important;
+  padding: 8px;
+  align-items: center;
+}
+.mod-toybox-root[data-expanded="1"] .mod-toybox-modal .mod-toybox-panel {
+  max-height: calc(100dvh - var(--tbx-pin-bottom, 0px) - 16px);
+}
+.mod-toybox-panel-pause {
+  width: min(540px, 100%) !important;
+  height: auto !important;
+  max-height: calc(100dvh - var(--tbx-pin-bottom, 0px) - 24px) !important;
+  margin: auto !important;
+  padding: 14px 14px 10px !important;
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+  text-align: left;
+  overflow: hidden !important;
+  border: 3px solid #3b2a2a !important;
+  border-radius: 20px !important;
+  background-color: #fff8e8 !important;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 159, 67, 0.1) 0 12px, transparent 12px 24px) !important;
+  background-repeat: repeat-x !important;
+  background-size: 24px 6px !important;
+  box-shadow: 0 5px 0 #c98b5a, 0 18px 36px rgba(59, 42, 42, 0.28) !important;
+}
+.mod-toybox-pause-head {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 2px 0 8px;
+}
+.mod-toybox-panel-pause .mod-toybox-panel-kicker {
+  font-size: 9px;
+  color: #c96a2c;
+}
+.mod-toybox-panel-pause h4 {
+  margin: 2px 0 2px !important;
+  font-size: 22px !important;
+  line-height: 1.15;
+  color: #3b2a2a;
+}
+.mod-toybox-panel-pause [data-pause-sub] {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #8a6a55;
+}
+.mod-toybox-pause-tabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 8px;
+  border: 2px solid #3b2a2a;
+  border-radius: 12px;
+  background: #ffe6c7;
+  box-shadow: inset 0 2px 0 rgba(201, 139, 90, 0.25);
+}
+.mod-toybox-pause-tab {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0 !important;
+  border-radius: 9px;
+  background: transparent !important;
+  color: #8a6a55 !important;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: none !important;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.mod-toybox-pause-tab.is-active {
+  background: #ffb35c !important;
+  color: #3b2a2a !important;
+  box-shadow: 0 2px 0 #c96a2c !important;
+}
+.mod-toybox-pause-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.mod-toybox-pause-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mod-toybox-pause-pane[data-pause-pane="build"] {
+  min-height: 140px;
+}
+.mod-toybox-pause-pane[data-pause-pane="settings"] {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
+}
+.mod-toybox-pause-pane[data-pause-pane="build"] .mod-toybox-pause-cards {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  display: block !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 2px solid #e0bd97 !important;
+  border-radius: 14px !important;
+  background: #fffdf7 !important;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: #e0bd97 transparent;
+}
+.mod-toybox-pause-cards::-webkit-scrollbar,
+.mod-toybox-pause-pane[data-pause-pane="settings"]::-webkit-scrollbar {
+  width: 5px;
+}
+.mod-toybox-pause-cards::-webkit-scrollbar-thumb,
+.mod-toybox-pause-pane[data-pause-pane="settings"]::-webkit-scrollbar-thumb {
+  background: #e0bd97;
+  border-radius: 999px;
+}
+.mod-toybox-build-section { margin-bottom: 10px; }
+.mod-toybox-build-section:last-child { margin-bottom: 0; }
+.mod-toybox-pause-cards .mod-toybox-build-title {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #a4663f;
+  letter-spacing: 0.02em;
+}
+.mod-toybox-pause-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mod-toybox-pause-cards .mod-toybox-build-chip {
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1.5px solid #3b2a2a;
+  background: #fff8e8;
+  box-shadow: inset 0 0 0 2px var(--chip-color, var(--tbx-mint)), 0 2px 0 rgba(185, 138, 99, 0.28);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #3b2a2a;
+  white-space: nowrap;
+}
+.mod-toybox-pause-cards .mod-toybox-build-empty {
+  display: block;
+  padding: 8px 2px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #8a6a55;
+}
+.mod-toybox-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 9px 9px;
+  border: 2px solid #e0bd97;
+  border-radius: 14px;
+  background: #fffdf7;
+}
+.mod-toybox-setting-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #c96a2c;
+  letter-spacing: 0.04em;
+}
+.mod-toybox-setting-group-title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1.5px solid #3b2a2a;
+  background: #8fe3c3;
+  flex: 0 0 auto;
+}
+.mod-toybox-setting-line {
+  display: grid;
+  grid-template-columns: minmax(104px, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 8px;
+}
+.mod-toybox-panel-pause .mod-toybox-toggles {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 2px solid #3b2a2a !important;
+  background: #fff8e8 !important;
+  color: #3b2a2a !important;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 2px 0 #c98b5a;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.mod-toybox-panel-pause .mod-toybox-toggles.is-off {
+  background: #eadfce !important;
+  color: #8a7565 !important;
+  box-shadow: 0 2px 0 #cbb69d;
+}
+.mod-toybox-panel-pause .mod-toybox-toggles:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c98b5a;
+}
+.mod-toybox-panel-pause .mod-toybox-setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 0;
+}
+.mod-toybox-panel-pause .mod-toybox-setting-row .mod-toybox-toggles {
+  flex: 1 1 calc(50% - 6px);
+  min-width: 0;
+}
+.mod-toybox-panel-pause .mod-toybox-setting-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-top: 0;
+}
+.mod-toybox-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+.mod-toybox-slider > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #7a6558;
+}
+.mod-toybox-slider > span b {
+  font-family: var(--tbx-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #c96a2c;
+}
+.mod-toybox-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mod-toybox-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1.5px solid #3b2a2a;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd28a 0%, #ffb35c 55%, #ffe6c2 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.mod-toybox-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7.5px;
+  border-radius: 50%;
+  border: 2px solid #3b2a2a;
+  background: radial-gradient(circle at 35% 30%, #fff8cf 0 22%, #ffb35c 24% 100%);
+  box-shadow: 0 2px 0 #c96a2c;
+}
+.mod-toybox-slider input[type="range"]::-moz-range-track {
+  height: 8px;
+  border: 1.5px solid #3b2a2a;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd28a 0%, #ffb35c 55%, #ffe6c2 100%);
+}
+.mod-toybox-slider input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #3b2a2a;
+  background: #ffb35c;
+  box-shadow: 0 2px 0 #c96a2c;
+}
+.mod-toybox-pause-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px dashed #e3c7a4;
+}
+.mod-toybox-pause-foot .mod-toybox-panel-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  margin-top: 0 !important;
+}
+.mod-toybox-pause-foot .mod-toybox-btn {
+  width: 100%;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 0 #c96a2c !important;
+  touch-action: manipulation;
+}
+.mod-toybox-pause-foot .mod-toybox-btn:not(.mod-toybox-btn-primary) {
+  background: #fffdf7 !important;
+  color: #3b2a2a !important;
+  box-shadow: 0 3px 0 #c98b5a !important;
+}
+.mod-toybox-pause-foot .mod-toybox-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b98a63 !important;
+}
+.mod-toybox-pause-minor {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 14px;
+  min-height: 28px;
+}
+.mod-toybox-pause-link {
+  min-height: 30px;
+  padding: 2px 6px;
+  border: 0 !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: #9a7a63 !important;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: underline dashed rgba(154, 122, 99, 0.55);
+  text-underline-offset: 3px;
+  box-shadow: none !important;
+  touch-action: manipulation;
+}
+.mod-toybox-pause-link.is-armed {
+  color: #c0392b !important;
+  text-decoration-color: rgba(192, 57, 43, 0.7);
 }
 
-/* 手机端沉浸舞台：锁住整屏滚动，隐藏侧边悬浮入口，舞台在整屏垂直居中 */
-html:has(.mod-toybox-root[data-touch="1"]),
-body:has(.mod-toybox-root[data-touch="1"]) {
-  overflow: hidden !important;
-  overscroll-behavior: none;
+@media (max-width: 350px) {
+  .mod-toybox-panel-pause { padding: 12px 10px 8px !important; }
+  .mod-toybox-setting-line { grid-template-columns: 1fr; gap: 4px; }
+  .mod-toybox-panel-pause .mod-toybox-setting-grid { grid-template-columns: 1fr; }
+  .mod-toybox-pause-minor { gap: 8px; }
 }
-body:has(.mod-toybox-root[data-touch="1"]) :is(.edge-rail, .assistant-edge) {
-  display: none !important;
+
+@media (max-width: 370px) {
+  .mod-toybox-panel-pause { gap: 0; }
+  .mod-toybox-pause-head { padding-bottom: 6px; }
+  .mod-toybox-panel-pause h4 { font-size: 20px !important; }
+  .mod-toybox-pause-tab { font-size: 12px; }
 }
-body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .view--detail {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  height: 100dvh;
-  overflow: hidden;
+
+/* ---- 局内 HUD 稍微暖化，和糖果舞台一致（保持半透明低遮挡） ---- */
+.mod-toybox-root[data-touch="1"] .mod-toybox-mpause {
+  background: rgba(59, 42, 42, 0.2) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 232, 0.55) !important;
 }
-body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .container.detail-shell {
-  min-height: 100dvh;
-  height: 100dvh;
+.mod-toybox-root[data-touch="1"] .mod-toybox-mscorebox {
+  background: rgba(59, 42, 42, 0.24);
+  box-shadow: inset 2px 0 0 rgba(255, 159, 67, 0.85);
 }
-body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .detail-mount {
-  min-height: 100dvh;
-  height: 100dvh;
+.mod-toybox-root[data-touch="1"] .mod-toybox-multbar {
+  background: rgba(59, 42, 42, 0.24) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.48) !important;
+}
+
+@media (max-height: 480px) {
+  .mod-toybox-panel-pause {
+    padding: 8px 10px 6px !important;
+    max-height: calc(100dvh - var(--tbx-pin-bottom, 0px) - 12px) !important;
+    border-radius: 14px !important;
+  }
+  .mod-toybox-pause-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 8px;
+    padding: 0 0 4px;
+  }
+  .mod-toybox-panel-pause .mod-toybox-panel-kicker { display: none; }
+  .mod-toybox-panel-pause h4 { margin: 0 !important; font-size: 17px !important; }
+  .mod-toybox-panel-pause [data-pause-sub] { font-size: 9.5px; }
+  .mod-toybox-pause-tabs { margin-bottom: 4px; padding: 2px; }
+  .mod-toybox-pause-tab { min-height: 34px; font-size: 11.5px; }
+  .mod-toybox-pause-pane[data-pause-pane="build"] { min-height: 92px; }
+  .mod-toybox-pause-pane[data-pause-pane="build"] .mod-toybox-pause-cards { padding: 6px !important; }
+  .mod-toybox-pause-foot {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .mod-toybox-pause-foot .mod-toybox-panel-actions { flex: 1 1 auto; gap: 6px !important; }
+  .mod-toybox-pause-foot .mod-toybox-btn { min-height: 36px !important; font-size: 11.5px !important; }
+  .mod-toybox-pause-minor { flex: 0 0 auto; gap: 4px; min-height: 0; }
+  .mod-toybox-pause-link { min-height: 28px; padding: 1px 2px; font-size: 9px; }
+  .mod-toybox-pause-pane[data-pause-pane="settings"] .mod-toybox-setting-group {
+    padding: 6px 8px;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+  .mod-toybox-panel-pause .mod-toybox-toggles { min-height: 34px; font-size: 10px; }
+  .mod-toybox-panel-pause .mod-toybox-setting-line { grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr); }
+  .mod-toybox-panel-pause .mod-toybox-setting-grid { grid-template-columns: 1fr 1fr; }
+  .mod-toybox-slider input[type="range"] { height: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-toybox-root .mod-toybox-stage.is-expanding {
+    transition: none !important;
+  }
+  .mod-toybox-root .mod-toybox-stage.is-expanding .mod-toybox-ready {
+    transition: none !important;
+  }
+  .mod-toybox-ready-card *,
+  .mod-toybox-pause-tab,
+  .mod-toybox-panel-pause .mod-toybox-toggles,
+  .mod-toybox-pause-foot .mod-toybox-btn {
+    transition-duration: 0.001ms !important;
+  }
 }
