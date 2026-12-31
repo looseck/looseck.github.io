@@ -168,123 +168,165 @@ const TEMPLATE = `
           <span class="mod-cm-figure mod-cm-figure--woodfish" aria-hidden="true">
             <svg viewBox="0 0 280 210" fill="none">
               <defs>
-                <radialGradient id="cmWoodBody" cx="40%" cy="28%" r="82%">
-                  <stop offset="0" stop-color="#2d6a68"/>
-                  <stop offset=".38" stop-color="#143d48"/>
-                  <stop offset=".72" stop-color="#0a1c2b"/>
-                  <stop offset="1" stop-color="#050b15"/>
+                <radialGradient id="cmWoodBody" cx="37%" cy="22%" r="86%">
+                  <stop offset="0" stop-color="#3d7d82"/>
+                  <stop offset=".28" stop-color="#1d4c58"/>
+                  <stop offset=".58" stop-color="#0d2737"/>
+                  <stop offset=".84" stop-color="#071624"/>
+                  <stop offset="1" stop-color="#040b13"/>
                 </radialGradient>
-                <linearGradient id="cmWoodRim" x1="34" y1="58" x2="242" y2="164" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#ffe7a6"/>
+                <linearGradient id="cmWoodRim" x1="42" y1="52" x2="242" y2="172" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff0c4"/>
+                  <stop offset=".3" stop-color="#ffcf7a"/>
+                  <stop offset=".56" stop-color="#9af6e5"/>
+                  <stop offset=".82" stop-color="#7dffd4"/>
+                  <stop offset="1" stop-color="#5be7ff"/>
+                </linearGradient>
+                <linearGradient id="cmWoodInner" x1="66" y1="58" x2="216" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#c9fff3" stop-opacity=".62"/>
+                  <stop offset=".56" stop-color="#7dffd4" stop-opacity=".18"/>
+                  <stop offset="1" stop-color="#ffcf7a" stop-opacity=".32"/>
+                </linearGradient>
+                <linearGradient id="cmWoodMouth" x1="140" y1="138" x2="140" y2="172" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#02060e"/>
+                  <stop offset=".72" stop-color="#07131f"/>
+                  <stop offset="1" stop-color="#0d2933"/>
+                </linearGradient>
+                <linearGradient id="cmWoodLip" x1="88" y1="140" x2="192" y2="168" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#ffe7ae"/>
                   <stop offset=".48" stop-color="#ffcf7a"/>
-                  <stop offset="1" stop-color="#6cf7e2"/>
+                  <stop offset="1" stop-color="#7dffd4"/>
                 </linearGradient>
-                <linearGradient id="cmWoodSlot" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#050912"/>
-                  <stop offset="1" stop-color="#102a36"/>
-                </linearGradient>
-                <filter id="cmWoodGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="2.2" result="b"/>
-                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
               </defs>
-              <ellipse cx="140" cy="184" rx="102" ry="13" fill="rgba(125,255,212,0.12)"/>
-              <ellipse cx="140" cy="182" rx="66" ry="7" fill="rgba(255,207,122,0.18)"/>
-              <path d="M46 122c0-40 39-70 94-70s94 30 94 70c0 34-25 55-62 59-11 1-21-2-30-8-9 6-19 9-30 8-37-4-66-25-66-59Z" fill="url(#cmWoodBody)" stroke="url(#cmWoodRim)" stroke-width="4" stroke-linejoin="round"/>
-              <path d="M78 116c18-26 49-38 82-34 23 3 41 14 52 31" stroke="rgba(125,255,212,.28)" stroke-width="3" stroke-linecap="round"/>
-              <path d="M112 132c16 13 42 13 58 0-5 24-53 24-58 0Z" fill="url(#cmWoodSlot)" stroke="#ffcf7a" stroke-width="3" stroke-linejoin="round"/>
-              <path d="M121 141c12-5 28-5 40 0" stroke="#ffcf7a" stroke-width="2" stroke-linecap="round" opacity=".75"/>
-              <g class="mod-cm-gold-line" filter="url(#cmWoodGlow)">
-                <path d="M64 129h24l10 10h20M216 126h-20l-9 9h-18" stroke="#ffcf7a" stroke-width="2.4" stroke-linecap="square"/>
-                <path d="M76 104l14-12h24M204 104l-14-12h-24" stroke="#6cf7e2" stroke-width="2.2" stroke-linecap="square"/>
-                <circle cx="64" cy="129" r="3.5" fill="#ffcf7a"/>
-                <circle cx="216" cy="126" r="3.5" fill="#ffcf7a"/>
-                <rect x="96" y="88" width="8" height="8" fill="#6cf7e2"/>
-                <rect x="176" y="88" width="8" height="8" fill="#ffcf7a"/>
-                <path d="M140 70v20M132 78h16" stroke="#ffcf7a" stroke-width="2.2"/>
+              <ellipse cx="140" cy="186" rx="104" ry="14" fill="rgba(108,247,226,0.09)"/>
+              <ellipse cx="140" cy="184" rx="78" ry="9" stroke="rgba(255,207,122,0.32)" stroke-width="1.6"/>
+              <ellipse cx="140" cy="183" rx="50" ry="5.5" fill="rgba(255,207,122,0.1)" stroke="rgba(108,247,226,0.3)" stroke-width="1.4"/>
+              <path d="M140 46C174 46 204 60 224 86C234 99 239 114 238 130C236 158 217 177 186 184C168 188 154 185 140 180C126 185 112 188 94 184C63 177 44 158 42 130C41 114 46 99 56 86C76 60 106 46 140 46Z" fill="url(#cmWoodBody)" stroke="url(#cmWoodRim)" stroke-width="3.6" stroke-linejoin="round"/>
+              <path d="M64 112C74 82 102 62 140 60C178 62 206 82 216 112" stroke="url(#cmWoodInner)" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M78 156C96 172 118 177 140 173C162 177 184 172 202 156" stroke="rgba(125,255,212,0.26)" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M102 70C114 61 127 57 140 56" stroke="rgba(255,255,255,0.26)" stroke-width="3" stroke-linecap="round"/>
+              <g class="mod-cm-gold-line">
+                <path d="M72 116C78 95 93 80 113 72" stroke="#ffcf7a" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+                <path d="M208 116C202 95 187 80 167 72" stroke="#ffcf7a" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+                <path d="M82 130C85 116 92 104 102 95" stroke="#ffcf7a" stroke-width="1.6" stroke-linecap="round" opacity=".34"/>
+                <path d="M198 130C195 116 188 104 178 95" stroke="#ffcf7a" stroke-width="1.6" stroke-linecap="round" opacity=".34"/>
+                <path d="M140 78L147 88L140 98L133 88Z" fill="rgba(255,207,122,0.16)" stroke="#ffcf7a" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M118 88H123V93H118ZM157 88H162V93H157Z" fill="#ffcf7a" opacity=".72"/>
               </g>
-              <path d="M112 112c0-5 4-9 9-9s9 4 9 9-4 9-9 9-9-4-9-9Z" fill="#061019" stroke="#6cf7e2" stroke-width="2.4"/>
-              <circle cx="121" cy="112" r="3" fill="#6cf7e2"/>
-              <path d="M168 112c0-5 4-9 9-9s9 4 9 9-4 9-9 9-9-4-9-9Z" fill="#061019" stroke="#6cf7e2" stroke-width="2.4"/>
-              <circle cx="177" cy="112" r="3" fill="#ffcf7a"/>
-              <path d="M146 50c12-5 21-15 21-29 14 8 20 23 12 38" stroke="#ffcf7a" stroke-width="4" stroke-linecap="square" stroke-linejoin="round"/>
-              <path d="M140 44l8-8 8 8-8 8Z" fill="#6cf7e2" opacity=".85"/>
+              <g class="mod-cm-cyan-line">
+                <path d="M68 148C74 160 85 169 98 175M212 148C206 160 195 169 182 175" stroke="#6cf7e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".56"/>
+                <rect x="64" y="145" width="6" height="6" rx="1" fill="#6cf7e2"/>
+                <rect x="210" y="145" width="6" height="6" rx="1" fill="#6cf7e2"/>
+              </g>
+              <path d="M97 113Q108 102 119 113M161 113Q172 102 183 113" stroke="#ffe7ad" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="94" cy="132" rx="9" ry="4.5" fill="rgba(255,207,122,0.18)"/>
+              <ellipse cx="186" cy="132" rx="9" ry="4.5" fill="rgba(255,207,122,0.18)"/>
+              <path d="M90 140C112 150 168 150 190 140C187 153 166 162 140 162C114 162 93 153 90 140Z" fill="url(#cmWoodMouth)" stroke="url(#cmWoodLip)" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M106 152C122 158 158 158 174 152" stroke="#ffcf7a" stroke-width="1.8" stroke-linecap="round" opacity=".34"/>
             </svg>
           </span>
           <span class="mod-cm-figure mod-cm-figure--fatfish" aria-hidden="true">
             <svg viewBox="0 0 320 220" fill="none">
               <defs>
-                <radialGradient id="cmFishBody" cx="38%" cy="28%" r="82%">
-                  <stop offset="0" stop-color="#2a6f8d"/>
-                  <stop offset=".36" stop-color="#16405f"/>
-                  <stop offset=".72" stop-color="#0c233f"/>
-                  <stop offset="1" stop-color="#060f22"/>
+                <radialGradient id="cmFishBody" cx="42%" cy="22%" r="84%">
+                  <stop offset="0" stop-color="#3b83ab"/>
+                  <stop offset=".3" stop-color="#1c4e75"/>
+                  <stop offset=".58" stop-color="#112b4e"/>
+                  <stop offset=".82" stop-color="#0b1a36"/>
+                  <stop offset="1" stop-color="#060d22"/>
                 </radialGradient>
-                <linearGradient id="cmFishBelly" x1="116" y1="112" x2="226" y2="184" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#c9fff3" stop-opacity=".9"/>
-                  <stop offset=".55" stop-color="#68e8df" stop-opacity=".62"/>
-                  <stop offset="1" stop-color="#2c7e9d" stop-opacity=".18"/>
+                <linearGradient id="cmFishShade" x1="160" y1="80" x2="160" y2="198" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#4f62b8" stop-opacity="0"/>
+                  <stop offset=".6" stop-color="#4a3f9a" stop-opacity=".22"/>
+                  <stop offset="1" stop-color="#061225" stop-opacity=".42"/>
                 </linearGradient>
-                <linearGradient id="cmFishRim" x1="38" y1="42" x2="282" y2="184" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#ffcf7a"/>
-                  <stop offset=".42" stop-color="#7dffd4"/>
-                  <stop offset="1" stop-color="#5be7ff"/>
+                <linearGradient id="cmFishRim" x1="66" y1="66" x2="262" y2="192" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#d8fff7"/>
+                  <stop offset=".28" stop-color="#7dffd4"/>
+                  <stop offset=".62" stop-color="#5be7ff"/>
+                  <stop offset="1" stop-color="#ffcf7a"/>
                 </linearGradient>
-                <linearGradient id="cmFishFin" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#ffcf7a" stop-opacity=".92"/>
-                  <stop offset="1" stop-color="#5be7ff" stop-opacity=".52"/>
+                <linearGradient id="cmFishFin" x1="40" y1="140" x2="86" y2="174" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#2b7197"/>
+                  <stop offset="1" stop-color="#0e2445"/>
                 </linearGradient>
-                <filter id="cmFishGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="2" result="b"/>
-                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
+                <linearGradient id="cmFishTailFill" x1="160" y1="176" x2="160" y2="212" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#1b456d"/>
+                  <stop offset="1" stop-color="#0b1b38"/>
+                </linearGradient>
               </defs>
-              <ellipse cx="160" cy="194" rx="124" ry="13" fill="rgba(125,255,212,0.14)"/>
+              <ellipse cx="160" cy="198" rx="116" ry="14" fill="rgba(91,231,255,0.08)"/>
+              <ellipse cx="160" cy="195" rx="94" ry="10" stroke="rgba(108,247,226,0.28)" stroke-width="1.6"/>
+              <ellipse cx="160" cy="194" rx="64" ry="6" fill="rgba(255,207,122,0.07)" stroke="rgba(255,207,122,0.24)" stroke-width="1.4"/>
               <g class="mod-cm-fish-tail">
-                <path d="M258 120c18-18 38-28 58-30-4 22-16 40-36 52 16 10 28 28 32 50-24-2-44-12-58-30-8 8-16 12-26 16l4-58c10 3 18 3 26 0Z" fill="url(#cmFishBody)" stroke="url(#cmFishRim)" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M270 122c14-10 26-14 38-15M270 164c12 8 24 14 38 16" stroke="#ffcf7a" stroke-width="2.4" stroke-linecap="square" opacity=".8"/>
-                <path d="M286 142l16 9-16 9Z" fill="#7dffd4" opacity=".8"/>
+                <path d="M160 176C158 190 148 202 132 208C120 212 106 206 108 194C110 183 124 177 140 178C148 178 156 176 160 176Z" fill="url(#cmFishTailFill)" stroke="url(#cmFishRim)" stroke-width="3.4" stroke-linejoin="round"/>
+                <path d="M160 176C162 190 172 202 188 208C200 212 214 206 212 194C210 183 196 177 180 178C172 178 164 176 160 176Z" fill="url(#cmFishTailFill)" stroke="url(#cmFishRim)" stroke-width="3.4" stroke-linejoin="round"/>
+                <path d="M138 186C131 191 124 194 118 196M182 186C189 191 196 194 202 196" stroke="#ffcf7a" stroke-width="2" stroke-linecap="round" opacity=".55"/>
               </g>
-              <path d="M52 118c12-44 52-72 102-72 42 0 76 15 102 47 14 18 22 34 22 46 0 28-38 52-116 53-66 1-104-24-110-74Z" fill="url(#cmFishBody)" stroke="url(#cmFishRim)" stroke-width="4.5" stroke-linejoin="round"/>
-              <path d="M88 132c28-12 66-14 108-4 26 6 48 18 64 34-32 16-78 23-128 14-24-4-40-16-44-44Z" fill="url(#cmFishBelly)" opacity=".85"/>
-              <path d="M108 142c22 8 48 11 78 8M126 156c20 5 42 5 64 1" stroke="#eafff9" stroke-width="2.2" stroke-linecap="square" opacity=".42"/>
-              <g class="mod-cm-fish-gold" filter="url(#cmFishGlow)">
-                <path d="M92 92c18-20 42-30 70-28M180 70c22 4 40 14 54 30" stroke="#ffcf7a" stroke-width="2.4" stroke-linecap="square" opacity=".75"/>
-                <path d="M154 84l12-12 12 12-12 12Z" fill="#ffcf7a" opacity=".9"/>
-                <path d="M112 110h22l8 8h24" stroke="#6cf7e2" stroke-width="2.2" stroke-linecap="square"/>
-                <rect x="214" y="108" width="8" height="8" fill="#ffcf7a"/>
-                <rect x="228" y="120" width="8" height="8" fill="#7dffd4"/>
+              <path d="M84 140C64 136 44 146 34 162C44 174 65 176 84 166C91 159 91 148 84 140Z" fill="url(#cmFishFin)" stroke="url(#cmFishRim)" stroke-width="3.4" stroke-linejoin="round"/>
+              <path d="M236 140C256 136 276 146 286 162C276 174 255 176 236 166C229 159 229 148 236 140Z" fill="url(#cmFishFin)" stroke="url(#cmFishRim)" stroke-width="3.4" stroke-linejoin="round"/>
+              <path d="M76 149C62 149 50 154 43 161M244 149C258 149 270 154 277 161" stroke="#ffcf7a" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+              <path d="M160 62C204 62 248 84 262 124C268 142 268 158 256 172C242 188 208 196 160 196C112 196 78 188 64 172C52 158 52 142 58 124C72 84 116 62 160 62Z" fill="url(#cmFishBody)"/>
+              <path d="M160 62C204 62 248 84 262 124C268 142 268 158 256 172C242 188 208 196 160 196C112 196 78 188 64 172C52 158 52 142 58 124C72 84 116 62 160 62Z" fill="url(#cmFishShade)"/>
+              <path d="M160 62C204 62 248 84 262 124C268 142 268 158 256 172C242 188 208 196 160 196C112 196 78 188 64 172C52 158 52 142 58 124C72 84 116 62 160 62Z" stroke="url(#cmFishRim)" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M84 114C95 89 122 73 160 72" stroke="rgba(205,255,247,0.4)" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M94 170C114 181 137 187 160 187C183 187 206 181 226 170" stroke="rgba(125,255,212,0.22)" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M106 166C128 179 192 179 214 166" stroke="rgba(180,255,240,0.28)" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M126 179C142 186 178 186 194 179" stroke="rgba(180,255,240,0.15)" stroke-width="2.2" stroke-linecap="round"/>
+              <g class="mod-cm-cyan-line">
+                <path d="M96 172H108L114 177H122M224 172H212L206 177H198" stroke="#6cf7e2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+                <rect x="92" y="169" width="5" height="5" rx="1" fill="#6cf7e2" opacity=".7"/>
+                <rect x="223" y="169" width="5" height="5" rx="1" fill="#6cf7e2" opacity=".7"/>
               </g>
-              <path d="M124 88c0-10 8-18 18-18s18 8 18 18-8 18-18 18-18-8-18-18Z" fill="#061019" stroke="#7dffd4" stroke-width="3"/>
-              <circle cx="142" cy="88" r="8" fill="#0c2a3e" stroke="#ffcf7a" stroke-width="2"/>
-              <circle cx="144" cy="86" r="3.4" fill="#fff6d8"/>
-              <path d="M130 80c5-4 11-5 17-3" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-              <path d="M172 136c12-12 26-18 42-16-4 16-14 28-32 34-4-6-8-12-10-18Z" fill="url(#cmFishFin)" stroke="#7dffd4" stroke-width="2.4" stroke-linejoin="round"/>
-              <path d="M148 46c8-14 20-22 36-24-2 14-8 26-20 34" fill="url(#cmFishFin)" stroke="#ffcf7a" stroke-width="3" stroke-linejoin="round"/>
-              <path d="M74 118c8-4 14-4 20 0M74 128c8 4 14 4 20 0" stroke="#ffcf7a" stroke-width="2.4" stroke-linecap="round"/>
+              <g class="mod-cm-fish-gold">
+                <path d="M160 92L167 103L160 114L153 103Z" fill="rgba(255,207,122,0.18)" stroke="#ffcf7a" stroke-width="2.2" stroke-linejoin="round"/>
+                <rect x="136" y="98" width="5" height="5" rx="1" fill="#ffcf7a" opacity=".7"/>
+                <rect x="179" y="98" width="5" height="5" rx="1" fill="#ffcf7a" opacity=".7"/>
+                <path d="M150 146Q160 154 170 146" stroke="#ffcf7a" stroke-width="3" stroke-linecap="round"/>
+                <path d="M130 163L133 169L130 175L127 169ZM190 163L193 169L190 175L187 169Z" fill="#ffcf7a" opacity=".6"/>
+              </g>
+              <ellipse cx="126" cy="131" rx="8.5" ry="10.5" fill="#04101d"/>
+              <ellipse cx="194" cy="131" rx="8.5" ry="10.5" fill="#04101d"/>
+              <circle cx="129" cy="127" r="2.9" fill="#fff8e6"/>
+              <circle cx="191" cy="127" r="2.9" fill="#fff8e6"/>
+              <circle cx="123" cy="135" r="1.5" fill="#7dffd4" opacity=".8"/>
+              <circle cx="197" cy="135" r="1.5" fill="#7dffd4" opacity=".8"/>
+              <ellipse cx="101" cy="147" rx="9" ry="4.5" fill="rgba(255,207,122,0.17)"/>
+              <ellipse cx="219" cy="147" rx="9" ry="4.5" fill="rgba(255,207,122,0.17)"/>
+              <ellipse cx="160" cy="64" rx="14" ry="5.5" fill="#06131f" stroke="#7dffd4" stroke-width="2.4"/>
+              <ellipse cx="160" cy="64" rx="7.5" ry="2.4" stroke="#ffcf7a" stroke-width="1.6"/>
             </svg>
           </span>
           <span class="mod-cm-mallet" aria-hidden="true">
-            <svg viewBox="0 0 112 66" fill="none">
+            <span class="mod-cm-mallet-tip"></span>
+            <svg viewBox="0 0 120 80" fill="none">
               <defs>
-                <linearGradient id="cmMalletHead" x1="8" y1="8" x2="50" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#ffe9b0"/>
-                  <stop offset=".45" stop-color="#ffcf7a"/>
-                  <stop offset="1" stop-color="#2a7f86"/>
+                <linearGradient id="cmMalletHead" x1="12" y1="16" x2="66" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff3c9"/>
+                  <stop offset=".36" stop-color="#ffd583"/>
+                  <stop offset=".76" stop-color="#e9a14a"/>
+                  <stop offset="1" stop-color="#b96a2f"/>
                 </linearGradient>
-                <linearGradient id="cmMalletHandle" x1="48" y1="24" x2="108" y2="52" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#194253"/>
-                  <stop offset="1" stop-color="#0a1827"/>
+                <linearGradient id="cmMalletHandle" x1="66" y1="30" x2="112" y2="68" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#2c8f99"/>
+                  <stop offset=".5" stop-color="#15566a"/>
+                  <stop offset="1" stop-color="#0a1d2e"/>
                 </linearGradient>
               </defs>
-              <path d="M44 30l60 20-5 10-61-19Z" fill="url(#cmMalletHandle)" stroke="#6cf7e2" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M84 43l8 3-3 7-8-3Z" fill="#ffcf7a"/>
-              <rect x="8" y="10" width="44" height="42" rx="4" fill="url(#cmMalletHead)" stroke="#fff1c9" stroke-width="3"/>
-              <rect x="14" y="16" width="14" height="10" fill="#fff4cf" opacity=".8"/>
-              <rect x="32" y="34" width="12" height="14" fill="#102635"/>
-              <rect x="16" y="38" width="10" height="10" fill="#6cf7e2"/>
-              <path d="M8 20h44M8 42h44" stroke="#102635" stroke-width="1.6" opacity=".45"/>
-              <rect x="51" y="27" width="7" height="18" rx="1" fill="#ffcf7a" stroke="#102635" stroke-width="1.8"/>
+              <path d="M66 40L106 62" stroke="#06141f" stroke-width="17" stroke-linecap="round"/>
+              <path d="M66 40L106 62" stroke="url(#cmMalletHandle)" stroke-width="12" stroke-linecap="round"/>
+              <path d="M73 40L104 58" stroke="#7dffd4" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+              <g transform="rotate(30 65 40)">
+                <rect x="59" y="28" width="12" height="24" rx="4" fill="#ffcf7a" stroke="#3b2013" stroke-width="2"/>
+              </g>
+              <rect x="8" y="17" width="62" height="46" rx="16" fill="url(#cmMalletHead)" stroke="#ffe9b2" stroke-width="3"/>
+              <path d="M53 20C59 32 59 48 53 60" stroke="#9c5326" stroke-width="3.4" stroke-linecap="round" opacity=".34"/>
+              <path d="M57 21C62 32 62 47 57 58" stroke="#fff0be" stroke-width="1.6" stroke-linecap="round" opacity=".48"/>
+              <rect x="15" y="23" width="22" height="8" rx="4" fill="#fffaea" opacity=".72"/>
+              <rect x="39" y="23" width="12" height="5" rx="2.5" fill="#fff4cf" opacity=".52"/>
+              <rect x="20" y="41" width="8" height="8" rx="1.5" fill="#7dffd4" opacity=".8"/>
+              <rect x="34" y="41" width="8" height="8" rx="1.5" fill="#123c4a" opacity=".78"/>
+              <rect x="26" y="53" width="14" height="3.4" rx="1.7" fill="#8d4a25" opacity=".45"/>
             </svg>
           </span>
           <span class="mod-cm-fx mod-cm-fx--front" data-cm-sparks aria-hidden="true"></span>
@@ -899,27 +941,59 @@ export function mount(container) {
     }, 1000);
   }
 
+  function getWoodContact() {
+    const woodSvg = figureWood && figureWood.querySelector('svg');
+    if (woodSvg) {
+      const r = woodSvg.getBoundingClientRect();
+      return { x: r.left + r.width * (203 / 280), y: r.top + r.height * (70 / 210) };
+    }
+    const sr = stage.getBoundingClientRect();
+    return { x: sr.left + sr.width * 0.58, y: sr.top + sr.height * 0.43 };
+  }
+
   function strikeMallet(crit, fast) {
     if (!mallet || state.skin !== 'woodfish' || reduce() || typeof mallet.animate !== 'function') {
       return 0;
     }
     const stageRect = stage.getBoundingClientRect();
-    const malletRect = mallet.getBoundingClientRect();
-    const targetX = stageRect.left + stageRect.width * 0.58;
-    const targetY = stageRect.top + stageRect.height * 0.43;
-    const headX = malletRect.left + malletRect.width * 0.22;
-    const headY = malletRect.top + malletRect.height * 0.46;
+    const contact = getWoodContact();
+    const W = mallet.offsetWidth || 104;
+    const H = mallet.offsetHeight || (W * 80 / 120);
+    const tip = mallet.querySelector('.mod-cm-mallet-tip');
+    let headX;
+    let headY;
+    if (tip) {
+      const tr = tip.getBoundingClientRect();
+      headX = tr.left + tr.width / 2;
+      headY = tr.top + tr.height / 2;
+    } else {
+      const mr = mallet.getBoundingClientRect();
+      headX = mr.left + mr.width * 0.325;
+      headY = mr.top + mr.height * 0.5;
+    }
+    const contactAngle = crit ? 12 : 9;
+    const headR = W * 0.245;
+    const targetX = contact.x + 0.72 * headR;
+    const targetY = contact.y - 0.69 * headR;
+    // Compensate the extra rotation around transform-origin (86% 74%) so the head
+    // really lands on the contact point instead of drifting off the woodfish.
+    const vx = W * 0.325 - W * 0.86;
+    const vy = H * 0.5 - H * 0.74;
+    const a0 = -18 * Math.PI / 180;
+    const a1 = contactAngle * Math.PI / 180;
+    const rotX = vx * (Math.cos(a1) - Math.cos(a0)) - vy * (Math.sin(a1) - Math.sin(a0));
+    const rotY = vx * (Math.sin(a1) - Math.sin(a0)) + vy * (Math.cos(a1) - Math.cos(a0));
     const maxDx = stageRect.width * 0.46;
-    const dx = clamp(targetX - headX, -maxDx, maxDx);
-    const dy = clamp(targetY - headY, -stageRect.height * 0.5, stageRect.height * 0.55);
+    const dx = clamp(targetX - headX - rotX, -maxDx, maxDx);
+    const dy = clamp(targetY - headY - rotY, -stageRect.height * 0.5, stageRect.height * 0.55);
     const duration = crit ? 320 : fast ? 168 : 256;
     const contactOffset = fast ? 0.34 : crit ? 0.44 : 0.46;
     mallet.getAnimations().forEach((a) => a.cancel());
     mallet.animate([
       { transform: 'translate(0px, 0px) rotate(-18deg)', offset: 0 },
       { transform: `translate(${(dx * 0.16).toFixed(1)}px, ${(dy * 0.12 - 12).toFixed(1)}px) rotate(-34deg)`, offset: 0.2 },
-      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${crit ? 12 : 9}deg)`, offset: contactOffset },
-      { transform: `translate(${dx.toFixed(1)}px, ${(dy + 3).toFixed(1)}px) rotate(${crit ? 15 : 11}deg)`, offset: Math.min(0.76, contactOffset + 0.12) },
+      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${contactAngle}deg)`, offset: contactOffset },
+      { transform: `translate(${dx.toFixed(1)}px, ${(dy + 3).toFixed(1)}px) rotate(${contactAngle + 3}deg)`, offset: Math.min(0.76, contactOffset + 0.12) },
       { transform: `translate(${(dx * 0.22).toFixed(1)}px, ${(dy * 0.18 - 8).toFixed(1)}px) rotate(-20deg)`, offset: 0.84 },
       { transform: 'translate(0px, 0px) rotate(-18deg)', offset: 1 }
     ], { duration, easing: 'linear' });
@@ -995,8 +1069,9 @@ export function mount(container) {
         triggerCritFx();
       }
     } else {
-      const contactX = stageRect.width * 0.58;
-      const contactY = stageRect.height * 0.43;
+      const contact = getWoodContact();
+      const contactX = contact.x - stageRect.left;
+      const contactY = contact.y - stageRect.top;
       impactWoodfish(isCrit);
       spawnRipple(contactX, contactY, isCrit);
       const burstCount = spawnBurst(contactX, contactY, isCrit);

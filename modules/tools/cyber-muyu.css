@@ -285,8 +285,8 @@
   inset: 1px;
   z-index: 0;
   background:
-    radial-gradient(58% 66% at 50% 47%, rgba(255, 207, 122, 0.14), transparent 66%),
-    radial-gradient(64% 70% at 50% 92%, rgba(108, 247, 226, 0.1), transparent 70%),
+    radial-gradient(58% 66% at 50% 47%, rgba(255, 207, 122, 0.09), transparent 66%),
+    radial-gradient(64% 70% at 50% 92%, rgba(108, 247, 226, 0.07), transparent 70%),
     linear-gradient(180deg, #091727 0%, #050e1b 54%, #030812 100%);
   clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
   pointer-events: none;
@@ -294,8 +294,8 @@
 
 .mod-cm-root[data-skin="fatfish"] .mod-cm-aura {
   background:
-    radial-gradient(60% 68% at 50% 48%, rgba(108, 247, 226, 0.14), transparent 66%),
-    radial-gradient(58% 64% at 50% 92%, rgba(91, 231, 255, 0.12), transparent 70%),
+    radial-gradient(60% 68% at 50% 48%, rgba(108, 247, 226, 0.09), transparent 66%),
+    radial-gradient(58% 64% at 50% 92%, rgba(91, 231, 255, 0.08), transparent 70%),
     linear-gradient(180deg, #071a2b 0%, #04111f 54%, #030812 100%);
 }
 
@@ -304,11 +304,11 @@
   inset: 1px;
   z-index: 1;
   background-image:
-    linear-gradient(rgba(108, 247, 226, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(108, 247, 226, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(108, 247, 226, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108, 247, 226, 0.055) 1px, transparent 1px);
   background-size: 24px 24px;
   mask-image: radial-gradient(ellipse 76% 72% at 50% 50%, #000 30%, transparent 92%);
-  opacity: 0.75;
+  opacity: 0.56;
   pointer-events: none;
 }
 
@@ -320,14 +320,14 @@
   width: min(76%, 310px);
   aspect-ratio: 1;
   color: var(--cm-gold);
-  opacity: 0.26;
+  opacity: 0.17;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .mod-cm-root[data-skin="fatfish"] .mod-cm-sigil {
   color: var(--cm-cyan);
-  opacity: 0.24;
+  opacity: 0.16;
 }
 
 .mod-cm-sigil svg {
@@ -351,7 +351,7 @@
   border-radius: 1px;
   background: var(--cm-gold);
   box-shadow: 0 0 6px rgba(255, 207, 122, 0.7);
-  opacity: 0.45;
+  opacity: 0.32;
   animation: cm-mote 6.8s ease-in-out infinite alternate;
 }
 
@@ -371,8 +371,8 @@
   position: absolute;
   inset: 1px;
   z-index: 2;
-  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.024) 0 1px, transparent 1px 4px);
-  opacity: 0.5;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 4px);
+  opacity: 0.36;
   pointer-events: none;
 }
 
@@ -431,16 +431,16 @@
 
 .mod-cm-fish-tail {
   transform-box: fill-box;
-  transform-origin: 72% 52%;
+  transform-origin: 50% 14%;
   will-change: transform;
 }
 
 .mod-cm-mallet {
   position: absolute;
   z-index: 6;
-  top: 6%;
-  right: 7%;
-  width: 98px;
+  top: 5%;
+  right: 6%;
+  width: 104px;
   pointer-events: none;
   transform-origin: 86% 74%;
   transform: rotate(-18deg);
@@ -452,6 +452,18 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+.mod-cm-mallet-tip {
+  position: absolute;
+  left: 32.5%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .mod-cm-ripples {
@@ -606,12 +618,29 @@
   filter: drop-shadow(0 0 4px rgba(255, 207, 122, 0.95));
 }
 
+.mod-cm-stage.is-crit .mod-cm-gold-line path {
+  opacity: 1;
+}
+
 .mod-cm-stage.is-crit .mod-cm-figure--woodfish {
   filter: drop-shadow(0 0 9px rgba(255, 207, 122, 0.55)) drop-shadow(0 10px 9px rgba(0, 0, 0, 0.4));
 }
 
+.mod-cm-stage.is-crit .mod-cm-cyan-line {
+  filter: drop-shadow(0 0 4px rgba(108, 247, 226, 0.95));
+}
+
+.mod-cm-stage.is-crit .mod-cm-cyan-line path,
+.mod-cm-stage.is-crit .mod-cm-cyan-line rect {
+  stroke: #e6fffb;
+}
+
 .mod-cm-stage.is-crit .mod-cm-fish-gold {
   filter: drop-shadow(0 0 4px rgba(255, 207, 122, 0.95));
+}
+
+.mod-cm-stage.is-crit .mod-cm-figure--fatfish {
+  filter: drop-shadow(0 0 9px rgba(108, 247, 226, 0.5)) drop-shadow(0 10px 9px rgba(0, 0, 0, 0.4));
 }
 
 .mod-cm-stage.is-crit .mod-cm-sigil {
@@ -1066,9 +1095,9 @@
   }
 
   .mod-cm-mallet {
-    top: 5%;
+    top: 4%;
     right: 4%;
-    width: 78px;
+    width: 82px;
   }
 
   .mod-cm-combo-badge {
@@ -1158,7 +1187,7 @@
   }
 
   .mod-cm-mallet {
-    width: 68px;
+    width: 72px;
   }
 
   .mod-cm-stat {
@@ -1198,11 +1227,11 @@
   }
 
   .mod-cm-figure--fatfish {
-    width: min(38%, 200px);
+    width: min(33%, 176px);
   }
 
   .mod-cm-figure {
-    width: min(38%, 210px);
+    width: min(36%, 196px);
   }
 }
 

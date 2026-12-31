@@ -170,20 +170,43 @@ try {
     const frames = anim ? anim.effect.getKeyframes().map((k) => k.transform).join(' | ') : '';
     return { anims: mallet.getAnimations().length, frames, state: document.querySelector('[data-cm-hit]').getAttribute('aria-label') };
   })()`);
+  const woodContact = await js(`(() => {
+    const mallet = document.querySelector('.mod-cm-mallet');
+    const anim = mallet.getAnimations()[0];
+    if (!anim) return null;
+    const kfs = anim.effect.getKeyframes();
+    const contact = kfs.find((k) => Math.abs(Number(k.offset) - 0.46) < 0.02) || kfs[2];
+    const duration = Number(anim.effect.getComputedTiming().duration) || 256;
+    const contactMs = duration * (Number(contact.offset) || 0.46);
+    anim.pause();
+    anim.currentTime = contactMs;
+    const tip = mallet.querySelector('.mod-cm-mallet-tip').getBoundingClientRect();
+    const svg = document.querySelector('.mod-cm-figure--woodfish svg').getBoundingClientRect();
+    const cx = tip.left + tip.width / 2;
+    const cy = tip.top + tip.height / 2;
+    const sx = svg.left + svg.width * (203 / 280);
+    const sy = svg.top + svg.height * (70 / 210);
+    const W = mallet.offsetWidth;
+    const dist = Math.hypot(cx - sx, cy - sy);
+    anim.play();
+    return { dist, ratio: dist / W, right: cx - sx, above: sy - cy, contactMs };
+  })()`);
   await sleep(150);
   const hitWood = await readState();
   const woodFramesOk = /translate\((?:-|\d)/.test(midWood.frames)
     && /rotate\((?:-?\d+)/.test(midWood.frames)
     && midWood.frames.split(' | ').some((frame) => /translate\((?!0px, 0px)/.test(frame));
   check(
-    '木鱼敲击：木槌从右上斜角走非零位移弧线落到木鱼，接触后压扁回弹并迸出涟漪 / 像素粒子，普通收益 +1',
+    '木鱼敲击：木槌从右上斜角走非零位移弧线，接触帧槌头真正压在木鱼右上敲击点，压扁回弹并迸出涟漪 / 像素粒子，普通收益 +1',
     beforeWood.impact === 0 && midWood.anims >= 1 && woodFramesOk
       && hitWood.impact === beforeWood.impact + 1 && hitWood.merits === String(Number(beforeWood.merits) + 1)
       && hitWood.lastCrit === 'false' && hitWood.lastGain === '1'
       && hitWood.figureAnimations >= 1 && hitWood.ripples >= 1 && hitWood.poolActive >= 1
       && hitWood.poolTotal <= CYBER_MUYU_CONFIG.maxParticles && hitWood.pop.includes('功德 +1')
-      && hitWood.status.includes('今日已敲 1 下'),
-    JSON.stringify({ midWood, beforeWood: { impact: beforeWood.impact, merits: beforeWood.merits }, hitWood })
+      && hitWood.status.includes('今日已敲 1 下')
+      && woodContact && woodContact.ratio >= 0.12 && woodContact.ratio <= 0.42
+      && woodContact.right > 0 && woodContact.above > 0,
+    JSON.stringify({ midWood, woodContact, beforeWood: { impact: beforeWood.impact, merits: beforeWood.merits }, hitWood })
   );
 
   // ---------- 4. 连击暴击：combo 4 触发，+40 并跨过 4 个自动求签阈值 ----------
@@ -639,6 +662,17 @@ try {
   await sleep(80);
   await t.shot('cm-woodfish-idle-desktop.png');
   shotSaved.push('cm-woodfish-idle-desktop.png');
+
+  // 15.1b 桌面木鱼普通敲击接触瞬间（槌头落点 + 挤压 + 涟漪粒子）
+  await openFresh();
+  await scrollToModuleTop();
+  await installFrozenClock();
+  await installVariedRandom(false);
+  await js(`document.querySelector('[data-cm-hit]').click(); window.__vt.advance(118); true`);
+  await restoreRandom();
+  await pauseAnimationsAt(118);
+  await frozenShot('cm-woodfish-contact-desktop.png');
+  await releaseFrozenClock();
 
   // 15.2 桌面木鱼 4 连击暴击
   await openFresh();
