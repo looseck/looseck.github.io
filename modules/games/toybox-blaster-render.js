@@ -680,11 +680,41 @@ export function createRenderer(canvas, sprites) {
     if (p.hp <= 0 || p.hp / p.maxHp >= 0.3) return;
     const pulse = g.reducedMotion ? 0.16 : 0.12 + 0.09 * Math.abs(Math.sin(g.time * 4.2));
     ctx.fillStyle = `rgba(255,60,84,${pulse.toFixed(3)})`;
-    const edge = 6;
-    ctx.fillRect(0, 0, WORLD_W, edge);
-    ctx.fillRect(0, WORLD_H - edge, WORLD_W, edge);
-    ctx.fillRect(0, edge, edge, WORLD_H - edge * 2);
-    ctx.fillRect(WORLD_W - edge, edge, edge, WORLD_H - edge * 2);
+    // 屏幕空间暗角：覆盖当前画布 backing store，而不是整张世界地图
+    const w = ctx.canvas.width;
+    const h = ctx.canvas.height;
+    const edge = 6 * ((g.camera && g.camera.scale) || 1);
+    ctx.fillRect(0, 0, w, edge);
+    ctx.fillRect(0, h - edge, w, edge);
+    ctx.fillRect(0, edge, edge, h - edge * 2);
+    ctx.fillRect(w - edge, edge, edge, h - edge * 2);
+  }
+
+  // v7 触屏自动锁敌准星：屏幕内锁定目标的像素切角框 + 中心点，不锁屏外/障碍后
+  function drawAutoAim(g) {
+    const aa = g.autoAim;
+    if (g.inputMode !== 'touch' || !aa || !aa.active) return;
+    const x = Math.round(aa.x);
+    const y = Math.round(aa.y);
+    const r = Math.max(9, Math.round((aa.radius || 7) + 4));
+    const len = 4;
+    const main = color('y');
+    const accent = color('s');
+    ctx.fillStyle = color('o');
+    // 外描边
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      ctx.fillRect(x - r + dx, y - r + dy, len, 2);
+      ctx.fillRect(x + r - len + dx, y - r + dy, len, 2);
+      ctx.fillRect(x - r + dx, y + r - 2 + dy, len, 2);
+      ctx.fillRect(x + r - len + dx, y + r - 2 + dy, len, 2);
+    }
+    ctx.fillStyle = main;
+    ctx.fillRect(x - r, y - r, len, 2);
+    ctx.fillRect(x + r - len, y - r, len, 2);
+    ctx.fillRect(x - r, y + r - 2, len, 2);
+    ctx.fillRect(x + r - len, y + r - 2, len, 2);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x - 1, y - 1, 3, 3);
   }
 
   function drawCrosshair(g) {
@@ -776,33 +806,36 @@ export function createRenderer(canvas, sprites) {
     }
   }
 
-  function drawUltFx(g) {
+  function drawUltFx(g, cam) {
     if (g.ultFreeze > 0) {
       ctx.fillStyle = 'rgba(110,203,255,0.14)';
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-      drawPixelText(ctx, 'TIME STOP', 146, 18, { scale: 1, color: PALETTE.s, outline: PALETTE.o });
+      const tx = Math.round(cam.x + (cam.w - 60) / 2);
+      drawPixelText(ctx, 'TIME STOP', tx, Math.round(cam.y + 18), { scale: 1, color: PALETTE.s, outline: PALETTE.o });
     }
     if (g.ultWhale && g.ultWhale.active) {
       const w = g.ultWhale;
       const wy = Math.round(w.waveY || w.y);
-      // 全屏海浪：从下往上的整幅水体（像素风分层平涂，不使用渐变）
+      // 全屏海浪：从下往上的整幅水体（像素风分层平涂，不使用渐变）；横向覆盖当前镜头视口
+      const vx0 = Math.round(cam.x);
+      const vw = Math.round(cam.w);
       const waveTop = Math.max(0, wy - 26);
       ctx.fillStyle = 'rgba(59,120,200,0.34)';
-      ctx.fillRect(0, waveTop, WORLD_W, Math.max(0, WORLD_H - waveTop));
+      ctx.fillRect(vx0, waveTop, vw, Math.max(0, WORLD_H - waveTop));
       ctx.fillStyle = 'rgba(110,203,255,0.24)';
-      ctx.fillRect(0, waveTop, WORLD_W, Math.max(0, Math.floor((WORLD_H - waveTop) * 0.45)));
+      ctx.fillRect(vx0, waveTop, vw, Math.max(0, Math.floor((WORLD_H - waveTop) * 0.45)));
       ctx.fillStyle = 'rgba(180,235,255,0.18)';
-      ctx.fillRect(0, waveTop, WORLD_W, 18);
+      ctx.fillRect(vx0, waveTop, vw, 18);
       ctx.fillStyle = 'rgba(232,250,255,0.85)';
-      for (let x = 0; x < WORLD_W; x += 16) {
+      for (let x = vx0; x < vx0 + vw; x += 16) {
         const wob = Math.round(Math.sin((x + g.time * 160) * 0.08) * 3);
         ctx.fillRect(x, wy - 16 + wob, 12, 3);
         ctx.fillStyle = 'rgba(110,203,255,0.75)';
         ctx.fillRect(x + 4, wy - 10 - wob, 8, 2);
         ctx.fillStyle = 'rgba(232,250,255,0.85)';
       }
-      // 大肥鲸从下方往上方游动（横向展开的大体型）
-      const cx = Math.round(WORLD_W / 2);
+      // 大肥鲸从下方往上方游动（横向展开的大体型）；移动端以当前镜头中心为舞台中心
+      const cx = Math.round(cam.x + cam.w / 2);
       const cy = Math.round(wy);
       ctx.save();
       ctx.translate(cx, cy);
@@ -826,17 +859,31 @@ export function createRenderer(canvas, sprites) {
       ctx.restore();
     }
     if (g.ultWeakTimer > 0) {
-      drawPixelText(ctx, 'WEAK', 170, 22, { scale: 1, color: PALETTE.x, outline: PALETTE.o });
+      const tx = Math.round(cam.x + (cam.w - 24) / 2);
+      drawPixelText(ctx, 'WEAK', tx, Math.round(cam.y + 22), { scale: 1, color: PALETTE.x, outline: PALETTE.o });
     }
   }
 
   function draw(g) {
+    const camRaw = g.camera || { x: 0, y: 0, w: WORLD_W, h: WORLD_H, scale: 1 };
+    const scale = camRaw.scale || 1;
+    const cam = {
+      x: Math.max(0, Math.min(Math.max(0, WORLD_W - camRaw.w), camRaw.x || 0)),
+      y: Math.max(0, Math.min(Math.max(0, WORLD_H - camRaw.h), camRaw.y || 0)),
+      w: camRaw.w || WORLD_W,
+      h: camRaw.h || WORLD_H,
+      scale
+    };
+    const cw = Math.max(1, Math.round(cam.w * scale));
+    const ch = Math.max(1, Math.round(cam.h * scale));
+    if (ctx.canvas.width !== cw || ctx.canvas.height !== ch) { ctx.canvas.width = cw; ctx.canvas.height = ch; }
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = PALETTE.k;
-    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.fillRect(0, 0, cw, ch);
 
-    // screen shake: tiny integer offset
+    // screen shake: tiny integer offset（世界像素 -> backing store 整数像素，保持像素对齐）
     let sx = 0;
     let sy = 0;
     if (g.shake > 0 && g.shakeEnabled !== false) {
@@ -845,8 +892,15 @@ export function createRenderer(canvas, sprites) {
       sx = Math.round(Math.sin(t * 2.7) * amp);
       sy = Math.round(Math.cos(t * 3.1) * amp);
     }
+
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.beginPath();
+    ctx.rect(0, 0, cw, ch);
+    ctx.clip();
+    // 相机偏移取整到 backing store 整数像素，避免移动时像素抖动/糊边；所有实体仍用世界坐标绘制
+    const offX = Math.round(-cam.x * scale + sx * scale);
+    const offY = Math.round(-cam.y * scale + sy * scale);
+    ctx.setTransform(scale, 0, 0, scale, offX, offY);
 
     ctx.drawImage(sprites.background, 0, 0);
     for (const t of g.arena.terrains) drawTerrain(t, g.time);
@@ -872,30 +926,38 @@ export function createRenderer(canvas, sprites) {
     drawZaps(g);
     drawParticles(g);
     drawDamageTexts(g);
-    drawUltFx(g);
+    drawUltFx(g, cam);
     drawCrosshair(g);
-    drawLowHp(g);
+    drawAutoAim(g);
+    ctx.restore();
 
-    // wave banner inside the stage
+    // 低血量暗角固定在屏幕空间（覆盖画布边缘，不随地图移动）
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawLowHp(g);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+    // wave banner inside current viewport（世界坐标已忽略，按可见视口居中）
     if (g.banner && g.banner.life > 0) {
       const b = g.banner;
       const a = Math.min(1, b.life / 0.35);
       ctx.globalAlpha = a;
       const text = b.text;
-      const scale = 2;
-      const tw = text.length * 6 * scale - scale;
-      const bx = Math.round((WORLD_W - tw) / 2);
-      const by = 70;
+      const bannerScale = cam.w < 220 ? 1 : 2;
+      const tw = text.length * 6 * bannerScale - bannerScale;
+      const bx = Math.round((cam.w - tw) / 2);
+      const by = Math.round(cam.h * (bannerScale === 1 ? 0.28 : 0.32));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.fillStyle = 'rgba(18,24,38,0.72)';
-      ctx.fillRect(Math.round(bx - 12), by - 10, Math.round(tw + 24), b.sub ? 42 : 30);
-      drawPixelText(ctx, text, bx, by, { scale, color: b.color || PALETTE.y, outline: PALETTE.o, outlineWidth: 1 });
+      ctx.fillRect(Math.round(bx - 10), by - 8, Math.round(tw + 20), b.sub ? 38 : 26);
+      drawPixelText(ctx, text, bx, by, { scale: bannerScale, color: b.color || PALETTE.y, outline: PALETTE.o, outlineWidth: 1 });
       if (b.sub) {
         const sw = b.sub.length * 6 - 1;
-        drawPixelText(ctx, b.sub, Math.round((WORLD_W - sw) / 2), by + 18, { scale: 1, color: PALETTE.c, outline: PALETTE.o });
+        drawPixelText(ctx, b.sub, Math.round((cam.w - sw) / 2), by + 16, { scale: 1, color: PALETTE.c, outline: PALETTE.o });
       }
       ctx.globalAlpha = 1;
     }
-    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   return { draw };

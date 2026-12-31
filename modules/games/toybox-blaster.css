@@ -2088,3 +2088,564 @@ body:has(.mod-toybox-root[data-touch="1"][data-orientation="landscape"]) :is(.ed
   padding: 0 12px;
   font-size: 11px;
 }
+
+/* ==========================================================================
+   v7 手机端主舞台重构：单移动摇杆 + 自动锁敌 + 叠加式终端 HUD
+   - 逻辑世界仍是 368×207 长方形地图；手机画布近方形/4:3，用摄像机看局部
+   - 手机隐藏原顶部栏/属性面板/双摇杆，只留画布内叠加 HUD；桌面布局完全不动
+   ========================================================================== */
+
+.mod-toybox-mhud { display: none; }
+
+.mod-toybox-root[data-touch="1"] .mod-toybox-topbar,
+.mod-toybox-root[data-touch="1"] .mod-toybox-statusbar,
+.mod-toybox-root[data-touch="1"] .mod-toybox-hints,
+.mod-toybox-root[data-touch="1"] .mod-toybox-controls {
+  display: none !important;
+}
+
+.mod-toybox-root[data-touch="1"] {
+  --tb-hud-bg: rgba(13, 19, 32, 0.84);
+  --tb-hud-line: rgba(110, 203, 255, 0.38);
+  --tb-hud-text: #fff8e8;
+}
+
+.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"]) {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 4px;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+}
+.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"]) .mod-toybox-playfield {
+  margin-top: 0;
+}
+
+.mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-shell {
+  height: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.mod-toybox-root[data-touch="1"][data-orientation="landscape"] .mod-toybox-playfield {
+  margin-top: 0;
+  height: auto;
+}
+
+.mod-toybox-root[data-touch="1"] .mod-toybox-stage {
+  border-width: 2px;
+  border-radius: 8px;
+  border-color: #24324a;
+  background: #101623;
+  box-shadow: 0 4px 0 #0a0e17, 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-stage canvas {
+  touch-action: none;
+  cursor: default;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 开局准备层：让出顶部 52px 给暂停/放大/音效终端按钮，内容紧凑铺在近方形舞台里 */
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready {
+  z-index: 2;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 54px 10px 8px;
+  overflow: hidden;
+  background: rgba(13, 19, 32, 0.88);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-kicker { font-size: 8.5px; }
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready h4 { font-size: 24px; line-height: 1.08; }
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready p {
+  max-width: 42ch;
+  font-size: 9.5px;
+  line-height: 1.32;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-ult,
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-contract {
+  margin-top: 2px;
+  gap: 2px;
+  font-size: 9.5px;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-ult > div,
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-contract > div {
+  gap: 3px 4px;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-contract-pick,
+.mod-toybox-root[data-touch="1"] .mod-toybox-ult-pick {
+  padding: 3px 7px;
+  font-size: 9.5px;
+  min-height: 24px;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-contract small { font-size: 9px; line-height: 1.25; }
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready .mod-toybox-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-ready-best { font-size: 8.5px; }
+
+/* 开局/武器弹窗阶段：保留右上终端按钮，隐藏战斗态读数，避免和准备页文字重叠 */
+.mod-toybox-root[data-touch="1"][data-phase="ready"] .mod-toybox-mwave,
+.mod-toybox-root[data-touch="1"][data-phase="ready"] .mod-toybox-mhp,
+.mod-toybox-root[data-touch="1"][data-phase="ready"] .mod-toybox-mbottom,
+.mod-toybox-root[data-touch="1"][data-phase="weapon"] .mod-toybox-mwave,
+.mod-toybox-root[data-touch="1"][data-phase="weapon"] .mod-toybox-mhp,
+.mod-toybox-root[data-touch="1"][data-phase="weapon"] .mod-toybox-mbottom {
+  display: none;
+}
+
+/* 叠加 HUD 根：固定在舞台内，不随镜头滚动 */
+.mod-toybox-root[data-touch="1"] .mod-toybox-mhud {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: var(--tbx-hud-text);
+  font-family: var(--tbx-mono);
+  text-align: left;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 顶部：左 WAVE/剩余+分数 · 中 分段生命条 · 右 44px 终端按钮组 */
+.mod-toybox-mtop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: calc(5px + env(safe-area-inset-top, 0px)) 5px 0;
+  min-width: 0;
+}
+.mod-toybox-mwave {
+  flex: 0 0 auto;
+  min-width: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 5px 5px;
+  border-radius: 3px;
+  background: var(--tb-hud-bg);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.36);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.mod-toybox-mwave-row {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 8px;
+  color: var(--tbx-soft);
+}
+.mod-toybox-mwave-row i {
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--tbx-orange);
+}
+.mod-toybox-mwave-row b {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--tbx-lemon);
+  font-variant-numeric: tabular-nums;
+}
+.mod-toybox-mwave-row em {
+  font-style: normal;
+  color: rgba(255, 248, 232, 0.32);
+}
+.mod-toybox-mwave-row span b { font-size: 9px; color: var(--tbx-pink); }
+.mod-toybox-mscore {
+  display: block;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--tbx-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-toybox-mhp {
+  flex: 1 1 auto;
+  min-width: 54px;
+  max-width: 118px;
+  padding: 4px 5px 5px;
+  border-radius: 3px;
+  background: var(--tb-hud-bg);
+  box-shadow: inset 0 0 0 1px rgba(255, 143, 168, 0.42);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%, 0 calc(100% - 5px));
+  white-space: nowrap;
+}
+.mod-toybox-mhp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  margin-bottom: 3px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--tbx-pink);
+}
+.mod-toybox-mhp-head b {
+  font-size: 9px;
+  color: var(--tbx-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mod-toybox-mhp-track {
+  height: 9px;
+  padding: 1px;
+  background: #0b101b;
+  box-shadow: inset 0 0 0 1px rgba(255, 143, 168, 0.32);
+  overflow: hidden;
+}
+.mod-toybox-mhp-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: repeating-linear-gradient(90deg, #ff8fa8 0 5px, rgba(11, 16, 27, 0.55) 5px 7px);
+  transition: width 100ms linear;
+}
+.mod-toybox-mhp-track i.is-low {
+  background: repeating-linear-gradient(90deg, #ff5d6c 0 5px, rgba(11, 16, 27, 0.55) 5px 7px);
+}
+
+.mod-toybox-mactions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+.mod-toybox-mbtn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-radius: 3px !important;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  background: rgba(13, 19, 32, 0.9) !important;
+  box-shadow: inset 0 0 0 1px rgba(110, 203, 255, 0.62) !important;
+  color: #dff5ff !important;
+  font-family: var(--tbx-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.mod-toybox-mbtn:active {
+  background: rgba(110, 203, 255, 0.28) !important;
+}
+.mod-toybox-mbtn.mod-toybox-msfx.is-on,
+.mod-toybox-mbtn[data-fullscreen][aria-pressed="true"] {
+  color: var(--tbx-lemon) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.66) !important;
+}
+
+/* 底部叠加层：左单移动摇杆 · 右武器/弹药/充能/补给/换弹/大招 */
+.mod-toybox-mbottom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick {
+  position: absolute;
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: calc(96px * var(--tb-stick-scale, 1));
+  height: calc(96px * var(--tb-stick-scale, 1));
+  min-width: 76px;
+  min-height: 76px;
+  pointer-events: auto;
+  touch-action: none;
+  border: 2px solid rgba(110, 203, 255, 0.64);
+  background: rgba(20, 29, 46, 0.68);
+  box-shadow: inset 0 0 0 6px rgba(13, 19, 32, 0.42), 0 3px 0 rgba(8, 12, 20, 0.66);
+  opacity: var(--tb-control-opacity, 0.9);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick .mod-toybox-stick-label {
+  top: 7px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: rgba(223, 245, 255, 0.72);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick .mod-toybox-knob {
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-width: 2px;
+  box-shadow: 0 3px 0 #b83e58, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick.is-active {
+  border-color: var(--tbx-lemon);
+  background: rgba(31, 45, 70, 0.78);
+}
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick.is-active .mod-toybox-knob {
+  background: var(--tbx-lemon);
+  box-shadow: 0 2px 0 #b98a2c, inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.mod-toybox-maim {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  padding: 3px 6px;
+  border-radius: 2px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
+  background: rgba(13, 19, 32, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 232, 0.24);
+  color: var(--tbx-soft);
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.mod-toybox-maim.is-lock {
+  background: rgba(123, 224, 184, 0.92);
+  color: #12261d;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+.mod-toybox-maim[data-mode="move"] {
+  color: var(--tbx-lemon);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.58);
+}
+.mod-toybox-maim[data-mode="reload"] { color: var(--tbx-sky); }
+
+.mod-toybox-mstatus {
+  position: absolute;
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: min(168px, calc(50% - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 6px 6px;
+  border-radius: 3px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  background: rgba(13, 19, 32, 0.84);
+  box-shadow: inset 0 0 0 1px rgba(123, 224, 184, 0.4);
+  text-align: left;
+}
+.mod-toybox-mweapon {
+  display: block;
+  font-family: var(--tbx-sans);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--tbx-lemon);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-toybox-mstats {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 8px;
+  line-height: 1.2;
+  color: var(--tbx-soft);
+  white-space: nowrap;
+}
+.mod-toybox-mstats b {
+  color: var(--tbx-ink);
+  font-size: 9px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.mod-toybox-mstats b.is-empty { color: var(--tbx-pink); }
+.mod-toybox-mstatus-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+.mod-toybox-mreload {
+  min-width: 54px;
+  height: 32px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 248, 232, 0.36) !important;
+  border-radius: 3px !important;
+  background: rgba(36, 50, 74, 0.92) !important;
+  color: var(--tbx-ink) !important;
+  font-family: var(--tbx-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.mod-toybox-mreload.is-reloading {
+  color: var(--tbx-lemon) !important;
+  border-color: rgba(255, 224, 102, 0.62) !important;
+}
+.mod-toybox-mult {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 2px solid rgba(255, 248, 232, 0.28) !important;
+  border-radius: 50% !important;
+  background: rgba(30, 39, 57, 0.86) !important;
+  color: rgba(255, 248, 232, 0.52) !important;
+  font-family: var(--tbx-mono);
+  touch-action: manipulation;
+}
+.mod-toybox-mult span {
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.mod-toybox-mult em {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.mod-toybox-mult.is-ready {
+  color: #3b2a2a !important;
+  background: var(--tbx-lemon) !important;
+  border-color: #fff8e8 !important;
+  box-shadow: 0 3px 0 #b98a2c;
+}
+.mod-toybox-mult.is-ready::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px dashed rgba(255, 224, 102, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: tb-mult-ring 0.72s steps(2, end) infinite;
+}
+@keyframes tb-mult-ring {
+  50% { opacity: 0.35; }
+}
+
+/* 触屏窄屏 320：进一步压缩字号与左右面板，保证顶/底 HUD 不换行溢出 */
+@media (max-width: 344px) {
+  .mod-toybox-mtop { gap: 3px; padding-left: 3px; padding-right: 3px; }
+  .mod-toybox-mwave { min-width: 66px; padding: 3px 4px 4px; }
+  .mod-toybox-mscore { font-size: 10px; }
+  .mod-toybox-mactions { gap: 2px; }
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mbtn { width: 44px; min-width: 44px; font-size: 9px; }
+  .mod-toybox-mhp { min-width: 48px; padding: 3px 4px 4px; }
+  .mod-toybox-mhp-head { font-size: 7.5px; }
+  .mod-toybox-mhp-head b { font-size: 8px; }
+  .mod-toybox-mstatus { width: calc(50% - 14px); right: 5px; padding: 4px 4px 5px; }
+  .mod-toybox-mstatus-actions { gap: 4px; }
+  .mod-toybox-mreload { min-width: 46px; height: 32px; padding: 0 3px; font-size: 9px; }
+  .mod-toybox-mult { width: 50px; height: 50px; min-width: 50px; min-height: 50px; }
+  .mod-toybox-mstats { font-size: 7.5px; gap: 2px; }
+  .mod-toybox-mstats b { font-size: 8.5px; }
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mstick { left: 6px; }
+  .mod-toybox-maim { left: 8px; bottom: 108px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-toybox-mult.is-ready::after { animation: none; }
+  .mod-toybox-mhp-track i { transition: none; }
+}
+
+/* v7 手机端只保留游戏舞台：隐藏站点页头/游戏切换条/详情壳多余块，竖屏把舞台在整屏垂直居中 */
+body:has(.mod-toybox-root[data-touch="1"]) :is(.site-header, .site-footer, .detail-game-switch, .view-back, .detail-header) {
+  display: none !important;
+}
+.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"]) {
+  padding: 4px;
+}
+body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) :is(.detail-mount, .detail-shell) {
+  min-height: calc(100dvh - 8px);
+}
+body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .detail-mount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* v7 手机端沉浸舞台：锁住整屏滚动，隐藏侧边悬浮入口，舞台在整屏垂直居中 */
+html:has(.mod-toybox-root[data-touch="1"]),
+body:has(.mod-toybox-root[data-touch="1"]) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+body:has(.mod-toybox-root[data-touch="1"]) :is(.edge-rail, .assistant-edge) {
+  display: none !important;
+}
+body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .view--detail {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  height: 100dvh;
+  overflow: hidden;
+}
+body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .container.detail-shell {
+  min-height: 100dvh;
+  height: 100dvh;
+}
+body:has(.mod-toybox-root[data-touch="1"]:not([data-orientation="landscape"])) .detail-mount {
+  min-height: 100dvh;
+  height: 100dvh;
+}
+
+/* v7 主角走到角落时自动淡出叠在该区域的 HUD，防止长期遮挡；控件热区仍保留 */
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstick,
+.mod-toybox-root[data-touch="1"] .mod-toybox-maim,
+.mod-toybox-root[data-touch="1"] .mod-toybox-mstatus,
+.mod-toybox-root[data-touch="1"] .mod-toybox-mwave,
+.mod-toybox-root[data-touch="1"] .mod-toybox-mhp,
+.mod-toybox-root[data-touch="1"] .mod-toybox-mactions {
+  transition: opacity 90ms linear;
+}
+.mod-toybox-root[data-touch="1"].hud-dodge-left .mod-toybox-mstick,
+.mod-toybox-root[data-touch="1"].hud-dodge-left .mod-toybox-maim,
+.mod-toybox-root[data-touch="1"].hud-dodge-right .mod-toybox-mstatus {
+  opacity: 0.16 !important;
+}
+.mod-toybox-root[data-touch="1"].hud-dodge-top-left .mod-toybox-mwave,
+.mod-toybox-root[data-touch="1"].hud-dodge-top-mid .mod-toybox-mhp,
+.mod-toybox-root[data-touch="1"].hud-dodge-top-right .mod-toybox-mactions {
+  opacity: 0.22 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mstick,
+  .mod-toybox-root[data-touch="1"] .mod-toybox-maim,
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mstatus,
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mwave,
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mhp,
+  .mod-toybox-root[data-touch="1"] .mod-toybox-mactions {
+    transition: none;
+  }
+}
