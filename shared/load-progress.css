@@ -1,0 +1,326 @@
+/* ==========================================================================
+   Shared loading progress HUD
+   --------------------------------------------------------------------------
+   Terminal panel for lazy-loaded games / tools / gallery / sub-tools.
+   Prefix: .los-load-progress*. Uses theme tokens from style.css, no blur,
+   no backdrop-filter and no perpetual rAF. Minimal state: entry fade 220ms,
+   fill transform 160ms, scan stripe only while loading.
+   ========================================================================== */
+
+.los-load-progress {
+  --los-cyan: var(--cyan, #64e7ff);
+  --los-cyan-rgb: var(--cyan-rgb, 100, 231, 255);
+  --los-mint: var(--mint, #74ffd0);
+  --los-mint-rgb: var(--mint-rgb, 116, 255, 208);
+  position: relative;
+  display: grid;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  padding: 18px 20px 16px;
+  color: var(--text, #eef6ff);
+  background:
+    linear-gradient(rgba(var(--los-cyan-rgb), 0.035) 1px, transparent 1px) 0 0 / 100% 20px,
+    linear-gradient(90deg, rgba(var(--los-cyan-rgb), 0.03) 1px, transparent 1px) 0 0 / 20px 100%,
+    linear-gradient(145deg, #071422 0%, #050d18 58%, #06111d 100%);
+  border: 1px solid rgba(var(--los-cyan-rgb), 0.38);
+  border-radius: 2px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 0 0 1px rgba(155, 232, 255, 0.04);
+  isolation: isolate;
+  animation: los-progress-in var(--motion-standard, 220ms) var(--ease-standard, cubic-bezier(0.22, 0.8, 0.2, 1)) both;
+}
+
+.los-load-progress *,
+.los-load-progress *::before,
+.los-load-progress *::after {
+  box-sizing: border-box;
+}
+
+.los-load-progress__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.los-load-progress__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(172, 199, 225, 0.76);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.los-load-progress__dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  background: var(--los-mint);
+  box-shadow: 0 0 8px rgba(var(--los-mint-rgb), 0.55);
+}
+
+.los-load-progress__percent {
+  flex: 0 0 auto;
+  color: var(--los-mint);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.los-load-progress__title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  min-width: 0;
+}
+
+.los-load-progress__kicker {
+  color: var(--los-cyan);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.los-load-progress__title {
+  min-width: 0;
+  color: #f2fbff;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.los-load-progress__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.los-load-progress__stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 2px 7px;
+  color: rgba(180, 194, 216, 0.46);
+  background: rgba(3, 10, 18, 0.55);
+  border: 1px solid rgba(154, 199, 255, 0.15);
+  border-radius: 2px;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.los-load-progress__stage b {
+  color: inherit;
+  font-weight: 600;
+}
+
+.los-load-progress__stage[data-state="run"] {
+  color: var(--los-cyan);
+  background: rgba(var(--los-cyan-rgb), 0.065);
+  border-color: rgba(var(--los-cyan-rgb), 0.42);
+}
+
+.los-load-progress__stage[data-state="ok"] {
+  color: var(--los-mint);
+  background: rgba(var(--los-mint-rgb), 0.055);
+  border-color: rgba(var(--los-mint-rgb), 0.34);
+}
+
+.los-load-progress__track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  background: #030a12;
+  border: 1px solid rgba(var(--los-cyan-rgb), 0.26);
+  border-radius: 2px;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+.los-load-progress__track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 1px),
+    rgba(3, 10, 18, 0.78) calc(10% - 1px),
+    rgba(3, 10, 18, 0.78) 10%
+  );
+}
+
+.los-load-progress__fill {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-origin: left center;
+  transform: scaleX(0.08);
+  background: linear-gradient(90deg, rgba(var(--los-cyan-rgb), 0.62) 0%, var(--los-cyan) 38%, var(--los-mint) 100%);
+  transition: transform var(--motion-fast, 160ms) var(--ease-fast, ease-out);
+}
+
+.los-load-progress__scan {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(232, 253, 255, 0.22), transparent);
+  opacity: 0.62;
+  animation: los-progress-scan 1.8s linear infinite;
+}
+
+.los-load-progress__status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--text-soft, #b4c2d8);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.los-load-progress[data-slow="true"] .los-load-progress__status {
+  color: #ffd479;
+}
+
+.los-load-progress[data-state="error"] {
+  border-color: rgba(var(--danger-rgb, 255, 102, 143), 0.46);
+}
+
+.los-load-progress[data-state="error"] .los-load-progress__status,
+.los-load-progress[data-state="error"] .los-load-progress__percent {
+  color: var(--danger, #ff668f);
+}
+
+@keyframes los-progress-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes los-progress-scan {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(400%); }
+}
+
+/* Compact variant: collection sub-tools (mini-bay windows / rng stage) ---- */
+
+.los-load-progress--compact {
+  gap: 8px;
+  padding: 13px 14px 12px;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+.los-load-progress--compact .los-load-progress__percent {
+  font-size: 18px;
+}
+
+.los-load-progress--compact .los-load-progress__title {
+  font-size: 14px;
+}
+
+.los-load-progress--compact .los-load-progress__stages {
+  display: none;
+}
+
+.los-load-progress--compact .los-load-progress__track {
+  height: 7px;
+}
+
+.los-load-progress--compact .los-load-progress__status {
+  font-size: 10.5px;
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .los-load-progress:not(.los-load-progress--compact) {
+    gap: 9px;
+    padding: 14px 14px 12px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__code {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__percent {
+    font-size: 18px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__title {
+    font-size: 15px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__stages {
+    gap: 4px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__stage {
+    gap: 4px;
+    padding: 2px 5px;
+    font-size: 9px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__status {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-height: 520px) {
+  .los-load-progress:not(.los-load-progress--compact) {
+    gap: 7px;
+    padding: 12px 14px 11px;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__stages {
+    display: none;
+  }
+
+  .los-load-progress:not(.los-load-progress--compact) .los-load-progress__title {
+    font-size: 14px;
+  }
+}
+
+/* Accessibility / reduced motion ---------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .los-load-progress {
+    animation: none;
+  }
+
+  .los-load-progress__fill {
+    transition: none;
+  }
+
+  .los-load-progress__scan {
+    display: none;
+    animation: none;
+  }
+}

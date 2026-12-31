@@ -15,6 +15,7 @@ import {
 } from '../../shared/weather.js';
 import { MINI_BAY_TOOLS } from '../../data.js';
 import { MOTION } from '../../shared/motion.js';
+import { createLoadProgress, yieldForMount } from '../../shared/load-progress.js';
 
 export const id = 'mini-bay';
 export const title = '小工具舱';
@@ -752,7 +753,6 @@ export function mount(container, context = {}) {
     const host = document.createElement('div');
     host.className = 'mod-mb-host';
     host.dataset.mbHost = def.id;
-    host.innerHTML = '<p class="mod-mb-loading" role="status">正在装配小工具…</p>';
 
     const session = {
       id: def.id,
@@ -762,6 +762,8 @@ export function mount(container, context = {}) {
       host,
       cleanup: null,
       loadPromise: null,
+      loadToken: 0,
+      progress: null,
       loaded: false,
       failed: false,
       minimized: false,
@@ -780,21 +782,49 @@ export function mount(container, context = {}) {
     return session;
   }
 
+  function disposeSessionProgress(session) {
+    if (!session || !session.progress) return;
+    session.progress.dispose();
+    session.progress = null;
+  }
+
+  function startSessionProgress(session) {
+    disposeSessionProgress(session);
+    session.progress = createLoadProgress(session.host, {
+      variant: 'compact',
+      code: 'MINI_TOOL',
+      title: session.def.title
+    });
+    return session.progress;
+  }
+
+  function trackSessionTask(promise, progress, kind) {
+    return promise.then((result) => {
+      progress?.mark(kind);
+      return result;
+    });
+  }
+
   function ensureToolLoaded(session) {
     if (!session || session.loaded) return Promise.resolve();
     if (session.loadPromise) return session.loadPromise;
     const { def } = session;
+    if (session.failed) session.failed = false;
+    const token = ++session.loadToken;
+    const progress = startSessionProgress(session);
     const styleHref = new URL(def.style, import.meta.url).href;
-    if (session.failed) {
-      session.failed = false;
-      session.host.innerHTML = '<p class="mod-mb-loading" role="status">正在重新装配小工具…</p>';
-    }
-    session.loadPromise = Promise.all([ensureMiniStyle(styleHref), def.load()])
-      .then(([, module]) => {
-        if (disposed) return;
+    const styleTask = trackSessionTask(ensureMiniStyle(styleHref), progress, 'style');
+    const moduleTask = trackSessionTask(def.load(), progress, 'script');
+    session.loadPromise = Promise.all([styleTask, moduleTask])
+      .then(async ([, module]) => {
+        if (disposed || token !== session.loadToken) return;
         if (!module || typeof module.mount !== 'function') {
           throw new Error(`Mini tool "${def.id}" is missing mount(container).`);
         }
+        progress.phase('mount');
+        await yieldForMount();
+        if (disposed || token !== session.loadToken) return;
+        disposeSessionProgress(session);
         const toolCleanup = module.mount(session.host, {
           signal,
           onWeather: (result) => renderWeatherSummary(result)
@@ -804,10 +834,12 @@ export function mount(container, context = {}) {
         session.el.dataset.state = 'ready';
       })
       .catch((error) => {
-        if (disposed) return;
+        if (disposed || token !== session.loadToken) return;
         console.error(`[LOOSECK] Failed to mount mini tool "${def.id}":`, error);
         session.failed = true;
         session.loadPromise = null;
+        progress.fail();
+        disposeSessionProgress(session);
         session.host.innerHTML = '<p class="mod-mb-error" role="alert">这个小工具没有装配成功，请刷新页面或稍后再试。</p>';
       });
     return session.loadPromise;
@@ -1115,6 +1147,11 @@ export function mount(container, context = {}) {
     }
     session.closed = true;
     session.minimized = false;
+    if (!session.loaded) {
+      session.loadToken += 1;
+      session.loadPromise = null;
+      disposeSessionProgress(session);
+    }
     if (state.activeId === session.id) state.activeId = null;
     syncUI();
     if (getHashToolId() === session.id) {
@@ -1476,6 +1513,7 @@ export function mount(container, context = {}) {
       if (session.dragCleanup) {
         try { session.dragCleanup(); } catch {}
       }
+      disposeSessionProgress(session);
       if (typeof session.cleanup === 'function') {
         try { session.cleanup(); } catch (error) { console.error('[LOOSECK] 小工具清理失败：', error); }
       }

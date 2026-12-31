@@ -168,6 +168,7 @@
   </script>
   <link id="site-style" rel="stylesheet" href="style.css"
         onload="__looseckBoot.styleLoad(this)" onerror="__looseckBoot.styleError(this)">
+  <link id="load-progress-style" rel="stylesheet" href="shared/load-progress.css">
   <link id="assistant-style" rel="stylesheet" href="modules/assistant/assistant.css"
         onerror="__looseckBoot.assistantError(this)">
 </head>
@@ -898,6 +899,16 @@
             <li class="build-log__item">
               <div class="build-log__meta">
                 <time datetime="2026-12-31">2026.12.31</time>
+                <span class="build-log__tag">UI</span>
+              </div>
+              <div class="build-log__body">
+                <h4 class="build-log__title">通用加载进度条上线</h4>
+                <p>游戏、立绘馆与工具箱加载改为深蓝黑终端进度条：实时显示资源与装配阶段，慢网有提示，切页自动清理。</p>
+              </div>
+            </li>
+            <li class="build-log__item">
+              <div class="build-log__meta">
+                <time datetime="2026-12-31">2026.12.31</time>
                 <span class="build-log__tag">GAME</span>
               </div>
               <div class="build-log__body">
@@ -1378,7 +1389,7 @@
             </li>
           </ol>
           <div class="build-log__more-wrap">
-            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 39 条</button>
+            <button type="button" class="build-log__more" id="build-log-more" aria-controls="build-log-list" aria-expanded="false">展开更早的 41 条</button>
           </div>
         </section>
       </div>

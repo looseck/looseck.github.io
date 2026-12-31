@@ -1793,8 +1793,11 @@ svg {
    while their stylesheet/module arrive so the footer cannot jump into the
    viewport (and flash mid-page) before the real module mounts. */
 .view--catalog[data-view="gallery"]:has(> .view-shell > .module-load-state),
+.view--catalog[data-view="gallery"]:has(> .view-shell > .los-load-progress),
 .view--detail:has(> #game-view-root > .detail-shell > .detail-mount > .module-load-state),
-.view--detail:has(> #tool-view-root > .detail-shell > .detail-mount > .module-load-state) {
+.view--detail:has(> #game-view-root > .detail-shell > .detail-mount > .los-load-progress),
+.view--detail:has(> #tool-view-root > .detail-shell > .detail-mount > .module-load-state),
+.view--detail:has(> #tool-view-root > .detail-shell > .detail-mount > .los-load-progress) {
   min-height: 100vh;
   min-height: 100svh;
 }

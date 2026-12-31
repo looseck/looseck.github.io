@@ -12,6 +12,7 @@
 import { RNG_TOOLS } from '../../data.js';
 import { MOTION } from '../../shared/motion.js';
 import { prefersReducedMotion } from '../../shared/dom.js';
+import { createLoadProgress, yieldForMount } from '../../shared/load-progress.js';
 import { bindSegmented } from './rng-arcade/util.js';
 import { createSfx } from './rng-arcade/sfx.js';
 
@@ -242,6 +243,7 @@ export function mount(container, context = {}) {
   let disposed = false;
   let activeId = null;
   let activeCleanup = null;
+  let activeProgress = null;
   let loadSeq = 0;
   let stageEnterTimer = 0;
   let wallReturnTimer = 0;
@@ -445,8 +447,22 @@ export function mount(container, context = {}) {
     if (stageDesc) stageDesc.textContent = def.desc;
   }
 
+  function disposeActiveProgress() {
+    if (!activeProgress) return;
+    activeProgress.dispose();
+    activeProgress = null;
+  }
+
+  function trackToolTask(promise, progress, kind) {
+    return promise.then((result) => {
+      progress?.mark(kind);
+      return result;
+    });
+  }
+
   function teardownActiveTool() {
     loadSeq += 1;
+    disposeActiveProgress();
     if (typeof activeCleanup === 'function') {
       try {
         activeCleanup();
@@ -461,24 +477,33 @@ export function mount(container, context = {}) {
   }
 
   function ensureToolLoaded(def, seq) {
+    const progress = activeProgress;
+    if (!progress) return;
     const styleHref = new URL(def.style, import.meta.url).href;
-    Promise.all([ensureToolStyle(styleHref), def.load()])
-      .then(([, module]) => {
+    const styleTask = trackToolTask(ensureToolStyle(styleHref), progress, 'style');
+    const moduleTask = trackToolTask(def.load(), progress, 'script');
+    Promise.all([styleTask, moduleTask])
+      .then(async ([, module]) => {
         if (disposed || seq !== loadSeq) return;
         if (!module || typeof module.mount !== 'function') {
           throw new Error(`RNG tool "${def.id}" is missing mount(container).`);
         }
-        host.replaceChildren();
+        progress.phase('mount');
+        await yieldForMount();
+        if (disposed || seq !== loadSeq) return;
+        disposeActiveProgress();
         const cleanup = module.mount(host, { close: () => closeTool(), sfx });
         activeCleanup = typeof cleanup === 'function' ? cleanup : null;
         host.dataset.state = 'ready';
-        // The mounted cabinet is taller than the loading line; land on the
+        // The mounted cabinet is taller than the loading panel; land on the
         // stage again now that the page can scroll far enough.
         queueStageScroll(stageScrollMode);
       })
       .catch((error) => {
         if (disposed || seq !== loadSeq) return;
         console.error(`[LOOSECK] Failed to mount RNG tool "${def.id}":`, error);
+        progress.fail();
+        disposeActiveProgress();
         host.dataset.state = 'error';
         host.innerHTML = '<p class="mod-rng-error" role="alert">这台机台没有接通成功，请返回机台墙后再试一次。</p>';
       });
@@ -515,7 +540,12 @@ export function mount(container, context = {}) {
     cardRefs.forEach((card, key) => card.setAttribute('aria-expanded', String(key === def.id)));
     host.dataset.tool = def.id;
     host.dataset.state = 'loading';
-    host.innerHTML = `<p class="mod-rng-loading" role="status">正在接通「${def.title}」机台…</p>`;
+    disposeActiveProgress();
+    activeProgress = createLoadProgress(host, {
+      variant: 'compact',
+      code: 'RNG_CABINET',
+      title: def.title
+    });
 
     const seq = ++loadSeq;
     ensureToolLoaded(def, seq);
@@ -596,6 +626,7 @@ export function mount(container, context = {}) {
     if (disposed) return;
     disposed = true;
     loadSeq += 1;
+    disposeActiveProgress();
     if (stageEnterTimer) window.clearTimeout(stageEnterTimer);
     if (wallReturnTimer) window.clearTimeout(wallReturnTimer);
     if (stageScrollRaf) window.cancelAnimationFrame(stageScrollRaf);

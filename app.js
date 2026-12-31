@@ -14,6 +14,7 @@ import { initMobileNav } from './shared/mobile-nav.js';
 import { enhanceSelect } from './shared/select.js';
 import { readJSON, writeJSON } from './shared/storage.js';
 import { initModeIndicator } from './shared/mode-indicator.js';
+import { createLoadProgress, yieldForMount } from './shared/load-progress.js';
 
 /* --------------------------------------------------------------------------
    Module registry
@@ -108,6 +109,35 @@ function loadModuleStyle(kind, id) {
   return loadStyleHref(MODULE_STYLES[kind]?.[id]);
 }
 
+function beginLoadProgress(host, options) {
+  if (activeLoadProgress) {
+    activeLoadProgress.dispose();
+    activeLoadProgress = null;
+  }
+  if (!(host instanceof Element)) return null;
+  activeLoadProgress = createLoadProgress(host, options);
+  return activeLoadProgress;
+}
+
+function releaseLoadProgress(progress) {
+  if (!progress) return;
+  if (activeLoadProgress === progress) activeLoadProgress = null;
+  progress.dispose();
+}
+
+function disposeLoadProgress() {
+  if (!activeLoadProgress) return;
+  activeLoadProgress.dispose();
+  activeLoadProgress = null;
+}
+
+function trackLoadTask(promise, progress, kind) {
+  return promise.then((result) => {
+    progress?.mark(kind);
+    return result;
+  });
+}
+
 const BASE_TITLE = 'looseck';
 const VIEW_NAMES = {
   portals: '首页',
@@ -154,6 +184,7 @@ const zhCollator = new Intl.Collator('zh-CN', {
 });
 
 let cleanupCurrent = null;
+let activeLoadProgress = null;
 let routeVersion = 0;
 let viewLeaveTimer = 0;
 let viewEnterTimer = 0;
@@ -425,9 +456,10 @@ export function renderModule(kind, id, subId = null) {
     return;
   }
 
-  const loadState = item.status === 'wip'
+  const isWip = item.status === 'wip';
+  const loadState = isWip
     ? `<div class="module-load-state" role="status"><strong>正在接入中</strong><span>该模块仍在组装，完成后会出现在这里。</span></div>`
-    : '<p class="module-load-state" role="status">正在加载模块…</p>';
+    : '';
 
   root.innerHTML = renderDetailShell({
     listRoute,
@@ -442,16 +474,28 @@ export function renderModule(kind, id, subId = null) {
   });
   if (isGame) hydrateGameSwitcher(root, item.id);
 
-  if (item.status === 'wip') return;
+  if (isWip) return;
+
+  const mountElement = root.querySelector('[data-module-mount]');
+  const progress = beginLoadProgress(mountElement, {
+    variant: 'detail',
+    code: isGame ? 'GAME_MODULE' : 'TOOL_MODULE',
+    title: item.title
+  });
+  if (mountElement) scheduleDetailAutoScroll(mountElement, currentVersion);
 
   const loader = registry[id];
   if (typeof loader !== 'function') {
+    releaseLoadProgress(progress);
     setDetailError(root, listRoute, listLabel, '模块未注册', '列表数据与模块注册表不一致，暂时无法进入。', id);
     return;
   }
 
-  Promise.all([loadModuleStyle(kind, id), loader()])
-    .then(([, module]) => {
+  const styleTask = trackLoadTask(loadModuleStyle(kind, id), progress, 'style');
+  const moduleTask = trackLoadTask(loader(), progress, 'script');
+
+  Promise.all([styleTask, moduleTask])
+    .then(async ([, module]) => {
       if (currentVersion !== routeVersion) return;
 
       if (
@@ -464,10 +508,15 @@ export function renderModule(kind, id, subId = null) {
         throw new Error('Module metadata does not match data.js or the registry.');
       }
 
-      const mountElement = root.querySelector('[data-module-mount]');
-      if (!mountElement) return;
+      const currentMountElement = root.querySelector('[data-module-mount]');
+      if (!currentMountElement) return;
 
-      const cleanup = module.mount(mountElement, { subId: subId || null });
+      progress?.phase('mount');
+      await yieldForMount();
+      if (currentVersion !== routeVersion) return;
+
+      releaseLoadProgress(progress);
+      const cleanup = module.mount(currentMountElement, { subId: subId || null });
       if (typeof cleanup !== 'function') {
         throw new Error('mount(container) must return a cleanup function.');
       }
@@ -478,10 +527,12 @@ export function renderModule(kind, id, subId = null) {
       }
 
       cleanupCurrent = cleanup;
-      scheduleDetailAutoScroll(mountElement, currentVersion);
+      scheduleDetailAutoScroll(currentMountElement, currentVersion);
     })
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
+      progress?.fail();
+      releaseLoadProgress(progress);
       console.error(`[LOOSECK] Failed to mount ${kind}/${id}:`, error);
       setDetailError(root, listRoute, listLabel, '模块加载失败', '模块没有正确完成挂载，请返回后重试。', id);
     });
@@ -946,16 +997,28 @@ function renderGallery(heroId, { restoreListScroll = false } = {}) {
   const root = galleryViewRoot;
   if (!root) return;
 
-  root.innerHTML = '<p class="module-load-state" role="status">正在加载立绘馆…</p>';
+  const progress = beginLoadProgress(root, {
+    variant: 'gallery',
+    code: 'GALLERY_MODULE',
+    title: '立绘馆'
+  });
 
   const currentVersion = routeVersion;
-  Promise.all([loadStyleHref(GALLERY_STYLES), GALLERY_MODULE()])
-    .then(([, module]) => {
+  const styleTask = trackLoadTask(loadStyleHref(GALLERY_STYLES), progress, 'style');
+  const moduleTask = trackLoadTask(GALLERY_MODULE(), progress, 'script');
+
+  Promise.all([styleTask, moduleTask])
+    .then(async ([, module]) => {
       if (currentVersion !== routeVersion) return;
       if (!module || module.id !== 'gallery' || typeof module.mount !== 'function') {
         throw new Error('Gallery module metadata does not match the registry.');
       }
 
+      progress?.phase('mount');
+      await yieldForMount();
+      if (currentVersion !== routeVersion) return;
+
+      releaseLoadProgress(progress);
       const cleanup = module.mount(root, {
         heroId: heroId || null,
         restoreListScroll: restoreListScroll === true
@@ -973,12 +1036,15 @@ function renderGallery(heroId, { restoreListScroll = false } = {}) {
     })
     .catch((error) => {
       if (currentVersion !== routeVersion) return;
+      progress?.fail();
+      releaseLoadProgress(progress);
       console.error('[LOOSECK] Failed to mount gallery:', error);
       root.innerHTML = '<p class="module-load-state module-load-state--error" role="alert">立绘馆模块加载失败，请刷新页面后重试。</p>';
     });
 }
 
 function cleanupModule() {
+  disposeLoadProgress();
   if (typeof cleanupCurrent === 'function') {
     try {
       cleanupCurrent();
