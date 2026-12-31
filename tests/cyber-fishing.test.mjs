@@ -423,12 +423,12 @@ try {
     const stage = document.querySelector('.mod-cf-stage').getBoundingClientRect();
     const bar = document.querySelector('.mod-cf-bottom').getBoundingClientRect();
     const top = document.querySelector('.mod-cf-top').getBoundingClientRect();
-    const rodSheetHidden = document.querySelector('[data-rodsheet]').hidden;
+    const rodSheetClosed = !document.querySelector('[data-rodsheet]').classList.contains('is-open');
     const hasOldPanel = Boolean(document.querySelector('.mod-cf-rods, .mod-cf-spots, .mod-cf-meters'));
     return {
       w: canvas.width, h: canvas.height,
       smooth: ctx.imageSmoothingEnabled,
-      btns, rodSheetHidden, hasOldPanel,
+      btns, rodSheetClosed, hasOldPanel,
       stage: { w: stage.width, h: stage.height },
       bar: { h: bar.height },
       topH: top.height,
@@ -447,7 +447,7 @@ try {
   check('主舞台是视觉中心：画布高度显著大于底部栏与顶部状态栏',
     mountInfo.stage.h > mountInfo.bar.h * 2.2 && mountInfo.stage.h > mountInfo.topH * 4 && mountInfo.stage.w >= 700,
     JSON.stringify({ stage: `${Math.round(mountInfo.stage.w)}×${Math.round(mountInfo.stage.h)}`, bar: Math.round(mountInfo.bar.h), top: Math.round(mountInfo.topH) }));
-  check('旧的常驻 2×2 鱼竿面板与旧钓点/张力面板已移除，鱼竿改为浮层', mountInfo.hasOldPanel === false && mountInfo.rodSheetHidden === true);
+  check('旧的常驻 2×2 鱼竿面板与旧钓点/张力面板已移除，鱼竿改为浮层', mountInfo.hasOldPanel === false && mountInfo.rodSheetClosed === true);
   check('顶部轻量状态：金币 / 等级经验 / 钓点 / 潮汐 / 音效 / 震动（≤8 个胶囊，高度 ≤44px）',
     mountInfo.chips <= 8 && mountInfo.topH <= 44, `${mountInfo.chips} / ${mountInfo.topH.toFixed(1)}px`);
 
@@ -858,7 +858,7 @@ try {
     const overlay = document.querySelector('[data-rodsheet]');
     const items = [...overlay.querySelectorAll('[data-rod]')].map((b) => ({ id: b.dataset.rod, active: b.classList.contains('is-active'), text: b.textContent.replace(/\\s+/g, ' ').trim(), h: b.getBoundingClientRect().height }));
     const close = overlay.querySelector('[data-close-rods]').getBoundingClientRect();
-    return { hidden: overlay.hidden, items, close: { w: close.width, h: close.height }, paused: ${HOOK}.snapshot().paused };
+    return { hidden: !overlay.classList.contains('is-open'), items, close: { w: close.width, h: close.height }, paused: ${HOOK}.snapshot().paused };
   })()`);
   check('点「钓鱼竿」打开浮层：列出 4 档鱼竿、显示价格/解锁/使用中，打开时暂停钓鱼',
     sheet.hidden === false && sheet.items.length === 4 && sheet.items[0].active === true
@@ -912,8 +912,8 @@ try {
   })()`);
   check('画布手持鱼竿区域随鱼竿切换实际重绘（像素哈希变化）', canvasHash !== canvasHash2, `${canvasHash} → ${canvasHash2}`);
   await js(`(() => { ${HOOK}.openRodSheet(false); return true; })()`);
-  const closedSheet = await js(`({ hidden: document.querySelector('[data-rodsheet]').hidden, paused: ${HOOK}.snapshot().paused })`);
-  check('关闭鱼竿浮层后恢复游戏（不再暂停）', closedSheet.hidden === true && closedSheet.paused === false);
+  const closedSheet = await js(`({ hidden: document.querySelector('[data-rodsheet]').classList.contains('is-open'), paused: ${HOOK}.snapshot().paused })`);
+  check('关闭鱼竿浮层后恢复游戏（不再暂停）', closedSheet.hidden === false && closedSheet.paused === false);
   await js(`(() => { ${HOOK}.setCoins(${won.coins}); return true; })()`);
 
   /* ---------------------- 图鉴浮层 ---------------------- */
@@ -926,15 +926,285 @@ try {
     const tabButtons = [...sheetEl.querySelectorAll('[data-tab]')].map((b) => ({ tab: b.dataset.tab, text: b.textContent.trim(), h: b.getBoundingClientRect().height }));
     sheetEl.querySelector('[data-tab="junk"]').click();
     const junkItems = [...sheetEl.querySelectorAll('.mod-cf-dexitem')];
-    return { hidden: sheetEl.hidden, fishCount: fishItems.length, unknown, tabButtons, junkCount: junkItems.length };
+    return { hidden: !sheetEl.classList.contains('is-open'), fishCount: fishItems.length, unknown, tabButtons, junkCount: junkItems.length };
   })()`);
   check('点「图鉴」打开浮层：鱼 24 格 + 电子垃圾 12 格独立页签，未收录显示 ???',
     dex.hidden === false && dex.fishCount === 24 && dex.junkCount === 12 && dex.unknown > 0
       && dex.tabButtons.length === 2 && dex.tabButtons.every((b) => b.h >= 40) && dexBtn.endsWith('/36'),
     JSON.stringify({ fish: dex.fishCount, junk: dex.junkCount, unknown: dex.unknown, label: dexBtn }));
   await js(`(() => { document.querySelector('[data-close-sheet]').click(); return true; })()`);
-  const closeDex = await js(`({ hidden: document.querySelector('[data-sheet]').hidden, paused: ${HOOK}.snapshot().paused })`);
-  check('图鉴浮层可关闭并恢复游戏', closeDex.hidden === true && closeDex.paused === false);
+  const closeDex = await js(`({ hidden: document.querySelector('[data-sheet]').classList.contains('is-open'), paused: ${HOOK}.snapshot().paused })`);
+  check('图鉴浮层可关闭并恢复游戏', closeDex.hidden === false && closeDex.paused === false);
+
+
+  /* =====================================================================
+     二·六、图鉴浮层：层级 / 遮罩 / 闪屏 / 滚动穿透 / 手势隔离
+     ===================================================================== */
+  await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  await waitFor(`Boolean(${HOOK})`, 8000);
+  await sleep(120);
+
+  // 关闭状态：不用 display:none 切换，靠 visibility / opacity / pointer-events（等退场过渡结束后再看）
+  await sleep(260);
+  const closedOverlay = await js(`(() => {
+    const el = document.querySelector('[data-sheet]');
+    const cs = getComputedStyle(el);
+    return { parent: el.parentElement === document.body, display: cs.display, vis: cs.visibility, op: parseFloat(cs.opacity), pe: cs.pointerEvents, open: el.classList.contains('is-open'), locked: document.documentElement.classList.contains('mod-cf-modal-open') };
+  })()`);
+  check('图鉴浮层挂在 body 顶层、关闭态用 visibility/opacity/pointer-events 隐藏（不切换 display，不会有空窗闪屏）',
+    closedOverlay.parent === true && closedOverlay.display === 'flex' && closedOverlay.vis === 'hidden' && closedOverlay.op === 0 && closedOverlay.pe === 'none'
+      && closedOverlay.open === false && closedOverlay.locked === false,
+    JSON.stringify(closedOverlay));
+
+  // 先把页面滚到中间，打开图鉴
+  await js(`(() => { window.scrollTo(0, 96); ${HOOK}.openCodex(true); return true; })()`);
+  await sleep(260);
+  const layer = await js(`(() => {
+    const sheetEl = document.querySelector('[data-sheet]');
+    const mask = sheetEl.querySelector('[data-mask]');
+    const drawer = sheetEl.querySelector('.mod-cf-drawer');
+    const h = ${HOOK};
+    const s = h.snapshot();
+    const r = sheetEl.getBoundingClientRect();
+    const mr = mask.getBoundingClientRect();
+    const shell = document.querySelector('.mod-cf');
+    const fab = document.querySelector('.cmd-fab, .appearance-fab, .edge-rail');
+    const footer = document.querySelector('footer');
+    const z = Number(getComputedStyle(sheetEl).zIndex);
+    const zOf = (el) => (el ? Number(getComputedStyle(el).zIndex) || 0 : 0);
+    const pts = [[2, 2], [innerWidth - 3, 2], [innerWidth / 2, 8], [3, innerHeight / 2], [innerWidth - 4, innerHeight - 4]];
+    const hits = pts.map(([x, y]) => { const el = document.elementFromPoint(x, y); return Boolean(el && el.closest('[data-sheet]')); });
+    const dcs = getComputedStyle(drawer);
+    return {
+      parentIsBody: sheetEl.parentElement === document.body,
+      maskCovers: Math.abs(mr.width - innerWidth) <= 1 && Math.abs(mr.height - innerHeight) <= 1 && mr.top <= 0.5 && mr.left <= 0.5,
+      overlayCovers: Math.abs(r.width - innerWidth) <= 1 && Math.abs(r.height - innerHeight) <= 1,
+      hits, z, fabZ: zOf(fab), footerZ: zOf(footer), shellZ: zOf(shell),
+      open: sheetEl.classList.contains('is-open'), vis: getComputedStyle(sheetEl).visibility,
+      drawerBgImage: dcs.backgroundImage, drawerBgColor: dcs.backgroundColor, drawerOpacity: dcs.opacity,
+      maskBg: getComputedStyle(mask).backgroundColor, maskZ: zOf(mask), drawerZ: zOf(drawer),
+      drawerDisplay: dcs.display, drawerFlexDir: dcs.flexDirection, drawerOverflow: dcs.overflow,
+      paused: s.paused, scrollLocked: s.scrollLocked, htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      bgInert: Boolean(shell.inert || shell.closest('[inert]')), bgAria: shell.closest('[aria-hidden="true"]') !== null,
+      bgPE: getComputedStyle(shell).pointerEvents,
+      fabLocked: fab ? Boolean(fab.inert || fab.closest('[inert]')) : true,
+      footerLocked: footer ? Boolean(footer.inert || footer.closest('[inert]')) : true,
+      title: drawer.querySelector('.mod-cf-drawer-title')?.textContent.replace(/\\s+/g, ' ').trim(),
+      scrollY: Math.round(window.scrollY)
+    };
+  })()`);
+  const alphaOf = (rgb) => { const m = /rgba?\(([^)]+)\)/.exec(rgb || ''); if (!m) return 1; const p = m[1].split(',').map(Number); return p.length > 3 ? p[3] : 1; };
+  check('图鉴打开：独立遮罩层覆盖全屏且层级压过主舞台 / 底栏 / 页脚 / 右侧悬浮件，四角命中测试全落在浮层内',
+    layer.parentIsBody && layer.maskCovers && layer.overlayCovers && layer.hits.every(Boolean)
+      && layer.open && layer.vis === 'visible' && layer.z >= 8000 && layer.z > layer.fabZ && layer.z > layer.footerZ && layer.z > layer.shellZ
+      && layer.maskZ < layer.drawerZ,
+    JSON.stringify({ hits: layer.hits, z: layer.z, fabZ: layer.fabZ, footerZ: layer.footerZ, maskCovers: layer.maskCovers, overlayCovers: layer.overlayCovers }));
+  check('图鉴面板为不透明深色实底渐变（遮罩 alpha ≥ 0.85）、面板不透明不露底层文字',
+    alphaOf(layer.maskBg) >= 0.85 && /rgb\(\s*(1[0-9]|[1-9]),/.test(layer.drawerBgImage) && !/rgba\([^)]*0\.[0-8]\d*\)/.test(layer.drawerBgImage)
+      && layer.drawerOpacity === '1' && layer.drawerDisplay === 'flex' && layer.drawerFlexDir === 'column' && layer.drawerOverflow === 'hidden',
+    JSON.stringify({ maskBg: layer.maskBg, drawerBg: layer.drawerBgImage.slice(0, 90), flex: layer.drawerFlexDir }));
+  check('图鉴打开：游戏保持暂停、底层页面锁滚动（html overflow hidden）、主壳 / 页脚 / 悬浮件 inert + aria-hidden + pointer-events:none',
+    layer.paused === true && layer.scrollLocked === true && layer.htmlOverflow === 'hidden'
+      && layer.bgInert === true && layer.bgAria === true && layer.bgPE === 'none'
+      && layer.fabLocked === true && layer.footerLocked === true,
+    JSON.stringify({ paused: layer.paused, locked: layer.scrollLocked, htmlOverflow: layer.htmlOverflow, inert: layer.bgInert, pe: layer.bgPE, fab: layer.fabLocked, footer: layer.footerLocked, scrollY: layer.scrollY }));
+  check('图鉴面板标题与进度清晰（图鉴 N/36），面板采用固定头 + 内部滚动结构',
+    /^图鉴 \d+\/36$/.test(layer.title || ''), layer.title);
+
+  // 结构：列表是独立滚动容器，overscroll contain，标题栏不参与滚动
+  const sc = await js(`(() => {
+    const dex = document.querySelector('[data-sheet] [data-dex]');
+    const drawer = document.querySelector('[data-sheet] .mod-cf-drawer');
+    const head = document.querySelector('[data-sheet] .mod-cf-drawer-head');
+    const tabs = document.querySelector('[data-sheet] .mod-cf-tabs');
+    const cs = getComputedStyle(dex);
+    const ds = getComputedStyle(drawer);
+    return {
+      overflowY: cs.overflowY, overscroll: cs.overscrollBehavior, touchAction: cs.touchAction, maxH: cs.maxHeight,
+      scrollable: dex.scrollHeight > dex.clientHeight + 4, flexGrow: cs.flexGrow || cs.flex,
+      drawerMaxH: ds.maxHeight, headFlex: getComputedStyle(head).flexGrow, tabsFlex: getComputedStyle(tabs).flexGrow,
+      headH: Math.round(head.getBoundingClientRect().height), tabsH: Math.round(tabs.getBoundingClientRect().height),
+      closeH: Math.round(document.querySelector('[data-sheet] [data-close-sheet]').getBoundingClientRect().height),
+      drawerRect: (() => { const r = drawer.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; })(),
+      vh: window.innerHeight
+    };
+  })()`);
+  check('图鉴列表为独立滚动容器（overflow-y:auto + overscroll-behavior:contain + touch-action:pan-y）、最大高度受视口约束、标题 / 页签固定不滚动',
+    sc.overflowY === 'auto' && sc.overscroll === 'contain' && sc.touchAction === 'pan-y' && sc.maxH === 'none'
+      && sc.scrollable === true && sc.headFlex === '0' && sc.tabsFlex === '0'
+      && sc.closeH >= 44 && sc.drawerRect.top >= 0 && sc.drawerRect.bottom <= sc.vh + 1
+      && parseFloat(sc.drawerMaxH) <= sc.vh && parseFloat(sc.drawerMaxH) >= 300,
+    JSON.stringify(sc));
+
+  // 真实触摸上滑：只滚图鉴列表，页面滚动位置不变，底层不触发抛竿 / 收线
+  const beforeSwipe = await js(`(() => {
+    const dex = document.querySelector('[data-sheet] [data-dex]');
+    const r = dex.getBoundingClientRect();
+    const s = ${HOOK}.snapshot();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height * 0.72), y2: Math.round(r.top + r.height * 0.22),
+      top: dex.scrollTop, pageY: window.scrollY, phase: s.phase, stageTop: Math.round(document.querySelector('.mod-cf-stage').getBoundingClientRect().top), hint: s.hint };
+  })()`);
+  await t.touch('touchStart', [{ x: beforeSwipe.x, y: beforeSwipe.y }]);
+  for (let i = 1; i <= 8; i += 1) {
+    await t.touch('touchMove', [{ x: beforeSwipe.x, y: Math.round(beforeSwipe.y + (beforeSwipe.y2 - beforeSwipe.y) * i / 8) }]);
+    await sleep(16);
+  }
+  await t.touch('touchEnd', []);
+  await sleep(260);
+  const afterSwipe = await js(`(() => {
+    const dex = document.querySelector('[data-sheet] [data-dex]');
+    const s = ${HOOK}.snapshot();
+    return { top: Math.round(dex.scrollTop), pageY: Math.round(window.scrollY), phase: s.phase, hint: s.hint, paused: s.paused,
+      overlayOpen: document.querySelector('[data-sheet]').classList.contains('is-open'), headTop: Math.round(document.querySelector('[data-sheet] .mod-cf-drawer-head').getBoundingClientRect().top) };
+  })()`);
+  check('手机真实触摸上滑图鉴列表：只滚动图鉴列表，底层页面滚动位置不动、不触发抛竿 / 收线、面板保持打开',
+    afterSwipe.top > beforeSwipe.top + 40 && afterSwipe.pageY === beforeSwipe.pageY
+      && afterSwipe.phase === beforeSwipe.phase && afterSwipe.paused === true && afterSwipe.overlayOpen === true
+      && afterSwipe.hint === beforeSwipe.hint,
+    JSON.stringify({ before: beforeSwipe.top, after: afterSwipe.top, pageY: [beforeSwipe.pageY, afterSwipe.pageY], phase: [beforeSwipe.phase, afterSwipe.phase] }));
+  check('滚动图鉴列表时标题栏 / 页签固定在面板顶部不随列表移动',
+    Math.abs(afterSwipe.headTop - sc.drawerRect.top) <= 16, JSON.stringify({ headTop: afterSwipe.headTop, drawerTop: sc.drawerRect.top }));
+
+  // 滑到图鉴底部后继续上滑：不带动底层页面
+  const atBottom = await js(`(() => {
+    const dex = document.querySelector('[data-sheet] [data-dex]');
+    dex.scrollTop = dex.scrollHeight;
+    const r = dex.getBoundingClientRect();
+    return { top: Math.round(dex.scrollTop), max: Math.round(dex.scrollHeight - dex.clientHeight), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height * 0.7), y2: Math.round(r.top + r.height * 0.25), pageY: window.scrollY };
+  })()`);
+  await t.touch('touchStart', [{ x: atBottom.x, y: atBottom.y }]);
+  for (let i = 1; i <= 8; i += 1) {
+    await t.touch('touchMove', [{ x: atBottom.x, y: Math.round(atBottom.y + (atBottom.y2 - atBottom.y) * i / 8) }]);
+    await sleep(16);
+  }
+  await t.touch('touchEnd', []);
+  await sleep(240);
+  const afterBottom = await js(`(() => ({ pageY: Math.round(window.scrollY), top: Math.round(document.querySelector('[data-sheet] [data-dex]').scrollTop), open: document.querySelector('[data-sheet]').classList.contains('is-open'), phase: ${HOOK}.snapshot().phase }))()`);
+  check('图鉴滑到底后继续上滑：滚动链不透传，底层页面位置不变、浮层不关闭',
+    afterBottom.pageY === atBottom.pageY && afterBottom.top >= atBottom.max - 2 && afterBottom.open === true && afterBottom.phase === 'ready',
+    JSON.stringify({ pageY: [atBottom.pageY, afterBottom.pageY], top: [atBottom.top, atBottom.max] }));
+
+  // 遮罩 / 空白区域 / 面板点击不关闭；拖动列表不误触点击；标签可正常点
+  const interactions = await js(`(() => {
+    const sheetEl = document.querySelector('[data-sheet]');
+    const drawer = sheetEl.querySelector('.mod-cf-drawer');
+    const h = ${HOOK};
+    // 面板空白处 & 卡片空白处点击：不关闭
+    drawer.click();
+    sheetEl.querySelector('.mod-cf-dexitem').click();
+    const afterBlank = { open: sheetEl.classList.contains('is-open'), kind: h.snapshot().overlays.codex };
+    // 拖动列表（位移 > 8px）后合成的 click 不应切换页签
+    const tabJunk = sheetEl.querySelector('[data-tab="junk"]');
+    const tabFish = sheetEl.querySelector('[data-tab="fish"]');
+    tabFish.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 11, clientX: 120, clientY: 200 }));
+    tabFish.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 11, clientX: 120, clientY: 244 }));
+    tabFish.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 11, clientX: 120, clientY: 244 }));
+    tabJunk.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    const afterDrag = { selected: sheetEl.querySelector('[data-tab][aria-selected="true"]').dataset.tab, items: sheetEl.querySelectorAll('.mod-cf-dexitem').length };
+    // 正常点页签：可切换
+    tabJunk.click();
+    const afterTap = { selected: sheetEl.querySelector('[data-tab][aria-selected="true"]').dataset.tab, items: sheetEl.querySelectorAll('.mod-cf-dexitem').length };
+    return { afterBlank, afterDrag, afterTap };
+  })()`);
+  check('点击遮罩以外的面板空白 / 卡片空白不会关闭图鉴；拖动列表（位移 >8px）不会误触切换页签；正常点击页签可切换 12 格电子垃圾',
+    interactions.afterBlank.open === true && interactions.afterBlank.kind === true
+      && interactions.afterDrag.selected === 'fish' && interactions.afterDrag.items === 24
+      && interactions.afterTap.selected === 'junk' && interactions.afterTap.items === 12,
+    JSON.stringify(interactions));
+
+  // 点遮罩关闭：恢复底层滚动 / inert / 交互 / 游戏
+  const closeByMask = await js(`(() => {
+    const sheetEl = document.querySelector('[data-sheet]');
+    const shell = document.querySelector('.mod-cf');
+    sheetEl.querySelector('[data-mask]').click();
+    return { open: sheetEl.classList.contains('is-open'), classes: sheetEl.className,
+      locked: document.documentElement.classList.contains('mod-cf-modal-open'), htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      inert: Boolean(shell.inert), aria: shell.getAttribute('aria-hidden'), pe: shell.style.pointerEvents,
+      paused: ${HOOK}.snapshot().paused, overlays: ${HOOK}.snapshot().overlays, bottomDisabled: [...document.querySelectorAll('.mod-cf-bottom button')].some((b) => b.disabled),
+      scrollY: Math.round(window.scrollY), phase: ${HOOK}.snapshot().phase };
+  })()`);
+  check('点击遮罩可关闭图鉴：恢复底层滚动与交互（inert / aria-hidden / pointer-events 全部还原）、游戏从暂停恢复、页面滚动位置不跳动',
+    closeByMask.open === false && closeByMask.locked === false && closeByMask.htmlOverflow !== 'hidden'
+      && closeByMask.inert === false && closeByMask.aria === null && closeByMask.pe === ''
+      && closeByMask.paused === false && closeByMask.overlays.codex === false && closeByMask.bottomDisabled === false
+      && closeByMask.scrollY === layer.scrollY && closeByMask.phase === 'ready',
+    JSON.stringify({ ...closeByMask, classes: undefined }));
+  const scrollBefore = await js(`(() => { const before = Math.round(window.scrollY); window.scrollTo(0, before + 80); return before; })()`);
+  await sleep(320);
+  const scrollAfter = await js(`Math.round(window.scrollY)`);
+  check('关闭图鉴后底层页面可以正常滚动', scrollAfter > scrollBefore && scrollBefore === layer.scrollY, JSON.stringify({ scrollBefore, scrollAfter, layerScroll: layer.scrollY }));
+
+  // 右上角 X 与 Esc 关闭；重复开关无残留
+  const closeByX = await js(`(() => {
+    const h = ${HOOK};
+    h.openCodex(true);
+    document.querySelector('[data-close-sheet]').click();
+    h.openCodex(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return { open: document.querySelector('[data-sheet]').classList.contains('is-open'), paused: h.snapshot().paused, locked: document.documentElement.classList.contains('mod-cf-modal-open') };
+  })()`);
+  check('右上角 ✕ 与 Esc 都能关闭图鉴并恢复游戏 / 解锁页面', closeByX.open === false && closeByX.paused === false && closeByX.locked === false, JSON.stringify(closeByX));
+
+  const toggleLoop = await js(`(() => {
+    const h = ${HOOK};
+    let ok = true;
+    for (let i = 0; i < 6; i += 1) {
+      h.openCodex(true);
+      if (!document.querySelector('[data-sheet]').classList.contains('is-open')) ok = false;
+      h.openCodex(false);
+      if (document.querySelector('[data-sheet]').classList.contains('is-open')) ok = false;
+      if (document.documentElement.classList.contains('mod-cf-modal-open')) ok = false;
+    }
+    // 鱼竿浮层也走同一套机制：打开时锁底层，关掉后恢复
+    h.openRodSheet(true);
+    const rodOpen = { locked: h.snapshot().scrollLocked, open: h.snapshot().overlays.rods, paused: h.snapshot().paused };
+    document.querySelector('[data-close-rods]').click();
+    const rodClosed = { locked: h.snapshot().scrollLocked, open: h.snapshot().overlays.rods, paused: h.snapshot().paused, inert: Boolean(document.querySelector('.mod-cf').inert) };
+    return { ok, rodOpen, rodClosed };
+  })()`);
+  check('反复开关图鉴 6 次无残留（每次关闭后滚动锁 / 暂停都复原）；鱼竿浮层共用同一套遮罩与锁定机制',
+    toggleLoop.ok === true && toggleLoop.rodOpen.locked === true && toggleLoop.rodOpen.open === true && toggleLoop.rodOpen.paused === true
+      && toggleLoop.rodClosed.locked === false && toggleLoop.rodClosed.open === false && toggleLoop.rodClosed.paused === false && toggleLoop.rodClosed.inert === false,
+    JSON.stringify(toggleLoop));
+
+  // 图鉴视觉：已解锁 / 未解锁卡片整齐、在面板内不被页脚 / 悬浮件压住；滚动到底最后一张卡完整可见
+  const dexLayout = await js(`(() => {
+    const h = ${HOOK};
+    const sheetEl = document.querySelector('[data-sheet]');
+    h.openCodex(true, 'junk');
+    return new Promise((resolve) => setTimeout(() => {
+    const drawer = sheetEl.querySelector('.mod-cf-drawer');
+    const dex = sheetEl.querySelector('[data-dex]');
+    dex.scrollTop = dex.scrollHeight;
+    const items = [...sheetEl.querySelectorAll('.mod-cf-dexitem')];
+    const dr = drawer.getBoundingClientRect();
+    const last = items[items.length - 1].getBoundingClientRect();
+    const first = items[0].getBoundingClientRect();
+    const tabs = [...sheetEl.querySelectorAll('[data-tab]')].map((b) => b.getBoundingClientRect());
+    const cs = items.map((it) => getComputedStyle(it));
+    const overflowX = items.some((it) => { const r = it.getBoundingClientRect(); return r.left < dr.left - 1 || r.right > dr.right + 1; });
+    const footer = document.querySelector('footer');
+    const lastCardCovered = footer ? document.elementFromPoint(Math.round(last.left + last.width / 2), Math.round(last.top + last.height / 2))?.closest('footer') !== null : false;
+    const titleOverlap = items.some((it, i) => { const r = it.getBoundingClientRect(); return i === 0 && r.top < dr.top + 44; });
+    const flow = getComputedStyle(dex).gridTemplateColumns.split(' ').length;
+    const res = {
+      count: items.length, cols: flow,
+      lastVisible: last.bottom <= dr.bottom + 1 && last.top >= dr.top + 40 && last.bottom <= window.innerHeight + 1,
+      overflowX, lastCardCovered, titleOverlap,
+      sameBg: new Set(cs.map((c) => c.backgroundColor)).size, radii: new Set(cs.map((c) => c.borderRadius)).size,
+      knownBg: getComputedStyle(items.find((it) => it.classList.contains('is-known'))).backgroundColor,
+      unknownStyle: getComputedStyle(items.find((it) => it.classList.contains('is-unknown'))).borderStyle,
+      tabH: tabs.map((r) => Math.round(r.height))
+    };
+    h.openCodex(false);
+    resolve(res);
+    }, 320));
+  })()`);
+  check('图鉴卡片排版整齐：两列等高卡片、已解锁/未解锁底色统一、无横向溢出、滚到底最后一张完整可见且不被页脚 / 悬浮件压住、标题不挡内容',
+    dexLayout.count === 12 && dexLayout.cols === 2 && dexLayout.lastVisible === true && dexLayout.overflowX === false
+      && dexLayout.lastCardCovered === false && dexLayout.titleOverlap === false && dexLayout.sameBg === 2 && dexLayout.radii === 1
+      && dexLayout.unknownStyle === 'dashed' && dexLayout.tabH.every((h) => h >= 40),
+    JSON.stringify({ ...dexLayout, knownBg: undefined }));
 
   /* ---------------------- 钓点切换 ---------------------- */
   await js(`(() => { ${HOOK}.setLevel(1); document.querySelector('[data-spot-cycle]').click(); return true; })()`);
@@ -1109,9 +1379,16 @@ try {
   await js(`(() => { ${HOOK}.setCoins(4321); return true; })()`);
   await t.goto('games', 520);
   await waitFor(`!document.querySelector('.mod-cf')`, 6000);
-  const afterLeave = await js(`(() => ({ hook: Boolean(document.querySelector('.mod-cf')?.__cyberFishing), stored: JSON.parse(localStorage.getItem('mod-cyber-fishing-records-v1')) }))()`);
-  check('离开路由后 DOM 与调试钩子被清理，存档保留', afterLeave.hook === false && afterLeave.stored.coins === 4321,
-    JSON.stringify(afterLeave).slice(0, 80));
+  const afterLeave = await js(`(() => ({
+    hook: Boolean(document.querySelector('.mod-cf')?.__cyberFishing),
+    stored: JSON.parse(localStorage.getItem('mod-cyber-fishing-records-v1')),
+    portalLeft: Boolean(document.querySelector('[data-sheet]') || document.querySelector('[data-rodsheet]')),
+    locked: document.documentElement.classList.contains('mod-cf-modal-open'),
+    htmlOverflow: getComputedStyle(document.documentElement).overflow
+  }))()`);
+  check('离开路由后 DOM 与调试钩子被清理，body 顶层浮层节点已移除、滚动锁已解除，存档保留',
+    afterLeave.hook === false && afterLeave.stored.coins === 4321 && afterLeave.portalLeft === false && afterLeave.locked === false && afterLeave.htmlOverflow !== 'hidden',
+    JSON.stringify(afterLeave).slice(0, 140));
 
   await t.goto('game/cyber-fishing', 520);
   await waitFor(`Boolean(${HOOK})`, 8000);

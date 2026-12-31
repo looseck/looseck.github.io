@@ -156,10 +156,11 @@ export function mount(root, options = {}) {
         </button>
       </div>
 
-      <div class="mod-cf-overlay" data-rodsheet hidden>
-        <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="切换钓鱼竿">
+      <div class="mod-cf-overlay" data-rodsheet aria-hidden="true">
+        <div class="mod-cf-mask" data-mask aria-hidden="true"></div>
+        <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="切换钓鱼竿" tabindex="-1">
           <div class="mod-cf-drawer-head">
-            <b>钓鱼竿</b>
+            <b class="mod-cf-drawer-title">钓鱼竿</b>
             <span class="mod-cf-drawer-bal">◎ <b data-sheetcoins>0</b></span>
             <button type="button" class="mod-cf-close" data-close-rods aria-label="关闭钓鱼竿面板">✕</button>
           </div>
@@ -167,14 +168,16 @@ export function mount(root, options = {}) {
         </div>
       </div>
 
-      <div class="mod-cf-overlay" data-sheet hidden>
-        <div class="mod-cf-drawer" role="dialog" aria-modal="true" aria-label="图鉴">
+      <div class="mod-cf-overlay mod-cf-overlay-dex" data-sheet aria-hidden="true">
+        <div class="mod-cf-mask" data-mask aria-hidden="true"></div>
+        <div class="mod-cf-drawer mod-cf-drawer-dex" role="dialog" aria-modal="true" aria-label="图鉴" tabindex="-1">
           <div class="mod-cf-drawer-head">
-            <div class="mod-cf-tabs" role="tablist">
-              <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true">鱼</button>
-              <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false">电子垃圾</button>
-            </div>
+            <b class="mod-cf-drawer-title">图鉴 <span class="mod-cf-drawer-progress" data-dexprogress>0/${CODEX_TOTAL}</span></b>
             <button type="button" class="mod-cf-close" data-close-sheet aria-label="关闭图鉴">✕</button>
+          </div>
+          <div class="mod-cf-tabs" role="tablist" aria-label="图鉴分类">
+            <button type="button" class="mod-cf-tab" data-tab="fish" role="tab" aria-selected="true">鱼</button>
+            <button type="button" class="mod-cf-tab" data-tab="junk" role="tab" aria-selected="false">电子垃圾</button>
           </div>
           <div class="mod-cf-dex" data-dex></div>
         </div>
@@ -221,7 +224,47 @@ export function mount(root, options = {}) {
   dom.sheet = root.querySelector('[data-sheet]');
   dom.dex = root.querySelector('[data-dex]');
   dom.paused = root.querySelector('[data-paused]');
+  dom.dexProgress = root.querySelector('[data-dexprogress]');
+  dom.sheetMask = dom.sheet.querySelector('[data-mask]');
+  dom.rodMask = dom.rodSheet.querySelector('[data-mask]');
   dom.dexTab = 'fish';
+
+  // 浮层挂到 body 顶层：脱离页面容器的层级与 transform 上下文，保证遮罩盖住页脚 / 右侧悬浮件
+  if (document.body) {
+    document.body.appendChild(dom.rodSheet);
+    document.body.appendChild(dom.sheet);
+  }
+
+  /* ---- 模态期间锁底层：overflow 锁 + inert / aria-hidden 锁 ---- */
+  const bgLocks = [];
+  let lastFocus = null;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+
+  function lockBackground() {
+    document.documentElement.classList.add('mod-cf-modal-open');
+    if (!document.body) return;
+    [...document.body.children].forEach((el) => {
+      if (el === dom.sheet || el === dom.rodSheet) return;
+      if (['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT'].includes(el.tagName)) return;
+      if (bgLocks.some((item) => item.el === el)) return;
+      bgLocks.push({ el, inert: Boolean(el.inert), aria: el.getAttribute('aria-hidden'), pe: el.style.pointerEvents });
+      try { el.inert = true; } catch (error) { /* 老浏览器忽略 */ }
+      el.setAttribute('aria-hidden', 'true');
+      el.style.pointerEvents = 'none';
+    });
+  }
+
+  function unlockBackground() {
+    document.documentElement.classList.remove('mod-cf-modal-open');
+    bgLocks.forEach(({ el, inert, aria, pe }) => {
+      try { el.inert = inert; } catch (error) { /* ignore */ }
+      if (aria === null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', aria);
+      el.style.pointerEvents = pe;
+    });
+    bgLocks.length = 0;
+  }
 
   const hooks = {};
   dom.shell.__cyberFishing = hooks;
@@ -468,7 +511,8 @@ export function mount(root, options = {}) {
   /* -------------------------------------------------------------- 图鉴 */
   function renderDex(tab = dom.dexTab) {
     dom.dexTab = tab;
-    root.querySelectorAll('[data-tab]').forEach((button) => {
+    if (dom.dexProgress) dom.dexProgress.textContent = `${codexProgress(state).found}/${CODEX_TOTAL}`;
+    dom.sheet.querySelectorAll('[data-tab]').forEach((button) => {
       button.setAttribute('aria-selected', String(button.dataset.tab === tab));
     });
     const list = tab === 'junk' ? JUNK : FISH;
@@ -492,21 +536,74 @@ export function mount(root, options = {}) {
     }).join('');
   }
 
-  function openOverlay(which, open) {
-    const target = which === 'rods' ? dom.rodSheet : dom.sheet;
-    target.hidden = !open;
-    if (open) {
-      pauseGame('overlay');
-      audio.play('ui');
-      if (which === 'rods') refreshRodList();
-      else renderDex(dom.dexTab);
-    } else if (dom.rodSheet.hidden && dom.sheet.hidden) {
-      resumeGame('overlay');
-    }
+  function overlayIsOpen(overlay) {
+    return overlay.classList.contains('is-open');
   }
 
   function anyOverlayOpen() {
-    return !dom.rodSheet.hidden || !dom.sheet.hidden;
+    return overlayIsOpen(dom.rodSheet) || overlayIsOpen(dom.sheet);
+  }
+
+  /** 关闭浮层：同步收起遮罩 + 面板（同一帧），最后一个浮层关掉才解锁页面与恢复游戏 */
+  function closeOverlayEl(overlay) {
+    if (!overlayIsOpen(overlay)) return;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    dragging = false;
+    if (anyOverlayOpen()) return;
+    unlockBackground();
+    resumeGame('overlay');
+    renderer.step(0.016, renderModel());
+    if (lastFocus && document.contains(lastFocus) && typeof lastFocus.focus === 'function') {
+      try { lastFocus.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
+    }
+    lastFocus = null;
+  }
+
+  function openOverlay(which, open) {
+    const target = which === 'rods' ? dom.rodSheet : dom.sheet;
+    const other = which === 'rods' ? dom.sheet : dom.rodSheet;
+    if (!open) {
+      closeOverlayEl(target);
+      return;
+    }
+    if (overlayIsOpen(other)) closeOverlayEl(other);
+    if (overlayIsOpen(target)) return;
+    if (which === 'rods') refreshRodList();
+    else renderDex(dom.dexTab);
+    if (dom.sheetCoins) dom.sheetCoins.textContent = String(state.coins);
+    if (document.activeElement && document.activeElement !== document.body && !target.contains(document.activeElement)) {
+      lastFocus = document.activeElement;
+    }
+    // 先锁底层再亮遮罩与面板（同一帧加上，无 display 切换空窗）
+    lockBackground();
+    pauseGame('overlay');
+    audio.play('ui');
+    target.setAttribute('aria-hidden', 'false');
+    target.classList.add('is-open');
+    const scroller = target.querySelector('.mod-cf-dex');
+    if (scroller) scroller.scrollTop = 0;
+    const drawer = target.querySelector('.mod-cf-drawer');
+    if (drawer) {
+      try { drawer.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
+    }
+  }
+
+  /** 浮层内的点击：关闭 / 页签 / 鱼竿项 / 点遮罩关闭；拖动列表（位移 >8px）不触发点击 */
+  function handleOverlayClick(event, overlay) {
+    if (event.target.closest('[data-close-sheet], [data-close-rods]')) {
+      openOverlay(overlay === dom.sheet ? 'codex' : 'rods', false);
+      return;
+    }
+    if (event.target.closest('[data-mask]')) {
+      openOverlay(overlay === dom.sheet ? 'codex' : 'rods', false);
+      return;
+    }
+    if (overlay === dom.rodSheet) {
+      if (event.target.closest('[data-rod]')) onRodPick(event);
+    } else if (event.target.closest('[data-tab]')) {
+      onDexTab(event);
+    }
   }
 
   /* ------------------------------------------------------------ 状态机 */
@@ -1054,14 +1151,40 @@ export function mount(root, options = {}) {
     else if (event.target.closest('[data-action="cast"]')) onCastClick();
     else if (event.target.closest('[data-action="rods"]')) openOverlay('rods', true);
     else if (event.target.closest('[data-action="codex"]')) openOverlay('codex', true);
-    else if (event.target.closest('[data-close-rods]')) openOverlay('rods', false);
-    else if (event.target.closest('[data-close-sheet]')) openOverlay('codex', false);
-    else if (event.target.closest('[data-rod]')) onRodPick(event);
-    else if (event.target.closest('[data-tab]')) onDexTab(event);
   });
-  // 点击遮罩空白处关闭抽屉（只认遮罩自身）
-  on(dom.rodSheet, 'click', (event) => { if (event.target === dom.rodSheet) openOverlay('rods', false); });
-  on(dom.sheet, 'click', (event) => { if (event.target === dom.sheet) openOverlay('codex', false); });
+
+  // 浮层在 body 顶层：事件各自绑定，阻止冒泡到主画布 / 页面级手势监听
+  [dom.rodSheet, dom.sheet].forEach((overlay) => {
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'wheel', 'contextmenu', 'gesturestart'].forEach((type) => {
+      on(overlay, type, (event) => {
+        event.stopPropagation();
+        if (type === 'pointerdown' || type === 'touchstart') {
+          const point = event.touches ? event.touches[0] : event;
+          dragStartX = point?.clientX ?? 0;
+          dragStartY = point?.clientY ?? 0;
+          dragging = false;
+        } else if (type === 'pointermove' || type === 'touchmove') {
+          const point = event.touches ? event.touches[0] : event;
+          if (point && (Math.abs(point.clientY - dragStartY) > 8 || Math.abs(point.clientX - dragStartX) > 8)) dragging = true;
+        } else if (type === 'click') {
+          if (dragging) {
+            dragging = false;
+            event.preventDefault();
+            return;
+          }
+          handleOverlayClick(event, overlay);
+        }
+      }, { passive: false });
+    });
+  });
+
+  // 页面级 Esc 关闭浮层（焦点已移入浮层，不依赖舞台焦点）
+  on(window, 'keydown', (event) => {
+    if (event.key !== 'Escape' || !anyOverlayOpen()) return;
+    event.preventDefault();
+    if (overlayIsOpen(dom.sheet)) openOverlay('codex', false);
+    if (overlayIsOpen(dom.rodSheet)) openOverlay('rods', false);
+  });
 
   const onVisibility = () => {
     if (document.hidden) pauseGame('hidden');
@@ -1113,7 +1236,9 @@ export function mount(root, options = {}) {
     view: renderer.state,
     viewport: { w: VIEW_W, h: VIEW_H, cssW: dom.canvas.clientWidth, cssH: dom.canvas.clientHeight },
     resultKind,
-    overlays: { rods: !dom.rodSheet.hidden, codex: !dom.sheet.hidden },
+    overlays: { rods: overlayIsOpen(dom.rodSheet), codex: overlayIsOpen(dom.sheet) },
+    scrollLocked: document.documentElement.classList.contains('mod-cf-modal-open'),
+    inertBg: bgLocks.length,
     resultOpen: Boolean(resultKind),
     resultLocked,
     resultCooldownLeft: Math.round(resultCooldown),
@@ -1214,13 +1339,13 @@ export function mount(root, options = {}) {
     },
     openRodSheet(open = true) {
       openOverlay('rods', Boolean(open));
-      return !dom.rodSheet.hidden;
+      return overlayIsOpen(dom.rodSheet);
     },
     openCodex(open = true, tab = 'fish') {
       dom.dexTab = tab;
       openOverlay('codex', Boolean(open));
       if (open) renderDex(tab);
-      return !dom.sheet.hidden;
+      return overlayIsOpen(dom.sheet);
     },
     resultButtons() {
       return [...dom.result.querySelectorAll('button')].map((button) => ({
@@ -1275,6 +1400,9 @@ export function mount(root, options = {}) {
     timers.clear();
     listeners.forEach((off) => off());
     listeners.length = 0;
+    unlockBackground();
+    dom.rodSheet.remove();
+    dom.sheet.remove();
     audio.destroy();
     renderer.resetParticles();
     save(true);
