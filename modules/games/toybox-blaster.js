@@ -1035,6 +1035,26 @@ export function mount(root, options = {}) {
     return fallback;
   }
 
+  function freeSpawnPointNear(x, y, radius) {
+    const bounds = activeBounds;
+    const obstacles = g.arena.obstacles;
+    const baseX = clamp(Number(x) || 0, bounds.left + radius, bounds.right - radius);
+    const baseY = clamp(Number(y) || 0, bounds.top + radius, bounds.bottom - radius);
+    const pt = { x: baseX, y: baseY };
+    resolveObstacleCollision(pt, radius, obstacles, bounds);
+    if (!queryObstacleHit(pt.x, pt.y, Math.max(0, radius - 0.01), obstacles)) return pt;
+    // 父怪贴墙时，在周围一圈找最近的合法落点，避免分裂 / 召唤怪直接刷进障碍物
+    for (const dist of [radius + 4, radius + 10, radius + 18, radius + 28, radius + 40]) {
+      for (let k = 0; k < 16; k += 1) {
+        const ang = (k / 16) * Math.PI * 2;
+        const cx = clamp(baseX + Math.cos(ang) * dist, bounds.left + radius, bounds.right - radius);
+        const cy = clamp(baseY + Math.sin(ang) * dist, bounds.top + radius, bounds.bottom - radius);
+        if (!queryObstacleHit(cx, cy, Math.max(0, radius - 0.01), obstacles)) return { x: cx, y: cy };
+      }
+    }
+    return spawnPointFor(radius);
+  }
+
   function spawnEnemy(type, x, y, enemyOptions = {}) {
     const def = ENEMY_TYPES[type];
     if (!def) return null;
@@ -1048,12 +1068,15 @@ export function mount(root, options = {}) {
           : obs;
         const pool = visibleObs.length ? visibleObs : obs;
         const o = pool[Math.floor(g.rng() * pool.length)];
-        x = clamp(o.x + o.w / 2 + (g.rng() - 0.5) * 6, activeBounds.left + 4, activeBounds.right - 4);
-        y = clamp(o.y - 4, activeBounds.top + 4, activeBounds.bottom - 4);
+        x = clamp(o.x + o.w / 2 + (g.rng() - 0.5) * 6, activeBounds.left + def.radius, activeBounds.right - def.radius);
+        y = clamp(o.y - def.radius, activeBounds.top + def.radius, activeBounds.bottom - def.radius);
       }
     }
     if (x === undefined || y === undefined || x === null || y === null) {
       const pt = spawnPointFor(def.radius);
+      x = pt.x; y = pt.y;
+    } else if (!def.obstacleBound) {
+      const pt = freeSpawnPointNear(x, y, def.radius);
       x = pt.x; y = pt.y;
     }
     const scale = enemyOptions.scale || (g.wavePlan ? g.wavePlan.scale : waveScale(Math.max(1, g.wave || 1)));
@@ -1727,13 +1750,19 @@ function applySlow(e, time, mult) {
       addFloat(e.x + (g.rng() - 0.5) * 6, e.y - e.radius - 4, String(dmg), col, weak && g.damageDisplayMode === 'full' ? 2 : 1);
     }
     spawnParticles(opts.x ?? e.x, opts.y ?? e.y, weak ? 8 : 5, weak ? ['y', 'x', 'w', 'p'] : ['f', 'y', 'h', 'w'], weak ? 85 : 55);
-    // 固定敌人、障碍物绑定敌人、Boss 默认不吃普通击退；鲸鱼大招 forceKnock 可强制上推（Boss 减半）
-    if ((opts.knockX || opts.knockY) && ((!def.static && !def.obstacleBound && !def.boss) || opts.forceKnock)) {
+    // 固定敌人、障碍物绑定敌人、Boss 默认不吃普通击退；鲸鱼大招 forceKnock 可推普通怪与 Boss（Boss 减半），
+    // 固定炮台只结算伤害不位移，避免被推进障碍物后永远打不到
+    const knockRequested = Boolean(opts.knockX || opts.knockY);
+    const canKnock = opts.forceKnock
+      ? (!def.static && !def.obstacleBound)
+      : (!def.static && !def.obstacleBound && !def.boss);
+    if (knockRequested && canKnock) {
       const km = opts.forceKnock && def.boss ? 0.35 : 1;
       const nx = clamp(e.x + (opts.knockX || 0) * km, activeBounds.left + e.radius, activeBounds.right - e.radius);
       const ny = clamp(e.y + (opts.knockY || 0) * km, activeBounds.top + e.radius, activeBounds.bottom - e.radius);
       e.x = nx; e.y = ny;
-      if (!opts.forceKnock) resolveObstacleCollision(e, e.radius, g.arena.obstacles, activeBounds);
+      // 强制击退也照样做障碍修正，不能把人直接塞进障碍物里
+      resolveObstacleCollision(e, e.radius, g.arena.obstacles, activeBounds);
     }
     // Boss 词缀：荆棘，受击向四周弹射糖弹
     if (e.type === 'boss' && e.affixes && e.affixes.includes('thorn') && g.time >= (e.affixThornCd || 0)) {
@@ -3261,6 +3290,8 @@ function updateEnemies(dt) {
         }
       }
     }
+    // 分离推挤不允许把怪推进障碍物 / 推出边界，推完统一做碰撞收尾（含冻结、无敌帧等本帧未移动的怪）
+    for (const e of alive) resolveObstacleCollision(e, e.radius, g.arena.obstacles, activeBounds);
     g.enemies = g.enemies.filter((e) => !e.dead);
   }
 

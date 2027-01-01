@@ -1032,7 +1032,8 @@ export function mount(root, options = {}) {
   }
 
   function bobberModel() {
-    if (phase === 'ready') return null;
+    // 待机时鱼线垂着空钩；蓄力时浮漂收回竿尖旁，入水前都不出现在水面
+    if (phase === 'ready' || phase === 'charging') return null;
     const x = bobberX();
     if (phase === 'casting') {
       const t = Math.min(1, phaseTime / CAST_FLIGHT_MS);
@@ -1056,6 +1057,7 @@ export function mount(root, options = {}) {
     return {
       phase,
       charge,
+      castT: phase === 'casting' ? Math.min(1, phaseTime / CAST_FLIGHT_MS) : 0,
       band,
       tide,
       spot: spot.id,

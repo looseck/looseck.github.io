@@ -399,7 +399,9 @@ export function mount(root, options = {}) {
   function closeTopModal() {
     const name = modalStack[modalStack.length - 1];
     if (!name) return false;
-    if (name === 'reveal') closeOverlay();
+    if (name === 'reveal') {
+      if (!skipIntroIfPlaying()) closeOverlay();
+    }
     else if (name === 'panel') closePanel();
     else if (name === 'detail') closeDetail();
     else if (name === 'confirm') closeConfirm();
@@ -685,6 +687,17 @@ export function mount(root, options = {}) {
       tenSeq = window.setTimeout(() => { removeIntro(); next(); }, (INTRO_MS[best] || INTRO_MS.N) + 120);
       tenTimers.add(tenSeq);
     }
+  }
+
+  function introPlaying() {
+    return Boolean(dom.overlayBody.querySelector('[data-intro]'));
+  }
+
+  function skipIntroIfPlaying() {
+    if (!introPlaying()) return false;
+    if (dom.overlay._skip) dom.overlay._skip();
+    else if (dom.overlay._expand) dom.overlay._expand();
+    return true;
   }
 
   function closeOverlay() {
@@ -1299,7 +1312,9 @@ export function mount(root, options = {}) {
     if (scrimEl || overlayBlank) {
       const modal = scrimEl ? scrimEl.closest('[data-modal]') : dom.overlay;
       const name = modal ? modal.dataset.modal : '';
-      if (name === 'reveal') closeOverlay();
+      if (name === 'reveal') {
+        if (!skipIntroIfPlaying()) closeOverlay();
+      }
       else if (name === 'panel') closePanel();
       else if (name === 'detail') closeDetail();
       else if (name === 'confirm') closeConfirm();

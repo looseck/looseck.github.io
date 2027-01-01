@@ -16,7 +16,7 @@
 | `modules/games/void-gacha-audio.js` | Web Audio 程序化 8-bit 音效：方波 / 锯齿（N 哐当 `clank` / R 叮 `ding` / SR 上升琶音 `sr` / SSR 号和弦 `ssr` / UR 故障低频 `ur`，以及翻牌 / 开盖 / 硬币 / 提示 / 重置） |
 | `modules/games/void-gacha.js` | 挂载（加 `html.vg-pixel-skin`）、状态机、模态管理层（顶层挂载 / 滚动锁 / inert / 焦点循环）、像素 HUD、单抽 / 十连分级开桶演出（`introMarkup` / 跳过 / 加速 / 缩短为 5×2）、图鉴页签、商店、概率、战绩、战绩卡 PNG 导出、重置存档二次确认、离场清理 |
 | `modules/games/void-gacha.css` | 全站 16-bit 像素皮肤（含顶栏 LOOSECK / GAME_10 选择器 / 共享下拉 / 全部弹窗与遮罩 / 五档开桶动画关键帧 / 手机 320·360·375·390 与横屏 / 减弱动效降级） |
-| `tests/void-gacha.test.mjs` | 77 项回归（纯逻辑 + 真实交互 + 模态基础规范 + 像素图标 / 皮肤校验 + 手机 / 横屏布局） |
+| `tests/void-gacha.test.mjs` | 81 项回归（纯逻辑 + 真实交互 + 模态基础规范 + 像素图标 / 皮肤校验 + 手机 / 横屏布局） |
 
 ## 2. 概率与保底
 
@@ -73,6 +73,7 @@
 
 - **层级**：抽卡浮层 z 8000、面板 z 8010、卡片详情 z 8020、重置确认 z 8030、开桶演出 `.vg-intro` z 8200、toast z 8300（fixed）；每个模态都是 `fixed; inset: 0`，内部自带独立像素 dither `.vg-scrim` 铺满视口；面板 / 详情 / 确认卡片宽 `min(…, calc(100% - 32px))`，保证 390 / 320 窄屏两侧留出 ≥16px 可点遮罩（避开 Chrome 触摸目标吸附）。
 - **点遮罩只关不穿透**：`handleClick` 先判断 `[data-scrim]`（或浮层外圈 `.vg-overlay-body` 空白），只关闭该模态栈最上面一层（确认 → 详情 → 面板 / 浮层）；点卡片自身空白、面板 padding 不关闭。弹层开着时所有落在 `.vg-layer` 之外的点击（含程序化 click）一律拦截。
+- **开桶动画期间点空白 / Esc**：单抽与十连的总开桶 `.vg-intro` 还在播时，点遮罩空白或按 Esc 不再调用 `closeOverlay()` 吞掉结果，而是走与「跳过 ▶▶」相同的 `skipIntroIfPlaying()`（单抽翻牌 / 十连全部展开并显示统计），出货浮层保持打开；动画结束进入出货界面后，点空白或 Esc 才正常关闭浮层。减弱动效直接展示结果、无开桶层，不触发该分支。
 - **滚动锁**：打开第一个模态时 `lockPage()` —— 记录 `scrollX / scrollY` 与 body 内联样式，body 设 `position: fixed; top: -scrollY; left/right: 0; width: 100%; overflow: hidden`，html 加 `.vg-modal-open`；`unlockPage()` 精确还原内联样式并 `scrollTo` 回原位。面板内容区 `.vg-panel-body` 与 `.vg-overlay-body` 自身 `overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y`，只滚卡片内部不传染页面。
 - **背景隔离**：`lockPage()` 把 body 顶层其余节点全部设 `inert` + `aria-hidden="true"` + `pointer-events: none`，解锁时逐项还原；十连 / 单抽演出期间 HUD 的图鉴 / 商店 / 概率 / 战绩与抽卡按钮同样点不到。
 - **无障碍与焦点**：卡片 `role="dialog" aria-modal="true" tabindex="-1"`；打开时焦点移入弹层，Tab / Shift+Tab 在弹层内循环，Esc 关最上层，关闭后焦点归还触发按钮；嵌套模态（详情 / 确认）解锁只在最后一个弹层关闭时发生。
@@ -89,6 +90,6 @@
 
 ## 10. 回归
 
-`TEST_SHOTS_DIR=/tmp/void-gacha-shots node tests/void-gacha.test.mjs`（77 项）
+`TEST_SHOTS_DIR=/tmp/void-gacha-shots node tests/void-gacha.test.mjs`（81 项）
 
-覆盖：概率区间与累加、十连与硬保底、不可变性、重复转碎片、排序、存档清洗、图鉴进度、商店兑换与拒绝、称号装配、假客服门槛、单抽分级演出（含跳过键）与翻牌、十连总开桶 → 逐张翻开 → 全部展开、面板四件套、战绩卡导出、音效开关、刷新恢复、UR 强制演出、390 / 375 / 360 / 320 竖屏与 844×390 横屏、减弱动效、离场清理（含 `vg-pixel-skin` 类移除）、控制台零异常；新增像素皮肤 / 28 个 16×16 `crispEdges` 图标 / 六页签 / 分段进度条断言；以及模态基础规范 16 项：顶层挂载 z-index / 遮罩命中顶栏页脚侧边入口、滚动锁与 `top` 偏移、inert + aria-hidden、焦点移入、面板上滑动不穿透、面板内部滚动 `overscroll-behavior: contain`、点卡片空白不关、点遮罩关闭并还原滚动 / 焦点、卡片详情嵌套只关上层、Esc、Tab 循环、十连演出期间入口不可点、点遮罩收起并无残留、重置存档二次确认三态。
+覆盖：概率区间与累加、十连与硬保底、不可变性、重复转碎片、排序、存档清洗、图鉴进度、商店兑换与拒绝、称号装配、假客服门槛、单抽分级演出（含跳过键）与翻牌、十连总开桶 → 逐张翻开 → 全部展开、开桶动画中空白点击 / Esc 只跳过动画不关闭浮层（单抽与十连）、出货后空白点击才关闭、面板四件套、战绩卡导出、音效开关、刷新恢复、UR 强制演出、390 / 375 / 360 / 320 竖屏与 844×390 横屏、减弱动效、离场清理（含 `vg-pixel-skin` 类移除）、控制台零异常；新增像素皮肤 / 28 个 16×16 `crispEdges` 图标 / 六页签 / 分段进度条断言；以及模态基础规范 16 项：顶层挂载 z-index / 遮罩命中顶栏页脚侧边入口、滚动锁与 `top` 偏移、inert + aria-hidden、焦点移入、面板上滑动不穿透、面板内部滚动 `overscroll-behavior: contain`、点卡片空白不关、点遮罩关闭并还原滚动 / 焦点、卡片详情嵌套只关上层、Esc、Tab 循环、十连演出期间入口不可点、点遮罩收起并无残留、重置存档二次确认三态。

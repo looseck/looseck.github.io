@@ -528,6 +528,11 @@ export function createRenderer(canvas, { reduced = false } = {}) {
   let vignette = 0;
   let vignetteTime = 0;
   let lowFps = false;
+  let lastLineMode = 'idle';
+  let lastLineVisible = false;
+  let lastBobberInWater = false;
+  let lastBobberY = null;
+  let lastPose = { back: 0, whip: 0 };
 
   /* 结算弹窗右侧的像素渔获图：复用主舞台同一套鱼 / 电子垃圾像素画法，
      画到独立的 128×96 逻辑画布上（统一像素密度、关闭平滑、无 emoji / 外链图）。 */
@@ -1091,6 +1096,28 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     const feet = DOCK_Y;
     const bob = phase === 'reeling' && !reducedMotion ? Math.round(Math.sin(time * 16) * 1) : 0;
     const y = feet - 4 + bob;
+    const charge = model.charge || 0;
+    const castT = Math.max(0, Math.min(1, Number(model.castT) || 0));
+    const easeOut = (v) => 1 - (1 - v) * (1 - v);
+    const easeInOut = (v) => v * v * (3 - 2 * v);
+    let back = 0;
+    let whip = 0;
+    if (!reducedMotion) {
+      if (phase === 'charging') {
+        // 蓄力越足，后仰收竿越明显
+        back = 0.35 + charge * 0.65;
+      } else if (phase === 'casting') {
+        const releaseBack = 0.35 + charge * 0.65;
+        back = releaseBack * (1 - easeOut(Math.min(1, castT / 0.2)));
+        const up = Math.min(1, castT / 0.22);
+        const down = castT <= 0.22 ? 0 : Math.min(1, (castT - 0.22) / 0.66);
+        whip = easeOut(up) * (1 - easeInOut(down));
+      }
+    }
+    const torsoX = Math.round(-back * 2 + whip * 4);
+    const torsoY = Math.round(back * 1 + whip * 1);
+    const headX = Math.round(-back * 5 + whip * 6);
+    const headY = Math.round(back * 1);
     // 脚底投影
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = '#050b18';
@@ -1110,59 +1137,71 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     ctx.fillStyle = '#9db4cc';
     ctx.fillRect(ax + 4, y - 1, 10, 1);
     ctx.fillRect(ax + 16, y - 1, 11, 1);
-    // 外套
+    // 外套（随蓄力后仰 / 甩竿前倾整体偏移）
+    const cx = ax + 4 + torsoX;
+    const cy = y + torsoY;
     ctx.fillStyle = '#2fd8b8';
-    ctx.fillRect(ax + 4, y - 34, 24, 19);
+    ctx.fillRect(cx, cy - 34, 24, 19);
     ctx.fillStyle = '#3ee6c4';
-    ctx.fillRect(ax + 4, y - 34, 24, 4);
+    ctx.fillRect(cx, cy - 34, 24, 4);
     ctx.fillStyle = '#a8f7ff';
-    ctx.fillRect(ax + 16, y - 30, 2, 12);
+    ctx.fillRect(cx + 12, cy - 30, 2, 12);
     // 围巾 + 右侧冷色轮廓光，暗夜里轮廓更利落
     ctx.fillStyle = '#ff7bd5';
-    ctx.fillRect(ax + 5, y - 37, 22, 4);
+    ctx.fillRect(ax + 5 + headX, y - 37 + headY, 22, 4);
     ctx.fillStyle = '#ffc2e8';
-    ctx.fillRect(ax + 24, y - 36, 3, 2);
+    ctx.fillRect(ax + 24 + headX, y - 36 + headY, 3, 2);
     ctx.fillStyle = '#a8f7ff';
-    ctx.fillRect(ax + 28, y - 34, 1, 14);
+    ctx.fillRect(cx + 24, cy - 34, 1, 14);
     ctx.fillStyle = 'rgba(168, 247, 255, 0.55)';
-    ctx.fillRect(ax + 24, y - 49, 1, 9);
+    ctx.fillRect(ax + 24 + headX, y - 49 + headY, 1, 9);
     // 头
     ctx.fillStyle = '#ffd9b8';
-    ctx.fillRect(ax + 8, y - 48, 16, 11);
+    ctx.fillRect(ax + 8 + headX, y - 48 + headY, 16, 11);
     ctx.fillStyle = '#ffd479';
-    ctx.fillRect(ax + 6, y - 53, 20, 6);
-    ctx.fillRect(ax + 4, y - 51, 4, 4);
+    ctx.fillRect(ax + 6 + headX, y - 53 + headY, 20, 6);
+    ctx.fillRect(ax + 4 + headX, y - 51 + headY, 4, 4);
     ctx.fillStyle = '#fff0b8';
-    ctx.fillRect(ax + 10, y - 53, 10, 2);
+    ctx.fillRect(ax + 10 + headX, y - 53 + headY, 10, 2);
     // 眼睛与腮红
     ctx.fillStyle = '#0b1a2b';
-    ctx.fillRect(ax + 18, y - 44, 2, 3);
+    ctx.fillRect(ax + 18 + headX, y - 44 + headY, 2, 3);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(ax + 18, y - 44, 1, 1);
+    ctx.fillRect(ax + 18 + headX, y - 44 + headY, 1, 1);
     ctx.fillStyle = '#ff9fd0';
-    ctx.fillRect(ax + 13, y - 41, 3, 2);
-    // 手臂（握竿那只手）
-    const armAngle = phase === 'reeling' && !reducedMotion ? Math.round(Math.sin(time * 18) * 2) : 0;
+    ctx.fillRect(ax + 13 + headX, y - 41 + headY, 3, 2);
+
+    // 握竿手：蓄力时抬高往回收，甩竿时向前挥出
+    const armSwing = phase === 'reeling' && !reducedMotion ? Math.round(Math.sin(time * 18) * 2) : 0;
+    const shoulderX = Math.round(ax + 23 + torsoX);
+    const shoulderY = Math.round(y - 30 + torsoY);
+    const handX = Math.round(ax + 34 - back * 8 + whip * 9);
+    const handY = Math.round(y - 35 - armSwing - back * 6 - whip * 2);
+    // 像素阶梯手臂：从肩到握竿手（保持硬边像素感）
+    const segDx = handX - shoulderX;
+    const segDy = handY - shoulderY;
+    const segSteps = Math.max(1, Math.ceil(Math.hypot(segDx, segDy) / 2));
     ctx.fillStyle = '#2fd8b8';
-    ctx.fillRect(ax + 24, y - 30, 8, 5);
-    ctx.fillRect(ax + 28, y - 32 - armAngle, 6, 5);
+    for (let i = 0; i <= segSteps; i += 1) {
+      const px = Math.round(shoulderX + (segDx * i) / segSteps) - 2;
+      const py = Math.round(shoulderY + (segDy * i) / segSteps) - 2;
+      ctx.fillRect(px, py, 5, 5);
+    }
+    // 手掌
     ctx.fillStyle = '#ffd9b8';
-    ctx.fillRect(ax + 32, y - 36 - armAngle, 5, 5);
+    ctx.fillRect(handX - 2, handY - 2, 5, 5);
     void style;
 
-    // 鱼竿：从手的位置斜向右上，按档位画不同外形
-    const handX = ax + 34;
-    const handY = y - 35 - armAngle;
-    let tipX = handX + 44;
-    let tipY = handY - 56;
-    const charge = model.charge || 0;
+    // 鱼竿：从手的位置斜向右上，蓄力时竖高后收，甩竿时向前甩出
+    let tipX = handX + 44 - back * 16 + whip * 22;
+    let tipY = handY - 56 - back * 8 + whip * 14;
     const red = model.tug?.red || 0;
     if (phase === 'charging') {
-      tipX -= 12 + charge * 8;
-      tipY += 6 + charge * 4;
-    } else if (phase === 'casting') {
-      tipX += 10;
-      tipY += 12;
+      if (!reducedMotion && charge > 0.72) {
+        const jitter = (charge - 0.72) * 10;
+        tipX += Math.round(Math.sin(time * 46) * jitter);
+        tipY += Math.round(Math.cos(time * 38) * jitter * 0.4);
+      }
     } else if (phase === 'bite') {
       tipY += 7 + Math.round(Math.sin(time * 24) * 2);
     } else if (phase === 'reeling') {
@@ -1211,6 +1250,14 @@ export function createRenderer(canvas, { reduced = false } = {}) {
       ctx.fillStyle = '#6b4a2a';
       ctx.fillRect(Math.round(handX) - 1, Math.round(handY) - 1, 9, 4);
     }
+    // 蓄力竿尖亮光（越蓄越亮）
+    if (phase === 'charging' && charge > 0.12) {
+      const glint = Math.round(2 + charge * 3);
+      ctx.globalAlpha = 0.55 + charge * 0.35;
+      ctx.fillStyle = charge >= 0.85 ? '#ffffff' : '#ffd479';
+      ctx.fillRect(Math.round(tipX) - 1, Math.round(tipY) - 1, glint, glint);
+      ctx.globalAlpha = 1;
+    }
     // 握把
     ctx.fillStyle = style.grip;
     ctx.fillRect(Math.round(handX) - 3, Math.round(handY) - 2, 8, 5);
@@ -1218,83 +1265,162 @@ export function createRenderer(canvas, { reduced = false } = {}) {
     ctx.lineWidth = 1;
     ctx.strokeRect(Math.round(handX) - 2.5, Math.round(handY) - 1.5, 6, 4);
 
-    return { tipX, tipY };
+    return { tipX, tipY, pose: { back: Number(back.toFixed(3)), whip: Number(whip.toFixed(3)) } };
   }
 
   function drawRodAndLine(model) {
     const tip = drawAngler(model);
+    lastPose = tip.pose || { back: 0, whip: 0 };
     const { phase, bobber, rod, tug } = model;
-    if (!bobber || phase === 'ready') return;
     const style = rodStyle(rod);
-    const bx = Math.round(bobber.x);
-    const by = Math.round(bobber.y);
-    const danger = phase === 'reeling' ? (tug?.red || 0) >= 0.75 : false;
-    const surge = phase === 'reeling' && (tug?.surgeLeft || 0) > 0;
-    const wobble = danger && !reducedMotion ? Math.round(Math.sin(time * 42) * 2) : 0;
-    const sag = phase === 'reeling' ? 6 + (tug?.red || 0) * 9 : phase === 'bite' ? 3 : 5;
-
-    // 鱼线走位：先顺着竿尖向下落到水面附近，再贴水连到浮漂，不横穿夜景天际线
     const tipX = Math.round(tip.tipX);
     const tipY = Math.round(tip.tipY);
-    const ctrlX = tipX + Math.round(Math.max(4, Math.min(16, (bx - tipX) * 0.12))) + wobble;
-    const ctrlY = Math.round(Math.min(WATER_Y + sag + 4, by + 6));
 
-    const drawLine = (color, width, alpha) => {
+    const strokeLine = (x1, y1, cx, cy, x2, y2, color, width, alpha) => {
       ctx.strokeStyle = color;
       ctx.globalAlpha = alpha;
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(tipX, tipY);
-      ctx.quadraticCurveTo(ctrlX, ctrlY, bx, by - 4);
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
     };
-    // 深色描边让鱼线在水面和夜景前都清楚
-    drawLine('#020a14', 3, 0.5);
-    drawLine(danger || surge ? PALETTE.lineDanger : style.line, 1, 0.96);
-    ctx.globalAlpha = 1;
+    // 浮漂本体：像素轮廓 + 红白本体 + 金色顶珠（水中与蓄力悬空共用）
+    const drawBobberFloat = (bx, py) => {
+      ctx.fillStyle = '#020a14';
+      ctx.fillRect(bx - 4, py - 11, 9, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx - 3, py - 5, 7, 5);
+      ctx.fillStyle = '#cfe6ff';
+      ctx.fillRect(bx - 3, py - 1, 7, 1);
+      ctx.fillStyle = '#ff4d6d';
+      ctx.fillRect(bx - 3, py - 9, 7, 4);
+      ctx.fillStyle = '#ff8aa0';
+      ctx.fillRect(bx - 2, py - 9, 2, 1);
+      ctx.fillStyle = '#ffd479';
+      ctx.fillRect(bx - 1, py - 11, 3, 2);
+    };
 
-    // 浮漂：像素轮廓 + 更大红白本体
+    /* 待机：鱼线从竿尖松弛垂到水面附近，末端只挂小空钩，不出现红色浮漂 */
+    if (phase === 'ready') {
+      const sway = reducedMotion ? 0 : Math.sin(time * 1.8) * 1.6;
+      const hookX = Math.round(tipX + 3 + sway);
+      const hookY = Math.round(WATER_Y - 1 + (reducedMotion ? 0 : Math.sin(time * 2.2) * 0.8));
+      const ctrlX = Math.round(tipX + 7 + sway * 0.8);
+      const ctrlY = Math.round((tipY + hookY) / 2 + 7);
+      strokeLine(tipX, tipY, ctrlX, ctrlY, hookX, hookY - 2, '#020a14', 3, 0.5);
+      strokeLine(tipX, tipY, ctrlX, ctrlY, hookX, hookY - 2, style.line, 1, 0.96);
+      // 小钩与亮面
+      ctx.fillStyle = '#020a14';
+      ctx.fillRect(hookX - 2, hookY - 3, 4, 7);
+      ctx.fillStyle = PALETTE.hook;
+      ctx.fillRect(hookX - 1, hookY - 2, 2, 3);
+      ctx.fillStyle = '#eaf4ff';
+      ctx.fillRect(hookX, hookY, 2, 3);
+      ctx.fillRect(hookX - 1, hookY + 2, 2, 1);
+      // 水面小波纹
+      const span = reducedMotion ? 4 : Math.round(3 + Math.sin(time * 2.4) * 1.5);
+      ctx.fillStyle = PALETTE.foam;
+      ctx.globalAlpha = 0.32;
+      ctx.fillRect(hookX - span, WATER_Y + 1, span * 2 + 1, 1);
+      ctx.fillRect(hookX + span, WATER_Y + 2, 3, 1);
+      ctx.globalAlpha = 1;
+      lastLineMode = 'idle';
+      lastLineVisible = true;
+      lastBobberInWater = false;
+      lastBobberY = null;
+      return;
+    }
+
+    /* 蓄力：浮漂收回竿尖旁悬在空中，鱼线只连竿尖与空中浮漂，不碰水面 */
+    if (phase === 'charging') {
+      const charge = model.charge || 0;
+      const back = tip.pose?.back || 0;
+      const swing = reducedMotion ? 0 : Math.sin(time * 5 + charge * 4) * (1.2 + back * 1.6);
+      const heldX = Math.round(tipX - 2 - back * 4 + swing);
+      const heldY = Math.round(tipY + 15 + back * 3 + Math.abs(swing) * 0.4);
+      const ctrlX = Math.round(tipX + 3);
+      const ctrlY = Math.round((tipY + heldY) / 2 + 2);
+      strokeLine(tipX, tipY, ctrlX, ctrlY, heldX, heldY - 8, '#020a14', 3, 0.5);
+      strokeLine(tipX, tipY, ctrlX, ctrlY, heldX, heldY - 8, style.line, 1, 0.96);
+      drawBobberFloat(heldX, heldY);
+      // 悬空浮漂下的小钩
+      ctx.fillStyle = '#020a14';
+      ctx.fillRect(heldX - 1, heldY + 1, 3, 4);
+      ctx.fillStyle = '#eaf4ff';
+      ctx.fillRect(heldX, heldY + 2, 1, 3);
+      ctx.fillRect(heldX - 1, heldY + 4, 2, 1);
+      lastLineMode = 'held';
+      lastLineVisible = true;
+      lastBobberInWater = false;
+      lastBobberY = heldY;
+      return;
+    }
+
+    if (!bobber) {
+      lastLineMode = 'none';
+      lastLineVisible = false;
+      lastBobberInWater = false;
+      lastBobberY = null;
+      return;
+    }
+
+    const bx = Math.round(bobber.x);
+    const by = Math.round(bobber.y);
+    const danger = phase === 'reeling' ? (tug?.red || 0) >= 0.75 : false;
+    const surge = phase === 'reeling' && (tug?.surgeLeft || 0) > 0;
+    const wobble = danger && !reducedMotion ? Math.round(Math.sin(time * 42) * 2) : 0;
+    const sag = phase === 'reeling' ? 6 + (tug?.red || 0) * 9 : phase === 'bite' ? 3 : phase === 'casting' ? 2 : 5;
+
+    // 鱼线走位：先顺着竿尖向下落到水面附近，再贴水连到浮漂/飞行中的浮漂
+    const ctrlX = tipX + Math.round(Math.max(4, Math.min(16, (bx - tipX) * 0.12))) + wobble;
+    const ctrlY = Math.round(Math.min(WATER_Y + sag + 4, by + 6));
+
+    // 深色描边让鱼线在水面和夜景前都清楚
+    strokeLine(tipX, tipY, ctrlX, ctrlY, bx, by - 4, '#020a14', 3, 0.5);
+    strokeLine(tipX, tipY, ctrlX, ctrlY, bx, by - 4, danger || surge ? PALETTE.lineDanger : style.line, 1, 0.96);
+
+    // 浮漂本体
     const sink = bobber.submerged ? 3 : 0;
     const bob = Math.round(Math.sin(time * 6) * 1);
     const py = by + sink + bob;
-    ctx.fillStyle = '#020a14';
-    ctx.fillRect(bx - 4, py - 11, 9, 11);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(bx - 3, py - 5, 7, 5);
-    ctx.fillStyle = '#cfe6ff';
-    ctx.fillRect(bx - 3, py - 1, 7, 1);
-    ctx.fillStyle = '#ff4d6d';
-    ctx.fillRect(bx - 3, py - 9, 7, 4);
-    ctx.fillStyle = '#ff8aa0';
-    ctx.fillRect(bx - 2, py - 9, 2, 1);
-    ctx.fillStyle = '#ffd479';
-    ctx.fillRect(bx - 1, py - 11, 3, 2);
+    drawBobberFloat(bx, py);
 
-    // 水面涟漪：分段像素，随浮漂起伏拉开
-    const ripple = (phase === 'reeling' || phase === 'bite') ? 1.5 : 1;
-    const span = Math.round((8 + Math.sin(time * 4) * 2) * ripple);
-    ctx.fillStyle = PALETTE.foam;
-    ctx.globalAlpha = 0.32;
-    ctx.fillRect(bx - span, by + 2, span * 2 + 1, 1);
-    ctx.fillRect(bx - span - 4, by + 4, 5, 1);
-    ctx.fillRect(bx + span, by + 4, 5, 1);
-    ctx.globalAlpha = 0.6;
-    ctx.fillRect(bx - 2, by + 1, 5, 1);
-    ctx.globalAlpha = 1;
+    // 只有真正在水里的阶段才画水面涟漪；飞行中的浮漂不提前在水面留圈
+    const inWater = phase === 'waiting' || phase === 'bite' || phase === 'reeling' || phase === 'result';
+    if (inWater) {
+      // 水面涟漪：分段像素，随浮漂起伏拉开
+      const ripple = (phase === 'reeling' || phase === 'bite') ? 1.5 : 1;
+      const span = Math.round((8 + Math.sin(time * 4) * 2) * ripple);
+      ctx.fillStyle = PALETTE.foam;
+      ctx.globalAlpha = 0.32;
+      ctx.fillRect(bx - span, by + 2, span * 2 + 1, 1);
+      ctx.fillRect(bx - span - 4, by + 4, 5, 1);
+      ctx.fillRect(bx + span, by + 4, 5, 1);
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(bx - 2, by + 1, 5, 1);
+      ctx.globalAlpha = 1;
 
-    // 水花 / 气泡：咬钩、发力时从浮漂两侧溅起像素点
-    const splash = phase === 'bite' ? 5 : phase === 'reeling' ? (surge ? 7 : 3) : 0;
-    for (let i = 0; i < splash; i += 1) {
-      const t = (time * (surge ? 11 : 7) + i * 0.37) % 1;
-      const side = i % 2 ? 1 : -1;
-      const sx = bx + side * (3 + Math.round(t * (10 + (i % 3) * 3)));
-      const sy = by - 6 - Math.round(Math.sin(t * Math.PI) * (10 + (i % 2) * 4));
-      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#5be7ff' : '#cfe9ff';
-      ctx.globalAlpha = 0.85 * (1 - t * 0.65);
-      ctx.fillRect(sx, sy, i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+      // 水花 / 气泡：咬钩、发力时从浮漂两侧溅起像素点
+      const splash = phase === 'bite' ? 5 : phase === 'reeling' ? (surge ? 7 : 3) : 0;
+      for (let i = 0; i < splash; i += 1) {
+        const t = (time * (surge ? 11 : 7) + i * 0.37) % 1;
+        const side = i % 2 ? 1 : -1;
+        const sx = bx + side * (3 + Math.round(t * (10 + (i % 3) * 3)));
+        const sy = by - 6 - Math.round(Math.sin(t * Math.PI) * (10 + (i % 2) * 4));
+        ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#5be7ff' : '#cfe9ff';
+        ctx.globalAlpha = 0.85 * (1 - t * 0.65);
+        ctx.fillRect(sx, sy, i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+      }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
+
+    lastLineMode = phase === 'casting' ? 'flying' : 'water';
+    lastLineVisible = true;
+    lastBobberInWater = inWater && phase !== 'result';
+    lastBobberY = Math.round(by);
   }
 
   function shade(color, amount) {
@@ -1966,7 +2092,12 @@ const JUNK_ART = {
         flashAlpha,
         vignette,
         rodId: lastModel?.rod?.id || 'pixel',
-        rodLine: rodStyle(lastModel?.rod).line
+        rodLine: rodStyle(lastModel?.rod).line,
+        lineMode: lastLineMode,
+        lineVisible: lastLineVisible,
+        bobberInWater: lastBobberInWater,
+        bobberY: lastBobberY,
+        pose: { back: lastPose.back, whip: lastPose.whip }
       };
     }
   };

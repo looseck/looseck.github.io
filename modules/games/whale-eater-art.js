@@ -24,12 +24,12 @@ export const C = Object.freeze({
 
 export const STAGES = Object.freeze([
   { key: 'fry', code: 'PIXEL_FATTY', name: '像素大肥鱼', short: '鱼苗', threshold: 0 },
-  { key: 'whale', code: 'NEON_WHALE', name: '霓虹幼鲸', short: '幼鲸', threshold: 24 },
-  { key: 'leviathan', code: 'MECH_LEVIATHAN', name: '机械利维坦', short: '利维坦', threshold: 72 },
-  { key: 'kun', code: 'CYBER_KUN', name: '赛博鲲', short: '赛博鲲', threshold: 144 }
+  { key: 'whale', code: 'NEON_WHALE', name: '霓虹幼鲸', short: '幼鲸', threshold: 30 },
+  { key: 'leviathan', code: 'MECH_LEVIATHAN', name: '机械利维坦', short: '利维坦', threshold: 96 },
+  { key: 'kun', code: 'CYBER_KUN', name: '赛博鲲', short: '赛博鲲', threshold: 192 }
 ]);
 
-export const FINAL_MASS = 144;
+export const FINAL_MASS = 192;
 export const MASS_THRESHOLDS = Object.freeze(STAGES.map((s) => s.threshold));
 
 /** 可吞噬物与不可吞残骸定义：mass 为吞噬获得质量 */

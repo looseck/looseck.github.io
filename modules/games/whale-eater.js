@@ -249,9 +249,11 @@ function buildTemplate() {
           <button class="mod-we-codex-tab" id="mod-we-codex-tab-boss" type="button" role="tab" aria-selected="false" data-tab="boss">BOSS <span id="mod-we-codex-boss-count">0/4</span></button>
         </div>
         <div class="mod-we-codex-body">
-          <section class="mod-we-codex-detail" id="mod-we-codex-detail" hidden aria-live="polite"></section>
           <div class="mod-we-codex-grid" id="mod-we-codex-grid" role="tabpanel"></div>
         </div>
+      </div>
+      <div class="mod-we-codex-detail-layer" id="mod-we-codex-detail-layer" hidden>
+        <section class="mod-we-codex-detail" id="mod-we-codex-detail" role="dialog" aria-modal="true" aria-labelledby="mod-we-codex-detail-name" hidden aria-live="polite"></section>
       </div>
     </dialog>
   </section>`;
@@ -284,6 +286,7 @@ export function mount(container) {
     codexDialog: $('#mod-we-codex-dialog'), codexClose: $('#mod-we-codex-close'),
     codexCount: $('#mod-we-codex-count'), codexJunkCount: $('#mod-we-codex-junk-count'), codexBossCount: $('#mod-we-codex-boss-count'),
     codexTabJunk: $('#mod-we-codex-tab-junk'), codexTabBoss: $('#mod-we-codex-tab-boss'),
+    codexPanel: $('.mod-we-codex-panel'), codexDetailLayer: $('#mod-we-codex-detail-layer'),
     codexGrid: $('#mod-we-codex-grid'), codexDetail: $('#mod-we-codex-detail')
   };
   const controller = new AbortController();
@@ -346,6 +349,7 @@ export function mount(container) {
   let stats = { junkCount: 0, bossesEaten: 0, hits: 0, edgeChunks: 0, overloads: 0, evolved: 0, newBestMass: false, newBestStage: false };
   let codexTab = 'junk';
   let codexSelected = null;
+  let codexDetailOpener = null;
   let codexReturnPause = false;
   let codexOpener = null;
   let scrollLockPrev = '';
@@ -486,6 +490,15 @@ export function mount(container) {
     return idx;
   }
 
+  function gateBossDef() {
+    if (stageIndex <= 0 || stageIndex >= STAGES.length - 1) return null;
+    return BOSS_DEFS[BOSS_ORDER[stageIndex - 1]] || null;
+  }
+
+  function isProgressLocked() {
+    return stageIndex >= 1 && stageIndex < STAGES.length - 1 && bossIndex < stageIndex;
+  }
+
   function setState(next) {
     state = next;
     root.dataset.state = next;
@@ -493,6 +506,8 @@ export function mount(container) {
 
   function updateHud() {
     const shownMass = Math.floor(mass);
+    const locked = isProgressLocked();
+    const gate = locked ? gateBossDef() : null;
     els.mass.textContent = String(shownMass).padStart(3, '0');
     els.best.textContent = String(Math.floor(bestMass)).padStart(3, '0');
     els.stage.textContent = STAGES[stageIndex].name;
@@ -500,12 +515,18 @@ export function mount(container) {
     els.standbyStage.textContent = STAGES[bestStage].name;
     root.dataset.stage = String(stageIndex);
     root.dataset.mass = String(shownMass);
+    if (locked) root.dataset.evoLock = '1';
+    else delete root.dataset.evoLock;
     if (els.evo) {
+      els.evo.dataset.locked = String(locked);
       els.evo.setAttribute('aria-valuenow', String(Math.min(FINAL_MASS, Math.round(mass))));
-      els.evo.setAttribute('aria-valuetext', `质量 ${shownMass}，形态 ${STAGES[stageIndex].name}`);
+      els.evo.setAttribute('aria-valuetext', locked && gate
+        ? `质量 ${shownMass}，形态 ${STAGES[stageIndex].name}，进化进度锁定：先吞噬 ${gate.name}`
+        : `质量 ${shownMass}，形态 ${STAGES[stageIndex].name}`);
       els.evo.querySelectorAll('.mod-we-seg').forEach((seg) => {
         const i = Number(seg.dataset.seg);
         const fill = seg.querySelector('.mod-we-seg-fill');
+        const label = seg.querySelector('.mod-we-seg-label');
         let ratio = 0;
         if (i < stageIndex) ratio = 1;
         else if (i === stageIndex) {
@@ -513,11 +534,12 @@ export function mount(container) {
           else {
             const from = MASS_THRESHOLDS[i];
             const to = MASS_THRESHOLDS[i + 1];
-            ratio = clamp((mass - from) / (to - from), 0.08, 1);
+            ratio = locked ? 0 : clamp((mass - from) / (to - from), 0.08, 1);
           }
         }
         fill.style.width = `${Math.round(ratio * 100)}%`;
         seg.dataset.status = i < stageIndex ? 'done' : i === stageIndex ? 'current' : 'pending';
+        if (label) label.textContent = locked && i === stageIndex ? 'LOCK' : STAGES[i].short;
       });
     }
   }
@@ -619,18 +641,19 @@ export function mount(container) {
       const seen = Boolean(seenMap[key] && seenMap[key].seen);
       const isBoss = kind === 'boss';
       const meta = isBoss ? BOSS_DEFS[key] : ITEM_DEFS[key];
+      const displayName = isBoss ? meta.name : meta.label;
       const btn = makeEl('button', `mod-we-codex-card${seen ? '' : ' is-locked'}`);
       btn.type = 'button';
       btn.dataset.key = key;
       btn.dataset.kind = kind;
-      btn.setAttribute('aria-label', seen ? `${meta.name}` : `${isBoss ? 'BOSS' : '小垃圾'} 未收录`);
+      btn.setAttribute('aria-label', seen ? `${displayName}` : `${isBoss ? 'BOSS' : '小垃圾'} 未收录`);
       const thumb = makeEl('span', 'mod-we-codex-thumb');
       const cv = document.createElement('canvas');
       cv.width = 56; cv.height = 56;
       cv.className = 'mod-we-codex-canvas';
       thumb.appendChild(cv);
       drawCodexIcon(cv, isBoss ? 'boss' : 'junk', key);
-      const name = makeEl('b', 'mod-we-codex-name', seen ? meta.name : '???');
+      const name = makeEl('b', 'mod-we-codex-name', seen ? displayName : '???');
       const sub = makeEl('span', 'mod-we-codex-sub', codexCardSub(kind, key, seen));
       btn.append(thumb, name, sub);
       if (seen) {
@@ -640,35 +663,53 @@ export function mount(container) {
       }
       btn.addEventListener('click', () => {
         codexSelected = { kind, key };
+        codexDetailOpener = btn;
         renderCodexDetail();
-        els.codexDetail.scrollIntoView({ block: 'nearest' });
+        const closeBtn = els.codexDetail.querySelector('.mod-we-codex-back');
+        if (closeBtn) closeBtn.focus({ preventScroll: true });
       }, { signal });
       els.codexGrid.appendChild(btn);
     });
   }
 
+  function closeCodexDetail(restoreFocus = true) {
+    if (!codexSelected) return;
+    const opener = codexDetailOpener;
+    codexSelected = null;
+    codexDetailOpener = null;
+    renderCodexDetail();
+    if (restoreFocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
+  }
+
   function renderCodexDetail() {
     const box = els.codexDetail;
     box.replaceChildren();
-    if (!codexSelected) { box.hidden = true; return; }
+    if (!codexSelected) {
+      box.hidden = true;
+      els.codexDetailLayer.hidden = true;
+      if (els.codexPanel) els.codexPanel.inert = false;
+      return;
+    }
     const { kind, key } = codexSelected;
     const isBoss = kind === 'boss';
     const meta = isBoss ? BOSS_DEFS[key] : ITEM_DEFS[key];
     const row = isBoss ? codex.bosses[key] : codex.junk[key];
     const seen = Boolean(row && row.seen);
     box.hidden = false;
+    els.codexDetailLayer.hidden = false;
+    if (els.codexPanel) els.codexPanel.inert = true;
     const head = makeEl('div', 'mod-we-codex-detail-head');
+    const thumb = makeEl('div', 'mod-we-codex-detail-thumb');
     const big = document.createElement('canvas');
     big.width = 72; big.height = 72;
     big.className = `mod-we-codex-canvas mod-we-codex-detail-canvas${seen ? '' : ' is-locked'}`;
     drawCodexIcon(big, isBoss ? 'boss' : 'junk', key);
-    const info = makeEl('div', 'mod-we-codex-detail-info');
-    info.appendChild(makeEl('b', 'mod-we-codex-detail-name', seen ? meta.name : '???'));
-    info.appendChild(makeEl('span', 'mod-we-codex-detail-code', seen ? meta.code : (isBoss ? 'BOSS // UNKNOWN' : 'JUNK // UNKNOWN')));
-    const back = makeEl('button', 'mod-we-codex-back', '× 返回列表');
-    back.type = 'button';
-    back.addEventListener('click', () => { codexSelected = null; renderCodexDetail(); }, { signal });
-    head.append(big, info, back);
+    thumb.appendChild(big);
+    const displayName = isBoss ? meta.name : meta.label;
+    const name = makeEl('b', 'mod-we-codex-detail-name', seen ? displayName : '???');
+    name.id = 'mod-we-codex-detail-name';
+    const code = makeEl('span', 'mod-we-codex-detail-code', seen ? meta.code : (isBoss ? 'BOSS // UNKNOWN' : 'JUNK // UNKNOWN'));
+    head.append(thumb, name, code);
 
     const lines = [];
     if (isBoss) {
@@ -681,32 +722,26 @@ export function mount(container) {
       } else {
         lines.push('尚未吞噬：先满足解锁条件，再把它吞进肚子。');
       }
+    } else if (key === 'hazard') {
+      lines.push('类型：不可吞障碍 · 撞击 −2 质量并短暂无敌');
+      lines.push(seen ? `已撞击 ${row.count || 1} 次` : '在深海垃圾场撞一次即可收录。');
     } else {
-      if (key === 'hazard') {
-        lines.push('类型：不可吞障碍 · 撞击 −2 质量并短暂无敌');
-        lines.push(seen ? `已撞击 ${row.count || 1} 次` : '在深海垃圾场撞一次即可收录。');
+      lines.push(`质量：+${meta.mass} MASS`);
+      if (seen) {
+        lines.push(`已吞噬 ${row.count || 1} 次${row.firstAt ? ` · 首次 ${row.firstAt}` : ''}`);
+        lines.push(JUNK_FLAVOR[key] || '');
       } else {
-        lines.push(`质量：+${meta.mass} MASS`);
-        if (seen) {
-          lines.push(`已吞噬 ${row.count || 1} 次${row.firstAt ? ` · 首次 ${row.firstAt}` : ''}`);
-          lines.push(JUNK_FLAVOR[key] || '');
-        } else {
-          lines.push('尚未吞噬：在深海垃圾场吞掉一次即可收录。');
-        }
+        lines.push('尚未吞噬：在深海垃圾场吞掉一次即可收录。');
       }
-      if (seen && JUNK_FLAVOR[key] && key !== 'hazard') lines.push('');
     }
     const text = makeEl('p', 'mod-we-codex-detail-text');
-    text.innerHTML = '';
-    lines.filter((x) => x !== undefined && x !== null).forEach((line) => {
-      if (!line) return;
-      const p = makeEl('p', '', line);
-      p.style.margin = '0';
-      text.appendChild(p);
+    lines.filter((x) => x !== undefined && x !== null && x !== '').forEach((line) => {
+      text.appendChild(makeEl('p', 'mod-we-codex-detail-line', line));
     });
-    const wrap = makeEl('div', 'mod-we-codex-detail-body');
-    wrap.append(head, text);
-    box.appendChild(wrap);
+    const back = makeEl('button', 'mod-we-codex-back mod-we-btn mod-we-btn--ghost', '关闭');
+    back.type = 'button';
+    back.addEventListener('click', () => closeCodexDetail(true), { signal });
+    box.append(head, text, back);
   }
 
   function renderCodex() {
@@ -730,6 +765,7 @@ export function mount(container) {
     if (fromPause && els.pauseDialog.open) els.pauseDialog.close();
     codexTab = 'junk';
     codexSelected = null;
+    codexDetailOpener = null;
     renderCodex();
     scrollLockPrev = document.documentElement.style.overflow || '';
     document.documentElement.style.overflow = 'hidden';
@@ -739,6 +775,9 @@ export function mount(container) {
 
   function closeCodex() {
     if (!els.codexDialog.open) return;
+    codexSelected = null;
+    codexDetailOpener = null;
+    renderCodexDetail();
     els.codexDialog.close();
     document.documentElement.style.overflow = scrollLockPrev || '';
     scrollLockPrev = '';
@@ -1092,12 +1131,14 @@ export function mount(container) {
     const isNew = recordBossCodex(def, sec);
     if (isNew) pushFeed(`NEW CODEX // ${def.code}`, null);
     stats.bossesEaten += 1;
+    const wasLocked = isProgressLocked();
     bossIndex += 1;
     if (def.id === 'overlord') {
       finishGame();
       return;
     }
     if (def.reward > 0) addMass(def.reward);
+    if (wasLocked && !isProgressLocked()) pushFeed('EVO_UNLOCK // 吞噬进度恢复', null);
     bossSpawnDelay = 0.35;
   }
 
@@ -1213,24 +1254,32 @@ export function mount(container) {
   function eatItem(index) {
     const item = items[index];
     const def = ITEM_DEFS[item.type];
+    const locked = isProgressLocked();
+    const gate = locked ? gateBossDef() : null;
     items.splice(index, 1);
     stats.junkCount += 1;
     recordJunk(item.type);
     spawnAbsorb(item.x, item.y, item.type === 'errorwin' ? 7 : 5, item.type === 'errorwin' ? C.red : C.cyan);
     spawnBurst(player.x, player.y, 3, [C.cyan, C.cyanLight]);
-    pushFloat(item.x, item.y, `+${def.mass}`, C.yellow);
-    pushFeed(def.code, def.mass);
+    if (locked) {
+      pushFloat(item.x, item.y, 'LOCKED', C.red);
+      pushFeed(`${def.code} // LOCKED: ${gate ? gate.code : 'BOSS'}`, null);
+    } else {
+      pushFloat(item.x, item.y, `+${def.mass}`, C.yellow);
+      pushFeed(def.code, def.mass);
+    }
     audio.cue(item.type === 'bubble' ? 'bubble' : item.type === 'errorwin' ? 'error' : 'eat');
     vibrate(12);
-    addMass(def.mass);
+    if (!locked) addMass(def.mass);
   }
 
-  function addMass(amount) {
+  function addMass(amount, { bypassLock = false } = {}) {
     if (amount <= 0) return;
+    if (isProgressLocked() && !bypassLock) return;
     mass += amount;
     const next = stageForMass(mass);
     if (next > stageIndex) {
-      mass = Math.max(mass, Math.min(FINAL_MASS, STAGES[next].threshold));
+      mass = STAGES[next].threshold;
       advanceToStage(next);
     }
     updateHud();
@@ -1243,6 +1292,8 @@ export function mount(container) {
     evolutions.add(STAGES[next].key);
     saveStore();
     updateHud();
+    const gate = next > 0 && next < STAGES.length - 1 ? BOSS_DEFS[BOSS_ORDER[next - 1]] : null;
+    if (gate) pushFeed(`EVO_LOCK // 吞噬 ${gate.code} 解锁进度`, null);
     const overload = next >= 2;
     cinematic = {
       kind: overload ? 'overload' : 'evolve',
@@ -1373,6 +1424,8 @@ export function mount(container) {
     bossProjectiles = [];
     bossPulses = [];
     codexSelected = null;
+    codexDetailOpener = null;
+    if (!els.codexDetail.hidden || !els.codexDetailLayer.hidden) renderCodexDetail();
     stats = { junkCount: 0, bossesEaten: 0, hits: 0, edgeChunks: 0, overloads: 0, evolved: 0, newBestMass: false, newBestStage: false };
     hideBossAlert();
     delete root.dataset.edge;
@@ -2195,10 +2248,15 @@ export function mount(container) {
     els.standbyCodex.addEventListener('click', () => openCodex(els.standbyCodex, false), { signal });
     els.pauseCodex.addEventListener('click', () => openCodex(els.pauseCodex, true), { signal });
     els.codexClose.addEventListener('click', closeCodex, { signal });
-    els.codexTabJunk.addEventListener('click', () => { codexTab = 'junk'; codexSelected = null; renderCodex(); }, { signal });
-    els.codexTabBoss.addEventListener('click', () => { codexTab = 'boss'; codexSelected = null; renderCodex(); }, { signal });
-    els.codexDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeCodex(); }, { signal });
+    els.codexTabJunk.addEventListener('click', () => { codexTab = 'junk'; codexSelected = null; codexDetailOpener = null; renderCodex(); }, { signal });
+    els.codexTabBoss.addEventListener('click', () => { codexTab = 'boss'; codexSelected = null; codexDetailOpener = null; renderCodex(); }, { signal });
+    els.codexDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      if (codexSelected) closeCodexDetail(true);
+      else closeCodex();
+    }, { signal });
     els.codexDialog.addEventListener('click', (event) => { if (event.target === els.codexDialog) closeCodex(); }, { signal });
+    els.codexDetailLayer.addEventListener('click', (event) => { if (event.target === els.codexDetailLayer) closeCodexDetail(true); }, { signal });
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -2226,6 +2284,7 @@ export function mount(container) {
       snapshot() {
         return {
           state, stage: stageIndex, mass, bestMass, elapsed,
+          evoLocked: isProgressLocked(), gateBoss: isProgressLocked() && gateBossDef() ? gateBossDef().code : '',
           r: player.r, x: player.x, y: player.y, tx: player.tx, ty: player.ty,
           facing, pitchDeg: Number(((pitch * 180) / Math.PI).toFixed(2)), turnAnim: Number(turnAnim.toFixed(3)), squash: Number(currentSquash().toFixed(3)),
           items: items.length, particles: particles.length, floats: floats.length,
@@ -2241,7 +2300,7 @@ export function mount(container) {
           codex: { junk: codexJunkSeen(), bosses: codexBossSeen(), total: codexTotal() }
         };
       },
-      grantMass(n) { addMass(Number(n) || 0); },
+      grantMass(n) { addMass(Number(n) || 0, { bypassLock: true }); },
       spawn(type, x, y) {
         const it = edgeSpawn(type && ITEM_DEFS[type] ? type : 'bubble');
         if (Number.isFinite(x)) it.x = x;

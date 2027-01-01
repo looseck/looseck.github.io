@@ -375,10 +375,42 @@ try {
       && /roll < 0\.4 \? 'strawberry'/.test(mainSource)
       && /g\.blasts\.push\(\{ x: e\.x, y: e\.y, radius: def\.explodeRadius/.test(mainSource));
 
-  check('Bug 修复源码：drawPickups 过滤 active、portal 继续 updateBullets、静态怪不击退',
+  check('Bug 修复源码：drawPickups 过滤 active、portal 继续 updateBullets、静态怪不击退、强制击退也走障碍修正',
     /function drawPickups\(\w*\)[\s\S]{0,220}if \(!p\.active\) continue;/.test(renderSource)
       && /phase === 'portal'：[\s\S]{0,480}updateBullets\(dt\)/.test(mainSource)
-      && /!def\.static && !def\.obstacleBound && !def\.boss/.test(mainSource));
+      && /const canKnock = opts\.forceKnock[\s\S]{0,140}!def\.static && !def\.obstacleBound/.test(mainSource)
+      && /强制击退也照样做障碍修正[\s\S]{0,120}resolveObstacleCollision\(e, e\.radius, g\.arena\.obstacles, activeBounds\)/.test(mainSource)
+      && /分离推挤不允许把怪推进障碍物[\s\S]{0,180}for \(const e of alive\) resolveObstacleCollision/.test(mainSource));
+
+  check('碰撞修正 v10：多轮交替处理边界+障碍，被塞进障碍/夹在边界或窄缝中的实体最终完全脱离障碍',
+    (() => {
+      const bounds = { left: 10, top: 10, right: 358, bottom: 197 };
+      const obs = [{ x: 10, y: 50, w: 20, h: 20 }, { x: 36, y: 50, w: 14, h: 20 }];
+      const inside = { x: 15, y: 60 };
+      resolveObstacleCollision(inside, 8, obs, bounds);
+      const okInside = !queryObstacleHit(inside.x, inside.y, 7.99, obs)
+        && inside.x >= bounds.left + 8 - 0.01 && inside.x <= bounds.right - 8 + 0.01
+        && inside.y >= bounds.top + 8 - 0.01 && inside.y <= bounds.bottom - 8 + 0.01;
+      const gap = { x: 33, y: 60 };
+      resolveObstacleCollision(gap, 8, obs, bounds);
+      const okGap = !queryObstacleHit(gap.x, gap.y, 7.99, obs)
+        && gap.x >= bounds.left + 8 - 0.01 && gap.x <= bounds.right - 8 + 0.01;
+      const cornerObs = [{ x: 10, y: 170, w: 24, h: 18 }];
+      const corner = { x: 12, y: 190 };
+      resolveObstacleCollision(corner, 8, cornerObs, bounds);
+      const okCorner = !queryObstacleHit(corner.x, corner.y, 7.99, cornerObs)
+        && corner.y <= bounds.bottom - 8 + 0.01;
+      return okInside && okGap && okCorner;
+    })());
+
+  check('v10 手机端顶部空气墙移除：MOBILE_ARENA.top=4 贴画布顶沿并留出主角贴图 9px 头部，最小中心 y=9（贴图顶=0）可走到最上面，不再停在旧 top:60 或 24',
+    (() => {
+      const p = { x: 184, y: 0 };
+      resolveObstacleCollision(p, PLAYER_BASE.radius, [], MOBILE_ARENA);
+      return MOBILE_ARENA.top === 4 && MOBILE_ARENA.bottom === 310
+        && Math.abs(p.y - (MOBILE_ARENA.top + PLAYER_BASE.radius)) < 0.01
+        && p.y === 9 && p.y - 9 === 0 && p.y < 24;
+    })());
 
   check('v4 满 12 张后恢复补给需求 32→40→48→56→64→72 封顶 72，未满 12 张不递增', 
     chargeNeedFor(11, 5) === 30
@@ -613,9 +645,163 @@ try {
   await hook(`castUlt()`);
   await sleep(1250);
   const wStaticAfter = (await snap()).enemies.find((e) => e.type === 'cannon');
-  check('v4 大肥鲸全屏海浪：固定炮台也被强制上推并受伤（从舞台下方向上方横扫）',
-    Boolean(wStaticBefore && wStaticAfter) && wStaticAfter.y < wStaticBefore.y - 8 && wStaticAfter.hp < wStaticAfter.maxHp,
-    JSON.stringify({ before: wStaticBefore && { y: wStaticBefore.y, hp: wStaticBefore.hp }, after: wStaticAfter && { y: wStaticAfter.y, hp: wStaticAfter.hp, maxHp: wStaticAfter.maxHp } }));
+  check('v4/v10 大肥鲸全屏海浪：固定炮台照常受伤但不再被强制位移（避免被推进障碍物后打不到）',
+    Boolean(wStaticBefore && wStaticAfter) && Math.abs(wStaticAfter.y - wStaticBefore.y) < 0.8
+      && Math.abs(wStaticAfter.x - wStaticBefore.x) < 0.8 && wStaticAfter.hp < wStaticBefore.hp,
+    JSON.stringify({ before: wStaticBefore && { x: wStaticBefore.x, y: wStaticBefore.y, hp: wStaticBefore.hp }, after: wStaticAfter && { x: wStaticAfter.x, y: wStaticAfter.y, hp: wStaticAfter.hp, maxHp: wStaticAfter.maxHp } }));
+
+  // v10 怪物卡进障碍物回归：强制击退、同伴分离、分裂/召唤落点都不能把怪留在障碍物内
+  const knockCases = await js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    h.test.startWith('peashooter');
+    h.test.killAll();
+    const base = h.snapshot();
+    const obs = base.arena.obstacles;
+    const bounds = base.stageSize.bounds;
+    const overlapFor = (x, y, r) => obs.some((o) => {
+      const nx = Math.max(o.x, Math.min(x, o.x + o.w));
+      const ny = Math.max(o.y, Math.min(y, o.y + o.h));
+      return Math.hypot(x - nx, y - ny) < r - 0.05;
+    });
+    const results = [];
+    for (const type of ['spring', 'boss']) {
+      h.test.killAll();
+      const defRadius = type === 'boss' ? 18 : 7;
+      const ob = obs.find((o) => {
+        const cy = o.y + o.h / 2;
+        const yOk = cy >= bounds.top + defRadius + 2 && cy <= bounds.bottom - defRadius - 2;
+        const leftOk = o.x - defRadius - 4 >= bounds.left + defRadius + 0.5;
+        const rightOk = o.x + o.w + defRadius + 4 <= bounds.right - defRadius - 0.5;
+        return yOk && (leftOk || rightOk);
+      });
+      if (!ob) { results.push({ type, error: 'no-obstacle' }); continue; }
+      const cy = ob.y + ob.h / 2;
+      const leftOk = ob.x - defRadius - 4 >= bounds.left + defRadius + 0.5;
+      const side = leftOk ? -1 : 1;
+      const sx = side < 0 ? ob.x - defRadius - 4 : ob.x + ob.w + defRadius + 4;
+      h.test.spawnEnemy(type, sx, cy, { hpMult: 100 });
+      const list = h.snapshot().enemies;
+      const idx = list.length - 1;
+      const e = list[idx];
+      const km = type === 'boss' ? 0.35 : 1;
+      const knockX = (side < 0 ? 1 : -1) * ((defRadius + 9) / km);
+      h.test.hurtEnemyAt(idx, 1, { knockX, knockY: 0, forceKnock: true });
+      const after = h.snapshot().enemies.find((x) => x.id === e.id);
+      results.push({
+        type, start: [e.x, e.y], after: after && [Number(after.x.toFixed(2)), Number(after.y.toFixed(2))],
+        radius: e.radius, overlap: after ? overlapFor(after.x, after.y, e.radius) : true,
+        moved: after ? Math.hypot(after.x - e.x, after.y - e.y) : 0, dmg: after ? e.hp - after.hp : 0
+      });
+    }
+    h.test.killAll();
+    // 空旷处 Boss 仍能被强制击退（修正不是把强制击退直接禁用）
+    let open = null;
+    for (let yy = bounds.top + 26; yy <= bounds.bottom - 26 && !open; yy += 10) {
+      for (let xx = bounds.left + 26; xx <= bounds.right - 50; xx += 10) {
+        const clearAt = (px) => !obs.some((o) => Math.hypot(px - Math.max(o.x, Math.min(px, o.x + o.w)), yy - Math.max(o.y, Math.min(yy, o.y + o.h))) < 26);
+        if (clearAt(xx) && clearAt(xx + 40)) { open = { x: xx, y: yy }; break; }
+      }
+    }
+    let bossOpen = null;
+    if (open) {
+      h.test.spawnEnemy('boss', open.x, open.y, { hpMult: 100, affixes: [] });
+      const ol = h.snapshot().enemies;
+      const oi = ol.length - 1;
+      const ob = ol[oi];
+      h.test.hurtEnemyAt(oi, 1, { knockX: 100, knockY: 0, forceKnock: true });
+      const oa = h.snapshot().enemies.find((x) => x.id === ob.id);
+      bossOpen = oa ? {
+        start: [ob.x, ob.y], after: [oa.x, oa.y], moved: Math.hypot(oa.x - ob.x, oa.y - ob.y),
+        overlap: overlapFor(oa.x, oa.y, oa.radius), dmg: ob.hp - oa.hp
+      } : null;
+    }
+    return { results, bossOpen };
+  })()`);
+  check('v10 强制击退（含 Boss / 鲸鱼海浪漫推）不会把怪塞进障碍物，伤害照常结算，空旷处 Boss 仍会被强制击退',
+    knockCases.results && knockCases.results.length === 2
+      && knockCases.results.every((c) => !c.error && c.overlap === false && c.dmg >= 1)
+      && knockCases.results.some((c) => c.type === 'spring' && c.moved > 1)
+      && knockCases.bossOpen && knockCases.bossOpen.overlap === false && knockCases.bossOpen.dmg >= 1 && knockCases.bossOpen.moved > 10,
+    JSON.stringify(knockCases));
+
+  const separationCase = await js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    h.test.startWith('peashooter');
+    h.test.killAll();
+    const base = h.snapshot();
+    const obs = base.arena.obstacles;
+    const bounds = base.stageSize.bounds;
+    const ob = obs.find((o) => o.x - 9 >= bounds.left + 8 && o.y + o.h / 2 >= bounds.top + 9 && o.y + o.h / 2 <= bounds.bottom - 9);
+    if (!ob) return { error: 'no-obstacle' };
+    const cy = ob.y + ob.h / 2;
+    h.test.spawnEnemy('spring', ob.x - 9, cy, { hpMult: 100 });
+    h.test.spawnEnemy('spring', ob.x - 8, cy, { hpMult: 100 });
+    const list = h.snapshot().enemies;
+    for (let i = 0; i < list.length; i += 1) {
+      h.test.setEnemyField(i, 'freezeTimer', 2);
+      h.test.setEnemyField(i, 'speedMult', 0);
+    }
+    h.test.advance(0.12);
+    const after = h.snapshot().enemies;
+    const overlapFor = (x, y, r) => obs.some((o) => {
+      const nx = Math.max(o.x, Math.min(x, o.x + o.w));
+      const ny = Math.max(o.y, Math.min(y, o.y + o.h));
+      return Math.hypot(x - nx, y - ny) < r - 0.05;
+    });
+    return {
+      count: after.length,
+      overlapping: after.filter((e) => overlapFor(e.x, e.y, e.radius)).map((e) => ({ type: e.type, x: e.x, y: e.y, r: e.radius })),
+      positions: after.map((e) => [Number(e.x.toFixed(2)), Number(e.y.toFixed(2))])
+    };
+  })()`);
+  check('v10 冻结怪被同伴分离推挤到障碍物边时，收尾碰撞会把它拉出障碍物，不再定格在障碍里',
+    !separationCase.error && separationCase.count === 2 && separationCase.overlapping.length === 0,
+    JSON.stringify(separationCase));
+
+  const spawnCases = await js(`(() => {
+    const h = document.querySelector('.mod-toybox-root').__toybox;
+    h.test.startWith('peashooter');
+    h.test.killAll();
+    const base = h.snapshot();
+    const obs = base.arena.obstacles;
+    const bounds = base.stageSize.bounds;
+    const overlapFor = (x, y, r) => obs.some((o) => {
+      const nx = Math.max(o.x, Math.min(x, o.x + o.w));
+      const ny = Math.max(o.y, Math.min(y, o.y + o.h));
+      return Math.hypot(x - nx, y - ny) < r - 0.05;
+    });
+    const results = {};
+    const ob0 = obs.find((o) => o.w >= 18 && o.h >= 16 && o.x + o.w / 2 > bounds.left + 14 && o.x + o.w / 2 < bounds.right - 14) || obs[0];
+    h.test.spawnEnemy('spring', ob0.x + ob0.w / 2, ob0.y + ob0.h / 2, { hpMult: 100 });
+    const spList = h.snapshot().enemies;
+    const sp = spList[spList.length - 1];
+    results.inside = { overlap: overlapFor(sp.x, sp.y, sp.radius), pos: [Number(sp.x.toFixed(1)), Number(sp.y.toFixed(1))], center: [ob0.x + ob0.w / 2, ob0.y + ob0.h / 2] };
+    h.test.killAll();
+    const gOb = obs.find((o) => {
+      const cy = o.y + o.h / 2;
+      return o.x - 12 >= bounds.left + 11.5 && cy >= bounds.top + 12 && cy <= bounds.bottom - 12;
+    });
+    if (!gOb) { results.summon = { error: 'no-obstacle' }; return results; }
+    const gcY = gOb.y + gOb.h / 2;
+    h.test.spawnEnemy('gacha', gOb.x - 12, gcY, { hpMult: 100 });
+    h.test.setEnemyState(0, 'summon');
+    h.test.setEnemyField(0, 'timer', 0.001);
+    h.test.advance(0.14);
+    const after = h.snapshot().enemies;
+    const gacha = after.find((e) => e.type === 'gacha');
+    const minions = after.filter((e) => e.summonedBy && gacha && e.summonedBy === gacha.id);
+    results.summon = {
+      gacha: gacha ? { overlap: overlapFor(gacha.x, gacha.y, gacha.radius), pos: [Number(gacha.x.toFixed(1)), Number(gacha.y.toFixed(1))] } : null,
+      minions: minions.map((e) => ({ type: e.type, x: Number(e.x.toFixed(1)), y: Number(e.y.toFixed(1)), r: e.radius, overlap: overlapFor(e.x, e.y, e.radius), inBounds: e.x >= bounds.left + e.radius - 0.05 && e.x <= bounds.right - e.radius + 0.05 && e.y >= bounds.top + e.radius - 0.05 && e.y <= bounds.bottom - e.radius + 0.05 }))
+    };
+    return results;
+  })()`);
+  check('v10 分裂 / 召唤怪落点合法性：贴障碍生成的扭蛋机召唤小怪全部落在无障碍合法位置，直接塞进障碍的显式生成也会被弹出',
+    spawnCases.inside && spawnCases.inside.overlap === false
+      && spawnCases.summon && !spawnCases.summon.error && spawnCases.summon.gacha && spawnCases.summon.gacha.overlap === false
+      && spawnCases.summon.minions.length === 2
+      && spawnCases.summon.minions.every((m) => m.overlap === false && m.inBounds === true),
+    JSON.stringify(spawnCases));
 
   await hook(`startWith('peashooter')`);
   await sleep(30);
@@ -1561,8 +1747,8 @@ try {
   const cssSrc = fs.readFileSync(path.join(ROOT, 'modules/games/toybox-blaster.css'), 'utf8');
   const tallTpl = buildArena('crayon-yard', true);
   const flatTpl = buildArena('crayon-yard', false);
-  check('v8 静态契约：手机端真实纵向扩展世界（MOBILE_WORLD_H=320/MOBILE_ARENA top60-bottom310、共享模板追加 tall 地形），非 CSS 拉伸；移除放大/旧右下枪械面板；头顶血条/BOSS 标记/专属 HUD 存在',
-    MOBILE_WORLD_H === 320 && MOBILE_ARENA.top === 60 && MOBILE_ARENA.bottom === 310
+  check('v8/v10 静态契约：手机端真实纵向扩展世界（MOBILE_WORLD_H=320/MOBILE_ARENA top4-bottom310、顶部边界贴画布顶沿无空气墙），共享模板追加 tall 地形，非 CSS 拉伸；移除放大/旧右下枪械面板；头顶血条/BOSS 标记/专属 HUD 存在',
+    MOBILE_WORLD_H === 320 && MOBILE_ARENA.top === 4 && MOBILE_ARENA.bottom === 310
       && WORLD_W === 368 && WORLD_H === 207
       && tallTpl.obstacles.length > flatTpl.obstacles.length && tallTpl.obstacles.some((o) => o.y + o.h > WORLD_H)
       && flatTpl.obstacles.every((o) => o.y + o.h <= WORLD_H)
@@ -1821,11 +2007,12 @@ try {
   const spawnSnap = await snap();
   const camAtSpawn = spawnSnap.camera;
   const spawned = spawnSnap.enemies.filter((e) => e.type === 'spring');
+  const spawnTop = spawnSnap.stageSize.bounds.top;
   const spawnBottom = spawnSnap.stageSize.bounds.bottom;
-  check('v9 移动端窄视口刷怪：波次/主动生成优先落在当前镜头可见且在世界动态边界内的可行走区域，不刷到不可见卡死区',
-    spawned.length >= 4 && spawned.every((e) => e.x >= camAtSpawn.x && e.x <= camAtSpawn.x + camAtSpawn.w
-      && e.y >= Math.max(camAtSpawn.y, 60) && e.y <= Math.min(camAtSpawn.y + camAtSpawn.h, spawnBottom)),
-    JSON.stringify({ cam: camAtSpawn, bottom: spawnBottom, enemies: spawned.map((e) => [Math.round(e.x), Math.round(e.y)]) }));
+  check('v9/v10 移动端窄视口刷怪：波次/主动生成优先落在当前镜头可见且在世界动态边界内的可行走区域（顶部按 v10 边界 4 贴顶，不再隐藏整条可见区域），不刷到不可见卡死区',
+    spawned.length >= 4 && spawnTop === 4 && spawned.every((e) => e.x >= camAtSpawn.x && e.x <= camAtSpawn.x + camAtSpawn.w
+      && e.y >= Math.max(camAtSpawn.y, spawnTop) - 0.01 && e.y <= Math.min(camAtSpawn.y + camAtSpawn.h, spawnBottom)),
+    JSON.stringify({ cam: camAtSpawn, top: spawnTop, bottom: spawnBottom, enemies: spawned.map((e) => [Math.round(e.x), Math.round(e.y)]) }));
 
   await hook('killAll()');
   await hook('clearObstacles()');
@@ -2264,7 +2451,7 @@ try {
         && lay.backing[0] === lay.canvasCss[0] && lay.backing[1] === lay.canvasCss[1]
         && Math.abs(lay.backing[0] - lay.visible[0] * 2) <= 1 && Math.abs(lay.backing[1] - lay.visible[1] * 2) <= 1
         && Math.abs(lay.canvasCss[0] / lay.canvasCss[1] - lay.visible[0] / lay.visible[1]) <= 0.003
-        && lay.world[0] === 368 && lay.world[1] >= 320 && lay.bounds.top === 60 && lay.bounds.bottom === lay.world[1] - 10
+        && lay.world[0] === 368 && lay.world[1] >= 320 && lay.bounds.top === 4 && lay.bounds.bottom === lay.world[1] - 10
         && lay.sticks === 1 && lay.stickVisibleClass === false && lay.stickInStage && lay.mtouchInStage && lay.mtopInStage && lay.mtopVisible && lay.mhudDisplay !== 'none' && lay.bossHidden === true
         && Object.values(lay.removed).every((v) => !v) && lay.oldHidden
         && lay.pause && lay.pause.inStage && lay.pause.w >= 32 && lay.pause.h >= 32
@@ -2290,7 +2477,7 @@ try {
       && landLay.view === 'tall' && landLay.pixelScale === 2
       && landLay.backing[0] === 736 && landLay.backing[1] === 278 && landLay.canvasCss[0] === 736 && landLay.canvasCss[1] === 278
       && landLay.visible[0] === 368 && landLay.visible[1] === 139
-      && landLay.world[0] === 368 && landLay.world[1] === 320 && landLay.bounds.top === 60 && landLay.bounds.bottom === 310
+      && landLay.world[0] === 368 && landLay.world[1] === 320 && landLay.bounds.top === 4 && landLay.bounds.bottom === 310
       && landLay.sticks === 1 && landLay.stickVisibleClass === false && landLay.oldHidden
       && Object.values(landLay.removed).every((v) => !v) && landLay.overflow.every((v) => v <= 0)
       && landLay.sw <= landLay.iw && landLay.rootH <= landLay.vh

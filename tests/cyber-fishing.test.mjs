@@ -477,6 +477,12 @@ try {
       && start.view.rodId === 'pixel' && start.view.rodLine === '#dbe7f5',
     JSON.stringify({ phase: start.phase, spot: start.spot, rod: start.rod, dex: start.dexLabel }));
 
+  await js(`${HOOK}.tick(0, 16)`);
+  const idleView = await js(`${HOOK}.snapshot().view`);
+  check('待机动画鱼线可见：线从竿尖垂到水面挂小空钩，水里不出现红色浮漂',
+    idleView.lineMode === 'idle' && idleView.lineVisible === true && idleView.bobberInWater === false && idleView.bobberY === null,
+    JSON.stringify({ mode: idleView.lineMode, visible: idleView.lineVisible, bobberY: idleView.bobberY }));
+
   /* ------------------------------ 三阶段：蓄力 → 抛竿 → 咬钩 ------------------------------ */
   await js(`(() => { const b = document.querySelector('[data-action="cast"]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1 })); return true; })()`);
   const charging = await js(`${HOOK}.snapshot()`);
@@ -487,15 +493,28 @@ try {
   check('蓄力 300ms 后力度上升、力度条可视化、主按钮文案变「蓄力中」',
     charged.charge > 0.1 && chargeDom.hidden === false && parseFloat(chargeDom.width) > 5 && chargeDom.label === '蓄力中',
     JSON.stringify({ charge: charged.charge.toFixed(2), dom: chargeDom }));
+  check('蓄力时浮漂收回竿尖旁悬空不入水，人物后仰收竿、竿尖亮起',
+    charged.view.lineMode === 'held' && charged.view.lineVisible === true && charged.view.bobberInWater === false
+      && charged.view.bobberY < 104 && charged.view.pose.back > 0.45,
+    JSON.stringify({ mode: charged.view.lineMode, bobberY: charged.view.bobberY, back: charged.view.pose.back }));
   await js(`(() => { const b = document.querySelector('[data-action="cast"]'); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1 })); return true; })()`);
   const casted = await js(`${HOOK}.snapshot()`);
   check('松手抛竿：进入 casting 并按蓄力力度定落点档位，记录 charge / cast 音效',
     casted.phase === 'casting' && ['near', 'mid', 'far'].includes(casted.band) && casted.audio.plays.includes('cast') && casted.audio.plays.includes('charge'),
     JSON.stringify({ phase: casted.phase, band: casted.band }));
+  await js(`${HOOK}.tick(80, 16)`);
+  const castingView = await js(`${HOOK}.snapshot()`);
+  check('松手甩竿：人物向前甩竿、浮漂在空中飞行，鱼线随飞行浮漂不入水',
+    castingView.phase === 'casting' && castingView.view.lineMode === 'flying' && castingView.view.lineVisible === true
+      && castingView.view.bobberInWater === false && castingView.view.pose.whip > 0.3,
+    JSON.stringify({ phase: castingView.phase, mode: castingView.view.lineMode, bobberY: castingView.view.bobberY, whip: castingView.view.pose.whip }));
   await js(`${HOOK}.tick(500, 16)`);
   const waiting = await js(`${HOOK}.snapshot()`);
   check('鱼线入水后进入 waiting，播放入水音效与浮漂提示', waiting.phase === 'waiting' && waiting.audio.plays.includes('splash')
     && waiting.hint.includes('浮漂'), waiting.hint);
+  check('浮漂落水后鱼线才接入水面，人物回到持竿待机姿态',
+    waiting.view.lineMode === 'water' && waiting.view.bobberInWater === true && waiting.view.pose.back < 0.05 && waiting.view.pose.whip < 0.05,
+    JSON.stringify({ mode: waiting.view.lineMode, inWater: waiting.view.bobberInWater, pose: waiting.view.pose }));
 
   await js(`${HOOK}.forceBite()`);
   await js(`${HOOK}.tick(40, 16)`);
@@ -1301,6 +1320,19 @@ try {
   const reducedState = await js(`(() => { const h = ${HOOK}; h.tick(64, 16); return h.snapshot().view; })()`);
   check('减弱动效：舞台按 reduced 降级（不震不闪、粒子减量）', reducedState.reduced === true && reducedState.shakeX === 0 && reducedState.shakeY === 0,
     JSON.stringify(reducedState).slice(0, 120));
+  const reducedPose = await js(`(() => {
+    const h = ${HOOK};
+    h.press(); h.tick(300, 16);
+    const charging = h.snapshot();
+    h.release(); h.tick(80, 16);
+    const casting = h.snapshot();
+    return { idle: ${JSON.stringify(reducedState)}, charge: charging.view, phaseCharge: charging.phase, cast: casting.view, phaseCast: casting.phase };
+  })()`);
+  check('减弱动效：跳过大幅后仰 / 甩竿姿态，但待机线可见、蓄力浮漂悬空、飞行浮漂不入水',
+    reducedPose.idle.lineMode === 'idle' && reducedPose.idle.lineVisible === true
+      && reducedPose.phaseCharge === 'charging' && reducedPose.charge.lineMode === 'held' && reducedPose.charge.bobberInWater === false && reducedPose.charge.pose.back === 0
+      && reducedPose.phaseCast === 'casting' && reducedPose.cast.lineMode === 'flying' && reducedPose.cast.bobberInWater === false && reducedPose.cast.pose.whip === 0,
+    JSON.stringify({ charge: reducedPose.charge.lineMode, bobber: reducedPose.charge.bobberInWater, back: reducedPose.charge.pose.back, cast: reducedPose.cast.lineMode, whip: reducedPose.cast.pose.whip }));
   await t.setReducedMotion(false);
   await t.goto('games', 260);
   await t.goto('game/cyber-fishing', 420);

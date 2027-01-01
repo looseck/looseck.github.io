@@ -303,7 +303,7 @@ try {
   check('390 手机：吸入粒子封顶 80', mParticles > 0 && mParticles <= 80, `particles=${mParticles}`);
 
   // 四阶段进化
-  await js(`window.__whaleEaterDebug.grantMass(24); true`);
+  await js(`window.__whaleEaterDebug.grantMass(30); true`);
   await sleep(60);
   const stage1 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -322,7 +322,7 @@ try {
   );
   await sleep(560);
 
-  await js(`window.__whaleEaterDebug.grantMass(48); true`);
+  await js(`window.__whaleEaterDebug.grantMass(66); true`);
   await sleep(80);
   const stage2 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -351,7 +351,7 @@ try {
   })`);
   check('OVERLOAD 演出结束后关闭叠层并恢复操控', JSON.parse(afterOverload).clsOverload === false && JSON.parse(afterOverload).overlayHidden === true && JSON.parse(afterOverload).cinematic === '', afterOverload);
 
-  await js(`window.__whaleEaterDebug.grantMass(72); window.__whaleEaterDebug.teleport(172, 320); true`);
+  await js(`window.__whaleEaterDebug.grantMass(96); window.__whaleEaterDebug.teleport(172, 320); true`);
   await sleep(80);
   const stage3 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -400,8 +400,8 @@ try {
   check(
     '吞尽屏幕边缘：结算弹窗显示最高质量 / 最终形态 / 用时，并写入本地最高纪录',
     re.open === true && re.title === '屏幕已被吞尽' && re.kicker === 'EDGE_CONSUMED // 100%'
-      && re.snap.state === 'over' && Number(re.mass) >= 120 && re.stage === '赛博鲲'
-      && re.store && re.store.bestMass >= 120 && re.store.bestStage === 3,
+      && re.snap.state === 'over' && Number(re.mass) >= 192 && re.stage === '赛博鲲'
+      && re.store && re.store.bestMass >= 192 && re.store.bestStage === 3,
     result
   );
 
@@ -417,7 +417,7 @@ try {
   check(
     '再吞一局：重新进入 active、质量清零、结算关闭且保留最高纪录',
     ag.snap.state === 'active' && ag.snap.stage === 0 && ag.snap.mass < 5 && ag.resultOpen === false
-      && ag.standbyDisplay === 'none' && ag.snap.bestMass >= 120,
+      && ag.standbyDisplay === 'none' && ag.snap.bestMass >= 192,
     again
   );
 
@@ -434,7 +434,7 @@ try {
   const sb = JSON.parse(standbyBack);
   check(
     '返回待机：回到 idle 待机屏并展示历史最高形态',
-    sb.snap.state === 'idle' && sb.standbyDisplay !== 'none' && sb.standbyStage === '赛博鲲' && Number(sb.bestText) >= 120,
+    sb.snap.state === 'idle' && sb.standbyDisplay !== 'none' && sb.standbyStage === '赛博鲲' && Number(sb.bestText) >= 192,
     standbyBack
   );
 
@@ -464,7 +464,7 @@ try {
   const pr = JSON.parse(persisted);
   check(
     '重进模块：音效 / 震动关闭状态与最高质量保持',
-    pr.sound === 'false' && pr.vibrate === 'false' && Number(pr.best) >= 120,
+    pr.sound === 'false' && pr.vibrate === 'false' && Number(pr.best) >= 192,
     persisted
   );
   await js(`document.querySelector('#mod-we-sound').click(); document.querySelector('#mod-we-vibrate').click(); true`);
@@ -519,6 +519,50 @@ try {
       && cs.panelTop >= 0 && cs.panelBottom <= cs.vh + 1 && cs.panelW <= cs.vw
       && cs.radius === '0px' && cs.docOverflow === 'hidden' && cs.focusId === 'mod-we-codex-close',
     codexStandby
+  );
+
+  const codexFloat = await js(`(() => {
+    const dlg = document.querySelector('#mod-we-codex-dialog');
+    const body = document.querySelector('.mod-we-codex-body');
+    const panel = document.querySelector('.mod-we-codex-panel');
+    const card = document.querySelector('.mod-we-codex-card[data-key="floppy"]');
+    body.scrollTop = 0;
+    const before = { sh: body.scrollHeight, st: body.scrollTop, cardTop: Math.round(card.getBoundingClientRect().top) };
+    card.click();
+    const layer = document.querySelector('#mod-we-codex-detail-layer');
+    const detail = document.querySelector('#mod-we-codex-detail');
+    const dr = detail.getBoundingClientRect();
+    const open = {
+      layerHidden: layer.hidden, detailHidden: detail.hidden, layerPos: getComputedStyle(layer).position,
+      panelInert: panel.inert, focusBack: Boolean(document.activeElement && document.activeElement.classList.contains('mod-we-codex-back')),
+      detailName: detail.querySelector('.mod-we-codex-detail-name').textContent,
+      sh: body.scrollHeight, st: body.scrollTop, cardTopDiff: Math.abs(Math.round(card.getBoundingClientRect().top) - before.cardTop),
+      centeredX: Math.abs((dr.left + dr.right) / 2 - innerWidth / 2) <= 2,
+      centeredY: Math.abs((dr.top + dr.bottom) / 2 - innerHeight / 2) <= 4,
+      inside: dr.top >= 0 && dr.bottom <= innerHeight + 1 && dr.left >= 0 && dr.right <= innerWidth + 1
+    };
+    dlg.dispatchEvent(new Event('cancel', { cancelable: true }));
+    const afterCancel = {
+      dialogOpen: dlg.open, layerHidden: layer.hidden, detailHidden: detail.hidden,
+      panelInert: panel.inert, focusCard: document.activeElement === card
+    };
+    card.click();
+    detail.querySelector('.mod-we-codex-back').click();
+    const afterBack = { layerHidden: layer.hidden, detailHidden: detail.hidden, panelInert: panel.inert, focusCard: document.activeElement === card };
+    return JSON.stringify({ before, open, afterCancel, afterBack });
+  })()`);
+  const cf = JSON.parse(codexFloat);
+  check(
+    '图鉴详情改为悬浮弹层：覆盖在面板之上居中显示、列表不位移不增高滚动条、面板 inert，Esc/关闭后焦点归还卡片',
+    cf.open.layerHidden === false && cf.open.detailHidden === false && cf.open.layerPos === 'fixed'
+      && cf.open.detailName === '???'
+      && cf.open.panelInert === true && cf.open.focusBack === true
+      && cf.open.sh === cf.before.sh && cf.open.st === cf.before.st && cf.open.cardTopDiff <= 1
+      && cf.open.centeredX && cf.open.centeredY && cf.open.inside
+      && cf.afterCancel.dialogOpen === true && cf.afterCancel.layerHidden === true && cf.afterCancel.detailHidden === true
+      && cf.afterCancel.panelInert === false && cf.afterCancel.focusCard === true
+      && cf.afterBack.layerHidden === true && cf.afterBack.detailHidden === true && cf.afterBack.panelInert === false && cf.afterBack.focusCard === true,
+    codexFloat
   );
 
   const codexJunkDetail = await js(`(() => {
@@ -587,12 +631,12 @@ try {
     d.advance(0.04);
     const s1 = d.snapshot();
     const store = JSON.parse(localStorage.getItem('mod-whale-eater-v1') || 'null');
-    return JSON.stringify({ s0: s0.mass, s1: s1.mass, codex: s1.codex, floppy: store && store.codex && store.codex.junk && store.codex.junk.floppy });
+    return JSON.stringify({ s0: s0.mass, s1: s1.mass, c0: s0.codex.junk, codex: s1.codex, floppy: store && store.codex && store.codex.junk && store.codex.junk.floppy });
   })()`);
   const je = JSON.parse(junkEat);
   check(
     '吞噬小垃圾：质量 +3、图鉴写入软盘条目并累计次数、本地持久化',
-    je.s1 === je.s0 + 3 && je.codex.junk === 1 && je.floppy && je.floppy.seen === true && je.floppy.count === 1,
+    je.s1 === je.s0 + 3 && je.codex.junk === je.c0 + 1 && je.floppy && je.floppy.seen === true && je.floppy.count === 1,
     junkEat
   );
 
@@ -605,11 +649,13 @@ try {
     const card = document.querySelector('.mod-we-codex-card[data-key="floppy"]');
     const unlocked = !card.classList.contains('is-locked');
     card.click();
-    const detail = document.querySelector('#mod-we-codex-detail').textContent.replace(/\\s+/g, ' ').trim();
+    const detailEl = document.querySelector('#mod-we-codex-detail');
+    const detail = detailEl.textContent.replace(/\\s+/g, ' ').trim();
+    const detailName = detailEl.querySelector('.mod-we-codex-detail-name').textContent.trim();
     document.querySelector('.mod-we-codex-back').click();
     document.querySelector('#mod-we-codex-close').click();
     return JSON.stringify({
-      pauseBefore, codexOpen, pauseWhileCodex, unlocked, detail,
+      pauseBefore, codexOpen, pauseWhileCodex, unlocked, detail, detailName,
       pauseAfter: document.querySelector('#mod-we-pause-dialog').open,
       codexAfter: document.querySelector('#mod-we-codex-dialog').open,
       focusId: document.activeElement && document.activeElement.id,
@@ -620,7 +666,7 @@ try {
   check(
     '暂停弹窗进图鉴：来源弹窗暂时关闭，已收录条目显示名称与次数，关闭后恢复暂停并归还焦点',
     pc.pauseBefore === true && pc.codexOpen === true && pc.pauseWhileCodex === false
-      && pc.unlocked === true && pc.detail.includes('软盘') && pc.detail.includes('已吞噬 1 次')
+      && pc.unlocked === true && pc.detailName === '软盘' && pc.detail.includes('软盘') && pc.detail.includes('已吞噬 1 次')
       && pc.pauseAfter === true && pc.codexAfter === false && pc.focusId === 'mod-we-pause-codex' && pc.state === 'paused',
     pauseCodex
   );
@@ -719,7 +765,7 @@ try {
   );
 
   // 进化到幼鲸 → 解锁并吞掉鮟鱇
-  await js(`window.__weSafe(); window.__weEvolve(24); true`);
+  await js(`window.__weSafe(); window.__weEvolve(30); true`);
   await sleep(60);
   await js(`document.querySelector('#mod-we-pause').click(); true`);
   await sleep(50);
@@ -791,7 +837,7 @@ try {
   );
 
   // 进化到利维坦 → 解锁吞鲨
-  await js(`window.__weSafe(); window.__weEvolve(72); true`);
+  await js(`window.__weSafe(); window.__weEvolve(96); true`);
   await sleep(60);
   await js(`document.querySelector('#mod-we-pause').click(); true`);
   await sleep(50);
@@ -860,7 +906,7 @@ try {
   );
 
   // 进化到赛博鲲 → 解锁吞乌贼
-  await js(`window.__weSafe(); window.__weEvolve(144); true`);
+  await js(`window.__weSafe(); window.__weEvolve(192); true`);
   await sleep(60);
   await js(`document.querySelector('#mod-we-pause').click(); true`);
   await sleep(50);
@@ -1046,6 +1092,107 @@ try {
     bossCodexDone
   );
 
+  const evoGate = await js(`(() => {
+    document.querySelector('#mod-we-start').click();
+    const d = window.__whaleEaterDebug;
+    d.disableBoss(); d.clearItems();
+    const round = (v) => Math.round(Number(v) || 0);
+    d.grantMass(27);
+    let s = d.snapshot();
+    d.spawn('errorwin', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const evo1 = { stage: s.stage, mass: s.mass, lock: s.evoLocked, gate: s.gateBoss, cinematic: s.cinematic };
+    document.querySelector('#mod-we-pause').click();
+    document.querySelector('#mod-we-resume').click();
+    s = d.snapshot();
+    const lock1 = {
+      stage: s.stage, mass: s.mass, lock: s.evoLocked, gate: s.gateBoss,
+      evoAttr: document.querySelector('#mod-we-evo').dataset.locked,
+      rootAttr: document.querySelector('.mod-whale-eater').dataset.evoLock || '',
+      labels: [...document.querySelectorAll('.mod-we-seg-label')].map((e) => e.textContent).join(','),
+      fill: document.querySelectorAll('.mod-we-seg-fill')[1].style.width,
+      aria: document.querySelector('#mod-we-evo').getAttribute('aria-valuetext') || ''
+    };
+    d.clearItems();
+    d.spawn('asteroid', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const lockedEat1 = { mass: s.mass, junk: s.stats.junkCount, feed: document.querySelector('#mod-we-feed').textContent.trim() };
+    d.clearItems();
+    d.spawnBossNow('angler');
+    d.advance(0.7);
+    d.setBossPos(150, 140);
+    d.teleport(150, 140);
+    d.advance(0.03);
+    s = d.snapshot();
+    const afterAngler = { mass: s.mass, lock: s.evoLocked, gate: s.gateBoss, bossIndex: s.bossIndex, eaten: s.stats.bossesEaten, feed: document.querySelector('#mod-we-feed').textContent.trim() };
+    d.clearItems();
+    d.spawn('floppy', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const unlockedEat1 = { mass: s.mass, lock: s.evoLocked };
+    d.grantMass(95 - s.mass);
+    d.clearItems();
+    s = d.snapshot();
+    d.spawn('errorwin', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const evo2 = { stage: s.stage, mass: s.mass, lock: s.evoLocked, gate: s.gateBoss, cinematic: s.cinematic };
+    document.querySelector('#mod-we-pause').click();
+    document.querySelector('#mod-we-resume').click();
+    s = d.snapshot();
+    const lock2 = {
+      stage: s.stage, mass: s.mass, lock: s.evoLocked, gate: s.gateBoss,
+      labels: [...document.querySelectorAll('.mod-we-seg-label')].map((e) => e.textContent).join(','),
+      fill: document.querySelectorAll('.mod-we-seg-fill')[2].style.width
+    };
+    d.clearItems();
+    d.spawn('asteroid', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const lockedEat2 = { mass: s.mass, junk: s.stats.junkCount };
+    d.clearItems();
+    d.spawnBossNow('shark');
+    d.advance(0.7);
+    d.setBossPos(150, 140);
+    d.teleport(150, 140);
+    d.advance(0.03);
+    s = d.snapshot();
+    const afterShark = { mass: s.mass, lock: s.evoLocked, bossIndex: s.bossIndex, eaten: s.stats.bossesEaten };
+    d.clearItems();
+    d.spawn('floppy', s.x, s.y);
+    d.advance(0.03);
+    s = d.snapshot();
+    const unlockedEat2 = { mass: s.mass, lock: s.evoLocked };
+    d.disableBoss(); d.clearItems();
+    return JSON.stringify({ evo1, lock1, lockedEat1, afterAngler, unlockedEat1, evo2, lock2, lockedEat2, afterShark, unlockedEat2, roundCheck: round(1) });
+  })()`);
+  const eg = JSON.parse(evoGate);
+  check(
+    '阶段门槛 30 / 96 / 192 且进化不保留溢出：30 进化幼鲸、96 进化利维坦，质量钉在门槛',
+    eg.evo1.stage === 1 && eg.evo1.mass === 30 && eg.evo1.gate === 'ERROR_ANGLER' && eg.evo1.cinematic === 'evolve'
+      && eg.evo2.stage === 2 && eg.evo2.mass === 96 && eg.evo2.gate === 'BUG_SHARK' && eg.evo2.cinematic === 'overload',
+    evoGate
+  );
+  check(
+    '阶段 2 进度条 BOSS 锁：进化幼鲸后吃垃圾不加质量并提示 LOCKED、HUD 当前段显示 LOCK，吞掉鮟鱇 +8 后解锁、再吃垃圾恢复 +3',
+    eg.lock1.lock === true && eg.lock1.gate === 'ERROR_ANGLER' && eg.lock1.evoAttr === 'true' && eg.lock1.rootAttr === '1'
+      && eg.lock1.labels.includes('LOCK') && eg.lock1.fill === '0%' && eg.lock1.aria.includes('报错鮟鱇')
+      && eg.lockedEat1.mass === 30 && eg.lockedEat1.junk >= 1 && eg.lockedEat1.feed.includes('LOCKED') && eg.lockedEat1.feed.includes('ERROR_ANGLER')
+      && eg.afterAngler.mass === 38 && eg.afterAngler.lock === false && eg.afterAngler.gate === '' && eg.afterAngler.eaten === 1
+      && eg.unlockedEat1.mass === 41 && eg.unlockedEat1.lock === false,
+    evoGate
+  );
+  check(
+    '阶段 3 进度条 BOSS 锁：进化利维坦后吃垃圾不加质量，吞掉垃圾鲨 +12 解锁后再吃垃圾恢复 +3',
+    eg.lock2.lock === true && eg.lock2.gate === 'BUG_SHARK' && eg.lock2.fill === '0%' && eg.lock2.labels.includes('LOCK')
+      && eg.lockedEat2.mass === 96 && eg.lockedEat2.junk > eg.lockedEat1.junk
+      && eg.afterShark.mass === 108 && eg.afterShark.lock === false && eg.afterShark.eaten === 2
+      && eg.unlockedEat2.mass === 111 && eg.unlockedEat2.lock === false,
+    evoGate
+  );
+
   /* ======================================================================
      4. 320 极窄屏 / 844×390 横屏：一屏适配与横向溢出
      ====================================================================== */
@@ -1108,7 +1255,7 @@ try {
     rmt && rmt.facing === -1 && rmt.pitchDeg === 0 && rmt.squash === 1,
     String(rmTurn)
   );
-  await js(`window.__whaleEaterDebug.grantMass(72); true`);
+  await js(`window.__whaleEaterDebug.grantMass(96); true`);
   await sleep(80);
   const rmOver = await js(`JSON.stringify({
     mq: matchMedia('(prefers-reduced-motion: reduce)').matches,

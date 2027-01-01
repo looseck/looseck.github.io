@@ -8,7 +8,10 @@ export const WORLD_H = 207;
 export const ARENA = Object.freeze({ left: 10, top: 10, right: 358, bottom: 197 });
 // v8 手机端真实纵向加长：同一张地图数据 + 下方扩展可玩区与顶部 HUD 安全留白；桌面端继续使用 368×207 原版世界
 export const MOBILE_WORLD_H = 320;
-export const MOBILE_ARENA = Object.freeze({ left: 10, top: 60, right: 358, bottom: 310 });
+// 手机端纵向加长世界：顶部 HUD 是悬浮在舞台内的按钮条，不占世界高度；
+// 上边界贴舞台顶边并给主角贴图留出 4px 头部余量（碰撞半径 5 + top 4 = 最小中心 y 9，
+// 贴图从 y 9-9 起绘制，刚好完整贴着画布最上沿，不裁头也不再留一格空气墙）。
+export const MOBILE_ARENA = Object.freeze({ left: 10, top: 4, right: 358, bottom: 310 });
 
 export const PLAYER_BASE = Object.freeze({
   maxHp: 100,
@@ -1232,37 +1235,79 @@ export function queryObstacleHit(x, y, radius = 0, obstacles = OBSTACLES) {
 }
 
 export function resolveObstacleCollision(entity, radius = 5, obstacles = OBSTACLES, boundsOverride = ARENA) {
-  for (let pass = 0; pass < 2; pass += 1) {
+  const bounds = boundsOverride || ARENA;
+  const minX = bounds.left + radius;
+  const maxX = bounds.right - radius;
+  const minY = bounds.top + radius;
+  const maxY = bounds.bottom - radius;
+  const clampToBounds = () => {
+    entity.x = Math.max(minX, Math.min(maxX, entity.x));
+    entity.y = Math.max(minY, Math.min(maxY, entity.y));
+  };
+  // 多轮交替处理“世界边界 + 障碍物”，避免把实体从障碍物推出后被边界又夹回障碍物里
+  for (let pass = 0; pass < 4; pass += 1) {
+    clampToBounds();
+    let moved = false;
     for (let i = 0; i < obstacles.length; i += 1) {
       const o = obstacles[i];
       const nx = Math.max(o.x, Math.min(entity.x, o.x + o.w));
       const ny = Math.max(o.y, Math.min(entity.y, o.y + o.h));
-      let dx = entity.x - nx;
-      let dy = entity.y - ny;
+      const dx = entity.x - nx;
+      const dy = entity.y - ny;
       const d2 = dx * dx + dy * dy;
       if (d2 >= radius * radius) continue;
+      moved = true;
       if (d2 > 0.0001) {
         const d = Math.sqrt(d2);
         const push = radius - d;
         entity.x += (dx / d) * push;
         entity.y += (dy / d) * push;
       } else {
-        // Center is inside the box: push out through the nearest edge.
-        const left = entity.x - o.x;
-        const right = o.x + o.w - entity.x;
-        const top = entity.y - o.y;
-        const bottom = o.y + o.h - entity.y;
-        const min = Math.min(left, right, top, bottom);
-        if (min === left) entity.x = o.x - radius;
-        else if (min === right) entity.x = o.x + o.w + radius;
-        else if (min === top) entity.y = o.y - radius;
-        else entity.y = o.y + o.h + radius;
+        // Center is inside / on the box: pick the nearest exit that is inside bounds and not blocked by another obstacle.
+        const exits = [
+          { x: o.x - radius, y: entity.y, dist: entity.x - o.x },
+          { x: o.x + o.w + radius, y: entity.y, dist: o.x + o.w - entity.x },
+          { x: entity.x, y: o.y - radius, dist: entity.y - o.y },
+          { x: entity.x, y: o.y + o.h + radius, dist: o.y + o.h - entity.y }
+        ];
+        let pick = null;
+        let bestScore = Infinity;
+        for (const ex of exits) {
+          if (ex.x < minX - 0.001 || ex.x > maxX + 0.001 || ex.y < minY - 0.001 || ex.y > maxY + 0.001) continue;
+          const blocked = queryObstacleHit(ex.x, ex.y, Math.max(0, radius - 0.01), obstacles);
+          const score = ex.dist + (blocked ? 1e6 : 0);
+          if (score < bestScore) { bestScore = score; pick = ex; }
+        }
+        if (!pick) {
+          exits.sort((a, b) => a.dist - b.dist);
+          pick = exits[0];
+        }
+        entity.x = pick.x;
+        entity.y = pick.y;
       }
     }
+    if (!moved) break;
   }
-  const bounds = boundsOverride;
-  entity.x = Math.max(bounds.left + radius, Math.min(bounds.right - radius, entity.x));
-  entity.y = Math.max(bounds.top + radius, Math.min(bounds.bottom - radius, entity.y));
+  clampToBounds();
+  // 兜底：窄缝 / 角落多次推挤后仍重叠时，在附近环形找最近的无碰撞落点，避免永久卡在障碍物里
+  if (queryObstacleHit(entity.x, entity.y, Math.max(0, radius - 0.01), obstacles)) {
+    const ox = entity.x;
+    const oy = entity.y;
+    let found = null;
+    for (let ring = 1; ring <= 12 && !found; ring += 1) {
+      const dist = ring * Math.max(2, radius * 0.5);
+      for (let k = 0; k < 16; k += 1) {
+        const ang = (k / 16) * Math.PI * 2;
+        const cx = Math.max(minX, Math.min(maxX, ox + Math.cos(ang) * dist));
+        const cy = Math.max(minY, Math.min(maxY, oy + Math.sin(ang) * dist));
+        if (!queryObstacleHit(cx, cy, Math.max(0, radius - 0.01), obstacles)) { found = { x: cx, y: cy }; break; }
+      }
+    }
+    if (found) {
+      entity.x = found.x;
+      entity.y = found.y;
+    }
+  }
   return entity;
 }
 

@@ -902,6 +902,84 @@ try {
     afterTenClose.overlayHidden === true && afterTenClose.empty === true && afterTenClose.htmlLock === false && afterTenClose.inertLeft === 0 && afterTenClose.top === null,
     JSON.stringify(afterTenClose));
 
+  // 7.1) 开桶动画期间点空白 / Esc：只跳过动画到出货界面，绝不关闭浮层
+  // 前面的减弱动效用例重新挂载过模块，这里先按正常动效重新进入游戏
+  await t.goto('games', 300);
+  await t.goto('game/void-gacha', 800);
+  await waitFor(`Boolean(document.querySelector('[data-act="draw1"]'))`, 9000);
+  await sleep(280);
+  await js(`document.querySelector('[data-act="draw1"]').click(); true`);
+  await sleep(180);
+  const singleIntroOpen = await js(`(() => ({
+    open: !document.querySelector('.vg-overlay').hidden,
+    intro: Boolean(document.querySelector('.vg-intro')),
+    flipped: Boolean(document.querySelector('.vg-tile')?.classList.contains('is-flipped'))
+  }))()`);
+  await t.tapPoint(3, 3);
+  await sleep(180);
+  const singleBlankSkip = await js(`(() => ({
+    open: !document.querySelector('.vg-overlay').hidden,
+    intro: Boolean(document.querySelector('.vg-intro')),
+    flipped: Boolean(document.querySelector('.vg-tile')?.classList.contains('is-flipped')),
+    closeBtn: Boolean(document.querySelector('.vg-overlay [data-act="close"]')),
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('单抽开桶动画中：点空白只跳到翻牌出货界面，不吞掉结果返回待机',
+    singleIntroOpen.open === true && singleIntroOpen.intro === true && singleIntroOpen.flipped === false
+      && singleBlankSkip.open === true && singleBlankSkip.intro === false && singleBlankSkip.flipped === true
+      && singleBlankSkip.closeBtn === true && singleBlankSkip.top === 'reveal',
+    JSON.stringify({ singleIntroOpen, singleBlankSkip }));
+  await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
+  await sleep(200);
+
+  await js(`document.querySelector('[data-act="draw10"]').click(); true`);
+  await sleep(220);
+  const tenIntroOpen = await js(`(() => ({
+    open: !document.querySelector('.vg-overlay').hidden,
+    intro: Boolean(document.querySelector('.vg-intro')),
+    summary: Boolean(document.querySelector('[data-summary]') && !document.querySelector('[data-summary]').hidden)
+  }))()`);
+  await t.tapPoint(3, 3);
+  await sleep(220);
+  const tenBlankSkip = await js(`(() => ({
+    open: !document.querySelector('.vg-overlay').hidden,
+    intro: Boolean(document.querySelector('.vg-intro')),
+    summary: Boolean(document.querySelector('[data-summary]') && !document.querySelector('[data-summary]').hidden),
+    flippedCount: document.querySelectorAll('.vg-overlay .vg-tile.is-flipped').length,
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('十连开桶动画中：点空白只跳到出货界面（十张翻开），不关闭浮层',
+    tenIntroOpen.open === true && tenIntroOpen.intro === true
+      && tenBlankSkip.open === true && tenBlankSkip.intro === false && tenBlankSkip.summary === true
+      && tenBlankSkip.flippedCount === 10 && tenBlankSkip.top === 'reveal',
+    JSON.stringify({ tenIntroOpen, tenBlankSkip }));
+  await t.tapPoint(3, 3);
+  await sleep(260);
+  const tenAfterResultBlank = await js(`(() => ({
+    hidden: document.querySelector('.vg-overlay').hidden,
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('出货界面已展示后：点空白仍正常关闭浮层回到待机',
+    tenAfterResultBlank.hidden === true && tenAfterResultBlank.top === null,
+    JSON.stringify(tenAfterResultBlank));
+
+  await js(`document.querySelector('[data-act="draw10"]').click(); true`);
+  await sleep(220);
+  const escBefore = await js(`Boolean(document.querySelector('.vg-intro'))`);
+  await pressKey('Escape', 'Escape', 27);
+  await sleep(200);
+  const escAfter = await js(`(() => ({
+    open: !document.querySelector('.vg-overlay').hidden,
+    intro: Boolean(document.querySelector('.vg-intro')),
+    summary: Boolean(document.querySelector('[data-summary]') && !document.querySelector('[data-summary]').hidden),
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('十连开桶动画中：按 Esc 同样只跳过动画到出货界面，不关闭结果',
+    escBefore === true && escAfter.open === true && escAfter.intro === false && escAfter.summary === true && escAfter.top === 'reveal',
+    JSON.stringify({ escBefore, escAfter }));
+  await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
+  await sleep(180);
+
   // 8) 重置存档：图鉴底部入口 → 二次确认（点遮罩只关确认，不关图鉴）→ 确认后清空
   await js(`(() => { const btn = document.querySelector('[data-act="codex"]'); btn.focus(); btn.click(); return true; })()`);
   await sleep(320);
