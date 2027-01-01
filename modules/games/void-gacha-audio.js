@@ -81,35 +81,58 @@ export function createAudio() {
     src.stop(t0 + duration + 0.02);
   }
 
+  /* ---------------------------------------------------- 8-bit 分级开桶音效 */
   const cues = {
     flip() {
-      tone({ freq: 520, type: 'triangle', duration: 0.09, gain: 0.1, slideTo: 700 });
-      noise({ duration: 0.08, gain: 0.05, type: 'highpass', freq: 2200 });
+      tone({ freq: 620, type: 'square', duration: 0.06, gain: 0.07, slideTo: 880 });
+      noise({ duration: 0.05, gain: 0.04, type: 'highpass', freq: 2600 });
     },
     pop() {
-      noise({ duration: 0.18, gain: 0.12, type: 'bandpass', freq: 420, q: 0.9 });
-      tone({ freq: 180, type: 'sine', duration: 0.16, gain: 0.16, slideTo: 320 });
+      noise({ duration: 0.16, gain: 0.1, type: 'bandpass', freq: 520, q: 0.9 });
+      tone({ freq: 160, type: 'square', duration: 0.14, gain: 0.1, slideTo: 90 });
     },
     tick() {
-      tone({ freq: 1400, type: 'square', duration: 0.035, gain: 0.04 });
+      tone({ freq: 1500, type: 'square', duration: 0.03, gain: 0.035 });
     },
+    // N：哐当（低频金属桶盖 + 短噪声）
+    clank() {
+      tone({ freq: 150, type: 'square', duration: 0.09, gain: 0.14, slideTo: 96 });
+      noise({ duration: 0.12, gain: 0.12, type: 'bandpass', freq: 760, q: 1.1 });
+      tone({ freq: 330, type: 'triangle', start: 0.09, duration: 0.14, gain: 0.07, slideTo: 240 });
+    },
+    // R：叮（清脆方波双音）
+    ding() {
+      tone({ freq: 1320, type: 'square', duration: 0.09, gain: 0.07 });
+      tone({ freq: 1760, type: 'square', start: 0.08, duration: 0.18, gain: 0.06 });
+      noise({ start: 0.02, duration: 0.08, gain: 0.045, type: 'highpass', freq: 3200 });
+    },
+    // SR：上升音阶（方波琶音）
     sr() {
-      [0, 0.08, 0.16].forEach((start, i) => {
-        tone({ freq: [660, 880, 1174][i], type: 'triangle', start, duration: 0.22, gain: 0.14 });
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+        tone({ freq, type: 'square', start: i * 0.075, duration: 0.16, gain: 0.08 });
+        tone({ freq: freq / 2, type: 'triangle', start: i * 0.075, duration: 0.18, gain: 0.06 });
       });
+      noise({ start: 0.1, duration: 0.3, gain: 0.05, type: 'bandpass', freq: 2400, q: 0.8 });
     },
+    // SSR：号和弦（锯齿 + 方波大三和弦长音，带颤音）
     ssr() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        tone({ freq, type: 'sawtooth', start: i * 0.075, duration: 0.34, gain: 0.1, filter: { type: 'lowpass', freq: 2600 } });
+      [261.63, 329.63, 392, 523.25].forEach((freq, i) => {
+        tone({ freq, type: 'sawtooth', start: i * 0.04, duration: 0.62, gain: 0.075, filter: { type: 'lowpass', freq: 2400 } });
+        tone({ freq: freq * 2, type: 'square', start: i * 0.04, duration: 0.5, gain: 0.035 });
       });
-      noise({ start: 0.1, duration: 0.5, gain: 0.1, type: 'bandpass', freq: 2400, q: 0.6 });
+      [0.12, 0.24, 0.36].forEach((s) => tone({ freq: 1046.5, type: 'square', start: s, duration: 0.1, gain: 0.045 }));
+      noise({ start: 0.06, duration: 0.55, gain: 0.085, type: 'bandpass', freq: 2800, q: 0.5 });
     },
+    // UR：故障低频（噪声爆裂 + 下滑锯齿 + 随机门控方波）
     ur() {
-      [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
-        tone({ freq, type: 'triangle', start: i * 0.085, duration: 0.5, gain: 0.12 });
-        tone({ freq: freq * 2, type: 'sine', start: i * 0.085, duration: 0.4, gain: 0.04 });
+      noise({ start: 0, duration: 0.32, gain: 0.14, type: 'lowpass', freq: 420, q: 0.7 });
+      [0, 0.22, 0.44, 0.66, 0.88, 1.1].forEach((s, i) => {
+        tone({ freq: [92, 70, 110, 58, 84, 48][i], type: 'sawtooth', start: s, duration: 0.2, gain: 0.12, slideTo: [52, 40, 60, 32, 44, 26][i], filter: { type: 'lowpass', freq: 900 } });
       });
-      noise({ start: 0.2, duration: 0.9, gain: 0.12, type: 'bandpass', freq: 3200, q: 0.5 });
+      [0.28, 0.54, 0.8, 1.04].forEach((s, i) => {
+        tone({ freq: [1200, 700, 1500, 520][i], type: 'square', start: s, duration: 0.055, gain: 0.05 });
+      });
+      noise({ start: 0.3, duration: 0.9, gain: 0.085, type: 'bandpass', freq: 1800 + 300, q: 0.6 });
     },
     coin() {
       tone({ freq: 1046, type: 'square', duration: 0.07, gain: 0.06 });
@@ -119,15 +142,15 @@ export function createAudio() {
       tone({ freq: 220, type: 'square', duration: 0.12, gain: 0.09, slideTo: 140 });
     },
     click() {
-      tone({ freq: 900, type: 'triangle', duration: 0.05, gain: 0.05 });
+      tone({ freq: 900, type: 'square', duration: 0.04, gain: 0.045 });
     },
     support() {
-      tone({ freq: 880, type: 'sine', duration: 0.12, gain: 0.07 });
-      tone({ freq: 1174, type: 'sine', start: 0.12, duration: 0.16, gain: 0.06 });
+      tone({ freq: 880, type: 'square', duration: 0.1, gain: 0.06 });
+      tone({ freq: 1174, type: 'square', start: 0.1, duration: 0.14, gain: 0.05 });
     },
     reset() {
-      tone({ freq: 640, type: 'triangle', duration: 0.34, gain: 0.1, slideTo: 170 });
-      noise({ start: 0.04, duration: 0.3, gain: 0.06, type: 'lowpass', freq: 900 });
+      tone({ freq: 640, type: 'square', duration: 0.3, gain: 0.08, slideTo: 170 });
+      noise({ start: 0.04, duration: 0.26, gain: 0.055, type: 'lowpass', freq: 900 });
     }
   };
 

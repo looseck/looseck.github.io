@@ -4,7 +4,7 @@
  * 全部本地运行：无网络请求、无充值、无外链。
  */
 import * as core from './void-gacha-core.js';
-import { cardArt, BIN_MARKUP } from './void-gacha-art.js';
+import { cardArt, pixelIcon, questionArt, binSVG, binRows, BIN_PALETTES, BIN_MARKUP } from './void-gacha-art.js';
 import { createStage } from './void-gacha-render.js';
 import { createAudio } from './void-gacha-audio.js';
 
@@ -12,8 +12,16 @@ export const id = 'void-gacha';
 export const title = '赛博垃圾桶';
 export const status = 'available';
 
-const REVEAL_SINGLE = { N: 200, R: 220, SR: 380, SSR: 760, UR: 900 };
-const REVEAL_TEN = { N: 150, R: 170, SR: 300, SSR: 620, UR: 780 };
+/** 分级开桶演出时长（毫秒） */
+const INTRO_MS = { N: 800, R: 1200, SR: 2200, SSR: 3500, UR: 4500 };
+/** 逐张翻开基础节奏（毫秒） */
+const REVEAL_SINGLE = { N: 800, R: 1200, SR: 2200, SSR: 3500, UR: 4500 };
+const REVEAL_TEN = { N: 95, R: 115, SR: 180, SSR: 320, UR: 440 };
+/** 八档? 不，五档稀有度对应 8-bit 开桶音效 */
+const GRADE_CUE = { N: 'clank', R: 'ding', SR: 'sr', SSR: 'ssr', UR: 'ur' };
+/** 各级演出粒子数量（少量像素方块） */
+const INTRO_PARTICLES = { N: 6, R: 10, SR: 14, SSR: 18, UR: 16 };
+const DEFAULT_BADGE = '[待机] 垃圾桶正在打盹';
 
 function prefersReducedMotion() {
   try {
@@ -72,50 +80,71 @@ export function mount(root, options = {}) {
     <div class="vg-root" data-skin="${state.cosmetics.equippedSkin}">
       <div class="vg-hud">
         <div class="vg-brand">
-          <span class="vg-brand-main">VOID_GACHA.EXE</span>
-          <span class="vg-brand-sub">// 赛博垃圾桶</span>
+          <span class="vg-brand-bin" aria-hidden="true">${BIN_MARKUP}</span>
+          <span class="vg-brand-text">
+            <span class="vg-brand-main">VOID_GACHA.EXE</span>
+            <span class="vg-brand-sub">// 赛博垃圾桶</span>
+          </span>
         </div>
         <div class="vg-hud-meta">
-          <span class="vg-chip vg-chip--frag" title="废料碎片">
-            <i class="vg-chip-dot" aria-hidden="true"></i><b data-frag>0</b><em>碎片</em>
+          <span class="vg-chip vg-chip--frag" title="废料碎片（投币计数）">
+            <span class="vg-chip-icon" aria-hidden="true">${pixelIcon('coin')}</span>
+            <b data-frag>0</b>
+            <em>碎片</em>
           </span>
           <span class="vg-chip vg-chip--pity" title="距离硬保底还剩的抽数">
-            <b data-pity>0</b><em>/80 保底</em>
+            <span class="vg-pity-top"><b data-pity>0</b><em>/80 保底</em></span>
+            <span class="vg-pity-segs" data-pity-segs aria-hidden="true">${'<i></i>'.repeat(core.HARD_PITY / 5)}</span>
           </span>
         </div>
         <div class="vg-hud-actions">
-          <button type="button" class="vg-ghost" data-act="codex">图鉴</button>
-          <button type="button" class="vg-ghost" data-act="shop">商店</button>
-          <button type="button" class="vg-ghost vg-ghost--icon" data-act="sound" aria-label="音效开关" title="音效开关">♪</button>
+          <button type="button" class="vg-ghost vg-ghost--key" data-act="codex">
+            <span class="vg-ghost-icon" aria-hidden="true">${pixelIcon('book')}</span><span class="vg-ghost-label">图鉴</span>
+          </button>
+          <button type="button" class="vg-ghost vg-ghost--key" data-act="shop">
+            <span class="vg-ghost-icon" aria-hidden="true">${pixelIcon('cart')}</span><span class="vg-ghost-label">商店</span>
+          </button>
+          <button type="button" class="vg-ghost vg-ghost--key vg-ghost--icon" data-act="sound" aria-label="音效开关" title="音效开关" aria-pressed="true">
+            <span class="vg-ghost-icon" aria-hidden="true">${pixelIcon('note')}</span><span class="vg-ghost-label">音乐</span>
+          </button>
         </div>
       </div>
 
-      <div class="vg-stage" data-reduced="${reduced ? '1' : '0'}">
+      <div class="vg-stage" data-reduced="${reduced ? '1' : '0'}" data-state="idle">
         <canvas class="vg-canvas" width="520" height="260" aria-hidden="true"></canvas>
-        <div class="vg-stage-badge" data-badge>待机 · 垃圾桶正在打盹</div>
+        <div class="vg-stage-badge" data-badge>${DEFAULT_BADGE}</div>
         <div class="vg-support" data-support hidden></div>
       </div>
 
       <div class="vg-controls">
         <button type="button" class="vg-draw vg-draw--one" data-act="draw1">
-          <span class="vg-draw-name">单抽</span>
-          <span class="vg-draw-note">免费 · 立即开盒</span>
+          <span class="vg-draw-key" aria-hidden="true">Z</span>
+          <span class="vg-draw-body">
+            <span class="vg-draw-name">单抽</span>
+            <span class="vg-draw-note">免费 · 立即开盒</span>
+          </span>
         </button>
         <button type="button" class="vg-draw vg-draw--ten" data-act="draw10">
-          <span class="vg-draw-name">十连</span>
-          <span class="vg-draw-note">第 10 抽必出 SR+</span>
+          <span class="vg-draw-key" aria-hidden="true">X</span>
+          <span class="vg-draw-body">
+            <span class="vg-draw-name">十连</span>
+            <span class="vg-draw-note">第 10 抽必出 SR+</span>
+          </span>
         </button>
       </div>
 
       <div class="vg-foot">
         <button type="button" class="vg-foot-link" data-act="rates">概率公示</button>
-        <span class="vg-foot-sep" aria-hidden="true">·</span>
+        <span class="vg-foot-sep" aria-hidden="true">|</span>
         <button type="button" class="vg-foot-link" data-act="stats">战绩</button>
-        <span class="vg-foot-sep" aria-hidden="true">·</span>
-        <span class="vg-foot-note">纯本地娱乐模拟器，不涉及任何真实付费</span>
+        <span class="vg-foot-sep" aria-hidden="true">|</span>
+        <span class="vg-foot-note">纯本地娱乐模拟器 · 不涉及任何真实付费</span>
       </div>
     </div>
   `;
+
+  // 页面级像素皮肤：仅在本模块挂载期间生效，离开路由必须移除，避免污染其他视图
+  document.documentElement.classList.add('vg-pixel-skin');
 
   const shell = root.querySelector('.vg-root');
   dom.root = shell;
@@ -125,7 +154,9 @@ export function mount(root, options = {}) {
   dom.support = shell.querySelector('[data-support]');
   dom.frag = shell.querySelector('[data-frag]');
   dom.pity = shell.querySelector('[data-pity]');
+  dom.pitySegs = Array.from(shell.querySelectorAll('[data-pity-segs] i'));
   dom.sound = shell.querySelector('[data-act="sound"]');
+  dom.soundIcon = shell.querySelector('[data-act="sound"] .vg-ghost-icon');
 
   // 浮层统一挂在 body 顶层：模块根节点位于 .site-main（position:relative; z-index:1）的层叠上下文里，
   // 挂在模块内的 fixed 层再高的 z-index 也压不过站点顶栏（100）、右侧助手入口（140）与页脚。
@@ -175,8 +206,12 @@ export function mount(root, options = {}) {
   function renderHud() {
     dom.frag.textContent = fmt(state.fragments);
     dom.pity.textContent = String(core.HARD_PITY - state.pitySsr);
+    const lit = Math.max(0, Math.min(dom.pitySegs.length, Math.floor(state.pitySsr / 5)));
+    dom.pitySegs.forEach((seg, i) => seg.classList.toggle('is-on', i < lit));
+    if (dom.pitySegs.length) dom.pitySegs[dom.pitySegs.length - 1].classList.toggle('is-near', core.HARD_PITY - state.pitySsr <= 10);
     dom.sound.setAttribute('aria-pressed', state.settings.sound ? 'true' : 'false');
     dom.sound.classList.toggle('is-off', !state.settings.sound);
+    if (dom.soundIcon) dom.soundIcon.innerHTML = state.settings.sound ? pixelIcon('note') : pixelIcon('note-off');
     shell.classList.toggle('is-gold', state.cosmetics.equippedSkin === 'gold');
     if (dom.layer) dom.layer.classList.toggle('is-gold', state.cosmetics.equippedSkin === 'gold');
   }
@@ -207,6 +242,12 @@ export function mount(root, options = {}) {
 
   function badge(text) {
     if (dom.badge) dom.badge.textContent = text;
+  }
+
+  /** 垃圾桶状态机：idle / charge / open / shock */
+  function setStageState(name, ms = 600) {
+    if (dom.stage) dom.stage.dataset.state = name;
+    if (stage) stage.setState(name, ms);
   }
 
   function vibrate(pattern) {
@@ -413,10 +454,59 @@ export function mount(root, options = {}) {
     `;
   }
 
+  /* ---------------------------------------------------------- 分级开桶演出层
+     全屏像素遮罩：中央像素垃圾桶按最高稀有度分级演出（N/R/SR/SSR/UR），
+     粒子只用少量像素方块 DOM；结束后回到待机打盹状态。
+     ---------------------------------------------------------------------- */
+  function introMarkup(rarity) {
+    const ms = INTRO_MS[rarity] || INTRO_MS.N;
+    const count = INTRO_PARTICLES[rarity] || INTRO_PARTICLES.N;
+    let seed = 7 + ms;
+    const rnd = () => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return seed / 233280;
+    };
+    const parts = [];
+    for (let i = 0; i < count; i += 1) {
+      const x = Math.round(rnd() * 92) + 4;
+      const y = Math.round(rnd() * 82) + 8;
+      const d = (rnd() * 0.9).toFixed(2);
+      const r = Math.round(rnd() * 360);
+      parts.push(`<i style="--x:${x}%;--y:${y}%;--d:${d}s;--r:${r}deg"></i>`);
+    }
+    const smoke = rarity === 'N' ? '<i></i>'.repeat(5) : '';
+    const beams = rarity === 'SR' || rarity === 'SSR' || rarity === 'UR' ? '<i></i>'.repeat(5) : '';
+    const confetti = rarity === 'SSR' || rarity === 'UR' ? '<i></i>'.repeat(10) : '';
+    return `
+      <div class="vg-intro vg-intro--${rarity}" data-intro data-rarity="${rarity}" data-ms="${ms}" aria-hidden="true">
+        <div class="vg-intro-curtain"></div>
+        <div class="vg-intro-stage">
+          <div class="vg-intro-beams">${beams}</div>
+          <div class="vg-intro-vortex">${rarity === 'UR' ? '<i></i><i></i><i></i>' : ''}</div>
+          <div class="vg-intro-bin">${binSVG({
+            gold: state.cosmetics.equippedSkin === 'gold',
+            eyes: rarity === 'N' ? 'closed' : 'open',
+            className: 'vg-intro-bin-svg'
+          })}</div>
+          <div class="vg-intro-smoke">${smoke}</div>
+          <div class="vg-intro-scan"></div>
+          <div class="vg-intro-flash"></div>
+          <div class="vg-intro-glitch">${rarity === 'UR' ? '<i></i><i></i><i></i><i></i>' : ''}</div>
+          <div class="vg-intro-particles">${parts.join('')}</div>
+          <div class="vg-intro-confetti">${confetti}</div>
+          <div class="vg-intro-stamp">${rarity === 'UR' ? 'UR // VOID' : rarity === 'SSR' ? 'SSR!!' : rarity}</div>
+          <div class="vg-intro-card"><i></i><i></i><i></i></div>
+        </div>
+        <button type="button" class="vg-intro-skip" data-act="skip" aria-label="跳过开桶动画">跳过 ▶▶</button>
+      </div>
+    `;
+  }
+
   function openSingleOverlay(result, options2 = {}) {
-    const staged = options2.staged === true;
+    const staged = options2.staged === true && !reduced;
     hideToast();
     dom.overlayBody.innerHTML = `
+      ${staged ? introMarkup(result.rarity) : ''}
       <div class="vg-single" data-rarity="${result.rarity}" tabindex="-1">
         ${cardTileMarkup(result, 0, { mini: false })}
         <div class="vg-single-meta">
@@ -436,43 +526,57 @@ export function mount(root, options = {}) {
     dom.overlay.dataset.kind = 'single';
     openModal('reveal', dom.overlayBody.querySelector('.vg-single'));
     const tile = dom.overlayBody.querySelector('.vg-tile');
+    const intro = dom.overlayBody.querySelector('[data-intro]');
     const isTop = result.rarity === 'SSR' || result.rarity === 'UR';
-    const delay = reduced ? 0 : isTop ? 60 : REVEAL_SINGLE[result.rarity] || 240;
-    const flipTimer = window.setTimeout(() => tile && tile.classList.add('is-flipped'), delay);
-    tenTimers.add(flipTimer);
+    let finished = false;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (intro && intro.isConnected) intro.remove();
+      if (tile) tile.classList.add('is-flipped');
+      delete dom.overlay._skip;
+      delete dom.overlay._expand;
+      if (result.fragments > 0) audio.play('coin');
+    };
+
+    dom.overlay._skip = finish;
+    dom.overlay._expand = finish;
+
+    audio.play(GRADE_CUE[result.rarity] || 'clank');
+    if (result.rarity === 'UR' || result.rarity === 'SSR') {
+      vibrate(result.rarity === 'UR' ? [18, 40, 18, 40, 60] : [12, 30, 18]);
+    } else if (result.rarity === 'SR') {
+      vibrate(10);
+    }
+
     if (!staged) {
-      audio.play('pop');
-      if (isTop) {
-        stage.beam(result.rarity);
-        stage.screenShake(result.rarity === 'UR' ? 420 : 300);
-        audio.play(result.rarity === 'UR' ? 'ur' : 'ssr');
-        vibrate(result.rarity === 'UR' ? [18, 40, 18, 40, 60] : [12, 30, 18]);
-      } else if (result.rarity === 'SR') {
-        audio.play('sr');
-        vibrate(10);
-      }
+      finish();
+    } else {
+      const timer = window.setTimeout(finish, INTRO_MS[result.rarity] || INTRO_MS.N);
+      tenTimers.add(timer);
     }
-    if (result.fragments > 0) {
-      const coinTimer = window.setTimeout(() => audio.play('coin'), 260);
-      tenTimers.add(coinTimer);
-    }
+    void isTop;
   }
 
   function openTenOverlay(results) {
     const sorted = core.sortForDisplay(results);
     lastResults = results;
     hideToast();
+    const best = core.bestRarity(results);
+    const staged = !reduced;
     dom.overlayBody.innerHTML = `
-      <div class="vg-ten" data-rarity="${core.bestRarity(results)}" tabindex="-1">
+      ${staged ? introMarkup(best) : ''}
+      <div class="vg-ten" data-rarity="${best}" tabindex="-1">
         <div class="vg-ten-head">
           <b>十连开盒</b>
           <span class="vg-ten-count">逐张翻开 · 随时可全部展开</span>
         </div>
         <div class="vg-ten-grid" data-grid>
-          ${results.map((r, i) => cardTileMarkup(r, i)).join('')}
+          ${sorted.map((r, i) => cardTileMarkup(r, i)).join('')}
         </div>
         <div class="vg-ten-strip" data-strip aria-hidden="true">
-          ${results.map((r) => `<i data-rarity="${r.rarity}"></i>`).join('')}
+          ${sorted.map((r) => `<i data-rarity="${r.rarity}"></i>`).join('')}
         </div>
         <div class="vg-ten-summary" data-summary hidden>
           <span>NEW <b data-s-new>0</b></span>
@@ -494,47 +598,58 @@ export function mount(root, options = {}) {
     const ten = dom.overlayBody.querySelector('.vg-ten');
     const headCount = dom.overlayBody.querySelector('.vg-ten-count');
     const expandBtn = dom.overlayBody.querySelector('[data-act="expand"]');
+    const order = sorted;
     let index = 0;
-    const shown = [];
 
-    stage.pop(4, core.bestRarity(results));
-    audio.play('pop');
+    stage.pop(4, best);
+    audio.play(GRADE_CUE[best] || 'clank');
+    if (best === 'SSR' || best === 'UR') {
+      stage.beam(best);
+      stage.screenShake(best === 'UR' ? 420 : 280);
+      vibrate(best === 'UR' ? [18, 40, 18, 40, 60] : [10, 26, 16]);
+    }
+
+    function removeIntro() {
+      const introEl = dom.overlayBody.querySelector('[data-intro]');
+      if (introEl) introEl.remove();
+    }
 
     function showSummary() {
       const info = core.summarize(results);
+      removeIntro();
       summary.hidden = false;
       summary.querySelector('[data-s-new]').textContent = String(info.isNew);
       summary.querySelector('[data-s-frag]').textContent = String(info.fragments);
-      summary.querySelector('[data-s-top]').textContent = core.bestRarity(results);
+      summary.querySelector('[data-s-top]').textContent = best;
       ten.classList.add('is-summary');
       expandBtn.hidden = true;
       headCount.textContent = `共 ${results.length} 张`;
       tiles.forEach((tile) => tile.classList.add('is-flipped'));
       strip.forEach((dot) => { dot.classList.add('is-on'); });
+      setStageState('idle');
       if (ten) ten.focus({ preventScroll: true });
     }
 
     function next() {
       if (index >= tiles.length) { showSummary(); return; }
       const i = index;
-      const result = results[i];
+      const result = order[i];
       tiles[i].classList.add('is-flipped');
       strip[i].classList.add('is-on');
-      shown.push(result);
       index += 1;
       headCount.textContent = `${index}/${results.length} 张`;
       if (reduced) { next(); return; }
       if (result.rarity === 'SSR' || result.rarity === 'UR') {
         stage.beam(result.rarity);
         stage.screenShake(result.rarity === 'UR' ? 420 : 280);
-        audio.play(result.rarity === 'UR' ? 'ur' : 'ssr');
+        audio.play(GRADE_CUE[result.rarity]);
         vibrate(result.rarity === 'UR' ? [18, 40, 18, 40, 60] : [10, 26, 16]);
       } else if (result.rarity === 'SR') {
         audio.play('sr');
       } else {
         audio.play('flip');
       }
-      const gap = REVEAL_TEN[result.rarity] || 180;
+      const gap = REVEAL_TEN[result.rarity] || 150;
       tenSeq = window.setTimeout(next, gap);
       tenTimers.add(tenSeq);
     }
@@ -544,11 +659,12 @@ export function mount(root, options = {}) {
       showSummary();
       audio.play('click');
     };
+    dom.overlay._skip = dom.overlay._expand;
 
     if (reduced) {
       showSummary();
     } else {
-      tenSeq = window.setTimeout(next, 260);
+      tenSeq = window.setTimeout(() => { removeIntro(); next(); }, (INTRO_MS[best] || INTRO_MS.N) + 120);
       tenTimers.add(tenSeq);
     }
   }
@@ -559,8 +675,10 @@ export function mount(root, options = {}) {
     dom.overlayBody.innerHTML = '';
     delete dom.overlay.dataset.kind;
     delete dom.overlay._expand;
+    delete dom.overlay._skip;
     busy = false;
-    badge('待机 · 垃圾桶正在打盹');
+    badge(DEFAULT_BADGE);
+    setStageState('idle');
   }
 
   /* --------------------------------------------------------------- 抽卡入口 */
@@ -626,18 +744,14 @@ export function mount(root, options = {}) {
     const isTop = result.rarity === 'SSR' || result.rarity === 'UR';
     const staged = !reduced;
 
-    // 先让舞台演出（开盖 / 喷盒 / 光柱），再弹出大卡，避免浮层一开就盖住演出
+    // 舞台侧：垃圾桶状态机 charge → open / shock（分级光柱、震屏、纸屑）
     if (staged) {
+      setStageState('charge', result.rarity === 'SSR' || result.rarity === 'UR' ? 420 : 220);
       stage.pop(isTop ? 4 : 2, result.rarity);
-      audio.play('pop');
+      if (result.rarity === 'SR') stage.burst(result.rarity);
       if (isTop) {
         stage.beam(result.rarity);
         stage.screenShake(result.rarity === 'UR' ? 420 : 300);
-        audio.play(result.rarity === 'UR' ? 'ur' : 'ssr');
-        vibrate(result.rarity === 'UR' ? [18, 40, 18, 40, 60] : [12, 30, 18]);
-      } else if (result.rarity === 'SR') {
-        audio.play('sr');
-        vibrate(10);
       }
       badge(result.rarity === 'UR'
         ? '虚空隐藏款出现 · 别声张'
@@ -647,12 +761,7 @@ export function mount(root, options = {}) {
             : result.isNew ? '新垃圾入库 · 图鉴 +1' : '又是它 · 碎片 +' + result.fragments);
     }
     afterDraw(nextState, [result]);
-    const wait = staged ? (isTop ? 660 : 420) : 0;
-    if (!wait) {
-      openSingleOverlay(result, { staged });
-      return;
-    }
-    tenTimers.add(window.setTimeout(() => openSingleOverlay(result, { staged }), wait));
+    openSingleOverlay(result, { staged });
   }
 
   function drawTen() {
@@ -660,6 +769,12 @@ export function mount(root, options = {}) {
     busy = true;
     audio.unlock();
     const { nextState, results } = core.drawTen(state, Math.random);
+    const best = core.bestRarity(results);
+    const staged = !reduced;
+    if (staged) {
+      setStageState(best === 'UR' || best === 'SSR' ? 'shock' : 'charge', best === 'UR' || best === 'SSR' ? 620 : 300);
+      badge(`十连开盒 · 最高 ${best}`);
+    }
     afterDraw(nextState, results);
     openTenOverlay(results);
   }
@@ -687,11 +802,12 @@ export function mount(root, options = {}) {
     dom.panelCard.setAttribute('aria-label', title);
     dom.panelCard.innerHTML = `
       <div class="vg-panel-head">
-        <div>
+        <div class="vg-panel-head-text">
+          <span class="vg-panel-tag" aria-hidden="true">VOID_OS // ${title}</span>
           <b class="vg-panel-title">${title}</b>
           <span class="vg-panel-sub">${sub}</span>
         </div>
-        <button type="button" class="vg-close" data-act="panel-close" aria-label="关闭">×</button>
+        <button type="button" class="vg-close" data-act="panel-close" aria-label="关闭">[X]</button>
       </div>
       <div class="vg-panel-body">${body}</div>
       ${actions ? `<div class="vg-panel-actions">${actions}</div>` : ''}
@@ -703,11 +819,12 @@ export function mount(root, options = {}) {
   function openConfirm() {
     dom.confirmCard.innerHTML = `
       <div class="vg-panel-head">
-        <div>
+        <div class="vg-panel-head-text">
+          <span class="vg-panel-tag" aria-hidden="true">VOID_OS // SYSTEM_WARN</span>
           <b class="vg-panel-title">重置存档</b>
           <span class="vg-panel-sub">二次确认 · 不可撤销</span>
         </div>
-        <button type="button" class="vg-close" data-act="reset-cancel" aria-label="取消重置">×</button>
+        <button type="button" class="vg-close" data-act="reset-cancel" aria-label="取消重置">[X]</button>
       </div>
       <div class="vg-panel-body">
         <p class="vg-confirm-text">确定要清空本机存档吗？图鉴、抽数、保底进度、碎片、皮肤与称号都会归零，回到全新开局，无法恢复。</p>
@@ -735,13 +852,30 @@ export function mount(root, options = {}) {
     closeConfirm();
     closePanel();
     setState(core.createDefaultState());
-    badge('待机 · 垃圾桶正在打盹');
+    badge(DEFAULT_BADGE);
+    setStageState('idle');
     audio.play('reset');
     toast('存档已重置，回到全新开局', 'good');
   }
 
+  function pxSegs(total, lit, cls = '') {
+    const cells = Math.max(1, Math.round(total));
+    const on = Math.max(0, Math.min(cells, Math.round(lit)));
+    let out = '';
+    for (let i = 0; i < cells; i += 1) out += `<i${i < on ? ' class="is-on"' : ''}></i>`;
+    return `<span class="vg-px-segs ${cls}">${out}</span>`;
+  }
+
+  let codexTab = 'ALL';
+
   function renderCodex() {
     const progress = core.codexProgress(state);
+    const tabs = [
+      `<button type="button" class="vg-tab${codexTab === 'ALL' ? ' is-on' : ''}" data-codex-tab="ALL" data-rarity="ALL" aria-pressed="${codexTab === 'ALL'}">全部</button>`
+    ].concat(core.RARITY_ORDER.map((r) => (
+      `<button type="button" class="vg-tab${codexTab === r ? ' is-on' : ''}" data-codex-tab="${r}" data-rarity="${r}" aria-pressed="${codexTab === r}">${r}</button>`
+    ))).join('');
+
     const groups = core.RARITY_ORDER.map((rarity) => {
       const cards = core.POOL_BY_RARITY[rarity].map((card) => {
         const count = state.owned[card.id] || 0;
@@ -749,22 +883,34 @@ export function mount(root, options = {}) {
         return `
           <button type="button" class="vg-codex-item ${owned ? 'is-owned' : 'is-locked'}"
             data-card="${card.id}" data-rarity="${rarity}" aria-label="${owned ? card.name : '未解锁'}">
-            <span class="vg-codex-art">${owned ? cardArt(card.id) : '<i>?</i>'}</span>
+            <span class="vg-codex-art">${owned ? cardArt(card.id) : questionArt()}</span>
             <span class="vg-codex-name">${owned ? card.name : '未解锁'}</span>
             <span class="vg-codex-count">${owned ? `×${count}` : '—'}</span>
           </button>
         `;
       }).join('');
       const info = progress.byRarity[rarity];
+      const hidden = codexTab !== 'ALL' && codexTab !== rarity;
       return `
-        <section class="vg-codex-group" data-rarity="${rarity}">
-          <h4 class="vg-codex-h">${rarity} · ${core.RARITIES[rarity].label}<em>${info.own}/${info.total}</em></h4>
+        <section class="vg-codex-group" data-rarity="${rarity}"${hidden ? ' hidden' : ''}>
+          <h4 class="vg-codex-h"><i aria-hidden="true">▚</i>${rarity} · ${core.RARITIES[rarity].label}<em>${info.own}/${info.total}</em></h4>
           <div class="vg-codex-grid">${cards}</div>
         </section>
       `;
     }).join('');
 
-    panelShell('图鉴', `${progress.owned}/${progress.total} 已收集 · 重复卡自动转碎片`, groups, `
+    const body = `
+      <div class="vg-codex-top">
+        <div class="vg-codex-bar">
+          <span class="vg-codex-bar-label">图鉴收集进度</span>
+          ${pxSegs(16, (progress.owned / progress.total) * 16, 'is-codex')}
+          <em>${progress.owned}/${progress.total}</em>
+        </div>
+        <div class="vg-tabs" role="group" aria-label="按稀有度筛选">${tabs}</div>
+      </div>
+      ${groups}
+    `;
+    panelShell('图鉴', `${progress.owned}/${progress.total} 已收集 · 重复卡自动转碎片`, body, `
       <button type="button" class="vg-btn vg-btn--ghost vg-btn--danger" data-act="reset-open">重置存档</button>
       <button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>
     `);
@@ -783,12 +929,15 @@ export function mount(root, options = {}) {
       return `
         <section class="vg-shop-row" data-rarity="${rarity}">
           <div class="vg-shop-info">
-            <b>${item.name}</b>
+            <b><span class="vg-shop-rar" data-rarity="${rarity}">${rarity}</span>${item.name}</b>
             <span>${item.desc}</span>
             <em class="vg-cost ${state.fragments >= item.cost ? 'is-ok' : ''}">${item.cost} 碎片</em>
           </div>
-          <div class="vg-pick-list">
-            ${pool.length ? options : '<p class="vg-empty">这一档已经全收齐了。</p>'}
+          <div class="vg-shelf">
+            <span class="vg-shelf-tag" aria-hidden="true">SHELF_${rarity}</span>
+            <div class="vg-pick-list">
+              ${pool.length ? options : '<p class="vg-empty">这一档已经全收齐了。</p>'}
+            </div>
           </div>
         </section>
       `;
@@ -813,42 +962,68 @@ export function mount(root, options = {}) {
           ? `<button type="button" class="vg-btn vg-btn--ghost" data-equip-title="">卸下称号</button>`
           : `<button type="button" class="vg-btn vg-btn--main" data-equip-title="scavenger">装备称号</button>`;
       }
+      const goldPreview = item.kind === 'skin'
+        ? `<span class="vg-gold-bin" aria-hidden="true">${binSVG({ gold: true, className: 'vg-gold-bin-svg' })}</span>`
+        : '';
       return `
-        <section class="vg-shop-row vg-shop-row--cos">
+        <section class="vg-shop-row vg-shop-row--cos" data-kind="${item.kind}">
           <div class="vg-shop-info">
-            <b>${item.name}</b>
-            <span>${item.desc}</span>
-            <em class="vg-cost ${owned ? 'is-owned' : state.fragments >= item.cost ? 'is-ok' : ''}">${owned ? '已拥有' : `${item.cost} 碎片`}</em>
+            ${goldPreview}
+            <div class="vg-shop-info-text">
+              <b>${item.name}</b>
+              <span>${item.desc}</span>
+              <em class="vg-cost ${owned ? 'is-owned' : state.fragments >= item.cost ? 'is-ok' : ''}">${owned ? '已拥有' : `${item.cost} 碎片`}</em>
+            </div>
           </div>
           <div class="vg-shop-act">${action}</div>
         </section>
       `;
     }).join('');
 
-    panelShell('回收商店', `当前碎片 ${fmt(state.fragments)} · 只认碎片，不认钱`,
-      `${cardItems}${cosmetics}`,
+    const body = `
+      <div class="vg-vend-top">
+        <div class="vg-coin-slot">
+          <span class="vg-coin-slot-icon" aria-hidden="true">${pixelIcon('coin')}</span>
+          <span class="vg-coin-slot-label">INSERT_COIN // 废料碎片</span>
+          <b class="vg-coin-slot-num">${fmt(state.fragments)}</b>
+        </div>
+        <span class="vg-vend-note">只认碎片，不认钱</span>
+      </div>
+      ${cardItems}${cosmetics}
+    `;
+    panelShell('回收商店', `当前碎片 ${fmt(state.fragments)} · 像素自动售货机`, body,
       '<button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>');
   }
 
   function renderRates() {
-    const rows = core.RARITY_ORDER.map((rarity) => `
-      <div class="vg-rate-row" data-rarity="${rarity}">
-        <span class="vg-rate-key">${rarity}</span>
-        <span class="vg-rate-label">${core.RARITIES[rarity].label}</span>
-        <span class="vg-rate-bar" aria-hidden="true"><i style="width:${Math.max(2, core.RARITIES[rarity].p * 100)}%"></i></span>
-        <b class="vg-rate-p">${pct(core.RARITIES[rarity].p)}</b>
+    const rows = core.RARITY_ORDER.map((rarity) => {
+      const p = core.RARITIES[rarity].p;
+      const lit = Math.max(1, Math.round(p * 25));
+      return `
+        <div class="vg-rate-row" data-rarity="${rarity}">
+          <span class="vg-rate-key" data-rarity="${rarity}">${rarity}</span>
+          <span class="vg-rate-label">${core.RARITIES[rarity].label}</span>
+          <span class="vg-rate-bar" aria-hidden="true">${Array.from({ length: 25 }, (_, i) => `<i${i < lit ? ' class="is-on"' : ''}></i>`).join('')}</span>
+          <b class="vg-rate-p">${pct(p)}</b>
+        </div>
+      `;
+    }).join('');
+    panelShell('概率公示', '与实现同源 · 像素概率数据库', `
+      <div class="vg-rate-db">
+        <p class="vg-term-row">&gt; DB: PROBABILITY_TABLE.BIN  &gt; POOL: ${core.TOTAL_CARDS} CARDS</p>
+        <div class="vg-rate-table">${rows}</div>
       </div>
-    `).join('');
-    panelShell('概率公示', '与实现同源，读的是同一份概率常量', `
-      ${rows}
-      <ul class="vg-rules">
-        <li>单抽与十连共用同一套概率表。</li>
-        <li>十连第 10 抽若前 9 抽没有 SR 及以上，强制从 SR / SSR / UR 里按权重 8.9 : 1 : 0.1 抽出。</li>
-        <li>连续 ${core.HARD_PITY} 抽没有 SSR / UR，第 ${core.HARD_PITY} 抽直接给 SSR，优先级高于十连保底；出 SSR / UR 后计数清零。</li>
-        <li>重复卡自动折算碎片：N 2 / R 5 / SR 15 / SSR 60 / UR 120。</li>
-        <li>卡池共 ${core.TOTAL_CARDS} 张，其中 ${core.POOL_BY_RARITY.UR.length} 张 0.1% 隐藏款。</li>
-      </ul>
-      <p class="vg-rules-note">本页仅为本地模拟娱乐，不含真实充值、抽奖或任何交易行为。</p>
+      <div class="vg-term-box">
+        <p class="vg-term-row">&gt; RULES:</p>
+        <ul class="vg-rules">
+          <li>单抽与十连共用同一套概率表。</li>
+          <li>十连第 10 抽若前 9 抽没有 SR 及以上，强制从 SR / SSR / UR 里按权重 8.9 : 1 : 0.1 抽出。</li>
+          <li>连续 ${core.HARD_PITY} 抽没有 SSR / UR，第 ${core.HARD_PITY} 抽直接给 SSR，优先级高于十连保底；出 SSR / UR 后计数清零。</li>
+          <li>重复卡自动折算碎片：N 2 / R 5 / SR 15 / SSR 60 / UR 120。</li>
+          <li>卡池共 ${core.TOTAL_CARDS} 张，其中 ${core.POOL_BY_RARITY.UR.length} 张 0.1% 隐藏款。</li>
+        </ul>
+      </div>
+      <p class="vg-rules-note">[WARN] 本页仅为本地模拟娱乐，不含真实充值、抽奖或任何交易行为。</p>
     `, '<button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>');
   }
 
@@ -857,19 +1032,31 @@ export function mount(root, options = {}) {
     const byRarity = core.RARITY_ORDER.map((rarity) => `
       <span class="vg-stat-cell" data-rarity="${rarity}"><b>${s.byRarity[rarity]}</b><em>${rarity}</em></span>
     `).join('');
-    panelShell('战绩', '本地记录 · 重抽不清零', `
+    const body = `
       <div class="vg-stat-hero">
-        <span class="vg-stat-title">${s.title.label}</span>
-        <span class="vg-stat-sub">${s.equippedTitle ? `称号：${s.equippedTitle} · ` : ''}总抽 ${s.draws} · 出货率 ${pct(s.winRate)}</span>
+        <div class="vg-stat-seal">
+          <span class="vg-stat-seal-tag" aria-hidden="true">TITLE //</span>
+          <span class="vg-stat-title">${s.title.label}</span>
+        </div>
+        <div class="vg-stat-rows">
+          <p class="vg-term-row">&gt; 总抽: <b>${s.draws}</b>  &gt; 出货率: <b>${pct(s.winRate)}</b></p>
+          ${s.equippedTitle ? `<p class="vg-term-row">&gt; 已装备称号: <b>${s.equippedTitle}</b></p>` : ''}
+        </div>
       </div>
       <div class="vg-stat-grid">${byRarity}</div>
-      <ul class="vg-rules">
-        <li>图鉴进度：${s.codex.owned}/${s.codex.total}</li>
-        <li>当前碎片：${s.fragments}（累计产出 ${s.totalFragments}）</li>
-        <li>距离硬保底：${core.HARD_PITY - s.pity.current} 抽</li>
-        <li>最长无货连胜：${s.maxDryStreak} 抽</li>
+      <div class="vg-codex-bar vg-codex-bar--stat">
+        <span class="vg-codex-bar-label">图鉴进度</span>
+        ${pxSegs(16, (s.codex.owned / s.codex.total) * 16, 'is-codex')}
+        <em>${s.codex.owned}/${s.codex.total}</em>
+      </div>
+      <ul class="vg-rules vg-rules--term">
+        <li>总抽: ${s.draws} · 出货率: ${pct(s.winRate)}</li>
+        <li>当前碎片: ${s.fragments}（累计产出 ${s.totalFragments}）</li>
+        <li>距离硬保底: ${core.HARD_PITY - s.pity.current} 抽</li>
+        <li>最长无货连胜: ${s.maxDryStreak} 抽</li>
       </ul>
-    `, `
+    `;
+    panelShell('战绩', '本地记录 · 重抽不清零', body, `
       <button type="button" class="vg-btn vg-btn--main" data-act="share">导出战绩卡</button>
       <button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>
     `);
@@ -884,81 +1071,177 @@ export function mount(root, options = {}) {
     canvas.height = 1260;
     const c = canvas.getContext('2d');
     const s = core.statsSummary(state);
+    const W = canvas.width;
+    const H = canvas.height;
+    const MONO = '"Silkscreen","Press Start 2P","Courier New",monospace';
+    const RAR_COLOR = { UR: '#FF3366', SSR: '#FFCC33', SR: '#C084FC', R: '#38BDF8', N: '#7A8494' };
 
-    const bg = c.createLinearGradient(0, 0, 0, canvas.height);
-    bg.addColorStop(0, '#07110d');
-    bg.addColorStop(1, '#050a09');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, canvas.width, canvas.height);
-
-    c.strokeStyle = 'rgba(184, 255, 92, 0.16)';
-    c.lineWidth = 1;
-    for (let y = 40; y < canvas.height; y += 36) {
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(canvas.width, y);
-      c.stroke();
+    // 深黑绿像素底
+    c.fillStyle = '#0B0F14';
+    c.fillRect(0, 0, W, H);
+    // 像素噪点（终端颗粒）
+    let seed = 1337;
+    const rnd = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const dots = ['#0E141B', '#121821', '#0A0E13', '#101720'];
+    for (let y = 4; y < H - 4; y += 8) {
+      for (let x = 4; x < W - 4; x += 8) {
+        if (rnd() < 0.55) {
+          c.fillStyle = dots[Math.floor(rnd() * dots.length)];
+          c.fillRect(x + Math.floor(rnd() * 4), y + Math.floor(rnd() * 4), 2, 2);
+        }
+      }
     }
-    c.strokeStyle = '#b8ff5c';
-    c.lineWidth = 3;
-    c.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+    // CRT 扫描线（1px / 4px）
+    c.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
 
-    c.fillStyle = '#b8ff5c';
-    c.font = '600 26px "Segoe UI", system-ui, sans-serif';
-    c.fillText('VOID_GACHA.EXE // 赛博垃圾桶', 72, 108);
-    c.fillStyle = 'rgba(160, 190, 180, 0.8)';
-    c.font = '400 18px "Segoe UI", system-ui, sans-serif';
-    c.fillText('抽卡战绩 · 纯本地娱乐记录', 72, 142);
+    // 8px 像素外框 + 切角 + 铆钉
+    c.fillStyle = '#9BE564';
+    c.fillRect(28, 28, W - 56, 8);
+    c.fillRect(28, H - 36, W - 56, 8);
+    c.fillRect(28, 28, 8, H - 56);
+    c.fillRect(W - 36, 28, 8, H - 56);
+    c.fillStyle = '#0B0F14';
+    c.fillRect(28, 28, 8, 8);
+    c.fillRect(W - 36, 28, 8, 8);
+    c.fillRect(28, H - 36, 8, 8);
+    c.fillRect(W - 36, H - 36, 8, 8);
+    [[52, 52], [W - 60, 52], [52, H - 60], [W - 60, H - 60]].forEach(([x, y]) => {
+      c.fillStyle = '#FFCC33';
+      c.fillRect(x, y, 8, 8);
+      c.fillStyle = '#B08A1E';
+      c.fillRect(x + 5, y + 5, 3, 3);
+    });
+    c.strokeStyle = '#2A3646';
+    c.lineWidth = 2;
+    c.strokeRect(62, 62, W - 124, H - 124);
 
-    c.fillStyle = '#eaffd0';
-    c.font = '700 96px "Segoe UI", system-ui, sans-serif';
-    c.fillText(s.title.label, 72, 300);
+    // 终端标题栏
+    c.fillStyle = '#121821';
+    c.fillRect(64, 64, W - 128, 68);
+    c.fillStyle = '#2A3646';
+    c.fillRect(64, 132, W - 128, 2);
+    c.fillStyle = '#9BE564';
+    c.font = `700 30px ${MONO}`;
+    c.textBaseline = 'alphabetic';
+    c.fillText('VOID_GACHA.EXE // 赛博垃圾桶', 88, 108);
+    c.fillStyle = '#7A8494';
+    c.font = `400 18px ${MONO}`;
+    c.fillText('STATS_CARD.BIN', W - 248, 106);
 
-    c.fillStyle = 'rgba(184, 255, 92, 0.9)';
-    c.font = '600 24px "Segoe UI", system-ui, sans-serif';
-    c.fillText(`总抽 ${s.draws}   ·   SSR+ 出货率 ${pct(s.winRate)}   ·   图鉴 ${s.codex.owned}/${s.codex.total}`, 72, 352);
+    // 像素称号印章
+    c.font = `700 68px ${MONO}`;
+    const titleW = Math.min(W - 260, Math.ceil(c.measureText(s.title.label).width));
+    const boxX = 88;
+    const boxY = 176;
+    const boxW = Math.max(360, titleW + 88);
+    const boxH = 140;
+    c.fillStyle = '#121821';
+    c.fillRect(boxX, boxY, boxW, boxH);
+    c.fillStyle = '#000000';
+    c.fillRect(boxX + 8, boxY + 8, boxW, boxH);
+    c.fillStyle = '#121821';
+    c.fillRect(boxX, boxY, boxW, boxH);
+    c.strokeStyle = '#FF3366';
+    c.lineWidth = 4;
+    c.strokeRect(boxX + 2, boxY + 2, boxW - 4, boxH - 4);
+    c.strokeStyle = '#A81F45';
+    c.lineWidth = 2;
+    c.strokeRect(boxX + 14, boxY + 14, boxW - 28, boxH - 28);
+    c.fillStyle = '#000000';
+    c.font = `700 64px ${MONO}`;
+    c.fillText(s.title.label, boxX + 44 + 4, boxY + 92 + 4);
+    c.fillStyle = '#E6F1D8';
+    c.fillText(s.title.label, boxX + 44, boxY + 92);
+    c.fillStyle = '#FF3366';
+    c.font = `700 18px ${MONO}`;
+    c.fillText('TITLE //', boxX + 22, boxY + 36);
+
+    // 终端数据行
+    c.fillStyle = '#9BE564';
+    c.font = `700 26px ${MONO}`;
+    c.fillText(`> 总抽: ${s.draws}   > 出货率: ${pct(s.winRate)}`, 88, 388);
     if (s.equippedTitle) {
-      c.fillStyle = 'rgba(160, 190, 180, 0.9)';
-      c.fillText(`称号：${s.equippedTitle}`, 72, 392);
+      c.fillStyle = '#7A8494';
+      c.font = `400 22px ${MONO}`;
+      c.fillText(`> 已装备称号: ${s.equippedTitle}`, 88, 424);
     }
+    // 像素分隔线
+    c.fillStyle = '#2A3646';
+    for (let x = 88; x < W - 88; x += 16) c.fillRect(x, 448, 8, 2);
 
-    const rows = core.RARITY_ORDER;
-    rows.forEach((rarity, i) => {
-      const y = 470 + i * 96;
-      const meta = core.RARITIES[rarity];
-      c.fillStyle = meta.color;
-      c.font = '700 30px "Segoe UI", system-ui, sans-serif';
-      c.fillText(rarity, 72, y);
-      c.fillStyle = 'rgba(200, 220, 215, 0.85)';
-      c.font = '400 22px "Segoe UI", system-ui, sans-serif';
-      c.fillText(meta.label, 160, y);
-      c.font = '700 34px "Segoe UI", system-ui, sans-serif';
-      c.fillStyle = '#eaffd0';
-      c.fillText(String(s.byRarity[rarity]), canvas.width - 132, y);
-
-      const w = canvas.width - 340;
-      c.fillStyle = 'rgba(255,255,255,0.08)';
-      c.fillRect(300, y + 10, w, 8);
-      const share = s.draws ? s.byRarity[rarity] / s.draws : 0;
-      c.fillStyle = meta.color;
-      c.fillRect(300, y + 10, Math.max(2, w * share), 8);
+    // 五档像素计数 + 分段像素条
+    core.RARITY_ORDER.forEach((rarity, i) => {
+      const y = 500 + i * 96;
+      const color = RAR_COLOR[rarity] || '#7A8494';
+      const label = core.RARITIES[rarity].label;
+      const count = s.byRarity[rarity] || 0;
+      // 稀有度计数牌
+      c.fillStyle = color;
+      c.fillRect(88, y - 34, 96, 48);
+      c.fillStyle = '#0B0F14';
+      c.fillRect(92, y - 30, 88, 40);
+      c.fillStyle = '#121821';
+      c.fillRect(94, y - 28, 84, 36);
+      c.fillStyle = color;
+      c.font = `700 24px ${MONO}`;
+      c.fillText(rarity, 116, y - 2);
+      // 名称与数量
+      c.fillStyle = '#E6F1D8';
+      c.font = `400 22px ${MONO}`;
+      c.fillText(label, 204, y - 2);
+      c.fillStyle = color;
+      c.font = `700 34px ${MONO}`;
+      const num = String(count);
+      const numW = c.measureText(num).width;
+      c.fillText(num, W - 100 - numW, y + 2);
+      // 分段像素条（16 格）
+      const share = s.draws ? count / s.draws : 0;
+      const lit = share > 0 ? Math.max(1, Math.round(share * 16)) : 0;
+      for (let k = 0; k < 16; k += 1) {
+        c.fillStyle = k < lit ? color : '#1B2634';
+        c.fillRect(204 + k * 34, y + 16, 28, 18);
+        if (k < lit) {
+          c.fillStyle = '#E6F1D8';
+          c.fillRect(204 + k * 34, y + 16, 28, 2);
+        }
+      }
     });
 
-    c.fillStyle = 'rgba(160, 190, 180, 0.75)';
-    c.font = '400 20px "Segoe UI", system-ui, sans-serif';
-    c.fillText(`最长无货连胜 ${s.maxDryStreak} 抽 · 累计碎片 ${s.totalFragments}`, 72, 1030);
-    c.fillText(`生成于 ${new Date().toISOString().slice(0, 10)} · 不涉及任何真实消费`, 72, 1068);
+    // 像素分隔线
+    c.fillStyle = '#2A3646';
+    for (let x = 88; x < W - 88; x += 16) c.fillRect(x, 992, 8, 2);
 
-    const logo = c.createLinearGradient(0, 0, 240, 240);
-    logo.addColorStop(0, 'rgba(184,255,92,0.9)');
-    logo.addColorStop(1, 'rgba(184,255,92,0.25)');
-    c.fillStyle = logo;
-    c.beginPath();
-    c.arc(canvas.width - 160, canvas.height - 200, 84, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#050a09';
-    c.font = '700 44px "Segoe UI", system-ui, sans-serif';
-    c.fillText('咸鱼', canvas.width - 196, canvas.height - 186);
+    // 终端底注
+    c.fillStyle = '#9BE564';
+    c.font = `400 22px ${MONO}`;
+    c.fillText(`> 图鉴: ${s.codex.owned}/${s.codex.total}   > 累计碎片: ${s.totalFragments}`, 88, 1040);
+    c.fillStyle = '#7A8494';
+    c.fillText(`> 最长无货连胜: ${s.maxDryStreak} 抽`, 88, 1080);
+    c.fillText(`> 生成于 ${new Date().toISOString().slice(0, 10)}`, 88, 1120);
+    c.fillStyle = '#FF3366';
+    c.fillText('> [WARN] 纯本地娱乐 · 不涉及任何真实消费', 88, 1160);
+
+    // 右下角像素垃圾桶徽标
+    const rows = binRows('closed');
+    const pal = BIN_PALETTES.default;
+    const k = 5;
+    const bx = W - 196;
+    const by = H - 216;
+    c.fillStyle = '#000000';
+    c.fillRect(bx - 6, by + 16 * k - 2, 16 * k + 12, 6);
+    for (let y = 0; y < rows.length; y += 1) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x += 1) {
+        const ch = row[x];
+        if (ch === '.' || !pal[ch]) continue;
+        c.fillStyle = pal[ch];
+        c.fillRect(bx + x * k, by + y * k, k, k);
+      }
+    }
 
     statShare = canvas;
     return canvas;
@@ -1012,6 +1295,23 @@ export function mount(root, options = {}) {
     const equipTitleEl = target.closest('[data-equip-title]');
     const tileEl = target.closest('.vg-tile');
     const codexEl = target.closest('.vg-codex-item');
+    const tabEl = target.closest('[data-codex-tab]');
+
+    if (tabEl) {
+      codexTab = tabEl.dataset.codexTab || 'ALL';
+      audio.play('click');
+      Array.from(dom.panelCard.querySelectorAll('.vg-codex-group')).forEach((group) => {
+        group.hidden = codexTab !== 'ALL' && group.dataset.rarity !== codexTab;
+      });
+      Array.from(dom.panelCard.querySelectorAll('[data-codex-tab]')).forEach((btn) => {
+        const on = btn.dataset.codexTab === codexTab;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const body = dom.panelCard.querySelector('.vg-panel-body');
+      if (body) body.scrollTop = 0;
+      return;
+    }
 
     if (pickEl) {
       const res = core.exchangeCard(state, pickEl.dataset.pick);
@@ -1085,6 +1385,11 @@ export function mount(root, options = {}) {
         break;
       case 'expand':
         if (dom.overlay._expand) dom.overlay._expand();
+        break;
+      case 'skip':
+        audio.play('click');
+        if (dom.overlay._skip) dom.overlay._skip();
+        else if (dom.overlay._expand) dom.overlay._expand();
         break;
       case 'close':
         closeOverlay();
@@ -1206,13 +1511,15 @@ export function mount(root, options = {}) {
   };
 
   setState(state, { persist: false });
-  badge('待机 · 垃圾桶正在打盹');
+  badge(DEFAULT_BADGE);
+  setStageState('idle');
 
   /* --------------------------------------------------------------- cleanup */
 
   return function cleanup() {
     if (destroyed) return;
     destroyed = true;
+    document.documentElement.classList.remove('vg-pixel-skin');
     clearTenTimers();
     window.clearTimeout(toastTimer);
     closeSupport();
@@ -1241,4 +1548,4 @@ export function mount(root, options = {}) {
 
 /* 供外部（测试 / 助手）复用的纯逻辑再导出 */
 export { core as logic };
-export const __test__ = { REVEAL_SINGLE, REVEAL_TEN, prefersReducedMotion };
+export const __test__ = { REVEAL_SINGLE, REVEAL_TEN, INTRO_MS, prefersReducedMotion };

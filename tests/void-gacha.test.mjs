@@ -269,13 +269,19 @@ try {
   await sleep(40);
   const singleEarly = await js(`(() => {
     const overlay = document.querySelector('.vg-overlay');
+    const intro = document.querySelector('.vg-overlay .vg-intro');
     return {
       open: overlay && !overlay.hidden,
       flipped: Boolean(document.querySelector('.vg-overlay .vg-tile')?.classList.contains('is-flipped')),
-      tiles: document.querySelectorAll('.vg-overlay .vg-tile').length
+      tiles: document.querySelectorAll('.vg-overlay .vg-tile').length,
+      intro: Boolean(intro),
+      introRarity: intro?.dataset.rarity || '',
+      introMs: Number(intro?.dataset.ms || 0),
+      skipBtn: Boolean(document.querySelector('.vg-overlay .vg-intro [data-act="skip"]'))
     };
   })()`);
-  await sleep(1250);
+  await waitFor(`document.querySelector('.vg-overlay .vg-tile')?.classList.contains('is-flipped') === true`, 7000);
+  await sleep(60);
   const singleAfter = await js(`(() => {
     const state = (document.querySelector('[data-module-mount]') || document.querySelector('.vg-root')?.parentElement).__voidGacha.getState();
     const tile = document.querySelector('.vg-overlay .vg-tile');
@@ -289,8 +295,10 @@ try {
       pity: document.querySelector('[data-pity]')?.textContent || ''
     };
   })()`);
-  check('单抽：点按后出现浮层并翻牌，抽数 +1，HUD 同步',
+  check('单抽：点按后先播分级像素开桶演出（含跳过键），结束翻牌，抽数 +1，HUD 同步',
     singleEarly.open === true && singleEarly.tiles === 1 && singleEarly.flipped === false
+      && singleEarly.intro === true && ['N','R','SR','SSR','UR'].includes(singleEarly.introRarity)
+      && singleEarly.introMs >= 800 && singleEarly.skipBtn === true
       && singleAfter.flipped === true && singleAfter.name.length > 0
       && singleAfter.draws === 1 && singleAfter.owned === 1 && singleAfter.pity === '79',
     JSON.stringify({ early: singleEarly, after: singleAfter }));
@@ -304,7 +312,24 @@ try {
   await t.shot('void-gacha-idle.png').then((f) => f && shotNames.push(f)).catch(() => {});
 
   await js(`document.querySelector('[data-act="draw10"]').click(); true`);
-  await sleep(420);
+  await sleep(320);
+  const tenIntro = await js(`(() => {
+    const intro = document.querySelector('.vg-overlay .vg-intro');
+    return {
+      intro: Boolean(intro),
+      rarity: intro?.dataset.rarity || '',
+      ms: Number(intro?.dataset.ms || 0),
+      skip: Boolean(document.querySelector('.vg-overlay .vg-intro [data-act="skip"]')),
+      flipped: document.querySelectorAll('.vg-overlay .vg-tile.is-flipped').length,
+      summaryShown: !document.querySelector('[data-summary]')?.hidden
+    };
+  })()`);
+  check('十连：先播一次最高稀有度总开桶像素演出（分级时长 + 跳过键），期间不提前翻牌',
+    tenIntro.intro === true && tenIntro.rarity.length > 0 && tenIntro.ms >= 800
+      && tenIntro.skip === true && tenIntro.flipped === 0 && tenIntro.summaryShown === false,
+    JSON.stringify(tenIntro));
+  await waitFor(`!document.querySelector('.vg-overlay .vg-intro')`, 7000);
+  await waitFor(`document.querySelectorAll('.vg-overlay .vg-tile.is-flipped').length > 0`, 2000);
   const tenProgress = await js(`(() => {
     const tiles = Array.from(document.querySelectorAll('.vg-overlay .vg-tile'));
     const flipped = tiles.filter((t) => t.classList.contains('is-flipped')).length;
@@ -316,7 +341,7 @@ try {
       expandVisible: !document.querySelector('[data-act="expand"]')?.hidden
     };
   })()`);
-  check('十连：先逐张翻开（4 秒内未一次性展示），结果条同步累积',
+  check('十连：总开桶结束后按稀有度从高到低逐张翻开（未一次性展示），结果条同步累积',
     tenProgress.tiles === 10 && tenProgress.flipped > 0 && tenProgress.flipped < 10
       && tenProgress.summaryShown === false && tenProgress.stripOn === tenProgress.flipped
       && tenProgress.expandVisible === true,
@@ -386,6 +411,15 @@ try {
   check('图鉴：28 格、按稀有度分组、已拥有与未解锁区分',
     codex.open && codex.items === 28 && codex.groups === 5 && codex.owned > 0 && codex.owned + codex.locked === 28,
     JSON.stringify(codex));
+  const codexPixel = await js(`(() => {
+    const svgs = Array.from(document.querySelectorAll('.vg-codex-item svg'));
+    const bad = svgs.filter((s) => s.getAttribute('viewBox') !== '0 0 16 16' || s.getAttribute('shape-rendering') !== 'crispEdges');
+    return { total: svgs.length, bad: bad.length, tabs: document.querySelectorAll('[data-codex-tab]').length, bar: document.querySelectorAll('.vg-codex-bar i').length };
+  })()`);
+  check('图鉴：像素皮肤启用，28 个图标均为 16×16 crispEdges 像素块，五档页签 + 分段进度条就位',
+    codexPixel.total === 28 && codexPixel.bad === 0 && codexPixel.tabs === 6 && codexPixel.bar > 0
+      && await js(`document.documentElement.classList.contains('vg-pixel-skin')`) === true,
+    JSON.stringify(codexPixel));
   await t.shot('void-gacha-codex.png').then((f) => f && shotNames.push(f)).catch(() => {});
 
   await js(`document.querySelector('[data-act="panel-close"]').click(); true`);
@@ -888,11 +922,10 @@ try {
   await sleep(300);
   const cleaned = await js(`(() => {
     const host = document.querySelector('[data-module-mount]');
-    return { root: document.querySelectorAll('.vg-root').length, api: Boolean(host && host.__voidGacha) };
+    return { root: document.querySelectorAll('.vg-root').length, api: Boolean(host && host.__voidGacha), skin: document.documentElement.classList.contains('vg-pixel-skin') };
   })()`);
-  check('离场：路由切走后模块 DOM 与接口清理完毕',
-    cleaned.root === 0 && cleaned.api === false, JSON.stringify(cleaned));
-
+  check('离场：路由切走后模块 DOM 与接口清理完毕（像素皮肤类同步移除）',
+    cleaned.root === 0 && cleaned.api === false && cleaned.skin === false, JSON.stringify(cleaned));
   check('全流程无控制台异常', t.runtimeErrors.length === 0, JSON.stringify(t.runtimeErrors));
 
   console.log('SHOTS ' + shotNames.join(', '));
