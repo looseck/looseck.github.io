@@ -47,6 +47,16 @@ function writeState(state) {
   } catch (e) { /* 存储被禁用时静默降级为当前会话内状态 */ }
 }
 
+/** 保底进度条映射：0 全暗、每 5 抽亮 1 格、≥78 时最后 2 格转警告黄、80 满格 */
+function pityVisual(current, total = 16) {
+  const cur = Math.max(0, Math.min(core.HARD_PITY, Math.round(Number(current) || 0)));
+  const segTotal = Math.max(1, Math.round(Number(total) || 16));
+  const perSeg = core.HARD_PITY / segTotal;
+  const lit = Math.min(segTotal, Math.ceil(cur / perSeg));
+  const nearFull = cur >= core.HARD_PITY - 2;
+  return { current: cur, lit, total: segTotal, nearFull, warnFrom: nearFull ? segTotal - 2 : segTotal };
+}
+
 function fmt(n) {
   const value = Math.max(0, Math.floor(Number(n) || 0));
   if (value >= 10000) return `${(value / 1000).toFixed(1)}k`;
@@ -92,7 +102,7 @@ export function mount(root, options = {}) {
             <b data-frag>0</b>
             <em>碎片</em>
           </span>
-          <span class="vg-chip vg-chip--pity" title="距离硬保底还剩的抽数">
+          <span class="vg-chip vg-chip--pity" title="硬保底进度：每 80 抽必出 SSR" aria-label="硬保底进度 0/80">
             <span class="vg-pity-top"><b data-pity>0</b><em>/80 保底</em></span>
             <span class="vg-pity-segs" data-pity-segs aria-hidden="true">${'<i></i>'.repeat(core.HARD_PITY / 5)}</span>
           </span>
@@ -128,7 +138,7 @@ export function mount(root, options = {}) {
           <span class="vg-draw-key" aria-hidden="true">X</span>
           <span class="vg-draw-body">
             <span class="vg-draw-name">十连</span>
-            <span class="vg-draw-note">第 10 抽必出 SR+</span>
+            <span class="vg-draw-note">保底 SR+</span>
           </span>
         </button>
       </div>
@@ -154,6 +164,7 @@ export function mount(root, options = {}) {
   dom.support = shell.querySelector('[data-support]');
   dom.frag = shell.querySelector('[data-frag]');
   dom.pity = shell.querySelector('[data-pity]');
+  dom.pityChip = shell.querySelector('.vg-chip--pity');
   dom.pitySegs = Array.from(shell.querySelectorAll('[data-pity-segs] i'));
   dom.sound = shell.querySelector('[data-act="sound"]');
   dom.soundIcon = shell.querySelector('[data-act="sound"] .vg-ghost-icon');
@@ -205,10 +216,17 @@ export function mount(root, options = {}) {
 
   function renderHud() {
     dom.frag.textContent = fmt(state.fragments);
-    dom.pity.textContent = String(core.HARD_PITY - state.pitySsr);
-    const lit = Math.max(0, Math.min(dom.pitySegs.length, Math.floor(state.pitySsr / 5)));
-    dom.pitySegs.forEach((seg, i) => seg.classList.toggle('is-on', i < lit));
-    if (dom.pitySegs.length) dom.pitySegs[dom.pitySegs.length - 1].classList.toggle('is-near', core.HARD_PITY - state.pitySsr <= 10);
+    const pv = pityVisual(state.pitySsr, dom.pitySegs.length || 16);
+    dom.pity.textContent = String(pv.current);
+    dom.pitySegs.forEach((seg, i) => {
+      const on = i < pv.lit;
+      seg.classList.toggle('is-on', on);
+      seg.classList.toggle('is-warn', on && i >= pv.warnFrom);
+    });
+    if (dom.pityChip) {
+      dom.pityChip.classList.toggle('is-near', pv.nearFull);
+      dom.pityChip.setAttribute('aria-label', `硬保底进度 ${pv.current}/${core.HARD_PITY}`);
+    }
     dom.sound.setAttribute('aria-pressed', state.settings.sound ? 'true' : 'false');
     dom.sound.classList.toggle('is-off', !state.settings.sound);
     if (dom.soundIcon) dom.soundIcon.innerHTML = state.settings.sound ? pixelIcon('note') : pixelIcon('note-off');
@@ -1548,4 +1566,4 @@ export function mount(root, options = {}) {
 
 /* 供外部（测试 / 助手）复用的纯逻辑再导出 */
 export { core as logic };
-export const __test__ = { REVEAL_SINGLE, REVEAL_TEN, INTRO_MS, prefersReducedMotion };
+export const __test__ = { REVEAL_SINGLE, REVEAL_TEN, INTRO_MS, prefersReducedMotion, pityVisual };

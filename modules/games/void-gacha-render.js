@@ -129,12 +129,12 @@ export function createStage(canvas, options = {}) {
     for (let y = 8; y < pipeBottom; y += 18) {
       r(6, y, 10, 2, '#1B2634');
       r(6, y, 10, 1, '#2F3E50');
-      r(8, y + 3, 1, 1, '#4E8A38');
+      r(8, y + 3, 1, 1, '#3A5F2C');
     }
     // 阀门手轮
     const valveY = Math.max(16, Math.floor(floorY * 0.42));
     r(9, valveY - 4, 4, 9, '#1B2634');
-    r(10, valveY - 3, 2, 7, '#38BDF8');
+    r(10, valveY - 3, 2, 7, '#2B7F99');
     r(8, valveY - 1, 6, 3, '#2A3646');
     r(10, valveY, 2, 1, '#0B0F14');
 
@@ -151,7 +151,7 @@ export function createStage(canvas, options = {}) {
     r(dropX, hy + 7, 6, Math.max(0, floorY - hy - 7), '#121821');
     r(dropX + 1, hy + 7, 1, Math.max(0, floorY - hy - 7), '#232F3E');
     r(dropX, floorY - 14, 8, 4, '#1B2634');
-    r(dropX + 1, floorY - 13, 2, 2, '#38BDF8');
+    r(dropX + 1, floorY - 13, 2, 2, '#2B7F99');
 
     // 右侧垃圾堆（阶梯像素块）
     const pileBase = floorY + 2;
@@ -162,14 +162,14 @@ export function createStage(canvas, options = {}) {
       const x = Math.min(GW - bw - 2, pileX + i * 5);
       r(x, pileBase - bh, bw, bh, i % 2 === 0 ? '#151E29' : '#121821');
       r(x, pileBase - bh, bw, 1, '#1E2A38');
-      r(x + 1, pileBase - bh + 1, 1, 1, i % 3 === 0 ? '#38BDF8' : '#2A3646');
+      r(x + 1, pileBase - bh + 1, 1, 1, i % 3 === 0 ? '#256B82' : '#2A3646');
     }
     // 垃圾袋（黑块 + 高光）
     const bagX = Math.max(4, GW - 52);
     r(bagX, pileBase - 12, 14, 12, '#0E141C');
     r(bagX + 4, pileBase - 14, 6, 2, '#0E141C');
     r(bagX + 2, pileBase - 11, 2, 5, '#1B2634');
-    r(bagX + 9, pileBase - 9, 1, 1, '#FFCC33');
+    r(bagX + 9, pileBase - 9, 1, 1, '#8A6E22');
     // 左侧小纸箱
     r(18, floorY - 7, 14, 9, '#3A2A1B');
     r(18, floorY - 7, 14, 1, '#6E4A2C');
@@ -186,14 +186,14 @@ export function createStage(canvas, options = {}) {
     }
     // 地面危险线
     for (let x = 0; x < GW; x += 8) {
-      r(x, floorY, 4, 2, '#B08A1E');
+      r(x, floorY, 4, 2, '#6E5816');
       r(x + 4, floorY, 4, 2, '#0B0F14');
     }
     r(0, floorY + 2, GW, 1, '#0A0E13');
     // 地面像素电缆
     for (let x = 2; x < GW - 2; x += 1) {
       const cy = floorY + 6 + (Math.floor(x / 6) % 2);
-      r(x, cy, 1, 1, x % 9 === 0 ? '#38BDF8' : '#1B2634');
+      r(x, cy, 1, 1, x % 9 === 0 ? '#1F5A70' : '#1B2634');
     }
     // 底部暗角带
     r(0, GH - 2, GW, 2, '#070A0E');

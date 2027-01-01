@@ -10,6 +10,7 @@
  * 运行：TEST_SHOTS_DIR=/tmp/void-gacha-shots node tests/void-gacha.test.mjs
  */
 import * as core from '../modules/games/void-gacha-core.js';
+import { __test__ as vgUi } from '../modules/games/void-gacha.js';
 import { launchTestSite } from './helpers/browser.mjs';
 
 /** 顺序取值的随机源：用完不循环，便于精确编排十连每一步 */
@@ -24,6 +25,14 @@ const shotNames = [];
 
 try {
   const { js, sleep, waitFor, check } = t;
+
+  const pv0 = vgUi.pityVisual(0), pv1 = vgUi.pityVisual(1), pv40 = vgUi.pityVisual(40);
+  const pv78 = vgUi.pityVisual(78), pv79 = vgUi.pityVisual(79), pv80 = vgUi.pityVisual(80);
+  check('保底进度映射：0 全暗 / 1 亮 1 格 / 40 亮 8 格 / 78·79 满格且末 2 格警告 / 80 满格',
+    pv0.lit === 0 && !pv0.nearFull && pv1.lit === 1 && pv40.lit === 8 && !pv40.nearFull
+      && pv78.lit === 16 && pv78.nearFull && pv78.warnFrom === 14
+      && pv79.lit === 16 && pv79.nearFull && pv80.lit === 16 && pv80.current === 80,
+    JSON.stringify({ pv0, pv1, pv40, pv78, pv79, pv80 }));
 
   /* ---------------------------------------------------------------------
      纯逻辑
@@ -248,8 +257,40 @@ try {
 
   check('挂载：根节点 / HUD / 双按键 / Canvas 就绪',
     boot.hasRoot && boot.controls === 2 && boot.canvas.w > 0 && boot.canvas.h > 0
-      && boot.hudFrag === '0' && boot.hudPity === '80',
+      && boot.hudFrag === '0' && boot.hudPity === '0',
     JSON.stringify(boot));
+
+  const mainUi = await js(`(() => {
+    const one = document.querySelector('.vg-draw--one');
+    const ten = document.querySelector('.vg-draw--ten');
+    const oneNote = one.querySelector('.vg-draw-note');
+    const tenNote = ten.querySelector('.vg-draw-note');
+    const c1 = getComputedStyle(oneNote), c2 = getComputedStyle(tenNote);
+    const b1 = getComputedStyle(one), b2 = getComputedStyle(ten);
+    const segs = Array.from(document.querySelectorAll('[data-pity-segs] i'));
+    return {
+      oneText: oneNote.textContent.trim(),
+      tenText: tenNote.textContent.trim(),
+      sameType: c1.fontSize === c2.fontSize && c1.lineHeight === c2.lineHeight && c1.fontFamily === c2.fontFamily,
+      samePad: c1.paddingTop === c2.paddingTop && c1.paddingLeft === c2.paddingLeft
+        && b1.paddingTop === b2.paddingTop && b1.paddingLeft === b2.paddingLeft && b1.paddingBottom === b2.paddingBottom,
+      sameH: Math.round(one.getBoundingClientRect().height) === Math.round(ten.getBoundingClientRect().height),
+      notesFit: oneNote.scrollWidth <= oneNote.clientWidth + 0.5 && tenNote.scrollWidth <= tenNote.clientWidth + 0.5,
+      ellipsis: c2.textOverflow,
+      segTotal: segs.length,
+      segOn: segs.filter((x) => x.classList.contains('is-on')).length,
+      segWarn: segs.filter((x) => x.classList.contains('is-warn')).length,
+      pity: document.querySelector('[data-pity]').textContent.trim(),
+      aria: document.querySelector('.vg-chip--pity').getAttribute('aria-label')
+    };
+  })()`);
+  check('主界面：十连副文案为「保底 SR+」，与单抽同字号 / 行高 / 内边距、按钮等高且不截断',
+    mainUi.oneText === '免费 · 立即开盒' && mainUi.tenText === '保底 SR+'
+      && mainUi.sameType && mainUi.samePad && mainUi.sameH && mainUi.notesFit && mainUi.ellipsis !== 'ellipsis',
+    JSON.stringify(mainUi));
+  check('保底进度条：初始 0 抽显示 0/80、16 格全暗且 aria 同步',
+    mainUi.segTotal === 16 && mainUi.segOn === 0 && mainUi.segWarn === 0 && mainUi.pity === '0' && mainUi.aria === '硬保底进度 0/80',
+    JSON.stringify(mainUi));
 
   async function apiCall(expr) {
     return js(`(() => {
@@ -300,7 +341,7 @@ try {
       && singleEarly.intro === true && ['N','R','SR','SSR','UR'].includes(singleEarly.introRarity)
       && singleEarly.introMs >= 800 && singleEarly.skipBtn === true
       && singleAfter.flipped === true && singleAfter.name.length > 0
-      && singleAfter.draws === 1 && singleAfter.owned === 1 && singleAfter.pity === '79',
+      && singleAfter.draws === 1 && singleAfter.owned === 1 && singleAfter.pity === '1',
     JSON.stringify({ early: singleEarly, after: singleAfter }));
 
   await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
@@ -561,12 +602,15 @@ try {
         stageH: Math.round(stage.height),
         stageAR: +(stage.width / stage.height).toFixed(2),
         minBtnH: Math.min(...draws.map((r) => Math.round(r.height))),
+        notesFit: Array.from(document.querySelectorAll('.vg-draw-note')).every((n) => n.scrollWidth <= n.clientWidth + 0.5),
+        tenNote: document.querySelector('.vg-draw--ten .vg-draw-note')?.textContent.trim() || '',
         innerH: window.innerHeight
       };
     })()`);
     check(`手机 ${label}：无横向溢出，模块满宽且自身高度一屏装得下`,
       layout.scrollW <= layout.clientW + 1 && layout.stageH >= 150
         && layout.stageAR > 1 && layout.minBtnH >= 48
+        && layout.notesFit === true && layout.tenNote === '保底 SR+'
         && layout.rootW === layout.mountW && layout.rootH < layout.innerH,
       JSON.stringify(layout));
     await t.shot(`void-gacha-${label}.png`).then((f) => f && shotNames.push(f)).catch(() => {});
@@ -916,6 +960,53 @@ try {
       && afterReset.savedDraws === 0 && afterReset.savedOwned === 0 && afterReset.hudFrag === '0' && afterReset.top === null,
     JSON.stringify(afterReset));
   await t.shot('void-gacha-reset-confirm.png').catch(() => {});
+
+  // 保底进度条真实联动：写入不同保底值重进路由后读取格子与数字
+  async function readPityDom() {
+    return js(`(() => {
+      const segs = Array.from(document.querySelectorAll('[data-pity-segs] i'));
+      const last = segs[segs.length - 1];
+      return {
+        text: document.querySelector('[data-pity]').textContent.trim(),
+        on: segs.filter((x) => x.classList.contains('is-on')).length,
+        warn: segs.filter((x) => x.classList.contains('is-warn')).length,
+        total: segs.length,
+        aria: document.querySelector('.vg-chip--pity').getAttribute('aria-label'),
+        near: document.querySelector('.vg-chip--pity').classList.contains('is-near'),
+        warnColor: last ? getComputedStyle(last).backgroundColor : '',
+        firstOn: segs[0] ? getComputedStyle(segs[0]).backgroundColor : ''
+      };
+    })()`);
+  }
+  async function setPityReload(value) {
+    await js(`(() => {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem('mod-void-gacha-v1') || 'null'); } catch (e) { s = null; }
+      s = s || {};
+      s.pitySsr = ${value};
+      localStorage.setItem('mod-void-gacha-v1', JSON.stringify(s));
+      return true;
+    })()`);
+    await t.goto('game/void-gacha', 650);
+    await waitFor(`Boolean(document.querySelector('[data-pity]'))`, 6000);
+    await sleep(180);
+    return readPityDom();
+  }
+  const midPity = await setPityReload(40);
+  check('保底进度条：40/80 时显示 40、恰好点亮 8 格终端绿且无警告黄',
+    midPity.text === '40' && midPity.on === 8 && midPity.warn === 0 && midPity.near === false
+      && midPity.aria === '硬保底进度 40/80' && midPity.firstOn === 'rgb(155, 229, 100)',
+    JSON.stringify(midPity));
+  const nearPity = await setPityReload(78);
+  check('保底进度条：78/80 时满格，最后 2 格转警告黄 #FFCC33 并标记快满保底',
+    nearPity.text === '78' && nearPity.on === 16 && nearPity.warn === 2 && nearPity.near === true
+      && nearPity.aria === '硬保底进度 78/80' && nearPity.warnColor === 'rgb(255, 204, 51)',
+    JSON.stringify(nearPity));
+  const maxPity = await setPityReload(79);
+  check('保底进度条：79/80 时显示 79、16 格全亮且末 2 格警告黄，数字与格子一致',
+    maxPity.text === '79' && maxPity.on === 16 && maxPity.warn === 2 && maxPity.near === true
+      && maxPity.aria === '硬保底进度 79/80' && maxPity.warnColor === 'rgb(255, 204, 51)',
+    JSON.stringify(maxPity));
 
   // 离场清理
   await t.goto('games', 500);

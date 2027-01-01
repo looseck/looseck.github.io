@@ -532,33 +532,38 @@ const UI_12 = {
  * 上半 0–6 行为桶盖（可单独抬起 / 弹开），7–15 行为桶身（含眼睛与嘴）
  * ------------------------------------------------------------------------- */
 const BIN_LID_ROWS = [
-  '............t...',
-  '.....kkkkkk.t...',
-  '....kllllllk....',
+  '................',
+  '......kkkk......',
+  '.....klddlk.....',
   '..kkkkkkkkkkkk..',
   '.kllllllllllllk.',
-  '.kyyyyyyyyyyyyk.',
+  '.kyyddddddddddk.',
   '..kkkkkkkkkkkk..'
 ];
 const BIN_BODY_HEAD = [
   '...kllllllllk...',
-  '...klyyyyyynk...',
-  '...kldccccdnk...',
+  '...kldccdddnk...',
+  '...klddddddnk...',
   '...klddddddnk...'
 ];
 const BIN_BODY_EYES_OPEN = [
-  '...kldtddtnnk...',
-  '...klddkkdnnk...'
+  '...kldlldllnk...',
+  '...klddkkddnk...'
 ];
 const BIN_BODY_EYES_CLOSED = [
   '...kldkkdkknk...',
-  '...klddkkdnnk...'
+  '...klddkkddnk...'
 ];
 const BIN_BODY_FEET = [
-  '...kldddddnnk...',
+  '...klddddddnk...',
   '...kndddddnnk...',
-  '...kkkkkkkkkk...'
+  '..kkkk....kkkk..'
 ];
+for (const rows of [BIN_LID_ROWS, BIN_BODY_HEAD, BIN_BODY_EYES_OPEN, BIN_BODY_EYES_CLOSED, BIN_BODY_FEET]) {
+  for (const row of rows) {
+    if (row.length !== 16) throw new Error('bin row must be 16 chars: ' + row + ' (' + row.length + ')');
+  }
+}
 
 /** 组装完整 16 行矩阵 */
 export function binRows(eyes = 'closed') {
@@ -571,8 +576,8 @@ export function binRows(eyes = 'closed') {
 }
 
 export const BIN_PALETTES = {
-  default: { k: '#06090D', l: '#9BE564', y: '#FFCC33', d: '#1D2C3D', n: '#131E2B', c: '#38BDF8', t: '#00FFCC' },
-  gold: { k: '#06090D', l: '#FFCC33', y: '#FF3366', d: '#3B2A10', n: '#291C09', c: '#FF3366', t: '#FFCC33' }
+  default: { k: '#06090D', l: '#9BE564', y: '#FFCC33', d: '#22364A', n: '#15222F', c: '#2E9FB8', t: '#9BE564' },
+  gold: { k: '#06090D', l: '#FFCC33', y: '#FF3366', d: '#3D2C0E', n: '#281B07', c: '#FF3366', t: '#FFCC33' }
 };
 
 /** 每张卡的像素尺寸：16×16 */
