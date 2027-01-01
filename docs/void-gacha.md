@@ -11,9 +11,9 @@
 | `modules/games/void-gacha-art.js` | 28 张卡面的内联 SVG 线稿 + HUD 垃圾桶标记，零外部素材 |
 | `modules/games/void-gacha-render.js` | Canvas 2D 舞台：离屏背景、垃圾桶开盖、喷盒、稀有度光柱与粒子 |
 | `modules/games/void-gacha-audio.js` | Web Audio 程序化音效（翻牌 / 开盖 / SR / SSR / UR / 硬币 / 提示） |
-| `modules/games/void-gacha.js` | 挂载、状态机、浮层、面板、事件、导出战绩卡、离场清理 |
+| `modules/games/void-gacha.js` | 挂载、状态机、模态管理层（顶层挂载 / 滚动锁 / inert / 焦点循环）、浮层、面板、重置存档二次确认、事件、导出战绩卡、离场清理 |
 | `modules/games/void-gacha.css` | `.vg-*` 前缀样式，含手机端与减弱动效降级 |
-| `tests/void-gacha.test.mjs` | 53 项回归（纯逻辑 + 真实交互 + 手机 / 横屏布局） |
+| `tests/void-gacha.test.mjs` | 69 项回归（纯逻辑 + 真实交互 + 模态基础规范 + 手机 / 横屏布局） |
 
 ## 2. 概率与保底
 
@@ -59,15 +59,27 @@
 `mod-void-gacha-v1`：`pitySsr` / `pitySr` / `totalDraws` / `fragments` / `owned` / `stats` / `settings`（音效、震动）/ `lastSupportAt` / `cosmetics`。
 `sanitizeState` 丢弃未知卡 id、夹取所有计数、只保留合法皮肤与称号；损坏 JSON 回落默认状态。
 
-## 8. 性能与可访问性
+## 8. 弹层规范（模态管理层，01-01 修复）
+
+所有弹层（单抽 / 十连浮层、图鉴 / 商店 / 概率 / 战绩面板、卡片详情、重置确认、toast）统一挂在模块创建的 `div.vg-layer` 里，**`vg-layer` 追加到 `document.body` 顶层**，不再挂在模块根节点内——`site-main` 自身是 `z-index: 1` 的层叠上下文，挂进去永远压不过顶栏（z 100）、右侧助手入口（z 140）和页脚。离场时逐层收起 → 解锁 → `layer.remove()`。
+
+- **层级**：抽卡浮层 z 8000、面板 z 8010、卡片详情 z 8020、重置确认 z 8030、toast z 8300（fixed）；每个模态都是 `fixed; inset: 0`，内部自带独立 `.vg-scrim`（`rgba(2, 6, 5, 0.86)`）铺满视口。
+- **点遮罩只关不穿透**：`handleClick` 先判断 `[data-scrim]`（或浮层外圈 `.vg-overlay-body` 空白），只关闭该模态栈最上面一层（确认 → 详情 → 面板 / 浮层）；点卡片自身空白、面板 padding 不关闭。弹层开着时所有落在 `.vg-layer` 之外的点击（含程序化 click）一律拦截。
+- **滚动锁**：打开第一个模态时 `lockPage()` —— 记录 `scrollX / scrollY` 与 body 内联样式，body 设 `position: fixed; top: -scrollY; left/right: 0; width: 100%; overflow: hidden`，html 加 `.vg-modal-open`；`unlockPage()` 精确还原内联样式并 `scrollTo` 回原位。面板内容区 `.vg-panel-body` 与 `.vg-overlay-body` 自身 `overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y`，只滚卡片内部不传染页面。
+- **背景隔离**：`lockPage()` 把 body 顶层其余节点全部设 `inert` + `aria-hidden="true"` + `pointer-events: none`，解锁时逐项还原；十连 / 单抽演出期间 HUD 的图鉴 / 商店 / 概率 / 战绩与抽卡按钮同样点不到。
+- **无障碍与焦点**：卡片 `role="dialog" aria-modal="true" tabindex="-1"`；打开时焦点移入弹层，Tab / Shift+Tab 在弹层内循环，Esc 关最上层，关闭后焦点归还触发按钮；嵌套模态（详情 / 确认）解锁只在最后一个弹层关闭时发生。
+- **假客服**：`pointerdown` 捕获阶段监听，点卡片之外关闭。
+- **重置存档**：图鉴底部「重置存档」→ 二次确认弹层（再想想 / 确认重置 / × / Esc / 点遮罩只关确认层）→ `localStorage.removeItem('mod-void-gacha-v1')` + 默认状态写回、关闭全部弹层、HUD 归零、播 `reset` 下行扫频音效。
+
+## 9. 性能与可访问性
 
 - 背景离屏缓存（DPR 封顶 2），只在 resize 时重建；粒子与盒子有固定上限（盒子 26 / 粒子 160）。
 - 页面隐藏、离开路由、减弱动效时停止 rAF；离场清理画布、ResizeObserver、监听器与 AudioContext。
-- 按钮均有 `aria-label` / `aria-pressed`；Esc 依次关闭详情 → 抽卡浮层 → 面板。
-- 动画只用 transform / opacity，不使用 `backdrop-filter`；`prefers-reduced-motion` 下关闭翻牌、光柱、震屏与逐张翻。
+- 按钮均有 `aria-label` / `aria-pressed`；Esc 关闭模态栈最上层，Tab 在弹层内循环。
+- 动画只用 transform / opacity，不使用 `backdrop-filter`；`prefers-reduced-motion` 覆盖 `.vg-root` 与 `.vg-layer` 下全部节点，关闭翻牌、光柱、震屏与逐张翻。
 
-## 9. 回归
+## 10. 回归
 
-`TEST_SHOTS_DIR=/tmp/void-gacha-shots node tests/void-gacha.test.mjs`（53 项）
+`TEST_SHOTS_DIR=/tmp/void-gacha-shots node tests/void-gacha.test.mjs`（69 项）
 
-覆盖：概率区间与累加、十连与硬保底、不可变性、重复转碎片、排序、存档清洗、图鉴进度、商店兑换与拒绝、称号装配、假客服门槛、单抽 / 十连 / 全部展开、面板四件套、战绩卡导出、音效开关、刷新恢复、UR 强制演出、390 / 375 / 360 / 320 竖屏与 844×390 横屏、减弱动效、离场清理、控制台零异常。
+覆盖：概率区间与累加、十连与硬保底、不可变性、重复转碎片、排序、存档清洗、图鉴进度、商店兑换与拒绝、称号装配、假客服门槛、单抽 / 十连 / 全部展开、面板四件套、战绩卡导出、音效开关、刷新恢复、UR 强制演出、390 / 375 / 360 / 320 竖屏与 844×390 横屏、减弱动效、离场清理、控制台零异常；以及模态基础规范 16 项：顶层挂载 z-index / 遮罩命中顶栏页脚侧边入口、滚动锁与 `top` 偏移、inert + aria-hidden、焦点移入、面板上滑动不穿透、面板内部滚动 `overscroll-behavior: contain`、点卡片空白不关、点遮罩关闭并还原滚动 / 焦点、卡片详情嵌套只关上层、Esc、Tab 循环、十连演出期间入口不可点、点遮罩收起并无残留、重置存档二次确认三态。

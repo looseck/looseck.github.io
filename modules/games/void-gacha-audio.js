@@ -124,6 +124,10 @@ export function createAudio() {
     support() {
       tone({ freq: 880, type: 'sine', duration: 0.12, gain: 0.07 });
       tone({ freq: 1174, type: 'sine', start: 0.12, duration: 0.16, gain: 0.06 });
+    },
+    reset() {
+      tone({ freq: 640, type: 'triangle', duration: 0.34, gain: 0.1, slideTo: 170 });
+      noise({ start: 0.04, duration: 0.3, gain: 0.06, type: 'lowpass', freq: 900 });
     }
   };
 

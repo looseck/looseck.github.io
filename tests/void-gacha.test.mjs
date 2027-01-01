@@ -297,7 +297,7 @@ try {
 
   await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
   await sleep(200);
-  const afterClose = await js(`document.querySelector('.vg-overlay').hidden === true && !document.querySelector('.vg-overlay').innerHTML.trim()`);
+  const afterClose = await js(`document.querySelector('.vg-overlay').hidden === true && !document.querySelector('.vg-overlay-body').innerHTML.trim()`);
   check('单抽：收下后浮层关闭并清空内容', afterClose === true, String(afterClose));
 
   // 十连：逐张翻 + 快捷全部展开
@@ -605,6 +605,283 @@ try {
   await sleep(150);
   await t.setReducedMotion(false);
   await sleep(120);
+
+  /* ---------------------- 弹层基础规范（模态层） ---------------------- */
+  const pressKey = async (key, code, vk, modifiers = 0) => {
+    await t.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+    await t.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  };
+  await t.setViewport(390, 844);
+  await sleep(240);
+  await js(`(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 180); return true; })()`);
+  await sleep(160);
+  const scrollBefore = await js(`Math.round(window.scrollY)`);
+
+  // 1) 打开「战绩」面板：顶层 full-screen 模态 + 独立遮罩 + 滚动锁 + inert
+  await js(`(() => { const btn = document.querySelector('[data-act="stats"]'); btn.focus(); btn.click(); return true; })()`);
+  await sleep(380);
+  const modalState = await js(`(() => {
+    const panel = document.querySelector('.vg-panel');
+    const card = panel.querySelector('[data-panel-card]');
+    const layer = document.querySelector('.vg-layer');
+    const bgNodes = Array.from(document.body.children).filter((n) => n !== layer && !['SCRIPT','STYLE','LINK','TEMPLATE','NOSCRIPT'].includes(n.tagName));
+    const pt = (x, y) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return 'none';
+      if (el.closest('[data-scrim]')) return 'scrim';
+      if (el.closest('[data-panel-card]')) return 'card';
+      return el.tagName + '.' + String(el.className || '').split(' ')[0];
+    };
+    const cs = getComputedStyle(panel);
+    const rect = panel.getBoundingClientRect();
+    return {
+      fixed: cs.position, z: +cs.zIndex || 0,
+      covers: Math.round(rect.width) >= innerWidth && Math.round(rect.height) >= innerHeight,
+      hitTop: pt(3, 3), hitBottom: pt(innerWidth - 3, innerHeight - 3), hitHeader: pt(innerWidth / 2, 14), hitEdge: pt(innerWidth - 4, Math.round(innerHeight / 2)),
+      htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+      bodyPos: getComputedStyle(document.body).position,
+      bodyTop: document.body.style.top,
+      bgInert: bgNodes.every((n) => n.inert === true && n.getAttribute('aria-hidden') === 'true' && n.style.pointerEvents === 'none'),
+      bgCount: bgNodes.length,
+      focusIn: Boolean(document.activeElement && document.activeElement.closest('[data-panel-card]')),
+      aria: card.getAttribute('role') + '/' + card.getAttribute('aria-modal'),
+      hidden: panel.hidden,
+      toastPos: getComputedStyle(document.querySelector('[data-toast]')).position
+    };
+  })()`);
+  check('弹层：面板挂 body 顶层，z-index 8000 档、fixed 铺满视口，遮罩命中顶栏 / 页脚 / 侧边入口',
+    modalState.hidden === false && modalState.fixed === 'fixed' && modalState.z >= 8000 && modalState.covers === true
+      && modalState.hitTop === 'scrim' && modalState.hitBottom === 'scrim' && modalState.hitHeader === 'scrim' && modalState.hitEdge === 'scrim',
+    JSON.stringify(modalState));
+  check('弹层：打开即锁 html/body 滚动（body fixed + top 偏移），其余 body 顶层节点 inert / aria-hidden / 禁点',
+    modalState.htmlLock === true && modalState.bodyPos === 'fixed' && modalState.bodyTop === `-${scrollBefore}px` && modalState.bgInert === true && modalState.bgCount >= 3,
+    JSON.stringify({ before: scrollBefore, lock: modalState.htmlLock, pos: modalState.bodyPos, top: modalState.bodyTop, inert: modalState.bgInert, bg: modalState.bgCount }));
+  check('弹层：role=dialog + aria-modal，焦点移入弹层',
+    modalState.aria === 'dialog/true' && modalState.focusIn === true && modalState.toastPos === 'fixed',
+    JSON.stringify({ aria: modalState.aria, focusIn: modalState.focusIn, toast: modalState.toastPos }));
+
+  // 2) 在面板上滑动：页面不跟着滚，面板内滚动条不动（战绩内容未超出时）
+  const scrollWhileOpen = await js(`Math.round(window.scrollY)`);
+  await t.touch('touchStart', [{ x: 195, y: 640 }]);
+  for (let y = 600; y >= 240; y -= 40) { await t.touch('touchMove', [{ x: 195, y }]); await sleep(16); }
+  await t.touch('touchEnd', []);
+  await sleep(260);
+  const afterSwipe = await js(`(() => ({
+    sy: Math.round(window.scrollY), docTop: Math.round(document.documentElement.scrollTop || 0),
+    bodyTop: document.body.style.top, htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+    panelOpen: document.querySelector('.vg-panel').hidden === false
+  }))()`);
+  check('弹层：在面板上滑动不会滚动背后的页面（无滚动穿透）',
+    afterSwipe.sy === scrollWhileOpen && afterSwipe.docTop === 0 && afterSwipe.bodyTop === `-${scrollBefore}px` && afterSwipe.htmlLock === true && afterSwipe.panelOpen === true,
+    JSON.stringify({ locked: scrollWhileOpen, after: afterSwipe }));
+
+  // 3) 点卡片空白不关闭
+  await js(`(() => { const card = document.querySelector('.vg-panel [data-panel-card]'); card.click(); return true; })()`);
+  await sleep(120);
+  const cardBlank = await js(`document.querySelector('.vg-panel').hidden === false && document.querySelector('[data-module-mount]').__voidGacha.activeModal() === 'panel'`);
+  check('弹层：点卡片自身空白处不关闭', cardBlank === true, String(cardBlank));
+
+  // 4) 点遮罩空白关闭，解锁并还原滚动位置，焦点归还触发按钮
+  await t.tapPoint(3, 3);
+  await sleep(320);
+  const closedState = await js(`(() => {
+    const panel = document.querySelector('.vg-panel');
+    const fz = document.querySelector('.vg-stage');
+    return {
+      hidden: panel.hidden,
+      htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+      bodyInline: document.body.getAttribute('style') || '',
+      inertLeft: Array.from(document.body.children).filter((n) => n.inert === true).length,
+      active: document.activeElement && document.activeElement.getAttribute('data-act'),
+      sy: Math.round(window.scrollY)
+    };
+  })()`);
+  check('弹层：点遮罩空白即关闭，解锁滚动并精确还原滚动位置，释放 inert 且焦点回到「战绩」按钮',
+    closedState.hidden === true && closedState.htmlLock === false && closedState.inertLeft === 0
+      && closedState.active === 'stats' && Math.abs(closedState.sy - scrollBefore) <= 1 && !/position:\s*fixed/.test(closedState.bodyInline),
+    JSON.stringify({ before: scrollBefore, after: closedState }));
+
+  // 5) 图鉴：面板内部可滚（overscroll 不传染页面），点条目开详情（嵌套模态只压上层）
+  await js(`(() => { const btn = document.querySelector('[data-act="codex"]'); btn.focus(); btn.click(); return true; })()`);
+  await sleep(360);
+  const codexScroll = await js(`(() => {
+    const body = document.querySelector('.vg-panel [data-panel-card] .vg-panel-body');
+    const cs = getComputedStyle(body);
+    const canScroll = body.scrollHeight > body.clientHeight + 4;
+    body.scrollTop = 0;
+    return { canScroll, osb: cs.overscrollBehaviorY || cs.overscrollBehavior, ta: cs.touchAction, h: body.clientHeight, sh: body.scrollHeight };
+  })()`);
+  await t.touch('touchStart', [{ x: 195, y: 620 }]);
+  for (let y = 580; y >= 260; y -= 40) { await t.touch('touchMove', [{ x: 195, y }]); await sleep(16); }
+  await t.touch('touchEnd', []);
+  await sleep(300);
+  const codexScrollAfter = await js(`(() => {
+    const body = document.querySelector('.vg-panel [data-panel-card] .vg-panel-body');
+    return { top: Math.round(body.scrollTop), sy: Math.round(window.scrollY) };
+  })()`);
+  check('图鉴：内容超出时只有面板内部滚动（overscroll contain + touch-action pan-y），背后页面纹丝不动',
+    codexScroll.canScroll === true && codexScroll.osb.includes('contain') && codexScroll.ta === 'pan-y'
+      && codexScrollAfter.top > 0 && codexScrollAfter.sy === 0,
+    JSON.stringify({ meta: codexScroll, after: codexScrollAfter }));
+
+  await js(`(() => { const item = document.querySelector('.vg-codex-item.is-owned') || document.querySelector('.vg-codex-item'); item.click(); return true; })()`);
+  await sleep(260);
+  const detailState = await js(`(() => {
+    const d = document.querySelector('.vg-detail');
+    const el = document.elementFromPoint(3, 400);
+    return {
+      hidden: d.hidden, z: +getComputedStyle(d).zIndex || 0, panelZ: +getComputedStyle(document.querySelector('.vg-panel')).zIndex || 0,
+      covers: Math.round(d.getBoundingClientRect().width) >= innerWidth,
+      scrimTop: Boolean(el && el.closest('[data-modal="detail"] [data-scrim]')),
+      focusIn: Boolean(document.activeElement && document.activeElement.closest('[data-detail-card]')),
+      top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+    };
+  })()`);
+  check('卡片详情：叠在图鉴之上（z 更高、盖满视口），焦点入详情，点其遮罩只关详情',
+    detailState.hidden === false && detailState.z > detailState.panelZ && detailState.covers === true
+      && detailState.scrimTop === true && detailState.focusIn === true && detailState.top === 'detail',
+    JSON.stringify(detailState));
+  await t.tapPoint(3, 400);
+  await sleep(300);
+  const afterDetailClose = await js(`(() => ({
+    detailHidden: document.querySelector('.vg-detail').hidden,
+    panelOpen: document.querySelector('.vg-panel').hidden === false,
+    htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal(),
+    focusInPanel: Boolean(document.activeElement && document.activeElement.closest('[data-panel-card]'))
+  }))()`);
+  check('嵌套弹层：关掉详情后图鉴仍开着、页面仍锁着，焦点留在图鉴卡片内',
+    afterDetailClose.detailHidden === true && afterDetailClose.panelOpen === true && afterDetailClose.htmlLock === true
+      && afterDetailClose.top === 'panel' && afterDetailClose.focusInPanel === true,
+    JSON.stringify(afterDetailClose));
+
+  // Esc 关闭图鉴并归还焦点
+  await pressKey('Escape', 'Escape', 27);
+  await sleep(260);
+  const afterEsc = await js(`(() => ({
+    hidden: document.querySelector('.vg-panel').hidden,
+    htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+    active: document.activeElement && document.activeElement.getAttribute('data-act'),
+    sy: Math.round(window.scrollY)
+  }))()`);
+  check('Esc：关闭最上层弹层，焦点归还「图鉴」按钮，滚动锁解除并回到原位',
+    afterEsc.hidden === true && afterEsc.htmlLock === false && afterEsc.active === 'codex' && Math.abs(afterEsc.sy - scrollBefore) <= 1,
+    JSON.stringify(afterEsc));
+
+  // 6) Tab 焦点循环
+  await js(`(() => { const btn = document.querySelector('[data-act="stats"]'); btn.focus(); btn.click(); return true; })()`);
+  await sleep(360);
+  const firstTab = await js(`(() => {
+    const card = document.querySelector('.vg-panel [data-panel-card]');
+    const items = Array.from(card.querySelectorAll('button:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])')).filter((n) => n.offsetParent !== null);
+    items[items.length - 1].focus();
+    return { count: items.length, first: items[0].getAttribute('data-act') || items[0].className, last: items[items.length - 1].getAttribute('data-act') || items[items.length - 1].className };
+  })()`);
+  await pressKey('Tab', 'Tab', 9);
+  await sleep(120);
+  const tabWrap = await js(`(() => { const a = document.activeElement; return { act: a && a.getAttribute('data-act'), cls: a && a.className, inCard: Boolean(a && a.closest('[data-panel-card]')) }; })()`);
+  check('Tab 循环：焦点在最后一个可聚焦元素时按 Tab 回到第一个，不跑出弹层',
+    firstTab.count >= 2 && tabWrap.inCard === true && (tabWrap.act || tabWrap.cls) === firstTab.first,
+    JSON.stringify({ firstTab, tabWrap }));
+  await pressKey('Escape', 'Escape', 27);
+  await sleep(240);
+
+  // 7) 十连演出期间：入口不可点、页面锁住，点遮罩直接收起
+  await js(`document.querySelector('.vg-root')?.scrollIntoView({ block: 'start' }); true`);
+  await sleep(120);
+  const drawsBeforeTen = await apiCall(`(api) => api.getState().totalDraws`);
+  await js(`document.querySelector('[data-act="draw10"]').click(); true`);
+  await sleep(300);
+  const duringTen = await js(`(() => {
+    const mount = document.querySelector('[data-module-mount]');
+    const api = mount.__voidGacha;
+    document.querySelector('[data-act="draw1"]').click();
+    document.querySelector('[data-act="shop"]').click();
+    const el = document.elementFromPoint(3, 400);
+    return {
+      top: api.activeModal(),
+      panelHidden: document.querySelector('.vg-panel').hidden,
+      htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+      scrimHit: Boolean(el && el.closest('[data-modal="reveal"] [data-scrim]')),
+      draws: api.getState().totalDraws
+    };
+  })()`);
+  check('十连演出：全屏模态锁住页面，入口按钮被拦（抽数不变、面板不弹），遮罩铺满',
+    duringTen.top === 'reveal' && duringTen.panelHidden === true && duringTen.htmlLock === true && duringTen.scrimHit === true && duringTen.draws === drawsBeforeTen + 10,
+    JSON.stringify({ before: drawsBeforeTen, during: duringTen }));
+  await js(`document.querySelector('[data-act="expand"]')?.click(); true`);
+  await sleep(240);
+  await t.tapPoint(3, 3);
+  await sleep(300);
+  const afterTenClose = await js(`(() => ({
+    overlayHidden: document.querySelector('.vg-overlay').hidden,
+    empty: !document.querySelector('.vg-overlay-body').innerHTML.trim(),
+    htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+    inertLeft: Array.from(document.body.children).filter((n) => n.inert === true).length,
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('十连演出：点遮罩空白直接收起并解锁（无底座遮罩残留、无 inert 残留）',
+    afterTenClose.overlayHidden === true && afterTenClose.empty === true && afterTenClose.htmlLock === false && afterTenClose.inertLeft === 0 && afterTenClose.top === null,
+    JSON.stringify(afterTenClose));
+
+  // 8) 重置存档：图鉴底部入口 → 二次确认（点遮罩只关确认，不关图鉴）→ 确认后清空
+  await js(`(() => { const btn = document.querySelector('[data-act="codex"]'); btn.focus(); btn.click(); return true; })()`);
+  await sleep(320);
+  await js(`(() => { const b = document.querySelector('[data-act="reset-open"]'); b.scrollIntoView({ block: 'nearest' }); b.click(); return true; })()`);
+  await sleep(300);
+  const confirmState = await js(`(() => {
+    const c = document.querySelector('.vg-confirm');
+    const el = document.elementFromPoint(3, 400);
+    return {
+      hidden: c.hidden, z: +getComputedStyle(c).zIndex || 0, panelZ: +getComputedStyle(document.querySelector('.vg-panel')).zIndex || 0,
+      covers: Math.round(c.getBoundingClientRect().width) >= innerWidth && Math.round(c.getBoundingClientRect().height) >= innerHeight,
+      scrimHit: Boolean(el && el.closest('[data-modal="confirm"] [data-scrim]')),
+      focusIn: Boolean(document.activeElement && document.activeElement.closest('[data-confirm-card]')),
+      text: c.textContent.includes('清空')
+    };
+  })()`);
+  check('重置存档：二次确认弹层叠在图鉴之上、盖满视口、点其遮罩命中确认层',
+    confirmState.hidden === false && confirmState.z > confirmState.panelZ && confirmState.covers === true && confirmState.scrimHit === true && confirmState.focusIn === true && confirmState.text === true,
+    JSON.stringify(confirmState));
+
+  await t.tapPoint(3, 400);
+  await sleep(280);
+  const confirmDismissed = await js(`(() => ({
+    confirmHidden: document.querySelector('.vg-confirm').hidden,
+    panelOpen: document.querySelector('.vg-panel').hidden === false,
+    htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal(),
+    draws: document.querySelector('[data-module-mount]').__voidGacha.getState().totalDraws
+  }))()`);
+  check('重置存档：点遮罩只关确认层（不穿透关闭图鉴、不清存档）',
+    confirmDismissed.confirmHidden === true && confirmDismissed.panelOpen === true && confirmDismissed.htmlLock === true
+      && confirmDismissed.top === 'panel' && confirmDismissed.draws > 0,
+    JSON.stringify(confirmDismissed));
+
+  await js(`(() => { const b = document.querySelector('[data-act="reset-open"]'); b.click(); return true; })()`);
+  await sleep(240);
+  await js(`(() => { const b = document.querySelector('[data-act="reset-confirm"]'); b.click(); return true; })()`);
+  await sleep(360);
+  const afterReset = await js(`(() => {
+    const api = document.querySelector('[data-module-mount]').__voidGacha;
+    const s = api.getState();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('mod-void-gacha-v1') || 'null'); } catch (e) { saved = null; }
+    return {
+      draws: s.totalDraws, owned: Object.keys(s.owned).length, frag: s.fragments,
+      panelHidden: document.querySelector('.vg-panel').hidden, confirmHidden: document.querySelector('.vg-confirm').hidden,
+      htmlLock: document.documentElement.classList.contains('vg-modal-open'),
+      inertLeft: Array.from(document.body.children).filter((n) => n.inert === true).length,
+      savedDraws: saved ? saved.totalDraws : null, savedOwned: saved ? Object.keys(saved.owned || {}).length : null,
+      hudFrag: document.querySelector('[data-frag]')?.textContent || '', top: api.activeModal()
+    };
+  })()`);
+  check('重置存档：确认后清空图鉴 / 抽数 / 碎片并写回默认存档，弹层全部收起、页面解锁、HUD 归零',
+    afterReset.draws === 0 && afterReset.owned === 0 && afterReset.frag === 0
+      && afterReset.panelHidden === true && afterReset.confirmHidden === true && afterReset.htmlLock === false && afterReset.inertLeft === 0
+      && afterReset.savedDraws === 0 && afterReset.savedOwned === 0 && afterReset.hudFrag === '0' && afterReset.top === null,
+    JSON.stringify(afterReset));
+  await t.shot('void-gacha-reset-confirm.png').catch(() => {});
 
   // 离场清理
   await t.goto('games', 500);

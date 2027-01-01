@@ -50,13 +50,6 @@ function pct(value) {
   return `${(v * 100).toFixed(v < 0.01 ? 2 : 1)}%`;
 }
 
-function el(tag, className, html) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (html != null) node.innerHTML = html;
-  return node;
-}
-
 export function mount(root, options = {}) {
   const reduced = prefersReducedMotion();
   let state = readState();
@@ -100,8 +93,6 @@ export function mount(root, options = {}) {
       <div class="vg-stage" data-reduced="${reduced ? '1' : '0'}">
         <canvas class="vg-canvas" width="520" height="260" aria-hidden="true"></canvas>
         <div class="vg-stage-badge" data-badge>待机 · 垃圾桶正在打盹</div>
-        <div class="vg-overlay" data-overlay hidden></div>
-        <div class="vg-toast" data-toast hidden role="status" aria-live="polite"></div>
         <div class="vg-support" data-support hidden></div>
       </div>
 
@@ -123,8 +114,6 @@ export function mount(root, options = {}) {
         <span class="vg-foot-sep" aria-hidden="true">·</span>
         <span class="vg-foot-note">纯本地娱乐模拟器，不涉及任何真实付费</span>
       </div>
-
-      <div class="vg-panel" data-panel hidden></div>
     </div>
   `;
 
@@ -133,13 +122,45 @@ export function mount(root, options = {}) {
   dom.canvas = shell.querySelector('.vg-canvas');
   dom.stage = shell.querySelector('.vg-stage');
   dom.badge = shell.querySelector('[data-badge]');
-  dom.overlay = shell.querySelector('[data-overlay]');
-  dom.toast = shell.querySelector('[data-toast]');
   dom.support = shell.querySelector('[data-support]');
-  dom.panel = shell.querySelector('[data-panel]');
   dom.frag = shell.querySelector('[data-frag]');
   dom.pity = shell.querySelector('[data-pity]');
   dom.sound = shell.querySelector('[data-act="sound"]');
+
+  // 浮层统一挂在 body 顶层：模块根节点位于 .site-main（position:relative; z-index:1）的层叠上下文里，
+  // 挂在模块内的 fixed 层再高的 z-index 也压不过站点顶栏（100）、右侧助手入口（140）与页脚。
+  const layer = document.createElement('div');
+  layer.className = 'vg-layer';
+  layer.innerHTML = `
+    <div class="vg-overlay" data-modal="reveal" hidden>
+      <div class="vg-scrim" data-scrim aria-hidden="true"></div>
+      <div class="vg-overlay-body" data-overlay-body></div>
+    </div>
+    <div class="vg-panel" data-modal="panel" hidden>
+      <div class="vg-scrim" data-scrim aria-hidden="true"></div>
+      <div class="vg-panel-card" data-panel-card role="dialog" aria-modal="true" tabindex="-1"></div>
+    </div>
+    <div class="vg-detail" data-modal="detail" hidden>
+      <div class="vg-scrim" data-scrim aria-hidden="true"></div>
+      <div class="vg-detail-card" data-detail-card role="dialog" aria-modal="true" tabindex="-1"></div>
+    </div>
+    <div class="vg-confirm" data-modal="confirm" hidden>
+      <div class="vg-scrim" data-scrim aria-hidden="true"></div>
+      <div class="vg-panel-card" data-confirm-card role="dialog" aria-modal="true" aria-label="重置存档" tabindex="-1"></div>
+    </div>
+    <div class="vg-toast" data-toast hidden role="status" aria-live="polite"></div>
+  `;
+  if (document.body) document.body.appendChild(layer);
+  dom.layer = layer;
+  dom.overlay = layer.querySelector('[data-modal="reveal"]');
+  dom.overlayBody = layer.querySelector('[data-overlay-body]');
+  dom.panel = layer.querySelector('[data-modal="panel"]');
+  dom.panelCard = layer.querySelector('[data-panel-card]');
+  dom.detail = layer.querySelector('[data-modal="detail"]');
+  dom.detailCard = layer.querySelector('[data-detail-card]');
+  dom.confirm = layer.querySelector('[data-modal="confirm"]');
+  dom.confirmCard = layer.querySelector('[data-confirm-card]');
+  dom.toast = layer.querySelector('[data-toast]');
 
   /* ---------------------------------------------------------------- state */
 
@@ -157,9 +178,17 @@ export function mount(root, options = {}) {
     dom.sound.setAttribute('aria-pressed', state.settings.sound ? 'true' : 'false');
     dom.sound.classList.toggle('is-off', !state.settings.sound);
     shell.classList.toggle('is-gold', state.cosmetics.equippedSkin === 'gold');
+    if (dom.layer) dom.layer.classList.toggle('is-gold', state.cosmetics.equippedSkin === 'gold');
   }
 
   /* ---------------------------------------------------------------- toast */
+
+  function hideToast() {
+    if (!dom.toast) return;
+    window.clearTimeout(toastTimer);
+    dom.toast.classList.remove('is-in');
+    dom.toast.hidden = true;
+  }
 
   function toast(message, tone = 'info') {
     if (!dom.toast) return;
@@ -187,6 +216,158 @@ export function mount(root, options = {}) {
       const activated = navigator.userActivation ? navigator.userActivation.isActive : true;
       if (activated && navigator.vibrate) navigator.vibrate(pattern);
     } catch (e) { /* 不支持就算了 */ }
+  }
+
+
+  /* ------------------------------------------------------------ 模态管理层
+     统一约定（与霓虹钓手 / 共享下拉同一套规范）：
+     · 弹层挂在 body 顶层，独立 .vg-scrim 全屏遮罩，z-index 8000 起，盖住顶栏 / 页脚 / 右侧悬浮入口；
+     · 打开时给 html 加 .vg-modal-open 并固定 body 锁滚动，其余 body 顶层节点 inert + aria-hidden；
+     · 点遮罩只关闭不穿透，点面板卡片空白不关闭，Esc / 关闭按钮同样可关；
+     · 焦点移入弹层、Tab 在弹层内循环，关闭后归还触发器；关闭最后一个弹层才解锁页面并还原滚动位置。
+     -------------------------------------------------------------------------- */
+  const modalEls = {
+    reveal: dom.overlay,
+    panel: dom.panel,
+    detail: dom.detail,
+    confirm: dom.confirm
+  };
+  const modalFocus = {
+    reveal: dom.overlayBody,
+    panel: dom.panelCard,
+    detail: dom.detailCard,
+    confirm: dom.confirmCard
+  };
+  const modalOpeners = new Map();
+  const modalStack = [];
+  const pageLock = { active: false, bgLocks: [], savedScroll: null, savedBody: null };
+  const NON_VISUAL = ['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT'];
+  const FOCUSABLE = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function lockPage() {
+    if (pageLock.active || !document.body) return;
+    pageLock.active = true;
+    const bodyStyle = document.body.style;
+    const scrollX = window.scrollX || window.pageXOffset || 0;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    pageLock.savedScroll = { x: scrollX, y: scrollY };
+    pageLock.savedBody = {
+      overflow: bodyStyle.overflow, position: bodyStyle.position, top: bodyStyle.top,
+      left: bodyStyle.left, right: bodyStyle.right, width: bodyStyle.width
+    };
+    // 和共享下拉一致：body 钉住 + html 锁滚动，触摸手势再多也滚不动底下的页面
+    bodyStyle.overflow = 'hidden';
+    bodyStyle.position = 'fixed';
+    bodyStyle.top = `${-scrollY}px`;
+    bodyStyle.left = '0';
+    bodyStyle.right = '0';
+    bodyStyle.width = '100%';
+    document.documentElement.classList.add('vg-modal-open');
+    Array.from(document.body.children).forEach((node) => {
+      if (node === layer || NON_VISUAL.includes(node.tagName)) return;
+      pageLock.bgLocks.push({
+        el: node,
+        inert: Boolean(node.inert),
+        aria: node.getAttribute('aria-hidden'),
+        pe: node.style.pointerEvents
+      });
+      try { node.inert = true; } catch (e) { /* 老浏览器忽略 */ }
+      node.setAttribute('aria-hidden', 'true');
+      node.style.pointerEvents = 'none';
+    });
+  }
+
+  function unlockPage() {
+    if (!pageLock.active) return;
+    pageLock.active = false;
+    const bodyStyle = document.body.style;
+    const prev = pageLock.savedBody || {};
+    ['overflow', 'position', 'top', 'left', 'right', 'width'].forEach((key) => {
+      if (prev[key]) bodyStyle[key] = prev[key];
+      else bodyStyle.removeProperty(key);
+    });
+    document.documentElement.classList.remove('vg-modal-open');
+    pageLock.bgLocks.forEach(({ el, inert, aria, pe }) => {
+      try { el.inert = inert; } catch (e) { /* ignore */ }
+      if (aria === null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', aria);
+      el.style.pointerEvents = pe;
+    });
+    pageLock.bgLocks = [];
+    const saved = pageLock.savedScroll;
+    pageLock.savedScroll = null;
+    pageLock.savedBody = null;
+    if (saved) {
+      const rootEl = document.documentElement;
+      const prevBehavior = rootEl.style.scrollBehavior;
+      rootEl.style.scrollBehavior = 'auto';
+      window.scrollTo(saved.x, saved.y);
+      rootEl.style.scrollBehavior = prevBehavior || '';
+    }
+  }
+
+  function focusablesIn(container) {
+    return Array.from(container.querySelectorAll(FOCUSABLE)).filter((node) => node.offsetParent !== null);
+  }
+
+  function openModal(name, focusTarget) {
+    const modal = modalEls[name];
+    if (!modal || modalStack.includes(name)) return;
+    const active = document.activeElement;
+    modalOpeners.set(name, active && active !== document.body && active !== document.documentElement ? active : null);
+    modal.hidden = false;
+    modalStack.push(name);
+    lockPage();
+    const target = focusTarget || modalFocus[name];
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function closeModal(name) {
+    const modal = modalEls[name];
+    if (!modal || modal.hidden) return;
+    const index = modalStack.lastIndexOf(name);
+    if (index >= 0) modalStack.splice(index, 1);
+    modal.hidden = true;
+    const opener = modalOpeners.get(name) || null;
+    modalOpeners.delete(name);
+    if (modalStack.length === 0) unlockPage();
+    if (opener && document.contains(opener) && typeof opener.focus === 'function') {
+      try { opener.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function closeTopModal() {
+    const name = modalStack[modalStack.length - 1];
+    if (!name) return false;
+    if (name === 'reveal') closeOverlay();
+    else if (name === 'panel') closePanel();
+    else if (name === 'detail') closeDetail();
+    else if (name === 'confirm') closeConfirm();
+    return true;
+  }
+
+  function trapTab(event) {
+    const name = modalStack[modalStack.length - 1];
+    if (!name) return;
+    const modal = modalEls[name];
+    const items = focusablesIn(modal);
+    if (!items.length) { event.preventDefault(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (!items.includes(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+      return;
+    }
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   /* ---------------------------------------------------------------- stage */
@@ -234,11 +415,9 @@ export function mount(root, options = {}) {
 
   function openSingleOverlay(result, options2 = {}) {
     const staged = options2.staged === true;
-    dom.toast.hidden = true;
-    dom.overlay.hidden = false;
-    dom.overlay.className = 'vg-overlay is-open vg-overlay--single';
-    dom.overlay.innerHTML = `
-      <div class="vg-single" data-rarity="${result.rarity}">
+    hideToast();
+    dom.overlayBody.innerHTML = `
+      <div class="vg-single" data-rarity="${result.rarity}" tabindex="-1">
         ${cardTileMarkup(result, 0, { mini: false })}
         <div class="vg-single-meta">
           <b class="vg-single-name">${result.name}</b>
@@ -254,10 +433,13 @@ export function mount(root, options = {}) {
         </div>
       </div>
     `;
-    const tile = dom.overlay.querySelector('.vg-tile');
+    dom.overlay.dataset.kind = 'single';
+    openModal('reveal', dom.overlayBody.querySelector('.vg-single'));
+    const tile = dom.overlayBody.querySelector('.vg-tile');
     const isTop = result.rarity === 'SSR' || result.rarity === 'UR';
     const delay = reduced ? 0 : isTop ? 60 : REVEAL_SINGLE[result.rarity] || 240;
-    window.setTimeout(() => tile && tile.classList.add('is-flipped'), delay);
+    const flipTimer = window.setTimeout(() => tile && tile.classList.add('is-flipped'), delay);
+    tenTimers.add(flipTimer);
     if (!staged) {
       audio.play('pop');
       if (isTop) {
@@ -270,16 +452,17 @@ export function mount(root, options = {}) {
         vibrate(10);
       }
     }
-    if (result.fragments > 0) window.setTimeout(() => audio.play('coin'), 260);
+    if (result.fragments > 0) {
+      const coinTimer = window.setTimeout(() => audio.play('coin'), 260);
+      tenTimers.add(coinTimer);
+    }
   }
 
   function openTenOverlay(results) {
     const sorted = core.sortForDisplay(results);
     lastResults = results;
-    dom.toast.hidden = true;
-    dom.overlay.hidden = false;
-    dom.overlay.className = 'vg-overlay is-open vg-overlay--ten';
-    dom.overlay.innerHTML = `
+    hideToast();
+    dom.overlayBody.innerHTML = `
       <div class="vg-ten" data-rarity="${core.bestRarity(results)}" tabindex="-1">
         <div class="vg-ten-head">
           <b>十连开盒</b>
@@ -302,13 +485,15 @@ export function mount(root, options = {}) {
         </div>
       </div>
     `;
+    dom.overlay.dataset.kind = 'ten';
+    openModal('reveal', dom.overlayBody.querySelector('.vg-ten'));
 
-    const tiles = Array.from(dom.overlay.querySelectorAll('.vg-tile'));
-    const strip = Array.from(dom.overlay.querySelectorAll('.vg-ten-strip i'));
-    const summary = dom.overlay.querySelector('[data-summary]');
-    const ten = dom.overlay.querySelector('.vg-ten');
-    const headCount = dom.overlay.querySelector('.vg-ten-count');
-    const expandBtn = dom.overlay.querySelector('[data-act="expand"]');
+    const tiles = Array.from(dom.overlayBody.querySelectorAll('.vg-tile'));
+    const strip = Array.from(dom.overlayBody.querySelectorAll('.vg-ten-strip i'));
+    const summary = dom.overlayBody.querySelector('[data-summary]');
+    const ten = dom.overlayBody.querySelector('.vg-ten');
+    const headCount = dom.overlayBody.querySelector('.vg-ten-count');
+    const expandBtn = dom.overlayBody.querySelector('[data-act="expand"]');
     let index = 0;
     const shown = [];
 
@@ -370,9 +555,10 @@ export function mount(root, options = {}) {
 
   function closeOverlay() {
     clearTenTimers();
-    dom.overlay.hidden = true;
-    dom.overlay.innerHTML = '';
-    dom.overlay.className = 'vg-overlay';
+    closeModal('reveal');
+    dom.overlayBody.innerHTML = '';
+    delete dom.overlay.dataset.kind;
+    delete dom.overlay._expand;
     busy = false;
     badge('待机 · 垃圾桶正在打盹');
   }
@@ -400,6 +586,20 @@ export function mount(root, options = {}) {
     window.setTimeout(showSupport, 900);
   }
 
+  function onSupportOutside(event) {
+    if (dom.support.hidden) return;
+    if (event.target instanceof Node && dom.support.contains(event.target)) return;
+    closeSupport();
+  }
+
+  function closeSupport() {
+    document.removeEventListener('pointerdown', onSupportOutside, true);
+    if (dom.support.hidden) return;
+    dom.support.hidden = true;
+    dom.support.className = 'vg-support';
+    dom.support.innerHTML = '';
+  }
+
   function showSupport() {
     audio.play('support');
     dom.support.hidden = false;
@@ -415,6 +615,7 @@ export function mount(root, options = {}) {
         <button type="button" class="vg-btn vg-btn--ghost" data-act="support-close">知道了</button>
       </div>
     `;
+    document.addEventListener('pointerdown', onSupportOutside, true);
   }
 
   function drawOne(forced) {
@@ -466,34 +667,77 @@ export function mount(root, options = {}) {
   /* --------------------------------------------------------------- 图鉴 */
 
   function openPanel(kind) {
-    dom.panel.hidden = false;
-    dom.panel.className = 'vg-panel is-open';
-    if (kind === 'codex') renderCodex();
-    else if (kind === 'shop') renderShop();
-    else if (kind === 'rates') renderRates();
+    const known = ['codex', 'shop', 'rates', 'stats'].includes(kind) ? kind : 'stats';
+    dom.panel.dataset.kind = known;
+    if (known === 'codex') renderCodex();
+    else if (known === 'shop') renderShop();
+    else if (known === 'rates') renderRates();
     else renderStats();
+    openModal('panel', dom.panelCard);
   }
 
   function closePanel() {
-    dom.panel.hidden = true;
-    dom.panel.innerHTML = '';
-    dom.panel.className = 'vg-panel';
+    if (dom.panel.hidden) return;
+    closeModal('panel');
+    dom.panelCard.innerHTML = '';
+    delete dom.panel.dataset.kind;
   }
 
   function panelShell(title, sub, body, actions = '') {
-    dom.panel.innerHTML = `
-      <div class="vg-panel-card" role="dialog" aria-label="${title}">
-        <div class="vg-panel-head">
-          <div>
-            <b class="vg-panel-title">${title}</b>
-            <span class="vg-panel-sub">${sub}</span>
-          </div>
-          <button type="button" class="vg-close" data-act="panel-close" aria-label="关闭">×</button>
+    dom.panelCard.setAttribute('aria-label', title);
+    dom.panelCard.innerHTML = `
+      <div class="vg-panel-head">
+        <div>
+          <b class="vg-panel-title">${title}</b>
+          <span class="vg-panel-sub">${sub}</span>
         </div>
-        <div class="vg-panel-body">${body}</div>
-        ${actions ? `<div class="vg-panel-actions">${actions}</div>` : ''}
+        <button type="button" class="vg-close" data-act="panel-close" aria-label="关闭">×</button>
+      </div>
+      <div class="vg-panel-body">${body}</div>
+      ${actions ? `<div class="vg-panel-actions">${actions}</div>` : ''}
+    `;
+  }
+
+  /* --------------------------------------------------------- 重置存档确认 */
+
+  function openConfirm() {
+    dom.confirmCard.innerHTML = `
+      <div class="vg-panel-head">
+        <div>
+          <b class="vg-panel-title">重置存档</b>
+          <span class="vg-panel-sub">二次确认 · 不可撤销</span>
+        </div>
+        <button type="button" class="vg-close" data-act="reset-cancel" aria-label="取消重置">×</button>
+      </div>
+      <div class="vg-panel-body">
+        <p class="vg-confirm-text">确定要清空本机存档吗？图鉴、抽数、保底进度、碎片、皮肤与称号都会归零，回到全新开局，无法恢复。</p>
+      </div>
+      <div class="vg-panel-actions">
+        <button type="button" class="vg-btn vg-btn--ghost" data-act="reset-cancel">再想想</button>
+        <button type="button" class="vg-btn vg-btn--main" data-act="reset-confirm">确认重置</button>
       </div>
     `;
+    openModal('confirm', dom.confirmCard);
+  }
+
+  function closeConfirm() {
+    if (dom.confirm.hidden) return;
+    closeModal('confirm');
+    dom.confirmCard.innerHTML = '';
+  }
+
+  function resetSave() {
+    try { localStorage.removeItem(core.STORAGE_KEY); } catch (e) { /* 存储被禁用时只重置内存 */ }
+    clearTenTimers();
+    supportSessionShown = false;
+    statShare = null;
+    busy = false;
+    closeConfirm();
+    closePanel();
+    setState(core.createDefaultState());
+    badge('待机 · 垃圾桶正在打盹');
+    audio.play('reset');
+    toast('存档已重置，回到全新开局', 'good');
   }
 
   function renderCodex() {
@@ -520,8 +764,10 @@ export function mount(root, options = {}) {
       `;
     }).join('');
 
-    panelShell('图鉴', `${progress.owned}/${progress.total} 已收集 · 重复卡自动转碎片`, groups,
-      '<button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>');
+    panelShell('图鉴', `${progress.owned}/${progress.total} 已收集 · 重复卡自动转碎片`, groups, `
+      <button type="button" class="vg-btn vg-btn--ghost vg-btn--danger" data-act="reset-open">重置存档</button>
+      <button type="button" class="vg-btn vg-btn--ghost" data-act="panel-close">关闭</button>
+    `);
   }
 
   function renderShop() {
@@ -742,6 +988,23 @@ export function mount(root, options = {}) {
   function handleClick(event) {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+    const inLayer = Boolean(target.closest('.vg-layer'));
+    // 有弹层开着时，底层页面一律不响应（真实触摸已被遮罩 / inert 拦住，这里再兜底程序化点击）
+    if (!inLayer && modalStack.length) return;
+
+    // 点遮罩空白：只关闭最上面的这一层，不穿透到后面
+    const scrimEl = target.closest('[data-scrim]');
+    const overlayBlank = target === dom.overlayBody;
+    if (scrimEl || overlayBlank) {
+      const modal = scrimEl ? scrimEl.closest('[data-modal]') : dom.overlay;
+      const name = modal ? modal.dataset.modal : '';
+      if (name === 'reveal') closeOverlay();
+      else if (name === 'panel') closePanel();
+      else if (name === 'detail') closeDetail();
+      else if (name === 'confirm') closeConfirm();
+      return;
+    }
+
     const actEl = target.closest('[data-act]');
     const pickEl = target.closest('[data-pick]');
     const buyEl = target.closest('[data-buy]');
@@ -855,12 +1118,21 @@ export function mount(root, options = {}) {
         if (state.settings.sound) audio.play('click');
         break;
       case 'support-close':
-        dom.support.hidden = true;
-        dom.support.className = 'vg-support';
-        dom.support.innerHTML = '';
+        closeSupport();
         break;
       case 'detail-close':
         closeDetail();
+        break;
+      case 'reset-open':
+        audio.play('click');
+        openConfirm();
+        break;
+      case 'reset-cancel':
+        audio.play('click');
+        closeConfirm();
+        break;
+      case 'reset-confirm':
+        resetSave();
         break;
       default:
         break;
@@ -869,49 +1141,42 @@ export function mount(root, options = {}) {
 
   shell.addEventListener('click', handleClick);
   cleanupFns.push(() => shell.removeEventListener('click', handleClick));
+  layer.addEventListener('click', handleClick);
+  cleanupFns.push(() => layer.removeEventListener('click', handleClick));
 
   /* --------------------------------------------------------------- 卡片详情 */
 
   function openCardDetail(card, count) {
     const rarityMeta = core.RARITIES[card.rarity];
-    let host = shell.querySelector('.vg-detail');
-    if (!host) {
-      host = el('div', 'vg-detail');
-      shell.appendChild(host);
-    }
-    host.hidden = false;
-    host.innerHTML = `
-      <div class="vg-detail-card" data-rarity="${card.rarity}" role="dialog" aria-label="${card.name}">
-        <div class="vg-detail-art">${cardArt(card.id)}</div>
-        <b class="vg-detail-name">${card.name}</b>
-        <span class="vg-rar-tag" data-rarity="${card.rarity}">${card.rarity} · ${rarityMeta.label}</span>
-        <p class="vg-detail-flavor">${card.flavor}</p>
-        <p class="vg-detail-count">拥有 ${count} 张 · 重复折算 ${rarityMeta.fragments} 碎片/张</p>
-        <button type="button" class="vg-btn vg-btn--ghost" data-act="detail-close">关闭</button>
-      </div>
+    dom.detailCard.dataset.rarity = card.rarity;
+    dom.detailCard.setAttribute('aria-label', card.name);
+    dom.detailCard.innerHTML = `
+      <div class="vg-detail-art">${cardArt(card.id)}</div>
+      <b class="vg-detail-name">${card.name}</b>
+      <span class="vg-rar-tag" data-rarity="${card.rarity}">${card.rarity} · ${rarityMeta.label}</span>
+      <p class="vg-detail-flavor">${card.flavor}</p>
+      <p class="vg-detail-count">拥有 ${count} 张 · 重复折算 ${rarityMeta.fragments} 碎片/张</p>
+      <button type="button" class="vg-btn vg-btn--ghost" data-act="detail-close">关闭</button>
     `;
     audio.play('click');
+    openModal('detail', dom.detailCard);
   }
 
   function closeDetail() {
-    const host = shell.querySelector('.vg-detail');
-    if (!host) return;
-    host.hidden = true;
-    host.innerHTML = '';
+    if (dom.detail.hidden) return;
+    closeModal('detail');
+    dom.detailCard.innerHTML = '';
   }
 
   /* --------------------------------------------------------------- 键盘 */
 
   const onKey = (event) => {
     if (event.key === 'Escape') {
-      if (!dom.panel.hidden) { closePanel(); return; }
-      if (!dom.overlay.hidden) { closeOverlay(); return; }
-      closeDetail();
-      if (!dom.support.hidden) {
-        dom.support.hidden = true;
-        dom.support.innerHTML = '';
-      }
+      if (closeTopModal()) return;
+      if (!dom.support.hidden) closeSupport();
+      return;
     }
+    if (event.key === 'Tab') trapTab(event);
   };
   document.addEventListener('keydown', onKey);
   cleanupFns.push(() => document.removeEventListener('keydown', onKey));
@@ -925,6 +1190,9 @@ export function mount(root, options = {}) {
     close: () => closeOverlay(),
     openPanel,
     closePanel,
+    openConfirm,
+    closeConfirm,
+    activeModal: () => modalStack[modalStack.length - 1] || null,
     statsCardDataUrl: () => (drawStatsCard() || statShare)?.toDataURL('image/png') || '',
     supportVisible: () => dom.support.hidden === false,
     reduced,
@@ -947,6 +1215,15 @@ export function mount(root, options = {}) {
     destroyed = true;
     clearTenTimers();
     window.clearTimeout(toastTimer);
+    closeSupport();
+    // 路由离开时如果还有弹层开着：先逐层收起、解除滚动锁与 inert，再拆节点，避免把整页卡死
+    modalStack.slice().forEach((name) => {
+      if (name === 'reveal') closeOverlay();
+      else if (name === 'panel') closePanel();
+      else if (name === 'detail') closeDetail();
+      else if (name === 'confirm') closeConfirm();
+    });
+    unlockPage();
     window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVisibility);
     document.removeEventListener('keydown', onKey);
@@ -958,6 +1235,7 @@ export function mount(root, options = {}) {
     audio.dispose();
     delete root.__voidGacha;
     root.innerHTML = '';
+    layer.remove();
   };
 }
 
