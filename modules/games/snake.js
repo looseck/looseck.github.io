@@ -115,7 +115,6 @@ const TEMPLATE = `
             <button class="mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
           </div>
           <span class="mod-snake-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
-          <span class="mod-snake-portrait-hint" aria-hidden="true">滑动棋盘也能转向</span>
           <button class="arc-key mod-snake-sound" id="mod-snake-sound" type="button" aria-pressed="true" aria-label="关闭按键音效" title="关闭按键音效">
             <svg class="mod-snake-sound-icon mod-snake-sound-icon--on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -144,6 +143,7 @@ const TEMPLATE = `
               <p class="mod-snake-overlay-code">SYSTEM_READY // GRID_20x20</p>
               <h3 class="mod-snake-overlay-title">准备接入网格</h3>
               <p class="mod-snake-overlay-copy">吞噬能量核心，让身体变长。撞上边界或咬到自己，本局立即结束。</p>
+              <p class="mod-snake-portrait-hint mod-snake-overlay-hint" aria-hidden="true">滑动棋盘也能转向</p>
               <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-start" type="button">
                 启动贪吃蛇
                 <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">

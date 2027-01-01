@@ -1828,7 +1828,7 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
   text-shadow: 0 0 14px rgba(255, 204, 61, 0.34);
 }
 
-/* --- mode segment bar ------------------------------------------------------ */
+/* --- mode lamp keys (1P / 2P) ------------------------------------------- */
 .mod-number-merge-root.arc-cabinet .mod-number-merge-modebar {
   display: flex;
   align-items: center;
@@ -1836,85 +1836,119 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
   gap: 8px;
   min-height: 0;
   margin: 0;
-  padding: 4px 7px;
+  padding: 3px 6px;
   border: 0;
   border-radius: 0;
   background: none;
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
-  align-self: stretch;
-  gap: 2px;
-  padding: 2px;
-  background: #06050f;
-  border: 2px solid #080714;
-  border-top-color: #16112a;
-  border-radius: 0;
+  position: relative;
+  align-self: auto;
+  gap: 7px;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #243c4e 0%, #142631 46%, #081119 100%);
+  border: 2px solid #061019;
+  border-top-color: #3d5e74;
+  border-bottom-color: #030a10;
+  border-radius: 4px;
   box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.85),
-    inset 0 -1px 0 rgba(170, 150, 220, 0.16),
-    0 1px 0 rgba(150, 130, 210, 0.14);
+    inset 0 1px 0 rgba(190, 230, 245, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
+    0 2px 0 #010407,
+    0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: #8a80a8;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  min-height: 46px;
+  padding: 9px 0 0;
+  color: #6d8899;
+  background:
+    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
+    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
+  border: 2px solid #1b3241;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(170, 220, 235, 0.16),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
+    0 1px 0 rgba(0, 0, 0, 0.9);
   font-family: var(--cab-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  text-shadow: none;
 }
 
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="false"] {
-  color: #a79dc4;
-  background: linear-gradient(180deg, #1b1630, #0e0a1c 62%, #080513);
-  border-color: #221a3c;
-  box-shadow:
-    inset 0 1px 0 rgba(190, 170, 235, 0.16),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
-    0 1px 0 rgba(150, 130, 210, 0.1);
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  font-size: 0.4rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: #44606f;
+  text-shadow: none;
 }
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[data-mode="classic"]::before { content: "1P"; }
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[data-mode="mutant"]::before { content: "2P"; }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="false"]:hover {
-  color: #e9e1ff;
-  border-color: #3a2c5e;
+  color: #cfe9f0;
+  border-color: #2c5068;
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="true"] {
-  color: #170829;
+  color: #022322;
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   font-weight: 800;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="true"]::before {
+  color: rgba(0, 38, 36, 0.66);
 }
 
 .mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #22081a;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: #2a0620;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator {
-  border: 2px solid rgba(var(--nm-glow-rgb), 0.9);
-  border-radius: 0;
-  background: linear-gradient(180deg, #e2d4ff 0%, var(--cab-accent, #b08cff) 56%, #6a3fc8 100%);
+  border: 2px solid #dcfffa;
+  border-radius: 9px;
+  background:
+    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #b08cff) 56%, #2f6f9c 100%);
   box-shadow:
-    0 2px 0 #050310,
-    0 0 14px rgba(var(--nm-glow-rgb), 0.5),
-    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 15px rgba(var(--cab-accent-rgb), 0.7),
+    0 0 28px rgba(var(--cab-accent-rgb), 0.32),
+    inset 0 -5px 8px rgba(0, 35, 55, 0.45);
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator::before {
-  border-radius: 0;
-  background: linear-gradient(180deg, #ffc9f0 0%, #ff62c8 56%, #b02a94 100%);
+  border-radius: 9px;
+  background:
+    radial-gradient(120% 95% at 50% 20%, #fff2fb 0%, #ffa8e6 24%, #ff62c8 56%, #95197c 100%);
+}
+
+.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-indicator {
+  border-color: #ffe6f7;
 }
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-status {
-  color: #9a8cba;
+  color: #9fc0cd;
   font-family: var(--cab-mono);
   font-size: 0.56rem;
   font-weight: 600;
@@ -1922,7 +1956,7 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
 }
 
 .mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-status {
-  color: #ffc4ec;
+  color: #ffb0e6;
 }
 
 /* --- CRT screen: thick bezel around the 4x4 data core -------------------- */
@@ -2614,12 +2648,12 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
   }
 
   .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
-    padding: 0;
+    padding: 4px 5px;
   }
 
   .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
     min-height: 44px;
-    padding: 0 12px;
+    padding: 9px 0 0;
     font-size: 0.68rem;
   }
 
@@ -2697,7 +2731,7 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
 
   .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
     min-height: 44px;
-    padding: 0 10px;
+    padding: 8px 0 0;
   }
 
   .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {

@@ -2703,134 +2703,207 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   text-shadow: 0 0 20px rgba(var(--snake-glow-rgb), 0.4);
 }
 
-/* --- mode segment bar ---------------------------------------------------- */
+/* --- mode & sound lamp keys (1P / 2P / SOUND) ---------------------------- */
 .mod-snake-root.arc-cabinet .mod-snake-modebar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 8px;
+  gap: 7px;
   min-height: 0;
   margin: 0;
-  padding: 2px 4px;
-  background: none;
-  border: 0;
-  border-radius: 0;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #243c4e 0%, #142631 46%, #081119 100%);
+  border: 2px solid #061019;
+  border-top-color: #3d5e74;
+  border-bottom-color: #030a10;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 230, 245, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
+    0 2px 0 #010407,
+    0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-mode-switch {
-  align-self: stretch;
-  gap: 2px;
-  padding: 2px;
-  background: #040c13;
-  border: 2px solid #050e16;
-  border-top-color: #0a1720;
+  position: relative;
+  display: inline-flex;
+  align-self: auto;
+  gap: 7px;
+  padding: 0;
+  background: none;
+  border: 0;
   border-radius: 0;
-  box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.85),
-    inset 0 -1px 0 rgba(120, 180, 200, 0.14),
-    0 1px 0 rgba(130, 190, 210, 0.14);
+  box-shadow: none;
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-mode-button {
-  min-height: 40px;
-  padding: 0 14px;
-  color: #7d95a6;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  min-height: 46px;
+  padding: 9px 0 0;
+  color: #6d8899;
+  background:
+    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
+    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
+  border: 2px solid #1b3241;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(170, 220, 235, 0.16),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
+    0 1px 0 rgba(0, 0, 0, 0.9);
   font-family: var(--cab-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  text-shadow: none;
 }
 
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="false"] {
-  color: #8aa3b3;
-  background: linear-gradient(180deg, #13222c, #08121a 62%, #050e15);
-  border-color: #162a38;
-  box-shadow:
-    inset 0 1px 0 rgba(150, 200, 220, 0.14),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
-    0 1px 0 rgba(120, 180, 200, 0.1);
+.mod-snake-root.arc-cabinet .mod-snake-mode-button::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  font-size: 0.4rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: #44606f;
+  text-shadow: none;
 }
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[data-mode="classic"]::before { content: "1P"; }
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[data-mode="mutant"]::before { content: "2P"; }
 
 .mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="false"]:hover {
-  color: #c6e3ea;
-  border-color: #24455a;
+  color: #cfe9f0;
+  border-color: #2c5068;
 }
 
-/* Selected paddle prints dark ink on the accent face for contrast. */
 .mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="true"] {
-  color: #032027;
+  color: #022322;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   font-weight: 800;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="true"]::before {
+  color: rgba(0, 38, 36, 0.66);
 }
 
 .mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #22081a;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: #2a0620;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-mode-indicator {
-  border: 2px solid rgba(var(--snake-glow-rgb), 0.9);
-  border-radius: 0;
-  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 56%, #2196bd 100%);
+  border: 2px solid #dcfffa;
+  border-radius: 9px;
+  background:
+    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #00f5d4) 56%, #0f8a82 100%);
   box-shadow:
-    0 2px 0 #010508,
-    0 0 14px rgba(var(--snake-glow-rgb), 0.5),
-    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 15px rgba(var(--cab-accent-rgb), 0.7),
+    0 0 28px rgba(var(--cab-accent-rgb), 0.32),
+    inset 0 -5px 8px rgba(0, 55, 52, 0.45);
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-mode-indicator::before {
-  border-radius: 0;
-  background: linear-gradient(180deg, #ffb1ea 0%, #ff62c8 56%, #c032a2 100%);
+  border-radius: 9px;
+  background:
+    radial-gradient(120% 95% at 50% 20%, #fff2fb 0%, #ffa8e6 24%, #ff62c8 56%, #95197c 100%);
 }
 
-.mod-snake-root.arc-cabinet .mod-snake-portrait-hint {
-  color: #7f98a6;
+.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-indicator {
+  border-color: #ffe6f7;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-status {
+  flex: 1 1 auto;
+  align-self: center;
+  color: #9fc0cd;
   font-family: var(--cab-mono);
   font-size: 0.56rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-/* 音效开关：与模式拨片同高的方形终端键，沉没态变暗并换静音图标 */
+.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-status {
+  color: #ffb0e6;
+}
+
+/* Swipe hint lives on the standby overlay; the mode plate stays clean. */
+.mod-snake-root.arc-cabinet .mod-snake-overlay-hint {
+  margin: -10px 0 14px;
+  color: #8fd8cd;
+  font-family: var(--cab-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* 音效开关：与 1P / 2P 同款的小灯罩自锁键，亮 = 开，暗玻璃 + 叉 = 静音 */
 .mod-snake-root.arc-cabinet .mod-snake-sound {
-  display: inline-grid;
+  position: relative;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 0;
-  padding: 0;
-  color: var(--cab-accent, #00f5d4);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-width: 48px;
+  height: auto;
+  min-height: 46px;
+  padding: 9px 0 0;
+  color: #032a28;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #1c3440 0%, #0d1e29 52%, #07131c 100%);
-  border: 2px solid #0a1620;
-  border-radius: 0;
+    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #00f5d4) 56%, #0f8a82 100%);
+  border: 2px solid #dcfffa;
+  border-radius: 9px;
   box-shadow:
-    inset 0 2px 0 rgba(170, 220, 235, 0.22),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.62),
-    0 1px 0 #010407,
-    0 4px 0 #010407,
-    0 7px 12px rgba(0, 0, 0, 0.42);
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 15px rgba(var(--cab-accent-rgb), 0.62),
+    0 0 26px rgba(var(--cab-accent-rgb), 0.28),
+    inset 0 -5px 8px rgba(0, 55, 52, 0.45);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-sound::before {
+  content: "SOUND";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  font-family: var(--cab-mono);
+  font-size: 0.4rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: rgba(0, 38, 36, 0.66);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-sound:not(:disabled):hover {
+  filter: brightness(1.06);
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-sound:not(:disabled):active {
-  transform: translateY(3px);
+  transform: translateY(2px);
   box-shadow:
-    inset 0 1px 0 rgba(170, 220, 235, 0.12),
-    inset 0 3px 6px rgba(0, 0, 0, 0.6),
-    0 1px 0 #010407;
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 10px rgba(var(--cab-accent-rgb), 0.5),
+    inset 0 2px 6px rgba(0, 55, 52, 0.5);
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-sound-icon {
   display: block;
-  width: 20px;
-  height: 20px;
-  filter: drop-shadow(0 0 5px rgba(var(--snake-glow-rgb), 0.45));
+  width: 19px;
+  height: 19px;
+  filter: none;
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-sound-icon--off,
@@ -2839,13 +2912,19 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-sound.is-muted {
-  color: #5f7686;
-  background: linear-gradient(180deg, #14222c 0%, #0a141d 60%, #050d14 100%);
+  color: #6d8899;
+  background:
+    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
+    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
+  border-color: #1b3241;
   box-shadow:
-    inset 0 1px 0 rgba(150, 200, 220, 0.1),
-    inset 0 2px 6px rgba(0, 0, 0, 0.55),
-    0 1px 0 #010407,
-    0 2px 0 #010407;
+    inset 0 1px 0 rgba(170, 220, 235, 0.16),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
+    0 1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted::before {
+  color: #44606f;
 }
 
 .mod-snake-root.arc-cabinet .mod-snake-sound.is-muted .mod-snake-sound-icon--off {
@@ -2853,8 +2932,10 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   filter: none;
 }
 
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted:not(:disabled):active {
-  transform: translateY(2px);
+.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted:not(:disabled):hover {
+  color: #cfe9f0;
+  border-color: #2c5068;
+  filter: none;
 }
 
 /* --- control deck -------------------------------------------------------- */
@@ -3193,23 +3274,20 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-modebar {
-    padding: 1px 3px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-mode-switch {
-    padding: 0;
+    padding: 2px 4px;
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-mode-button {
     min-height: 44px;
-    padding: 0 11px;
-    font-size: 0.66rem;
+    padding: 8px 0 0;
+    font-size: 0.64rem;
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-sound {
-    width: 38px;
-    min-width: 38px;
-    height: 40px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 0 0;
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-mode-status {
@@ -3308,6 +3386,6 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-modebar {
-    padding: 3px 5px;
+    padding: 4px 5px;
   }
 }

@@ -22,8 +22,8 @@ export const MODES = ['classic', 'diagonal'];
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert'];
 
 export const MODE_META = Object.freeze({
-  classic: { tag: 'CLASSIC', mobileLabel: '经典模式', desktopLabel: '经典数独' },
-  diagonal: { tag: 'DIAGONAL', mobileLabel: '异变 · 对角线', desktopLabel: '异变 · 对角线' }
+  classic: { tag: 'CLASSIC', mobileLabel: '经典', desktopLabel: '经典' },
+  diagonal: { tag: 'DIAGONAL', mobileLabel: '异变', desktopLabel: '异变' }
 });
 
 export const DIFFICULTY_META = Object.freeze({

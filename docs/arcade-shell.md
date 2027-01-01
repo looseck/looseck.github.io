@@ -101,7 +101,7 @@ function getStageChrome() {
 
 - 首次交互（`ensure()`）才创建 `AudioContext`，链路 `osc → gain → master(0.5) → DynamicsCompressor(-14, 8) → destination`，全部音效即时合成、无外部文件。
 - 音效位：`key`（按钮点击）、`dir`（方向键，参数 0–3 换音高）、`start / pause / resume / reset / mode / eat / over`；`cleanup` 时 `dispose()` 关上下文，退出路由不残留。
-- 开关状态存 `localStorage['mod-snake-sound-v1']`（默认开），按钮 `.mod-snake-sound` 在模式条尾部（40×40 方形终端键，含 on / off 两个内联 SVG 喇叭），`aria-pressed` 驱动 `.is-muted`。不改任何既有存档 key 与玩法。
+- 开关状态存 `localStorage['mod-snake-sound-v1']`（默认开），按钮 `.mod-snake-sound` 在模式条最右，为与 1P / 2P 同款的小灯罩自锁键（48×46，顶部 `SOUND` 微标；开 = 主题灯色点亮灯罩 + 喇叭图标，静音 = 暗玻璃 + 带叉喇叭），`aria-pressed` 驱动 `.is-muted`。不改任何既有存档 key 与玩法。
 
 ## 3.2 霓虹 2048 装配（`MERGE_2048.EXE`）
 
@@ -110,7 +110,7 @@ function getStageChrome() {
 3. **屏窗** `.mod-number-merge-stage.arc-screen`：4px 厚边框 + 5px padding + 内凹阴影；棋盘网格叠 L 形霓虹角标（`::before`）、扫描线暗角（`::after`）与槽位电路网格。
 4. **瓦片**：切角 9px（移动端 6px）+ 内角括线；数值分层配色 2 青 → 4 蓝 → 8 紫 → 16 品红 → 32 橙 → 64 金 → 128+ 全息白（分辨率递增）→ super 粉紫 → wild 彩虹；合成动画 `nm-tile-merge` + 六点像素火花 `nm-merge-burst`，`settleMove` 有合并时给 stage 加 260ms `is-merge-pulse` 轻微震屏（不改规则）。
 5. **控制台 / 说明** `.mod-number-merge-panel--controls.arc-plate.arc-deck`、规则卡同款；按钮全部 `.arc-key`，新游戏主键 `.arc-key--primary`，撤销次键暗底描边，禁用态沉没降饱和。
-6. **模式条** `.mod-number-merge-modebar.arc-plate--window.arc-segbar`：内凹轨道 + 淡紫实底拨片。
+6. **模式条** `.mod-number-merge-modebar`：金属托板 + 两颗 1P / 2P 灯罩键（见 3.4），右侧保留模式规则说明文字。
 
 实测一屏（主舞台 + 控制键同屏，A 档）：390×844 controls 底 661 / 375×667 底 650 / 360×640 底 629 / 320×568 tight controls 底 556 / 844×390 与 1280×900 均完整展示。
 
@@ -120,7 +120,7 @@ function getStageChrome() {
 2. **HUD** `.mod-sudoku-status.arc-plate--window.arc-hud`：桌面显示四格 `stats-grid`（用时 / 错误 / 提示 / 最佳，双线分隔、等宽数码字体），手机只显示 mono 状态栏 `status-line`（时间主题色）。
 3. **屏窗** `.mod-sudoku-board-card.arc-screen`：4px 厚边框 + 5px padding + 内凹阴影；`::after` 四角 L 形括号；棋盘 2px 主题色描边 + 3×3 宫线加粗到 2px 并带发光；给定冷白、玩家薄荷绿、提示冷蓝、冲突红闪（`sd-error-blink`）、选中 2px 内描边、笔记等宽灰字。
 4. **键盘 / 动作** `.mod-sudoku-input.arc-plate.arc-deck`：数字键 `.arc-key`（右上剩余角标保留，用完 `.is-dim` 沉没降饱和）；擦除键主题色键帽；动作键方形终端键帽（激活 / 继续 / 禁用态各自分明）。
-5. **模式 / 难度** `.mod-sudoku-seg / .mod-sudoku-diffs` 分包 `.arc-plate--window.arc-segbar`：内凹轨道 + 实底拨片。
+5. **模式 / 难度** `.mod-sudoku-seg` 为金属托板 + 两颗 1P / 2P 灯罩键（文案只留「经典 / 异变」，见 3.4）；`.mod-sudoku-diffs` 保持难度实底拨片。
 6. **移动端顺序**：`.mod-sudoku-control { display: contents }` 让铭牌 / HUD / 屏窗 / 键盘 / 模式 / 难度按 `order` 重排；桌面右栏仍保留 `.mod-sudoku-control` 实体（不能 `display: contents`，测试要读它的 rect）。
 
 实测（主舞台 + 键盘 + 动作键同屏，A 档）：390×844 整机一屏（root 72→766，模式 / 难度也在屏内）；380×682 动作底 644；320×568 动作底 557（超矮屏紧凑块）；桌面 1280×900 仍为 560px 棋盘 + 右栏三卡。
@@ -129,3 +129,13 @@ function getStageChrome() {
 
 1. **空当接龙**：保留牌桌、金色点缀与牌列布局，只把按钮 / 标签换成 `.arc-key` 风格硬边框 + 4px 按压位移，不套整副机壳，待用户确认。
 2. 每铺一款都要：把 id 加进 `ARCADE_CABINET_GAMES`、更新 `docs/games.md`、更新对应测试的画布 / 宽度断言，并在 390 / 380 / 375 / 360 / 320 / 844×390 / 1280 七个视口复测一屏。
+
+## 3.4 模式切换灯罩键（1P / 2P）与音效灯键
+
+三款（贪吃蛇 / 2048 / 数独）的模式切换统一为街机 1P / 2P 灯罩键，取代此前的内凹分段拨片：
+
+1. **金属托板**：横向金属渐变（`#243c4e → #142631 → #081119`）+ 亮顶边 / 暗底边 + 厚底硬影；贪吃蛇整条模式条即托板，2048 托板只包住开关、规则说明留在右侧。
+2. **灯罩键**：62×46（手机 ≥44px 高），圆角 9px 暗态玻璃键（顶缘径向高光 + 深底 + 底部内阴影），顶部 `::before` 微标 `1P` / `2P`（`data-mode="classic|mutant"`），下方是「经典 / 异变」文字。
+3. **点亮态**：贪吃蛇 / 2048 仍复用共享 `shared/mode-indicator.js` 滑块作为点亮灯罩——白色亮边 + 主题色径向灯面 + 外圈辉光，异变由 `::before` 切粉色灯面；`game-modes` 的滑块对齐与中间帧断言不变。数独无共享滑块，由 `[aria-pressed="true"]` 直接点亮灯罩。
+4. **数独文案**：按钮只留「经典 / 异变」（`MODE_META` 的 mobile / desktop 标签同步），灯键内不再放模式小图标，避免 42px 高度里挤成三行；结算文案仍用「经典模式 / 异变 · 对角线」。
+5. **贪吃蛇音效键与提示**：`.mod-snake-sound` 改为同款小灯罩自锁键（见 3.1）；「滑动棋盘也能转向」从模式条移入待机启动浮层（`.mod-snake-portrait-hint.mod-snake-overlay-hint`，竖屏显示、桌面隐藏），开局后随浮层消失，模式条只留模式与音效。
