@@ -1364,3 +1364,1285 @@
     transition-duration: 0.001ms !important;
   }
 }
+/* ==========================================================================
+   ARCADE CABINET SKIN (sudoku / SUDOKU_TRAINER.EXE)
+   --------------------------------------------------------------------------
+   Same physical chassis as NEON_SNAKE.EXE / MERGE_2048.EXE, assembled from
+   shared/arcade-shell.css:
+     marquee  -> .mod-sudoku-control-head (lock badge + name plate + lamp)
+     HUD      -> .mod-sudoku-status       (mono readout window)
+     screen   -> .mod-sudoku-board-card   (thick bezel) + 9x9 logic core
+     deck     -> .mod-sudoku-input        (keypad + action keycaps)
+     segments -> .mod-sudoku-seg / .mod-sudoku-diffs (recessed paddles)
+   Desktop keeps the two-column grid (board left / control column right);
+   phones reorder into: marquee → HUD → board → keypad → mode → difficulty.
+   ========================================================================== */
+
+.mod-sudoku-root.arc-cabinet {
+  --cab-accent: #74ffd0;
+  --cab-accent-rgb: 116, 255, 208;
+  --sudoku-cyan: var(--cab-accent);
+  --sudoku-cyan-rgb: var(--cab-accent-rgb);
+  --sd-glow: var(--cab-accent);
+  --sd-glow-rgb: var(--cab-accent-rgb);
+  padding: 0;
+}
+
+html[data-accent="violet"] .mod-sudoku-root.arc-cabinet,
+html[data-accent="mint"] .mod-sudoku-root.arc-cabinet,
+html[data-accent="amber"] .mod-sudoku-root.arc-cabinet,
+html[data-accent="pink"] .mod-sudoku-root.arc-cabinet {
+  --cab-accent: var(--cyan, #64e7ff);
+  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
+}
+
+/* --- marquee -------------------------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  height: 44px;
+  margin: 0;
+  padding: 5px 8px 5px 9px;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-ident {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-ident-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--sd-glow);
+  background:
+    radial-gradient(circle at 34% 26%, rgba(var(--sd-glow-rgb), 0.35), transparent 62%),
+    linear-gradient(180deg, #0f2823, #051310);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--sd-glow-rgb), 0.55),
+    inset 0 0 12px rgba(var(--sd-glow-rgb), 0.2);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-ident-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(var(--sd-glow-rgb), 0.55));
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-ident-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-kicker {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #86b8a8;
+  font-family: var(--cab-mono);
+  font-size: 0.46rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-name {
+  display: block;
+  overflow: hidden;
+  color: #effff9;
+  font-family: var(--cab-mono);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 16px rgba(var(--sd-glow-rgb), 0.4);
+  white-space: nowrap;
+}
+
+/* three-square status lamp: steady while the puzzle runs, dim when paused */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-lamp {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #081a16, #040e0c);
+  border: 2px solid #0e2a24;
+  border-top-color: #1c463d;
+  border-bottom-color: #020806;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.65);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-lamp i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: var(--sd-glow);
+  box-shadow: 0 0 6px rgba(var(--sd-glow-rgb), 0.8);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-lamp i:nth-child(2) {
+  animation: sd-lamp-pulse 1.4s steps(2, end) infinite;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-lamp i:nth-child(3) {
+  animation: sd-lamp-pulse 1.4s steps(2, end) 0.35s infinite;
+}
+
+.mod-sudoku-root.arc-cabinet:has(.mod-sudoku-board.is-paused) .mod-sudoku-lamp i {
+  background: #3f5f57;
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes sd-lamp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tools {
+  gap: 5px;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tool {
+  height: 30px;
+  padding: 0 8px;
+  border: 2px solid #07110f;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #21362f 0%, #122420 52%, #0a1714 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 235, 220, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407,
+    0 2px 0 #010407;
+  color: #a9c8be;
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition:
+    color var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    transform var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tool:hover {
+  border-color: rgba(var(--sd-glow-rgb), 0.45);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tool:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 235, 220, 0.1),
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 1px 0 #010407;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tool[data-action="sound"][aria-pressed="false"] {
+  color: #5f7a72;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tool--new {
+  border-color: rgba(var(--sd-glow-rgb), 0.5);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #b9ffe9 0%, var(--cab-accent) 52%, #2aa88a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 0 rgba(0, 44, 34, 0.5),
+    0 1px 0 #010407,
+    0 2px 0 #010407;
+  color: #032019;
+}
+
+/* --- HUD readout window --------------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+  padding: 5px 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-card-label {
+  margin: 0 7px 4px;
+  color: #86b8a8;
+  font-family: var(--cab-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-card-label b {
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat + .mod-sudoku-stat {
+  border-left: 1px solid #040c13;
+  box-shadow: inset 1px 0 0 rgba(140, 220, 195, 0.16);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat small {
+  margin-bottom: 2px;
+  color: #8ecdb9;
+  font-family: var(--cab-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 10px rgba(var(--sd-glow-rgb), 0.2);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat strong {
+  color: #edfffa;
+  font-family: var(--cab-mono);
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat strong.cy {
+  color: var(--sd-glow);
+  text-shadow: 0 0 14px rgba(var(--sd-glow-rgb), 0.4);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat strong small {
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  color: #8ecdb9;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-stat--warn strong {
+  color: #ff8eae;
+}
+
+/* --- CRT screen: thick bezel around the 9x9 logic core ------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board-card {
+  padding: 5px;
+  overflow: hidden;
+  border: 4px solid #1d3a33;
+  border-top-color: #4f7f71;
+  border-bottom-color: #05110e;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #1b332d 0%, #0e1e1a 42%, #07100e 100%);
+  box-shadow:
+    0 2px 0 #010508,
+    0 5px 0 #010508,
+    0 16px 30px rgba(0, 0, 0, 0.55),
+    inset 0 0 24px #000,
+    inset 0 2px 0 rgba(170, 235, 215, 0.26);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board-card::before {
+  content: none;
+  display: none;
+}
+
+/* four glowing corner brackets hugging the board edge */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board-card::after {
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  --arc-l: 18px;
+  --arc-t: 3px;
+  background:
+    linear-gradient(var(--sd-glow), var(--sd-glow)) left top / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) left top / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) right top / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) right top / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) left bottom / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) left bottom / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) right bottom / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--sd-glow), var(--sd-glow)) right bottom / var(--arc-t) var(--arc-l) no-repeat;
+  content: "";
+  filter: drop-shadow(0 0 4px var(--sd-glow));
+  pointer-events: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board {
+  border: 2px solid rgba(var(--sd-glow-rgb), 0.62);
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(var(--sd-glow-rgb), 0.08), transparent 76%),
+    #04090f;
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(var(--sd-glow-rgb), 0.26);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell {
+  border-right: 1px solid rgba(var(--sd-glow-rgb), 0.12);
+  border-bottom: 1px solid rgba(var(--sd-glow-rgb), 0.12);
+  background: #071019;
+  color: #dff6ff;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(160, 220, 255, 0.16);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-box-right {
+  border-right: 2px solid rgba(var(--sd-glow-rgb), 0.72);
+  box-shadow: 1px 0 0 rgba(2, 8, 8, 0.8);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-box-bottom {
+  border-bottom: 2px solid rgba(var(--sd-glow-rgb), 0.72);
+  box-shadow: 0 1px 0 rgba(2, 8, 8, 0.8);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-diagonal {
+  background-color: rgba(176, 140, 255, 0.1);
+}
+
+/* given = cold white / player = bright mint-green / hint = cool blue */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-given {
+  color: #e6f6ff;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-user {
+  color: #7dffd0;
+  text-shadow: 0 0 10px rgba(125, 255, 208, 0.42);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-hinted {
+  color: #9fe0ff;
+  text-shadow: 0 0 10px rgba(120, 210, 255, 0.45);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-peer {
+  background-color: rgba(var(--sd-glow-rgb), 0.07);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-same {
+  background-color: rgba(var(--sd-glow-rgb), 0.16);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-same.is-given {
+  color: #b6ffe8;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-conflict {
+  background-color: rgba(255, 92, 120, 0.2);
+  color: #ff8ea6;
+  text-shadow: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 92, 120, 0.85);
+  animation: sd-error-blink 0.72s steps(2, end) 3;
+}
+
+@keyframes sd-error-blink {
+  0%,
+  100% {
+    background-color: rgba(255, 92, 120, 0.2);
+  }
+  50% {
+    background-color: rgba(255, 92, 120, 0.04);
+  }
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-conflict::before {
+  border-radius: 0;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-selected {
+  background-color: rgba(var(--sd-glow-rgb), 0.24);
+  box-shadow:
+    inset 0 0 0 2px var(--sd-glow),
+    0 0 14px rgba(var(--sd-glow-rgb), 0.36);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-selected::after {
+  content: none;
+  display: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-selected.is-conflict {
+  background-color: rgba(255, 92, 120, 0.26);
+  color: #ffd2dc;
+  box-shadow:
+    inset 0 0 0 2px var(--sudoku-danger),
+    0 0 0 2px rgba(var(--sd-glow-rgb), 0.7);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-notes {
+  color: #7f93ab;
+  font-family: var(--cab-mono);
+  font-weight: 500;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-notes b.is-hot {
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board-foot {
+  padding: 8px 4px 2px;
+  color: #86b8a8;
+  font-family: var(--cab-mono);
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-board-foot b {
+  color: var(--sd-glow);
+  font-weight: 700;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-progress {
+  flex: 0 0 132px;
+  height: 6px;
+  border: 1px solid #04100d;
+  border-radius: 0;
+  background: #050d11;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.8);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-progress i {
+  border-radius: 0;
+  background: linear-gradient(90deg, #2aa88a, var(--sd-glow));
+  box-shadow: 0 0 10px rgba(var(--sd-glow-rgb), 0.5);
+}
+
+/* --- overlays ------------------------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-overlay {
+  inset: 5px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse 66% 58% at center, rgba(4, 10, 10, 0.94) 0%, rgba(4, 10, 10, 0.78) 62%, rgba(3, 7, 8, 0.52) 100%);
+  backdrop-filter: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-overlay-icon {
+  border: 2px solid rgba(var(--sd-glow-rgb), 0.45);
+  border-radius: 0;
+  background: rgba(var(--sd-glow-rgb), 0.08);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-overlay-icon--win {
+  border-color: rgba(255, 206, 90, 0.5);
+  background: rgba(255, 206, 90, 0.1);
+  color: #ffce5a;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-overlay-kicker {
+  color: var(--sd-glow);
+  font-family: var(--cab-mono);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-overlay-title {
+  color: #f2fffb;
+  font-family: var(--cab-mono);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 20px rgba(var(--sd-glow-rgb), 0.4);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-win-cell {
+  border: 1px solid rgba(var(--sd-glow-rgb), 0.28);
+  border-radius: 0;
+  background: rgba(4, 14, 12, 0.6);
+}
+
+/* --- mode + difficulty paddles ------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-seg {
+  height: 44px;
+  padding: 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-seg-btn {
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #7fa89b;
+  font-family: var(--cab-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition:
+    color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-seg-btn[aria-pressed="false"] {
+  color: #8fb2a6;
+  background: linear-gradient(180deg, #13261f, #0a1612 62%, #06100d);
+  border-color: #17342b;
+  box-shadow:
+    inset 0 1px 0 rgba(170, 230, 210, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(120, 200, 175, 0.1);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-seg-btn[aria-pressed="true"] {
+  color: #032019;
+  font-weight: 800;
+  background: linear-gradient(180deg, #d6fff3 0%, var(--cab-accent) 56%, #2aa88a 100%);
+  border-color: rgba(var(--sd-glow-rgb), 0.9);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(0, 60, 46, 0.4),
+    0 2px 0 #010508,
+    0 0 12px rgba(var(--sd-glow-rgb), 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-seg-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-diffs {
+  height: 40px;
+  margin-top: 0;
+  padding: 3px;
+  gap: 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-diff {
+  height: 100%;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #7fa89b;
+  font-family: var(--cab-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-diff[aria-pressed="false"] {
+  color: #86a79b;
+  background: linear-gradient(180deg, #12241e, #0a1512 62%, #060f0c);
+  border-color: #17342b;
+  box-shadow:
+    inset 0 1px 0 rgba(170, 230, 210, 0.12),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-diff[aria-pressed="true"] {
+  color: var(--sd-glow);
+  background: rgba(var(--sd-glow-rgb), 0.14);
+  border-color: rgba(var(--sd-glow-rgb), 0.72);
+  box-shadow:
+    inset 0 0 12px rgba(var(--sd-glow-rgb), 0.2),
+    0 2px 0 #010508;
+  text-shadow: 0 0 10px rgba(var(--sd-glow-rgb), 0.45);
+}
+
+/* --- keypad deck ---------------------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-input {
+  padding: 9px 9px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-input .mod-sudoku-card-label {
+  margin: 0 3px 6px;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key {
+  height: 46px;
+  border: 2px solid #07110f;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #243b34 0%, #142721 52%, #0b1815 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(200, 240, 225, 0.24),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(4, 12, 10, 0.5),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 8px 12px rgba(0, 0, 0, 0.42);
+  color: #eafff8;
+  font-family: var(--cab-mono);
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(var(--sd-glow-rgb), 0.22);
+  transition:
+    transform var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast),
+    color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    filter var(--motion-fast) var(--ease-fast);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key:hover:not(:disabled) {
+  border-color: rgba(var(--sd-glow-rgb), 0.5);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key:active:not(:disabled) {
+  transform: translateY(3px) scale(1);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 240, 225, 0.1),
+    inset 0 3px 5px rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407;
+}
+
+/* digit exhausted / key disabled: key sinks flush and loses its glow */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key.is-dim,
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key:disabled {
+  transform: translateY(3px);
+  border-color: #08120f;
+  background: linear-gradient(180deg, #14231e 0%, #0e1a16 60%, #0a1411 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 235, 220, 0.07),
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 1px 0 #010407;
+  color: #4d655c;
+  text-shadow: none;
+  filter: saturate(0.3);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key-count {
+  top: 3px;
+  right: 4px;
+  color: #8ecdb9;
+  font-family: var(--cab-mono);
+  font-size: 0.48rem;
+  font-weight: 700;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key.is-dim .mod-sudoku-key-count,
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key:disabled .mod-sudoku-key-count {
+  color: #4d655c;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key--erase {
+  border-color: rgba(var(--sd-glow-rgb), 0.55);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #b9ffe9 0%, var(--cab-accent) 52%, #2aa88a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -4px 0 rgba(0, 44, 34, 0.45),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 8px 12px rgba(0, 0, 0, 0.4);
+  color: #032019;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key--erase:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-key--erase b {
+  font-family: var(--cab-mono);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* --- action keycaps ------------------------------------------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-actions {
+  margin-top: 9px;
+  gap: 6px;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action {
+  height: 40px;
+  padding: 0 4px;
+  border: 2px solid #07110f;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #22362f 0%, #132420 52%, #0a1613 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(200, 240, 225, 0.2),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 8px 12px rgba(0, 0, 0, 0.4);
+  color: #b8d4ca;
+  font-family: var(--cab-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    color var(--motion-fast) var(--ease-fast),
+    border-color var(--motion-fast) var(--ease-fast),
+    background var(--motion-fast) var(--ease-fast),
+    opacity var(--motion-fast) var(--ease-fast),
+    transform var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action:hover:not(:disabled) {
+  border-color: rgba(var(--sd-glow-rgb), 0.45);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 240, 225, 0.1),
+    inset 0 3px 5px rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action em {
+  color: #8ecdb9;
+  font-family: var(--cab-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action.is-active {
+  border-color: rgba(var(--sd-glow-rgb), 0.8);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #b9ffe9 0%, var(--cab-accent) 52%, #2aa88a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -4px 0 rgba(0, 44, 34, 0.4),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 0 12px rgba(var(--sd-glow-rgb), 0.32);
+  color: #032019;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action.is-active em {
+  color: #0a3a2c;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action.is-active:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action.is-resume {
+  border-color: rgba(var(--sd-glow-rgb), 0.6);
+  color: var(--sd-glow);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-action:disabled {
+  opacity: 1;
+  transform: translateY(3px);
+  filter: saturate(0.3);
+  border-color: #08120f;
+  background: linear-gradient(180deg, #14231e 0%, #0e1a16 60%, #0a1411 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 235, 220, 0.07),
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 1px 0 #010407;
+  color: #4d655c;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tip {
+  color: #6f958a;
+  font-family: var(--cab-mono);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-tip kbd {
+  border: 1px solid rgba(var(--sd-glow-rgb), 0.3);
+  border-radius: 0;
+  background: rgba(var(--sd-glow-rgb), 0.07);
+  color: #a6d8c8;
+}
+
+/* --- overlay / dialog buttons (always visible keycaps) -------------------- */
+.mod-sudoku-root.arc-cabinet .mod-sudoku-btn,
+.mod-sudoku-dialog .mod-sudoku-btn {
+  height: 42px;
+  border: 2px solid #07110f;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #243b34 0%, #142721 52%, #0b1815 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(200, 240, 225, 0.22),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 8px 12px rgba(0, 0, 0, 0.4);
+  color: #d9f3ea;
+  font-family: var(--cab-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition:
+    transform var(--motion-fast) var(--ease-fast),
+    box-shadow var(--motion-fast) var(--ease-fast),
+    filter var(--motion-fast) var(--ease-fast);
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-btn:active,
+.mod-sudoku-dialog .mod-sudoku-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 240, 225, 0.1),
+    inset 0 3px 5px rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407;
+}
+
+.mod-sudoku-root.arc-cabinet .mod-sudoku-btn--primary,
+.mod-sudoku-dialog .mod-sudoku-btn--primary {
+  border-color: rgba(var(--sd-glow-rgb, 116, 255, 208), 0.75);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #b9ffe9 0%, var(--cab-accent, #74ffd0) 52%, #2aa88a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -4px 0 rgba(0, 44, 34, 0.4),
+    0 1px 0 #010407,
+    0 4px 0 #010407,
+    0 8px 16px rgba(var(--sd-glow-rgb, 116, 255, 208), 0.22);
+  color: #032019;
+}
+
+.mod-sudoku-dialog {
+  --sd-glow: #74ffd0;
+  --sd-glow-rgb: 116, 255, 208;
+  border-radius: 0;
+}
+
+.mod-sudoku-dialog-card {
+  border: 2px solid rgba(116, 255, 208, 0.4);
+  border-radius: 0;
+  background:
+    radial-gradient(120% 80% at 10% 0%, rgba(116, 255, 208, 0.1), transparent 52%),
+    linear-gradient(160deg, #10201c, #050d0b);
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.6);
+}
+
+.mod-sudoku-dialog::backdrop {
+  background: rgba(1, 4, 8, 0.84);
+  backdrop-filter: none;
+}
+
+.mod-sudoku-dialog-kicker {
+  color: #74ffd0;
+  font-family: var(--cab-mono, monospace);
+}
+
+/* --- desktop two-column cabinet (>= 761px) -------------------------------- */
+@media (min-width: 761px) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-layout {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    grid-template-areas:
+      "board control"
+      "board status"
+      "board input";
+    grid-template-rows: auto auto 1fr;
+    gap: 8px 14px;
+    padding: 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control {
+    display: flex;
+    grid-area: control;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+    grid-area: status;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-input {
+    grid-area: input;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card {
+    grid-area: board;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board {
+    min-height: 0;
+  }
+}
+
+/* --- portrait phones: cabinet stack, modes move below the controls -------- */
+@media (max-width: 760px) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-layout {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control {
+    display: contents;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control-head { order: 1; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status { order: 2; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card { order: 3; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-input { order: 4; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-seg { order: 5; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-diffs { order: 6; }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control-head {
+    height: 44px;
+    margin: 0;
+    padding: 5px 8px 5px 9px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-name {
+    font-size: clamp(0.7rem, 3vw, 0.8rem);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-lamp {
+    padding: 3px 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-lamp i {
+    width: 6px;
+    height: 6px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-tool {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.56rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-tool[data-action="sound"] {
+    width: 30px;
+    padding: 0;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-tool-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* HUD: single mono status line inside the readout window */
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 4px 8px 4px 9px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status-line {
+    font-family: var(--cab-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status-line b {
+    font-weight: 700;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-time {
+    color: var(--sd-glow);
+    text-shadow: 0 0 10px rgba(var(--sd-glow-rgb), 0.4);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-dot {
+    color: rgba(var(--sd-glow-rgb), 0.32);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card {
+    padding: 5px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card::after {
+    inset: 9px;
+    --arc-l: 15px;
+    --arc-t: 3px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-cell {
+    font-size: clamp(16px, 4.7vw, 20px);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-notes {
+    font-family: var(--cab-mono);
+    font-size: 7.5px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-input {
+    padding: 6px 8px 7px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-pad {
+    gap: 5px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key {
+    height: 40px;
+    font-size: 1.14rem;
+    border-radius: 0;
+    box-shadow:
+      inset 0 2px 0 rgba(200, 240, 225, 0.22),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.6),
+      inset 0 0 0 1px rgba(4, 12, 10, 0.5),
+      0 1px 0 #010407,
+      0 3px 0 #010407,
+      0 6px 10px rgba(0, 0, 0, 0.4);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key.is-dim,
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key:disabled {
+    transform: translateY(2px);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key--erase {
+    border-radius: 0;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key--erase b {
+    font-size: 0.52rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-actions {
+    margin-top: 6px;
+    gap: 5px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action {
+    height: 40px;
+    font-size: 0.6rem;
+    box-shadow:
+      inset 0 2px 0 rgba(200, 240, 225, 0.2),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.6),
+      0 1px 0 #010407,
+      0 3px 0 #010407,
+      0 6px 10px rgba(0, 0, 0, 0.4);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action:active:not(:disabled),
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action.is-active:active:not(:disabled),
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action:disabled {
+    transform: translateY(2px);
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-seg {
+    height: 44px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-seg-btn {
+    font-size: 0.72rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-diffs {
+    height: 40px;
+    margin-top: 0;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-diff {
+    font-size: 0.64rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-overlay {
+    inset: 5px;
+    padding: 14px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-overlay-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 0;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-btn {
+    height: 40px;
+    font-size: 0.68rem;
+  }
+}
+
+/* --- shorter phones: shave a few px so stage + keypad stay on screen ------ */
+@media (max-width: 760px) and (max-height: 720px) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-layout {
+    gap: 3px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+    height: 30px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card {
+    padding: 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key {
+    height: 38px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action {
+    height: 38px;
+  }
+}
+
+/* --- narrow phones (<= 360px) -------------------------------------------- */
+@media (max-width: 360px) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-lamp {
+    display: none;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-ident-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-name {
+    font-size: 0.72rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-kicker {
+    font-size: 0.42rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control-head {
+    height: 40px;
+    gap: 5px;
+    padding: 4px 6px 4px 7px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+    height: 28px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status-line {
+    font-size: 0.54rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card {
+    padding: 4px;
+    border-width: 3px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-board-card::after {
+    inset: 7px;
+    --arc-l: 12px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key {
+    height: 36px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action {
+    height: 36px;
+    font-size: 0.56rem;
+  }
+}
+
+/* very short narrow phones (e.g. 320x568): trim ~15px so the action row stays on screen */
+@media (max-width: 360px) and (max-height: 600px) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-layout {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-control-head {
+    height: 38px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-status {
+    height: 26px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-input {
+    padding: 5px 7px 6px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-pad {
+    gap: 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-key {
+    height: 34px;
+    font-size: 1.04rem;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-actions {
+    margin-top: 5px;
+    gap: 4px;
+  }
+
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-action {
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-lamp i,
+  .mod-sudoku-root.arc-cabinet .mod-sudoku-cell.is-conflict {
+    animation: none;
+  }
+}

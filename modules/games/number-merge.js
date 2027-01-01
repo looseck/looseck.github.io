@@ -55,10 +55,10 @@ function buildCellsMarkup() {
 }
 
 const TEMPLATE = `
-  <div class="mod-number-merge-root">
+  <div class="mod-number-merge-root arc-cabinet" data-arc="number-merge">
     <div class="mod-number-merge-layout">
       <section class="mod-number-merge-board" aria-label="2048 游戏区域">
-        <header class="mod-number-merge-board-head">
+        <header class="mod-number-merge-board-head arc-plate arc-plate--window arc-marquee">
           <div class="mod-number-merge-ident">
             <span class="mod-number-merge-ident-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -80,7 +80,7 @@ const TEMPLATE = `
           </div>
         </header>
 
-        <dl class="mod-number-merge-scores" aria-label="本局数据">
+        <dl class="mod-number-merge-scores arc-plate arc-plate--window arc-hud" aria-label="本局数据">
           <div class="mod-number-merge-score mod-number-merge-score--primary">
             <dt class="mod-number-merge-score-label">SCORE</dt>
             <dd class="mod-number-merge-score-cell"><span class="mod-number-merge-score-value" id="mod-number-merge-score">0</span></dd>
@@ -99,7 +99,7 @@ const TEMPLATE = `
           </div>
         </dl>
 
-        <div class="mod-number-merge-modebar" role="group" aria-label="游戏模式">
+        <div class="mod-number-merge-modebar arc-plate arc-plate--window arc-segbar" role="group" aria-label="游戏模式">
           <div class="mod-number-merge-mode-switch" role="group" aria-label="切换游戏模式">
             <span class="mod-number-merge-mode-indicator" aria-hidden="true"></span>
             <button class="mod-number-merge-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
@@ -108,7 +108,7 @@ const TEMPLATE = `
           <span class="mod-number-merge-mode-status" id="mod-number-merge-mode-status">经典规则 · 最高分独立</span>
         </div>
 
-        <div class="mod-number-merge-stage">
+        <div class="mod-number-merge-stage arc-screen">
           <div class="mod-number-merge-grid" id="mod-number-merge-grid" role="img" aria-label="4×4 数字网格，使用方向键、WASD 或在棋盘上滑动来合并数字">
             <div class="mod-number-merge-cells" id="mod-number-merge-cells" aria-hidden="true">${buildCellsMarkup()}</div>
             <div class="mod-number-merge-tile-layer" id="mod-number-merge-tile-layer" aria-hidden="true"></div>
@@ -118,7 +118,7 @@ const TEMPLATE = `
             <p class="mod-number-merge-overlay-code">SYSTEM_READY // GRID_4x4</p>
             <h3 class="mod-number-merge-overlay-title">接入数字网格</h3>
             <p class="mod-number-merge-overlay-copy">滑动合并相同数字，每次合成都会获得分数。冲击 2048 终极核心，看看你能走多远。</p>
-            <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-start" type="button">
+            <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-start" type="button">
               启动 2048
               <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/>
@@ -131,8 +131,8 @@ const TEMPLATE = `
             <h3 class="mod-number-merge-overlay-title" id="mod-number-merge-win-title">2048 <span>已达成</span></h3>
             <p class="mod-number-merge-overlay-copy">核心已点亮。你可以继续挑战更高分数，或者开启新一局。</p>
             <div class="mod-number-merge-overlay-actions">
-              <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-continue" type="button">继续挑战</button>
-              <button class="mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-win-new" type="button">新游戏</button>
+              <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-continue" type="button">继续挑战</button>
+              <button class="arc-key mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-win-new" type="button">新游戏</button>
             </div>
           </div>
 
@@ -141,27 +141,27 @@ const TEMPLATE = `
             <h3 class="mod-number-merge-overlay-title" id="mod-number-merge-over-title">网格<span>已锁死</span></h3>
             <p class="mod-number-merge-overlay-copy" id="mod-number-merge-over-copy">没有可以移动的方块了。再来一局，或者撤销上一步。</p>
             <div class="mod-number-merge-overlay-actions">
-              <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-retry" type="button">再来一局</button>
-              <button class="mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-over-undo" type="button">撤销一步</button>
+              <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-retry" type="button">再来一局</button>
+              <button class="arc-key mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-over-undo" type="button">撤销一步</button>
             </div>
           </div>
         </div>
       </section>
 
       <aside class="mod-number-merge-aside">
-        <section class="mod-number-merge-panel mod-number-merge-panel--controls" aria-labelledby="mod-number-merge-controls-title">
+        <section class="mod-number-merge-panel mod-number-merge-panel--controls arc-plate arc-deck" aria-labelledby="mod-number-merge-controls-title">
           <div class="mod-number-merge-panel-head">
             <h3 class="mod-number-merge-panel-title" id="mod-number-merge-controls-title">CONTROL_DECK</h3>
             <span class="mod-number-merge-panel-note">指令面板</span>
           </div>
           <div class="mod-number-merge-actions">
-            <button class="mod-number-merge-button mod-number-merge-button--primary mod-number-merge-button--compact" id="mod-number-merge-new" type="button">
+            <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary mod-number-merge-button--compact" id="mod-number-merge-new" type="button">
               <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 12a7 7 0 1 0 2.2-5.1M5 5v4.2h4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               新游戏
             </button>
-            <button class="mod-number-merge-button mod-number-merge-button--ghost mod-number-merge-button--compact" id="mod-number-merge-undo" type="button" disabled>
+            <button class="arc-key mod-number-merge-button mod-number-merge-button--ghost mod-number-merge-button--compact" id="mod-number-merge-undo" type="button" disabled>
               <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M9 7 4.5 11.5 9 16M5 11.5h8.5a5 5 0 0 1 0 10H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -171,7 +171,7 @@ const TEMPLATE = `
           <p class="mod-number-merge-panel-copy">方向键 / WASD 移动方块<br>手机可直接在棋盘上滑动，最高分会保存在本机。</p>
         </section>
 
-        <section class="mod-number-merge-panel" aria-labelledby="mod-number-merge-rules-title">
+        <section class="mod-number-merge-panel arc-plate arc-deck arc-brief" aria-labelledby="mod-number-merge-rules-title">
           <div class="mod-number-merge-panel-head">
             <h3 class="mod-number-merge-panel-title" id="mod-number-merge-rules-title">MISSION_BRIEF</h3>
             <span class="mod-number-merge-panel-note">合成规则</span>
@@ -214,8 +214,8 @@ const TEMPLATE = `
         <h2 class="mod-number-merge-dialog-title" id="mod-number-merge-mode-dialog-title">切换游戏模式？</h2>
         <p class="mod-number-merge-dialog-copy" id="mod-number-merge-mode-dialog-copy">当前对局进行中，切换后本局将结束并返回待机。</p>
         <div class="mod-number-merge-dialog-actions">
-          <button class="mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-mode-cancel" type="button">继续本局</button>
-          <button class="mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-mode-confirm" type="button">结束并切换</button>
+          <button class="arc-key mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-mode-cancel" type="button">继续本局</button>
+          <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-mode-confirm" type="button">结束并切换</button>
         </div>
       </div>
     </dialog>
@@ -233,6 +233,7 @@ export function mount(container) {
     aside: $('.mod-number-merge-aside'),
     controlPanel: $('.mod-number-merge-panel--controls'),
     grid: $('#mod-number-merge-grid'),
+    stage: $('.mod-number-merge-stage'),
     cells: $('#mod-number-merge-cells'),
     tileLayer: $('#mod-number-merge-tile-layer'),
     readyOverlay: $('#mod-number-merge-ready'),
@@ -705,6 +706,7 @@ export function mount(container) {
       }
       tile.mergeLocked = false;
     }
+    if (merged.length) pulseStage();
 
     for (const row of board) {
       for (const tile of row) {
@@ -969,6 +971,15 @@ export function mount(container) {
       }
     }
     return count;
+  }
+
+  function pulseStage() {
+    const stage = elements.stage;
+    if (!stage || prefersReducedMotion) return;
+    stage.classList.remove('is-merge-pulse');
+    void stage.offsetWidth;
+    stage.classList.add('is-merge-pulse');
+    later(() => stage.classList.remove('is-merge-pulse'), 260);
   }
 
   function pulseTile(tile) {

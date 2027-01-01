@@ -225,6 +225,7 @@ try {
       cellCount: cells.length,
       cell: cells[0] ? rect(cells[0]) : null,
       selectedIndex: cells.findIndex((cell) => cell.classList.contains('is-selected')),
+      actionsBottom: actions.length ? Math.max(...actions.map((el) => el.getBoundingClientRect().bottom)) : 0,
       overflowX: root ? root.scrollWidth > root.clientWidth + 1 : true,
       docOverflowX: document.documentElement.scrollWidth > innerWidth + 1,
       winHidden: root?.querySelector('[data-win-overlay]')?.hidden,
@@ -594,15 +595,18 @@ try {
   await mountSudoku('game/sudoku', 650);
   await scrollModuleTop(70);
   const layout380 = await measureLayout();
-  check('380×682 小米 17 视口：整块一屏内、5×2 键盘与 4 操作不溢出、摘要信息单行显示',
+  // 机柜化后 380×682 采用「定义 A」：主舞台（棋盘）+ 数字键盘 + 操作键同屏，
+  // 模式/难度拨片允许折到下方滚动查看；390×844 仍保持整块外壳一屏。
+  check('380×682 小米 17 视口：棋盘 + 5×2 键盘 + 4 操作按钮同屏不溢出（模式条可下滚）',
     layout380.layoutDisplay === 'flex'
       && layout380.root.top >= layout380.navBottom - 2
-      && layout380.root.bottom <= layout380.vh + 1
+      && layout380.board.bottom <= layout380.vh + 1
+      && layout380.actionsBottom <= layout380.vh + 1
       && layout380.padColumns === 5 && layout380.actions.length === 4
       && layout380.padKeys.every((key) => key.h >= 36 && key.w >= 60)
       && layout380.actions.every((button) => button.h >= 36 && button.w >= 76)
       && !layout380.overflowX && !layout380.docOverflowX,
-    JSON.stringify({ navBottom: layout380.navBottom, root: layout380.root, vh: layout380.vh, board: layout380.board, keys: layout380.padKeys.map((k) => [k.w, k.h]), actions: layout380.actions.map((a) => [a.w, a.h]) })
+    JSON.stringify({ navBottom: layout380.navBottom, root: layout380.root, vh: layout380.vh, board: layout380.board, actionsBottom: layout380.actionsBottom, keys: layout380.padKeys.map((k) => [k.w, k.h]), actions: layout380.actions.map((a) => [a.w, a.h]) })
   );
   await t.shot('sudoku-mobile-380.png');
 

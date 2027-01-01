@@ -1,4 +1,5 @@
 import { initModeIndicator } from '../../shared/mode-indicator.js';
+import { createAudio } from './snake-audio.js';
 import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
 export const id = 'snake';
@@ -14,6 +15,7 @@ const SCORE_PER_FOOD = 10;
 const BEST_KEY = 'mod-snake-best';
 const MUTANT_BEST_KEY = 'mod-snake-best-mutant';
 const MODE_KEY = 'mod-snake-mode-v1';
+const SOUND_KEY = 'mod-snake-sound-v1';
 const SPECIAL_EVERY = 3;
 const SPECIAL_LIFETIME_MS = 6000;
 const PULSE_SCORE = 30;
@@ -114,6 +116,16 @@ const TEMPLATE = `
           </div>
           <span class="mod-snake-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
           <span class="mod-snake-portrait-hint" aria-hidden="true">滑动棋盘也能转向</span>
+          <button class="arc-key mod-snake-sound" id="mod-snake-sound" type="button" aria-pressed="true" aria-label="关闭按键音效" title="关闭按键音效">
+            <svg class="mod-snake-sound-icon mod-snake-sound-icon--on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <svg class="mod-snake-sound-icon mod-snake-sound-icon--off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="m15.6 9.4 5 5.2m0-5.2-5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
 
         <div class="mod-snake-stage arc-screen">
@@ -322,6 +334,7 @@ export function mount(container) {
     modeIndicator: $('.mod-snake-mode-indicator'),
     modeButtons: Array.from(container.querySelectorAll('.mod-snake-mode-button')),
     modeStatus: $('#mod-snake-mode-status'),
+    soundButton: $('#mod-snake-sound'),
     directionButtons: Array.from(container.querySelectorAll('.mod-snake-dpad-button')),
     announcement: $('#mod-snake-announcement'),
     dialog: $('#mod-snake-result'),
@@ -355,6 +368,9 @@ export function mount(container) {
   const { signal } = controller;
   const timers = new Set();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const audio = createAudio();
+  let soundOn = readJSON(SOUND_KEY, true) !== false;
+  audio.setMuted(!soundOn);
   let disposed = false;
   let state = 'idle';
   let snake = [];
@@ -426,15 +442,23 @@ export function mount(container) {
     elements.resumeButton.addEventListener('click', resumeGame, { signal });
     elements.pauseButton.addEventListener('click', togglePause, { signal });
     elements.resetButton.addEventListener('click', startGame, { signal });
+    elements.soundButton.addEventListener('click', toggleSound, { signal });
+    syncSoundUI();
 
     elements.modeButtons.forEach((button) => {
       button.addEventListener(
         'click',
-        () => requestModeSwitch(button.dataset.mode),
+        () => {
+          audio.play('key');
+          requestModeSwitch(button.dataset.mode);
+        },
         { signal }
       );
     });
-    elements.modeDialogCancel.addEventListener('click', closeModeDialog, { signal });
+    elements.modeDialogCancel.addEventListener('click', () => {
+      audio.play('key');
+      closeModeDialog();
+    }, { signal });
     elements.modeDialogConfirm.addEventListener('click', confirmModeSwitch, { signal });
     elements.modeDialog.addEventListener('close', handleModeDialogClosed, { signal });
     elements.modeDialog.addEventListener(
@@ -450,6 +474,7 @@ export function mount(container) {
         'click',
         () => {
           if (state !== 'running') return;
+          audio.play('dir', button.dataset.dir);
           queueDirection(button.dataset.dir);
           flashDirectionButton(button.dataset.dir);
         },
@@ -491,8 +516,14 @@ export function mount(container) {
       },
       { signal }
     );
-    elements.resultClose.addEventListener('click', closeResultDialog, { signal });
-    elements.resultBack.addEventListener('click', closeResultDialog, { signal });
+    elements.resultClose.addEventListener('click', () => {
+      audio.play('key');
+      closeResultDialog();
+    }, { signal });
+    elements.resultBack.addEventListener('click', () => {
+      audio.play('key');
+      closeResultDialog();
+    }, { signal });
     elements.dialog.addEventListener('close', handleResultClosed, { signal });
     elements.dialog.addEventListener(
       'click',
@@ -535,7 +566,9 @@ export function mount(container) {
   }
 
   function startGame() {
-    const shouldReveal = state !== 'running' && state !== 'paused';
+    const previousState = state;
+    const shouldReveal = previousState !== 'running' && previousState !== 'paused';
+    audio.play(previousState === 'running' || previousState === 'paused' ? 'reset' : 'start');
     resetRound();
     state = 'running';
     clearResultState();
@@ -559,6 +592,7 @@ export function mount(container) {
     accumulator = 0;
     directionQueue = [];
     state = 'paused';
+    audio.play('pause');
     updateUI();
     draw(performance.now());
     announce(autoPaused ? '游戏已自动暂停。' : '游戏已暂停。');
@@ -567,6 +601,7 @@ export function mount(container) {
   function resumeGame() {
     if (state !== 'paused') return;
     state = 'running';
+    audio.play('resume');
     updateUI();
     announce('继续游戏。');
     cancelAnimationFrame(animationId);
@@ -693,6 +728,7 @@ export function mount(container) {
     foodsEaten += 1;
     currentTick = getTickForFoods(foodsEaten);
     food = spawnFood('normal');
+    audio.play('eat');
     renderHud({ popScore: true });
 
     if (!food) endGame('win');
@@ -741,6 +777,7 @@ export function mount(container) {
     }
 
     food = nextFood;
+    audio.play('eat');
     renderHud({ popScore: true });
     syncMutantStatus(true);
     if (announcement) announce(announcement);
@@ -763,6 +800,7 @@ export function mount(container) {
     }
     bestScore = bestByMode[mode];
 
+    audio.play('over');
     updateUI();
     renderHud();
     syncMutantStatus(true);
@@ -770,6 +808,24 @@ export function mount(container) {
     presentResult(reason, isNewRecord);
     announce(getGameOverAnnouncement(reason));
     later(openResultDialog, 40);
+  }
+
+  function syncSoundUI() {
+    const button = elements.soundButton;
+    if (!button) return;
+    button.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    const label = soundOn ? '关闭按键音效' : '开启按键音效';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.classList.toggle('is-muted', !soundOn);
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    audio.setMuted(!soundOn);
+    writeJSON(SOUND_KEY, soundOn);
+    syncSoundUI();
+    if (soundOn) audio.play('key');
   }
 
   function queueDirection(dirName) {
@@ -1615,6 +1671,7 @@ export function mount(container) {
   }
 
   function applyMode(nextMode) {
+    audio.play('mode');
     mode = normalizeMode(nextMode);
     writeJSON(MODE_KEY, mode);
     bestScore = bestByMode[mode];
@@ -1750,6 +1807,7 @@ export function mount(container) {
       elements.modeDialog.close();
     }
     pendingMode = null;
+    audio.dispose();
   }
 
   cleanup.isInProgress = () => state === 'running' || state === 'paused';

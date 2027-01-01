@@ -112,7 +112,7 @@ function loadStyleHref(href) {
 // Classic arcade cabinets share one chassis stylesheet (shared/arcade-shell.css)
 // that is injected ahead of the module stylesheet, only when that game opens.
 const ARCADE_CABINET_STYLE = 'shared/arcade-shell.css';
-const ARCADE_CABINET_GAMES = new Set(['snake']);
+const ARCADE_CABINET_GAMES = new Set(['snake', 'number-merge', 'sudoku']);
 
 function loadModuleStyle(kind, id) {
   const moduleStyle = MODULE_STYLES[kind]?.[id];

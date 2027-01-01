@@ -408,11 +408,18 @@ const ICONS = {
 
 function template() {
   return `
-  <div class="mod-sudoku-root" data-sudoku-root>
+  <div class="mod-sudoku-root arc-cabinet" data-sudoku-root data-arc="sudoku">
     <div class="mod-sudoku-layout">
       <section class="mod-sudoku-control" aria-label="玩法与难度">
-        <div class="mod-sudoku-control-head">
-          <span class="mod-sudoku-kicker"><span class="mod-sudoku-only-m">GAME_04 // LOGIC_CORE</span><span class="mod-sudoku-only-d">GAME MODE // 玩法</span></span>
+        <div class="mod-sudoku-control-head arc-plate arc-plate--window arc-marquee">
+          <div class="mod-sudoku-ident">
+            <span class="mod-sudoku-ident-icon" aria-hidden="true">${ICONS.lock}</span>
+            <div class="mod-sudoku-ident-copy">
+              <span class="mod-sudoku-kicker"><span class="mod-sudoku-only-m">GAME_04 // LOGIC_CORE</span><span class="mod-sudoku-only-d">GAME MODE // 玩法</span></span>
+              <span class="mod-sudoku-name">SUDOKU_TRAINER.EXE</span>
+            </div>
+          </div>
+          <span class="mod-sudoku-lamp" aria-hidden="true"><i></i><i></i><i></i></span>
           <div class="mod-sudoku-tools">
             <button class="mod-sudoku-tool" type="button" data-action="sound" aria-pressed="true" aria-label="关闭游戏提示音" title="关闭游戏提示音">
               <span class="mod-sudoku-tool-icon mod-sudoku-sound-on">${ICONS.soundOn}</span>
@@ -426,7 +433,7 @@ function template() {
           </div>
         </div>
 
-        <div class="mod-sudoku-seg" data-mode-switch role="group" aria-label="数独模式">
+        <div class="mod-sudoku-seg arc-plate arc-plate--window arc-segbar" data-mode-switch role="group" aria-label="数独模式">
           <button class="mod-sudoku-seg-btn" type="button" data-mode="classic" aria-pressed="true">
             ${ICONS.classic}
             <span class="mod-sudoku-only-m">${MODE_META.classic.mobileLabel}</span>
@@ -439,12 +446,12 @@ function template() {
           </button>
         </div>
 
-        <div class="mod-sudoku-diffs" data-difficulty-group role="group" aria-label="难度">
+        <div class="mod-sudoku-diffs arc-plate arc-plate--window arc-segbar" data-difficulty-group role="group" aria-label="难度">
           ${DIFFICULTIES.map((key) => `<button class="mod-sudoku-diff" type="button" data-difficulty="${key}" aria-pressed="${key === 'medium'}">${DIFFICULTY_META[key].label}</button>`).join('')}
         </div>
       </section>
 
-      <section class="mod-sudoku-status" aria-label="本局数据">
+      <section class="mod-sudoku-status arc-plate arc-plate--window arc-hud" aria-label="本局数据">
         <div class="mod-sudoku-status-line">
           <span><span class="mod-sudoku-time" data-bind="time">00:00</span><span class="mod-sudoku-dot">·</span>错误 <b data-bind="mistakes">0</b><span class="mod-sudoku-dot">·</span>完成 <b data-bind="progress-short">0/81</b></span>
           <span>最佳 <b data-bind="best">—</b></span>
@@ -458,7 +465,7 @@ function template() {
         </div>
       </section>
 
-      <section class="mod-sudoku-board-card" aria-label="数独棋盘">
+      <section class="mod-sudoku-board-card arc-screen" aria-label="数独棋盘">
         <div class="mod-sudoku-board" data-board role="grid" aria-label="9×9 数独棋盘"></div>
         <div class="mod-sudoku-board-foot">
           <span>PROGRESS // 已完成 <b data-bind="progress-long">0 / 81</b> 格</span>
@@ -470,7 +477,7 @@ function template() {
           <span class="mod-sudoku-overlay-kicker">PAUSED // 已暂停</span>
           <strong class="mod-sudoku-overlay-title">本局已暂停</strong>
           <p class="mod-sudoku-overlay-copy">计时已停，棋盘暂时收起。</p>
-          <button class="mod-sudoku-btn mod-sudoku-btn--primary" type="button" data-action="resume">继续对局</button>
+          <button class="arc-key arc-key--primary mod-sudoku-btn mod-sudoku-btn--primary" type="button" data-action="resume">继续对局</button>
         </div>
 
         <div class="mod-sudoku-overlay mod-sudoku-win" data-win-overlay hidden>
@@ -485,38 +492,38 @@ function template() {
             <div class="mod-sudoku-win-cell"><small>最佳</small><b data-win-best>00:00</b></div>
           </div>
           <div class="mod-sudoku-win-actions">
-            <button class="mod-sudoku-btn mod-sudoku-btn--primary" type="button" data-action="win-again">再来一局</button>
-            <button class="mod-sudoku-btn mod-sudoku-btn--ghost" type="button" data-action="win-view">查看棋盘</button>
+            <button class="arc-key arc-key--primary mod-sudoku-btn mod-sudoku-btn--primary" type="button" data-action="win-again">再来一局</button>
+            <button class="arc-key mod-sudoku-btn mod-sudoku-btn--ghost" type="button" data-action="win-view">查看棋盘</button>
           </div>
         </div>
       </section>
 
-      <section class="mod-sudoku-input" aria-label="输入与操作">
+      <section class="mod-sudoku-input arc-plate arc-deck" aria-label="输入与操作">
         <div class="mod-sudoku-card-label"><span>KEYPAD // 数字</span><b>1 — 9</b></div>
         <div class="mod-sudoku-pad" data-pad role="group" aria-label="数字键盘">
           ${Array.from({ length: 9 }, (_, index) => {
             const digit = index + 1;
-            return `<button class="mod-sudoku-key" type="button" data-digit="${digit}" aria-label="填写 ${digit}"><span class="mod-sudoku-key-num">${digit}</span><span class="mod-sudoku-key-count" data-pad-count="${digit}">9</span></button>`;
+            return `<button class="arc-key mod-sudoku-key" type="button" data-digit="${digit}" aria-label="填写 ${digit}"><span class="mod-sudoku-key-num">${digit}</span><span class="mod-sudoku-key-count" data-pad-count="${digit}">9</span></button>`;
           }).join('')}
-          <button class="mod-sudoku-key mod-sudoku-key--erase" type="button" data-action="erase" aria-label="擦除选中格">
+          <button class="arc-key mod-sudoku-key mod-sudoku-key--erase" type="button" data-action="erase" aria-label="擦除选中格">
             ${ICONS.erase}<b>擦除</b>
           </button>
         </div>
 
         <div class="mod-sudoku-actions">
-          <button class="mod-sudoku-action mod-sudoku-action--desktop-only" type="button" data-action="erase" aria-label="擦除选中格">
+          <button class="arc-key mod-sudoku-action mod-sudoku-action--desktop-only" type="button" data-action="erase" aria-label="擦除选中格">
             ${ICONS.erase}<span>擦除</span>
           </button>
-          <button class="mod-sudoku-action" type="button" data-action="note" aria-pressed="false" aria-label="切换笔记模式">
+          <button class="arc-key mod-sudoku-action" type="button" data-action="note" aria-pressed="false" aria-label="切换笔记模式">
             ${ICONS.note}<span>笔记</span><em data-bind="note-state">OFF</em>
           </button>
-          <button class="mod-sudoku-action" type="button" data-action="undo" aria-label="撤销上一步" disabled>
+          <button class="arc-key mod-sudoku-action" type="button" data-action="undo" aria-label="撤销上一步" disabled>
             ${ICONS.undo}<span>撤销</span>
           </button>
-          <button class="mod-sudoku-action" type="button" data-action="hint" aria-label="提示一格">
+          <button class="arc-key mod-sudoku-action" type="button" data-action="hint" aria-label="提示一格">
             ${ICONS.hint}<span>提示</span><em data-bind="hint-count">${MAX_HINTS}/${MAX_HINTS}</em>
           </button>
-          <button class="mod-sudoku-action" type="button" data-action="pause" aria-label="暂停本局">
+          <button class="arc-key mod-sudoku-action" type="button" data-action="pause" aria-label="暂停本局">
             <span class="mod-sudoku-action-icon-pause">${ICONS.pause}</span>
             <span class="mod-sudoku-action-icon-play">${ICONS.play}</span>
             <span data-bind="pause-label">暂停</span>
@@ -536,8 +543,8 @@ function template() {
       <h4 class="mod-sudoku-dialog-title" id="mod-sudoku-dialog-title" data-dialog-title>当前进度尚未完成</h4>
       <p class="mod-sudoku-dialog-copy" data-dialog-copy>继续操作会清空本局进度并生成新题目。</p>
       <div class="mod-sudoku-dialog-actions">
-        <button class="mod-sudoku-btn mod-sudoku-btn--ghost" type="submit" value="cancel" data-dialog-cancel>继续本局</button>
-        <button class="mod-sudoku-btn mod-sudoku-btn--primary" type="submit" value="confirm" data-dialog-confirm>放弃并继续</button>
+        <button class="arc-key mod-sudoku-btn mod-sudoku-btn--ghost" type="submit" value="cancel" data-dialog-cancel>继续本局</button>
+        <button class="arc-key arc-key--primary mod-sudoku-btn mod-sudoku-btn--primary" type="submit" value="confirm" data-dialog-confirm>放弃并继续</button>
       </div>
     </form>
   </dialog>`;

@@ -1553,3 +1553,1176 @@
     transform: scale(1);
   }
 }
+
+/* ==========================================================================
+   ARCADE CABINET SKIN (number-merge / MERGE_2048.EXE)
+   --------------------------------------------------------------------------
+   Same physical chassis as NEON_SNAKE.EXE, assembled from shared/arcade-shell.css:
+     marquee  -> .mod-number-merge-board-head  (chip badge + status lamp)
+     HUD      -> .mod-number-merge-scores      (recessed readout window)
+     screen   -> .mod-number-merge-stage       (thick bezel) + 4x4 data core
+     deck     -> .mod-number-merge-panel--controls (keycap buttons)
+     segment  -> .mod-number-merge-modebar     (recessed mode track)
+   Layout metrics are measured live by fitBoardToViewport()/fitMobileBoard()
+   (hChrome / vChrome from offset sizes), so the heavier chrome is absorbed.
+   ========================================================================== */
+
+.mod-number-merge-root.arc-cabinet {
+  --cab-accent: #b08cff;
+  --cab-accent-rgb: 176, 140, 255;
+  --nm-glow: var(--cab-accent);
+  --nm-glow-rgb: var(--cab-accent-rgb);
+  padding: 0;
+}
+
+html[data-accent="violet"] .mod-number-merge-root.arc-cabinet,
+html[data-accent="mint"] .mod-number-merge-root.arc-cabinet,
+html[data-accent="amber"] .mod-number-merge-root.arc-cabinet,
+html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
+  --cab-accent: var(--cyan, #64e7ff);
+  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
+}
+
+/* --- board = stack of cabinet modules ------------------------------------ */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-board {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: var(--mod-number-merge-board-width, 100%);
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* --- marquee: chip badge + name plate + status lamp --------------------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 8px 5px 9px;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-ident {
+  gap: 9px;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  color: var(--nm-glow);
+  background:
+    radial-gradient(circle at 34% 26%, rgba(var(--nm-glow-rgb), 0.35), transparent 62%),
+    linear-gradient(180deg, #1b1330, #0a0716);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--nm-glow-rgb), 0.55),
+    inset 0 0 12px rgba(var(--nm-glow-rgb), 0.22);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon svg {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 0 5px rgba(var(--nm-glow-rgb), 0.55));
+  border-radius: 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-copy {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-name {
+  margin: 0;
+  color: #f6f0ff;
+  font-family: var(--cab-mono);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-shadow: 0 0 16px rgba(var(--nm-glow-rgb), 0.42);
+  white-space: nowrap;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-code {
+  display: block;
+  margin: 0;
+  overflow: visible;
+  color: #a493c6;
+  font-family: var(--cab-mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-overflow: clip;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+  min-width: 44px;
+  padding: 4px 6px;
+  color: #8f84a8;
+  background: linear-gradient(180deg, #140d24, #0a0614);
+  border: 2px solid #241a3c;
+  border-top-color: #3a2b5e;
+  border-bottom-color: #07040e;
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.6),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(0, 0, 0, 0.7);
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="idle"] .mod-number-merge-status-dot {
+  background: #5d5473;
+  box-shadow: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] {
+  color: var(--nm-glow);
+  border-color: rgba(var(--nm-glow-rgb), 0.42);
+  background: rgba(var(--nm-glow-rgb), 0.1);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] .mod-number-merge-status-dot {
+  border-radius: 0;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  animation: nm-lamp-pulse 1.4s steps(2, end) infinite;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="won"] {
+  color: var(--cab-gold);
+  border-color: rgba(255, 204, 61, 0.45);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="won"] .mod-number-merge-status-dot {
+  background: currentColor;
+  border-radius: 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="over"] {
+  color: #ff72cd;
+  border-color: rgba(255, 114, 205, 0.45);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="over"] .mod-number-merge-status-dot {
+  background: currentColor;
+  border-radius: 0;
+}
+
+@keyframes nm-lamp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* --- HUD readout window --------------------------------------------------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 5px 2px 6px;
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score {
+  min-width: 0;
+  padding: 2px 7px;
+  border-right: 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score + .mod-number-merge-score {
+  border-left: 1px solid #040c13;
+  box-shadow: inset 1px 0 0 rgba(186, 160, 255, 0.18);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
+  margin: 0;
+  color: #c0a8f0;
+  font-family: var(--cab-mono);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  line-height: 1.25;
+  text-shadow: 0 0 10px rgba(var(--nm-glow-rgb), 0.22);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score--best .mod-number-merge-score-label {
+  color: var(--cab-gold);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score-cell {
+  min-height: 0;
+  margin: 1px 0 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: #f1eaff;
+  font-family: var(--cab-mono);
+  font-size: clamp(1.1rem, 4.7vw, 1.34rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.16;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score--primary .mod-number-merge-score-value {
+  color: #fbf7ff;
+  text-shadow: 0 0 16px rgba(var(--nm-glow-rgb), 0.5);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-score--best .mod-number-merge-score-value {
+  color: var(--cab-gold);
+  text-shadow: 0 0 14px rgba(255, 204, 61, 0.34);
+}
+
+/* --- mode segment bar ------------------------------------------------------ */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-modebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
+  align-self: stretch;
+  gap: 2px;
+  padding: 2px;
+  background: #06050f;
+  border: 2px solid #080714;
+  border-top-color: #16112a;
+  border-radius: 0;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.85),
+    inset 0 -1px 0 rgba(170, 150, 220, 0.16),
+    0 1px 0 rgba(150, 130, 210, 0.14);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8a80a8;
+  font-family: var(--cab-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="false"] {
+  color: #a79dc4;
+  background: linear-gradient(180deg, #1b1630, #0e0a1c 62%, #080513);
+  border-color: #221a3c;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 170, 235, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(150, 130, 210, 0.1);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="false"]:hover {
+  color: #e9e1ff;
+  border-color: #3a2c5e;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="true"] {
+  color: #170829;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-button[data-mode="mutant"][aria-pressed="true"] {
+  color: #22081a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator {
+  border: 2px solid rgba(var(--nm-glow-rgb), 0.9);
+  border-radius: 0;
+  background: linear-gradient(180deg, #e2d4ff 0%, var(--cab-accent, #b08cff) 56%, #6a3fc8 100%);
+  box-shadow:
+    0 2px 0 #050310,
+    0 0 14px rgba(var(--nm-glow-rgb), 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator::before {
+  border-radius: 0;
+  background: linear-gradient(180deg, #ffc9f0 0%, #ff62c8 56%, #b02a94 100%);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-status {
+  color: #9a8cba;
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-status {
+  color: #ffc4ec;
+}
+
+/* --- CRT screen: thick bezel around the 4x4 data core -------------------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-stage {
+  padding: 5px;
+  overflow: hidden;
+  border: 4px solid #2a2344;
+  border-top-color: #5a4d86;
+  border-bottom-color: #07040f;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #241c3d 0%, #140f26 42%, #0a0716 100%);
+  box-shadow:
+    0 2px 0 #010508,
+    0 5px 0 #010508,
+    0 16px 30px rgba(0, 0, 0, 0.55),
+    inset 0 0 24px #000,
+    inset 0 2px 0 rgba(190, 160, 255, 0.26);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-stage::before {
+  content: none;
+  display: none;
+}
+
+/* stage pulse = short, tiny shake + brightness tick when tiles merge */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-stage.is-merge-pulse {
+  animation: nm-stage-pulse 240ms ease-out;
+}
+
+@keyframes nm-stage-pulse {
+  0% {
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+  25% {
+    transform: translate3d(-1.5px, 1px, 0);
+    filter: brightness(1.06);
+  }
+  55% {
+    transform: translate3d(1.5px, -1px, 0);
+  }
+  80% {
+    transform: translate3d(-1px, 0, 0);
+  }
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+}
+
+/* the 4x4 matrix itself: dark glass with corner brackets + CRT scanlines */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-grid {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(var(--nm-glow-rgb), 0.1), transparent 74%),
+    #04070f;
+  box-shadow:
+    inset 0 0 0 2px rgba(var(--nm-glow-rgb), 0.55),
+    inset 0 0 26px rgba(var(--nm-glow-rgb), 0.12),
+    0 0 14px rgba(var(--nm-glow-rgb), 0.22);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-grid::before {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  --arc-l: 18px;
+  --arc-t: 3px;
+  background:
+    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px top 4px / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px top 4px / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px top 4px / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px top 4px / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px bottom 4px / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px bottom 4px / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px bottom 4px / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px bottom 4px / var(--arc-t) var(--arc-l) no-repeat;
+  content: "";
+  filter: drop-shadow(0 0 4px var(--nm-glow));
+  pointer-events: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-grid::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 58%, rgba(0, 2, 8, 0.5) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+/* slots: circuit-trace recessed sockets */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-cell {
+  border: 1px solid rgba(var(--nm-glow-rgb), 0.16);
+  border-radius: 0;
+  background:
+    linear-gradient(rgba(var(--nm-glow-rgb), 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--nm-glow-rgb), 0.08) 1px, transparent 1px),
+    linear-gradient(160deg, #0b1524 0%, #050b15 60%, #03070d 100%);
+  background-size: 8px 8px, 8px 8px, auto;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.78),
+    inset 0 -1px 0 rgba(var(--nm-glow-rgb), 0.1);
+}
+
+/* --- data tiles: chamfered keycaps with layered neon faces --------------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner {
+  --nm-ink: #f4f8ff;
+  --nm-edge: rgba(255, 255, 255, 0.62);
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  color: var(--nm-ink);
+  clip-path: polygon(
+    9px 0,
+    calc(100% - 9px) 0,
+    100% 9px,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    9px 100%,
+    0 calc(100% - 9px),
+    0 9px
+  );
+  background: linear-gradient(165deg, #3b4a66 0%, #1b2434 55%, #0d1320 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.3),
+    inset 0 0 0 2px rgba(8, 12, 22, 0.5);
+}
+
+/* inner corner bracket marks (replace the old soft sheen) */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner::before {
+  position: absolute;
+  inset: 4px;
+  z-index: 0;
+  background:
+    linear-gradient(var(--nm-edge), var(--nm-edge)) left top / 9px 2px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) left top / 2px 9px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) right top / 9px 2px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) right top / 2px 9px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) left bottom / 9px 2px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) left bottom / 2px 9px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) right bottom / 9px 2px no-repeat,
+    linear-gradient(var(--nm-edge), var(--nm-edge)) right bottom / 2px 9px no-repeat;
+  border-radius: 0;
+  content: "";
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-value {
+  color: inherit;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.32);
+}
+
+/* 2 青 → 4 蓝 → 8 紫 → 16 品红 → 32 橙 → 64 金 → 128+ 全息白 */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-inner {
+  --nm-ink: #03242e;
+  --nm-edge: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(165deg, #b0f9ff 0%, #2ad3ee 44%, #0c8fb6 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -5px 0 rgba(3, 62, 82, 0.55),
+    inset 0 0 0 2px rgba(3, 42, 54, 0.35),
+    0 0 14px rgba(42, 211, 238, 0.34);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-value {
+  text-shadow: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="4"] .mod-number-merge-tile-inner {
+  --nm-ink: #f2f8ff;
+  --nm-edge: rgba(214, 236, 255, 0.8);
+  background: linear-gradient(165deg, #86bcff 0%, #3a80f2 46%, #1a48ad 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -5px 0 rgba(5, 22, 74, 0.6),
+    inset 0 0 0 2px rgba(6, 20, 62, 0.4),
+    0 0 14px rgba(58, 128, 242, 0.4);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="8"] .mod-number-merge-tile-inner {
+  --nm-ink: #f7f0ff;
+  --nm-edge: rgba(232, 216, 255, 0.82);
+  background: linear-gradient(165deg, #c4a4ff 0%, #8a5cf0 46%, #5024a8 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -5px 0 rgba(26, 8, 74, 0.62),
+    inset 0 0 0 2px rgba(22, 8, 60, 0.4),
+    0 0 16px rgba(138, 92, 240, 0.44);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="16"] .mod-number-merge-tile-inner {
+  --nm-ink: #fff4fa;
+  --nm-edge: rgba(255, 214, 240, 0.82);
+  background: linear-gradient(165deg, #ff9ccd 0%, #f13c98 46%, #a5125f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -5px 0 rgba(74, 4, 40, 0.6),
+    inset 0 0 0 2px rgba(60, 4, 34, 0.42),
+    0 0 16px rgba(241, 60, 152, 0.44);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="32"] .mod-number-merge-tile-inner {
+  --nm-ink: #fff6ec;
+  --nm-edge: rgba(255, 226, 196, 0.82);
+  background: linear-gradient(165deg, #ffbd78 0%, #ff7a2b 46%, #b84005 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -5px 0 rgba(74, 24, 0, 0.58),
+    inset 0 0 0 2px rgba(60, 20, 2, 0.42),
+    0 0 16px rgba(255, 122, 43, 0.44);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-inner {
+  --nm-ink: #2b1a00;
+  --nm-edge: rgba(255, 246, 206, 0.9);
+  background: linear-gradient(165deg, #fff0b3 0%, #ffc63c 46%, #c88a08 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -5px 0 rgba(96, 56, 0, 0.5),
+    inset 0 0 0 2px rgba(74, 44, 0, 0.35),
+    0 0 18px rgba(255, 198, 60, 0.46);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-value,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-value {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* 128+ → holographic whites: each tier adds a stronger spectral sheen */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-inner {
+  --nm-ink: #0f2438;
+  --nm-edge: rgba(255, 255, 255, 0.95);
+  background: linear-gradient(150deg, #ffffff 0%, #e6ecf8 40%, #d2dcf0 72%, #ece6ff 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -5px 0 rgba(108, 124, 168, 0.42),
+    inset 0 0 0 2px rgba(120, 140, 190, 0.35),
+    0 0 16px rgba(214, 226, 255, 0.42);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-inner {
+  --nm-ink: #0e2136;
+  --nm-edge: rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(125deg, rgba(96, 226, 255, 0.42) 0%, rgba(176, 140, 255, 0.36) 42%, rgba(255, 122, 205, 0.34) 72%, rgba(255, 209, 102, 0.4) 100%),
+    linear-gradient(150deg, #ffffff 0%, #e9eefb 46%, #dfe6f8 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -5px 0 rgba(96, 112, 160, 0.42),
+    inset 0 0 0 2px rgba(120, 140, 190, 0.35),
+    0 0 18px rgba(190, 210, 255, 0.48);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-inner {
+  --nm-ink: #0c1c30;
+  --nm-edge: rgba(255, 255, 255, 0.96);
+  background:
+    linear-gradient(118deg, rgba(80, 220, 255, 0.55) 0%, rgba(150, 130, 255, 0.48) 34%, rgba(255, 110, 200, 0.46) 62%, rgba(255, 206, 96, 0.5) 86%, rgba(120, 255, 220, 0.46) 100%),
+    linear-gradient(150deg, #ffffff 0%, #e9eefb 46%, #dfe6f8 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -5px 0 rgba(88, 104, 154, 0.45),
+    inset 0 0 0 2px rgba(110, 130, 180, 0.35),
+    0 0 20px rgba(190, 200, 255, 0.55);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-inner {
+  --nm-ink: #08182c;
+  --nm-edge: rgba(255, 255, 255, 1);
+  background:
+    linear-gradient(108deg, rgba(70, 214, 255, 0.68) 0%, rgba(140, 118, 255, 0.6) 30%, rgba(255, 94, 196, 0.56) 58%, rgba(255, 200, 86, 0.6) 82%, rgba(112, 255, 214, 0.58) 100%),
+    linear-gradient(150deg, #ffffff 0%, #edf2fd 48%, #e2e9fa 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -5px 0 rgba(72, 88, 140, 0.48),
+    inset 0 0 0 2px rgba(96, 116, 168, 0.38),
+    0 0 24px rgba(200, 210, 255, 0.62);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-inner {
+  --nm-ink: #251500;
+  --nm-edge: rgba(255, 255, 255, 1);
+  background:
+    linear-gradient(112deg, rgba(255, 224, 138, 0.7) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(150, 226, 255, 0.55) 58%, rgba(255, 160, 220, 0.5) 80%, rgba(255, 224, 138, 0.72) 100%),
+    linear-gradient(150deg, #fffdf5 0%, #fff4d2 46%, #ffeec0 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -5px 0 rgba(150, 110, 20, 0.42),
+    inset 0 0 0 2px rgba(140, 100, 16, 0.36),
+    0 0 26px rgba(255, 214, 130, 0.6),
+    0 0 44px rgba(190, 220, 255, 0.34);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-inner {
+  --nm-ink: #1b0624;
+  --nm-edge: rgba(255, 255, 255, 1);
+  background:
+    linear-gradient(110deg, rgba(255, 214, 247, 0.72) 0%, rgba(255, 114, 205, 0.56) 36%, rgba(176, 140, 255, 0.56) 66%, rgba(255, 214, 102, 0.6) 100%),
+    linear-gradient(150deg, #ffffff 0%, #f6ecff 50%, #efe4ff 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -5px 0 rgba(84, 40, 120, 0.45),
+    inset 0 0 0 2px rgba(70, 30, 100, 0.36),
+    0 0 28px rgba(255, 130, 214, 0.58),
+    0 0 46px rgba(176, 140, 255, 0.32);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-inner {
+  --nm-ink: #1b0728;
+  --nm-edge: rgba(255, 255, 255, 0.95);
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.5), transparent 42%),
+    linear-gradient(135deg, #b8fbff 0%, #a8c8ff 26%, #d9a8ff 54%, #ff9bd9 78%, #ffd166 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -5px 0 rgba(40, 10, 60, 0.4),
+    inset 0 0 0 2px rgba(40, 16, 60, 0.3),
+    0 0 24px rgba(255, 114, 205, 0.36);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-value {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* merge feedback: flash + six pixel sparks bursting outward inside the tile */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged {
+  animation: nm-tile-merge 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes nm-tile-merge {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  38% {
+    transform: scale(1.12);
+    filter: brightness(1.6) saturate(1.15);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: #fff;
+  box-shadow:
+    0 -18px 0 -1px #fff,
+    15px -10px 0 -1px #fff,
+    16px 9px 0 -1px #fff,
+    0 18px 0 -1px #fff,
+    -15px 10px 0 -1px #fff,
+    -16px -9px 0 -1px #fff;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: nm-merge-burst 260ms ease-out both;
+}
+
+@keyframes nm-merge-burst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+/* --- overlay prompts ------------------------------------------------------ */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay {
+  inset: 5px;
+  padding: 16px;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse 66% 58% at center, rgba(6, 4, 16, 0.93) 0%, rgba(5, 4, 14, 0.74) 62%, rgba(3, 2, 10, 0.5) 100%);
+  backdrop-filter: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-code {
+  color: var(--nm-glow);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-title {
+  color: #f8f4ff;
+  font-family: var(--cab-mono);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 20px rgba(var(--nm-glow-rgb), 0.4);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-title span {
+  color: var(--nm-glow);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-title span,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-code {
+  color: var(--cab-gold);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--over .mod-number-merge-overlay-title span,
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--over .mod-number-merge-overlay-code {
+  color: #ff72cd;
+}
+
+/* --- keycap buttons (primary accent face / dark outline ghost) ----------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button {
+  border: 2px solid #0a0e18;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #2b3a56 0%, #1a2740 52%, #111a2c 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(200, 218, 250, 0.26),
+    inset 0 -5px 0 rgba(2, 6, 10, 0.62),
+    inset 0 0 0 1px rgba(6, 10, 18, 0.55),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 9px 14px rgba(0, 0, 0, 0.45);
+  color: #dce6fb;
+  font-family: var(--cab-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button--primary {
+  border-color: rgba(var(--cab-accent-rgb), 0.68);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #dccbff 0%, var(--cab-accent) 52%, #6a3fc8 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -5px 0 rgba(30, 8, 60, 0.5),
+    inset 0 0 0 1px rgba(20, 0, 40, 0.35),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 10px 18px rgba(var(--cab-accent-rgb), 0.24);
+  color: #150829;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button:hover:not(:disabled) {
+  transform: none;
+  filter: brightness(1.08);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button:active:not(:disabled),
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button--primary:active:not(:disabled) {
+  transform: translateY(4px);
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 3px 6px rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button:focus-visible {
+  outline: 2px solid var(--nm-glow);
+  outline-offset: 2px;
+}
+
+/* Disabled = sunken, desaturated key sitting flush on its plate. */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button:disabled {
+  opacity: 1;
+  transform: translateY(4px);
+  color: #5f7288;
+  filter: saturate(0.25);
+  background: linear-gradient(180deg, #182232 0%, #101928 60%, #0a121e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(160, 190, 230, 0.08),
+    inset 0 3px 6px rgba(0, 0, 0, 0.65),
+    0 1px 0 #010407;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-button-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- side decks ----------------------------------------------------------- */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-aside {
+  margin: 4px 4px 4px 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-panel {
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
+  padding: 10px 10px 9px;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-title {
+  color: var(--nm-glow);
+  font-family: var(--cab-mono);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-note {
+  color: #9a8cba;
+  font-family: var(--cab-mono);
+  font-size: 0.62rem;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-copy {
+  border-top-color: rgba(var(--nm-glow-rgb), 0.16);
+  color: #b0a6c8;
+  font-size: 0.74rem;
+  line-height: 1.7;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-rule {
+  color: #b6adcc;
+  font-size: 0.78rem;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-rule-index {
+  color: var(--nm-glow);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-rule--mutant .mod-number-merge-rule-index {
+  color: #ff8ed7;
+  background: rgba(255, 114, 205, 0.08);
+  border: 1px solid rgba(255, 114, 205, 0.28);
+  border-radius: 0;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-strong {
+  color: var(--cab-gold);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-target {
+  border: 1px solid rgba(255, 204, 61, 0.26);
+  border-radius: 0;
+  background: linear-gradient(120deg, rgba(255, 204, 61, 0.08), transparent 70%);
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-target-chip {
+  border-radius: 0;
+  color: #251500;
+  background: linear-gradient(135deg, #fff6cf 0%, #ffd166 46%, #ffe9b0 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -4px 0 rgba(140, 96, 10, 0.4);
+}
+
+/* --- mode switch dialog ---------------------------------------------------- */
+.mod-number-merge-root .mod-number-merge-dialog-shell {
+  border: 2px solid rgba(var(--nm-glow-rgb, 176, 140, 255), 0.45);
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(var(--nm-glow-rgb, 176, 140, 255), 0.16), transparent 62%),
+    linear-gradient(160deg, #1c1530 0%, #0b0818 100%);
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.6);
+}
+
+.mod-number-merge-root .mod-number-merge-dialog-kicker {
+  color: #c9b6ff;
+  font-family: var(--cab-mono, monospace);
+}
+
+/* --- tight HUD for short phones ------------------------------------------- */
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-board-head {
+  min-height: 40px;
+  padding: 4px 7px 4px 8px;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-ident-icon,
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-code {
+  display: none;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-name {
+  font-size: 0.7rem;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-scores {
+  padding: 3px 2px 4px;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score {
+  padding: 1px 4px;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score-label {
+  font-size: 0.44rem;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score-value {
+  font-size: 0.86rem;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-mode-button {
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay {
+  padding: 12px;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-code {
+  margin-bottom: 5px;
+  font-size: 0.5rem;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-title {
+  margin-bottom: 5px;
+  font-size: 1.1rem;
+}
+
+.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-copy {
+  margin-bottom: 10px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+/* --- portrait phones ------------------------------------------------------ */
+@media (max-width: 680px) {
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-board {
+    gap: 4px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
+    min-height: 44px;
+    padding: 5px 8px 5px 9px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-name {
+    font-size: 0.86rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
+    padding: 4px 2px 5px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score {
+    padding: 2px 6px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
+    font-size: 0.5rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
+    font-size: clamp(0.94rem, 4.2vw, 1.1rem);
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-modebar {
+    padding: 3px 6px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
+    padding: 0;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.68rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-status {
+    font-size: 0.52rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner {
+    clip-path: polygon(
+      6px 0,
+      calc(100% - 6px) 0,
+      100% 6px,
+      100% calc(100% - 6px),
+      calc(100% - 6px) 100%,
+      6px 100%,
+      0 calc(100% - 6px),
+      0 6px
+    );
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner::before {
+    inset: 3px;
+    background-size: 6px 2px, 2px 6px, 6px 2px, 2px 6px, 6px 2px, 2px 6px, 6px 2px, 2px 6px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay {
+    padding: 14px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
+    padding: 7px 8px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-actions {
+    gap: 8px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
+    min-height: 50px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-name {
+    font-size: 0.8rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
+    font-size: 0.8rem;
+  }
+}
+
+/* --- short landscape phones: keep head hidden, slim the chrome ------------ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
+    display: none;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
+    padding: 3px 2px 4px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score {
+    padding: 1px 4px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
+    font-size: 0.46rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
+    font-size: 0.94rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
+    padding: 8px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
+    min-height: 44px;
+    border-radius: 0;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-stage.is-merge-pulse,
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged,
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged::after {
+    animation: none;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] .mod-number-merge-status-dot {
+    animation: none;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-button {
+    transition: none;
+  }
+}

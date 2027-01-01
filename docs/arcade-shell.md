@@ -2,7 +2,7 @@
 
 01-01 起，霓虹系列老游戏改用一套共享的「街机机柜」骨架：整个游戏模块不是一张通用毛玻璃圆角卡片，而是一台由厚机壳板、内凹读数窗、霓虹 CRT 屏窗和立体键帽拼起来的街机。外壳本身不含任何玩法代码，只提供 CSS 原语，各游戏仍用自己的 `modules/games/<id>.css` 覆写尺寸与主题。
 
-> 当前状态：**仅在霓虹贪吃蛇（`#game/snake`）落地验证**。2048 / 数独 / 空当接龙暂未套壳，确认贪吃蛇外观后再铺开。
+> 当前状态：**霓虹贪吃蛇（`#game/snake`）、霓虹 2048（`#game/number-merge`）、霓虹数独（`#game/sudoku`）已套壳**，三者共用 `shared/arcade-shell.css`，各自在模块 CSS 末尾追加机柜段；空当接龙暂不套整副机壳（后续只统一键帽 + 4px 按压）。
 
 ## 1. 文件与加载
 
@@ -12,6 +12,8 @@
 | `app.js` → `ARCADE_CABINET_STYLE` / `ARCADE_CABINET_GAMES` | 进入已接入外壳的游戏时，先注入 `shared/arcade-shell.css` 再注入模块 CSS（`Promise.all([loadStyleHref(shell), loadStyleHref(moduleStyle)])`），链接顺序保证共享层在下、模块覆写在上。首页不加载 |
 | `modules/games/snake.css` 末尾「ARCADE CABINET SKIN (snake)」 | 贪吃蛇把原语装配成机柜：铭牌、HUD 窗、屏框、控制台、模式条 |
 | `modules/games/snake.js` | 模板里只加 class（`arc-cabinet` / `arc-plate` / `arc-plate--window` / `arc-key` / `arc-key--primary`），不改 id、事件与任何玩法逻辑 |
+| `modules/games/snake-audio.js` | 贪吃蛇按键 / 吃食 / 暂停音效：纯 Web Audio 合成（无音频文件），`createAudio()` 返回 `play / setMuted / unlock / dispose / muted`，与 `void-gacha-audio.js` 同构 |
+| `modules/games/number-merge.css` 末尾「ARCADE CABINET SKIN (number-merge)」 | 霓虹 2048 把原语装配成数据核心机柜：芯片铭牌、四格 HUD、4×4 矩阵屏窗、键帽控制台 |
 
 新游戏接入：把 id 加进 `ARCADE_CABINET_GAMES`，模板加 class，模块 CSS 末尾追加机柜段即可。
 
@@ -24,7 +26,7 @@
 - `--cab-recess`：内凹窗底色；`--cab-ink / --cab-soft / --cab-muted`：文字层级
 - `--cab-gold`（BEST 金）、`--cab-danger`（错误红）
 - `--cab-frame / --cab-frame-hi / --cab-frame-lo`：外机柜 4px 金属框的正面 / 上受光边 / 下暗边
-- `--cab-accent / --cab-accent-rgb`：机柜强调色。共享层默认取站点主题 `--cyan` / `--cyan-rgb`；贪吃蛇在赛博青主题下把这两个变量覆盖成 `#00F5D4`（`0, 245, 212`），其余四套主题（紫 / 薄荷 / 琥珀 / 粉）仍跟随各自主题色，避免机柜与整站脱节
+- `--cab-accent / --cab-accent-rgb`：机柜强调色。共享层默认取站点主题 `--cyan` / `--cyan-rgb`；赛博青主题下各游戏覆盖成自己的签名色——贪吃蛇 `#00F5D4`（`0, 245, 212`）、2048 `#b08cff`（`176, 140, 255`）、数独 `#74ffd0`（`116, 255, 208`，同时接管 `--sudoku-cyan` 让原强调色整体转薄荷）；其余四套主题（紫 / 薄荷 / 琥珀 / 粉）仍跟随各自主题色，避免机柜与整站脱节
 - `--cab-mono`：等宽 / 数码感字体栈（系统等宽 + 中文回退，不引在线字体）
 - `--arc-cut`：切角尺寸（默认 9px）；`--arc-gap`：机柜分区间距（6px）
 
@@ -95,9 +97,35 @@ function getStageChrome() {
 
 其余断言（一屏、倒 T 44/48px 触控、面板 ≤120 高、五套主题控件同色同边框、静态渐变背景、减弱动效、旋转恢复、桌面基线）全部原样通过。
 
-## 6. 后续铺开（待用户确认贪吃蛇外观后）
+## 3.1 贪吃蛇按键音效（`snake-audio.js`）
 
-1. **2048**：`MERGE_2048.EXE` 铭牌（芯片图标）+ HUD 四格（SCORE / BEST / MOVES / TIME）+ 4×4 数据核心矩阵屏窗；瓦片按数值分层配色（2 青 / 4 蓝 / 8 紫 / 16 品红 / 32 橙 / 64 金 / 128+ 全息白）。需要把 `fit` 里同样的 `stageChrome` 思路搬过去。
-2. **数独**：`SUDOKU.EXE` 铭牌（锁图标）+ 四格状态栏 + 9×9 解密终端棋盘（宫线加强、选中青框、同行列宫淡高亮、同数高亮、错误红闪）+ 1–9 键帽托盘（右上剩余角标）+ 五个方形动作键 + 模式 / 难度底条。
-3. **空当接龙**：保留牌桌、金色点缀与牌列布局，只把按钮 / 标签换成 `.arc-key` 风格硬边框 + 4px 按压位移，不套整副机壳。
-4. 每铺一款都要：把 id 加进 `ARCADE_CABINET_GAMES`、更新 `docs/games.md`、更新对应测试的画布 / 宽度断言，并在 390 / 380 / 375 / 360 / 320 / 844×390 / 1280 七个视口复测一屏。
+- 首次交互（`ensure()`）才创建 `AudioContext`，链路 `osc → gain → master(0.5) → DynamicsCompressor(-14, 8) → destination`，全部音效即时合成、无外部文件。
+- 音效位：`key`（按钮点击）、`dir`（方向键，参数 0–3 换音高）、`start / pause / resume / reset / mode / eat / over`；`cleanup` 时 `dispose()` 关上下文，退出路由不残留。
+- 开关状态存 `localStorage['mod-snake-sound-v1']`（默认开），按钮 `.mod-snake-sound` 在模式条尾部（40×40 方形终端键，含 on / off 两个内联 SVG 喇叭），`aria-pressed` 驱动 `.is-muted`。不改任何既有存档 key 与玩法。
+
+## 3.2 霓虹 2048 装配（`MERGE_2048.EXE`）
+
+1. **铭牌** `.mod-number-merge-board-head.arc-plate--window.arc-marquee`：切角芯片徽章 + `MERGE_2048.EXE` + `CORE_002 // 4x4_GRID`；右侧方形状态盒。
+2. **HUD** `.mod-number-merge-scores…arc-hud`：四格双线分隔（SCORE / BEST 金 / MOVES / TIME）。
+3. **屏窗** `.mod-number-merge-stage.arc-screen`：4px 厚边框 + 5px padding + 内凹阴影；棋盘网格叠 L 形霓虹角标（`::before`）、扫描线暗角（`::after`）与槽位电路网格。
+4. **瓦片**：切角 9px（移动端 6px）+ 内角括线；数值分层配色 2 青 → 4 蓝 → 8 紫 → 16 品红 → 32 橙 → 64 金 → 128+ 全息白（分辨率递增）→ super 粉紫 → wild 彩虹；合成动画 `nm-tile-merge` + 六点像素火花 `nm-merge-burst`，`settleMove` 有合并时给 stage 加 260ms `is-merge-pulse` 轻微震屏（不改规则）。
+5. **控制台 / 说明** `.mod-number-merge-panel--controls.arc-plate.arc-deck`、规则卡同款；按钮全部 `.arc-key`，新游戏主键 `.arc-key--primary`，撤销次键暗底描边，禁用态沉没降饱和。
+6. **模式条** `.mod-number-merge-modebar.arc-plate--window.arc-segbar`：内凹轨道 + 淡紫实底拨片。
+
+实测一屏（主舞台 + 控制键同屏，A 档）：390×844 controls 底 661 / 375×667 底 650 / 360×640 底 629 / 320×568 tight controls 底 556 / 844×390 与 1280×900 均完整展示。
+
+## 3.3 霓虹数独装配（`SUDOKU_TRAINER.EXE`）
+
+1. **铭牌** `.mod-sudoku-control-head.arc-plate--window.arc-marquee`：锁图标切角徽章（`.mod-sudoku-ident-icon`）+ `SUDOKU_TRAINER.EXE`（`.mod-sudoku-name`）+ 原 kicker；三格脉冲状态灯 `.mod-sudoku-lamp`（`board.is-paused` 时熄灭，≤360 隐藏）；音效 / 新局工具键保留原 `data-action` 与 `aria-pressed`。
+2. **HUD** `.mod-sudoku-status.arc-plate--window.arc-hud`：桌面显示四格 `stats-grid`（用时 / 错误 / 提示 / 最佳，双线分隔、等宽数码字体），手机只显示 mono 状态栏 `status-line`（时间主题色）。
+3. **屏窗** `.mod-sudoku-board-card.arc-screen`：4px 厚边框 + 5px padding + 内凹阴影；`::after` 四角 L 形括号；棋盘 2px 主题色描边 + 3×3 宫线加粗到 2px 并带发光；给定冷白、玩家薄荷绿、提示冷蓝、冲突红闪（`sd-error-blink`）、选中 2px 内描边、笔记等宽灰字。
+4. **键盘 / 动作** `.mod-sudoku-input.arc-plate.arc-deck`：数字键 `.arc-key`（右上剩余角标保留，用完 `.is-dim` 沉没降饱和）；擦除键主题色键帽；动作键方形终端键帽（激活 / 继续 / 禁用态各自分明）。
+5. **模式 / 难度** `.mod-sudoku-seg / .mod-sudoku-diffs` 分包 `.arc-plate--window.arc-segbar`：内凹轨道 + 实底拨片。
+6. **移动端顺序**：`.mod-sudoku-control { display: contents }` 让铭牌 / HUD / 屏窗 / 键盘 / 模式 / 难度按 `order` 重排；桌面右栏仍保留 `.mod-sudoku-control` 实体（不能 `display: contents`，测试要读它的 rect）。
+
+实测（主舞台 + 键盘 + 动作键同屏，A 档）：390×844 整机一屏（root 72→766，模式 / 难度也在屏内）；380×682 动作底 644；320×568 动作底 557（超矮屏紧凑块）；桌面 1280×900 仍为 560px 棋盘 + 右栏三卡。
+
+## 6. 后续铺开
+
+1. **空当接龙**：保留牌桌、金色点缀与牌列布局，只把按钮 / 标签换成 `.arc-key` 风格硬边框 + 4px 按压位移，不套整副机壳，待用户确认。
+2. 每铺一款都要：把 id 加进 `ARCADE_CABINET_GAMES`、更新 `docs/games.md`、更新对应测试的画布 / 宽度断言，并在 390 / 380 / 375 / 360 / 320 / 844×390 / 1280 七个视口复测一屏。
