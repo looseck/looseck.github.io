@@ -31,6 +31,9 @@ function prefersReducedMotion() {
   }
 }
 
+/** 翻牌 CSS 过渡为 .28s（steps(4, end)），出货界面空白关闭需等最后一张翻面动画真正走完 */
+const REVEAL_FLIP_MS = 320;
+
 function readState() {
   try {
     const raw = localStorage.getItem(core.STORAGE_KEY);
@@ -81,6 +84,8 @@ export function mount(root, options = {}) {
   let busy = false;
   let tenSeq = null;
   let tenTimers = new Set();
+  let revealGuardTimer = 0;
+  let revealReady = false;
   let lastResults = [];
   let supportSessionShown = false;
   let toastTimer = 0;
@@ -399,9 +404,7 @@ export function mount(root, options = {}) {
   function closeTopModal() {
     const name = modalStack[modalStack.length - 1];
     if (!name) return false;
-    if (name === 'reveal') {
-      if (!skipIntroIfPlaying()) closeOverlay();
-    }
+    if (name === 'reveal') handleRevealDismiss();
     else if (name === 'panel') closePanel();
     else if (name === 'detail') closeDetail();
     else if (name === 'confirm') closeConfirm();
@@ -524,6 +527,7 @@ export function mount(root, options = {}) {
 
   function openSingleOverlay(result, options2 = {}) {
     const staged = options2.staged === true && !reduced;
+    resetRevealGuard();
     hideToast();
     dom.overlayBody.innerHTML = `
       ${staged ? introMarkup(result.rarity) : ''}
@@ -557,6 +561,7 @@ export function mount(root, options = {}) {
       if (tile) tile.classList.add('is-flipped');
       delete dom.overlay._skip;
       delete dom.overlay._expand;
+      armRevealReady(staged ? REVEAL_FLIP_MS : 0);
       if (result.fragments > 0) audio.play('coin');
     };
 
@@ -582,6 +587,7 @@ export function mount(root, options = {}) {
   function openTenOverlay(results) {
     const sorted = core.sortForDisplay(results);
     lastResults = results;
+    resetRevealGuard();
     hideToast();
     const best = core.bestRarity(results);
     const staged = !reduced;
@@ -636,6 +642,7 @@ export function mount(root, options = {}) {
 
     function showSummary() {
       const info = core.summarize(results);
+      const firstSummary = summary.hidden;
       removeIntro();
       summary.hidden = false;
       summary.querySelector('[data-s-new]').textContent = String(info.isNew);
@@ -648,6 +655,7 @@ export function mount(root, options = {}) {
       strip.forEach((dot) => { dot.classList.add('is-on'); });
       setStageState('idle');
       if (ten) ten.focus({ preventScroll: true });
+      if (firstSummary) armRevealReady(reduced ? 0 : REVEAL_FLIP_MS);
     }
 
     function next() {
@@ -700,8 +708,58 @@ export function mount(root, options = {}) {
     return true;
   }
 
+  function resetRevealGuard() {
+    revealReady = false;
+    if (revealGuardTimer) {
+      window.clearTimeout(revealGuardTimer);
+      revealGuardTimer = 0;
+    }
+  }
+
+  function armRevealReady(delay) {
+    if (revealGuardTimer) {
+      window.clearTimeout(revealGuardTimer);
+      revealGuardTimer = 0;
+    }
+    revealReady = false;
+    if (!delay) {
+      revealReady = true;
+      return;
+    }
+    revealGuardTimer = window.setTimeout(() => {
+      revealGuardTimer = 0;
+      revealReady = true;
+    }, delay);
+  }
+
+  /** 出货结果是否已完整显示：单抽已翻面；十连已出统计且十张全部翻开，并等翻牌过渡结束 */
+  function revealFullyShown() {
+    if (!revealReady) return false;
+    const kind = dom.overlay.dataset.kind;
+    if (kind === 'single') {
+      const tile = dom.overlayBody.querySelector('.vg-single .vg-tile');
+      return Boolean(tile && tile.classList.contains('is-flipped'));
+    }
+    if (kind === 'ten') {
+      const summary = dom.overlayBody.querySelector('[data-summary]');
+      const tiles = Array.from(dom.overlayBody.querySelectorAll('.vg-ten-grid .vg-tile'));
+      return Boolean(summary && !summary.hidden && tiles.length > 0 && tiles.every((tile) => tile.classList.contains('is-flipped')));
+    }
+    return false;
+  }
+
+  /** 点空白 / Esc：开桶中只跳动画，逐张翻开或翻面未结束时吞掉，全部展示完才允许关闭 */
+  function handleRevealDismiss() {
+    if (introPlaying()) {
+      skipIntroIfPlaying();
+      return;
+    }
+    if (revealFullyShown()) closeOverlay();
+  }
+
   function closeOverlay() {
     clearTenTimers();
+    resetRevealGuard();
     closeModal('reveal');
     dom.overlayBody.innerHTML = '';
     delete dom.overlay.dataset.kind;
@@ -1312,9 +1370,7 @@ export function mount(root, options = {}) {
     if (scrimEl || overlayBlank) {
       const modal = scrimEl ? scrimEl.closest('[data-modal]') : dom.overlay;
       const name = modal ? modal.dataset.modal : '';
-      if (name === 'reveal') {
-        if (!skipIntroIfPlaying()) closeOverlay();
-      }
+      if (name === 'reveal') handleRevealDismiss();
       else if (name === 'panel') closePanel();
       else if (name === 'detail') closeDetail();
       else if (name === 'confirm') closeConfirm();

@@ -864,7 +864,12 @@ try {
   await pressKey('Escape', 'Escape', 27);
   await sleep(240);
 
-  // 7) 十连演出期间：入口不可点、页面锁住，点遮罩直接收起
+  // 7) 十连演出期间：入口不可点、页面锁住，点遮罩直接收起（先按正常动效重新挂载）
+  await t.setReducedMotion(false);
+  await t.goto('games', 260);
+  await t.goto('game/void-gacha', 760);
+  await waitFor(`Boolean(document.querySelector('[data-act="draw10"]'))`, 9000);
+  await sleep(260);
   await js(`document.querySelector('.vg-root')?.scrollIntoView({ block: 'start' }); true`);
   await sleep(120);
   const drawsBeforeTen = await apiCall(`(api) => api.getState().totalDraws`);
@@ -888,7 +893,16 @@ try {
     duringTen.top === 'reveal' && duringTen.panelHidden === true && duringTen.htmlLock === true && duringTen.scrimHit === true && duringTen.draws === drawsBeforeTen + 10,
     JSON.stringify({ before: drawsBeforeTen, during: duringTen }));
   await js(`document.querySelector('[data-act="expand"]')?.click(); true`);
-  await sleep(240);
+  await sleep(60);
+  const tenEarlyRapid = await js(`(() => {
+    const scrim = document.querySelector('[data-modal="reveal"] [data-scrim]');
+    for (let i = 0; i < 6; i++) scrim && scrim.click();
+    return { open: !document.querySelector('.vg-overlay').hidden, top: document.querySelector('[data-module-mount]').__voidGacha.activeModal() };
+  })()`);
+  check('十连全部展开后：翻面过渡未结束时连点空白被吞掉，不关闭结果浮层',
+    tenEarlyRapid.open === true && tenEarlyRapid.top === 'reveal',
+    JSON.stringify(tenEarlyRapid));
+  await sleep(360);
   await t.tapPoint(3, 3);
   await sleep(300);
   const afterTenClose = await js(`(() => ({
@@ -898,7 +912,7 @@ try {
     inertLeft: Array.from(document.body.children).filter((n) => n.inert === true).length,
     top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
   }))()`);
-  check('十连演出：点遮罩空白直接收起并解锁（无底座遮罩残留、无 inert 残留）',
+  check('十连出货全部显示完成后：点遮罩空白正常关闭并解锁（无底座遮罩残留、无 inert 残留）',
     afterTenClose.overlayHidden === true && afterTenClose.empty === true && afterTenClose.htmlLock === false && afterTenClose.inertLeft === 0 && afterTenClose.top === null,
     JSON.stringify(afterTenClose));
 
@@ -929,8 +943,28 @@ try {
       && singleBlankSkip.open === true && singleBlankSkip.intro === false && singleBlankSkip.flipped === true
       && singleBlankSkip.closeBtn === true && singleBlankSkip.top === 'reveal',
     JSON.stringify({ singleIntroOpen, singleBlankSkip }));
-  await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
-  await sleep(200);
+  const singleEarlyRapid = await js(`(() => {
+    const scrim = document.querySelector('[data-modal="reveal"] [data-scrim]');
+    for (let i = 0; i < 6; i++) scrim && scrim.click();
+    return {
+      open: !document.querySelector('.vg-overlay').hidden,
+      flipped: Boolean(document.querySelector('.vg-tile')?.classList.contains('is-flipped')),
+      top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+    };
+  })()`);
+  check('单抽翻面过渡未结束：疯狂连点空白吞掉，不会关闭出货结果',
+    singleEarlyRapid.open === true && singleEarlyRapid.flipped === true && singleEarlyRapid.top === 'reveal',
+    JSON.stringify(singleEarlyRapid));
+  await sleep(360);
+  await t.tapPoint(3, 3);
+  await sleep(240);
+  const singleAfterShown = await js(`(() => ({
+    hidden: document.querySelector('.vg-overlay').hidden,
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('单抽结果完整显示后：点空白正常关闭浮层回到待机',
+    singleAfterShown.hidden === true && singleAfterShown.top === null,
+    JSON.stringify(singleAfterShown));
 
   await js(`document.querySelector('[data-act="draw10"]').click(); true`);
   await sleep(220);
@@ -953,13 +987,25 @@ try {
       && tenBlankSkip.open === true && tenBlankSkip.intro === false && tenBlankSkip.summary === true
       && tenBlankSkip.flippedCount === 10 && tenBlankSkip.top === 'reveal',
     JSON.stringify({ tenIntroOpen, tenBlankSkip }));
+  const tenEarlyClicks = await js(`(() => {
+    const scrim = document.querySelector('[data-modal="reveal"] [data-scrim]');
+    for (let i = 0; i < 8; i++) scrim && scrim.click();
+    return {
+      hidden: document.querySelector('.vg-overlay').hidden,
+      top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+    };
+  })()`);
+  check('十连出货翻面未结束：疯狂连点空白被吞掉，不会跳动画后立刻关掉结果',
+    tenEarlyClicks.hidden === false && tenEarlyClicks.top === 'reveal',
+    JSON.stringify(tenEarlyClicks));
+  await sleep(360);
   await t.tapPoint(3, 3);
   await sleep(260);
   const tenAfterResultBlank = await js(`(() => ({
     hidden: document.querySelector('.vg-overlay').hidden,
     top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
   }))()`);
-  check('出货界面已展示后：点空白仍正常关闭浮层回到待机',
+  check('十连出货界面已完整显示后：点空白仍正常关闭浮层回到待机',
     tenAfterResultBlank.hidden === true && tenAfterResultBlank.top === null,
     JSON.stringify(tenAfterResultBlank));
 
@@ -968,17 +1014,27 @@ try {
   const escBefore = await js(`Boolean(document.querySelector('.vg-intro'))`);
   await pressKey('Escape', 'Escape', 27);
   await sleep(200);
+  await pressKey('Escape', 'Escape', 27);
+  await sleep(60);
   const escAfter = await js(`(() => ({
     open: !document.querySelector('.vg-overlay').hidden,
     intro: Boolean(document.querySelector('.vg-intro')),
     summary: Boolean(document.querySelector('[data-summary]') && !document.querySelector('[data-summary]').hidden),
     top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
   }))()`);
-  check('十连开桶动画中：按 Esc 同样只跳过动画到出货界面，不关闭结果',
+  check('十连开桶动画中：按 Esc 只跳过动画到出货界面；翻面未结束时再按 Esc 也不关闭结果',
     escBefore === true && escAfter.open === true && escAfter.intro === false && escAfter.summary === true && escAfter.top === 'reveal',
     JSON.stringify({ escBefore, escAfter }));
-  await js(`document.querySelector('.vg-overlay [data-act="close"]').click(); true`);
-  await sleep(180);
+  await sleep(360);
+  await pressKey('Escape', 'Escape', 27);
+  await sleep(220);
+  const escClosed = await js(`(() => ({
+    hidden: document.querySelector('.vg-overlay').hidden,
+    top: document.querySelector('[data-module-mount]').__voidGacha.activeModal()
+  }))()`);
+  check('十连出货结果完整显示后：按 Esc 正常关闭浮层回到待机',
+    escClosed.hidden === true && escClosed.top === null,
+    JSON.stringify(escClosed));
 
   // 8) 重置存档：图鉴底部入口 → 二次确认（点遮罩只关确认，不关图鉴）→ 确认后清空
   await js(`(() => { const btn = document.querySelector('[data-act="codex"]'); btn.focus(); btn.click(); return true; })()`);
