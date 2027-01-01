@@ -337,6 +337,7 @@ export function mount(container) {
   let idleTime = 0;
   let cinematic = null;
   let edgePhase = false;
+  let edgeDelay = 0;
   let edges = [];
   let finalUnlocked = false;
   let boss = null;
@@ -1137,6 +1138,7 @@ export function mount(container) {
       finishGame();
       return;
     }
+    if (stageIndex === STAGES.length - 1 && def.id === 'kraken') edgeDelay = 0.35;
     if (def.reward > 0) addMass(def.reward);
     if (wasLocked && !isProgressLocked()) pushFeed('EVO_UNLOCK // 吞噬进度恢复', null);
     bossSpawnDelay = 0.35;
@@ -1317,7 +1319,6 @@ export function mount(container) {
     }
     pushShockwave(player.x, player.y);
     if (!overload) pushFloat(player.x, player.y - player.r - 14, `EVOLVED // ${STAGES[next].code}`, C.cyan);
-    if (next === STAGES.length - 1) initEdges();
   }
 
   function endCinematic() {
@@ -1337,7 +1338,6 @@ export function mount(container) {
       timers.add(t);
     }
     if (state === 'active') refreshBossUnlock();
-    if (state === 'active' && stageIndex === STAGES.length - 1) startEdgePhase();
   }
 
   /* ---------------- 边缘吞噬 ---------------- */
@@ -1350,6 +1350,7 @@ export function mount(container) {
     if (edgePhase) return;
     if (!edges.length) initEdges();
     edgePhase = true;
+    edgeDelay = 0;
     root.dataset.edge = 'active';
     pushFeed('EDGE_BREACH // 吞掉屏幕边缘', null);
   }
@@ -1415,6 +1416,7 @@ export function mount(container) {
     renderFeed();
     cinematic = null;
     edgePhase = false;
+    edgeDelay = 0;
     edges = [];
     finalUnlocked = false;
     boss = null;
@@ -1767,8 +1769,17 @@ export function mount(container) {
       if (s.life <= 0) shockwaves.splice(i, 1);
     }
 
-    // 边缘吞噬
-    if (stageIndex === STAGES.length - 1 && edgePhase) updateEdgesPhase();
+    // 边缘吞噬：先吞掉最终阶段的当前 BOSS（防火墙乌贼），短暂停顿后才弹出四周边框
+    if (stageIndex === STAGES.length - 1) {
+      if (!edgePhase && edgeDelay > 0) {
+        edgeDelay -= dt;
+        if (edgeDelay <= 0) {
+          edgeDelay = 0;
+          startEdgePhase();
+        }
+      }
+      if (edgePhase) updateEdgesPhase();
+    }
   }
 
   function runLoop(ts) {
@@ -2290,6 +2301,7 @@ export function mount(container) {
           items: items.length, particles: particles.length, floats: floats.length,
           cinematic: cinematic ? cinematic.kind : '',
           edgePhase,
+          edgeDelay: Number(edgeDelay.toFixed(2)),
           edgesRemaining: edges.length ? edges.flat().filter(Boolean).length : 0,
           evolutions: [...evolutions],
           boss: boss ? { id: boss.id, phase: boss.phase, locked: boss.locked, action: boss.action, actionT: Number(boss.actionT.toFixed(3)), x: Number(boss.x.toFixed(1)), y: Number(boss.y.toFixed(1)), r: boss.r } : null,

@@ -378,9 +378,9 @@ try {
   })`);
   const eo = JSON.parse(edgeOn);
   check(
-    '过载结束后进入吞屏幕边缘阶段：四边共 32 块遮罩生效',
-    eo.snap.stage === 3 && eo.snap.edgePhase === true && eo.snap.edgesRemaining === 32
-      && eo.edgeAttr === 'active' && eo.clsOverload === false && eo.overlayHidden === true,
+    '过载结束后进入赛博鲲：四周边缘暂不弹出，需先吞掉当前 BOSS',
+    eo.snap.stage === 3 && eo.snap.edgePhase === false && eo.snap.edgesRemaining === 0
+      && !eo.edgeAttr && eo.clsOverload === false && eo.overlayHidden === true,
     edgeOn
   );
 
@@ -916,31 +916,56 @@ try {
     const d = window.__whaleEaterDebug;
     let s = d.snapshot();
     if (!s.boss) return JSON.stringify({ error: 'no boss', s });
-    const info = { stage: s.stage, locked: s.boss.locked, id: s.boss.id, massBefore: s.mass, edgePhase: s.edgePhase, edgesRemaining: s.edgesRemaining };
+    const info = {
+      stage: s.stage, locked: s.boss.locked, id: s.boss.id, massBefore: s.mass,
+      edgePhase: s.edgePhase, edgesRemaining: s.edgesRemaining,
+      edgeAttr: document.querySelector('.mod-whale-eater').dataset.edge || ''
+    };
     d.clearItems();
     d.teleport(s.boss.x, s.boss.y);
     d.advance(0.05);
     const after = d.snapshot();
     window.__weSafe();
-    info.after = { boss: after.boss, bossIndex: after.bossIndex, mass: after.mass, bossesEaten: after.stats.bossesEaten, codex: after.codex };
+    info.after = {
+      boss: after.boss, bossIndex: after.bossIndex, mass: after.mass,
+      bossesEaten: after.stats.bossesEaten, codex: after.codex,
+      edgePhase: after.edgePhase, edgeDelay: after.edgeDelay, edgesRemaining: after.edgesRemaining,
+      edgeAttr: document.querySelector('.mod-whale-eater').dataset.edge || ''
+    };
     return JSON.stringify(info);
   })()`);
   const ku = JSON.parse(krakenUnlock);
   check(
-    '进化到赛博鲲解锁防火墙乌贼：吞掉后 +16 质量、BOSS 图鉴收录 3 只，边缘阶段仍开启',
-    ku.stage === 3 && ku.id === 'kraken' && ku.locked === false && ku.edgesRemaining === 32
+    '进化到赛博鲲解锁防火墙乌贼：吞掉前边缘不提前弹出；吞掉后 +16 质量、BOSS 图鉴收录 3 只，边缘延迟后触发',
+    ku.stage === 3 && ku.id === 'kraken' && ku.locked === false
+      && ku.edgePhase === false && ku.edgesRemaining === 0 && ku.edgeAttr === ''
       && ku.after.boss === null && ku.after.bossIndex === 3 && ku.after.mass === ku.massBefore + 16
-      && ku.after.bossesEaten === 3 && ku.after.codex.bosses === 3,
+      && ku.after.bossesEaten === 3 && ku.after.codex.bosses === 3
+      && ku.after.edgePhase === false && ku.after.edgesRemaining === 0 && ku.after.edgeAttr === ''
+      && ku.after.edgeDelay > 0,
     krakenUnlock
   );
 
-  // 最终 BOSS 终端母体：未吞完边缘保持锁定；吞完 32 块破防但不直接结算；吞掉才结算
+  // 最终 BOSS 终端母体：吞掉防火墙乌贼后四周边缘才弹出；未吞完边缘保持锁定；吞完 32 块破防但不直接结算；吞掉才结算
   const overlordWarn = await js(`(() => {
     const d = window.__whaleEaterDebug;
     d.advance(0.4);
-    return JSON.stringify({ warning: d.snapshot().bossWarningVisible, name: document.querySelector('#mod-we-bossalert-name').textContent.trim() });
+    const s = d.snapshot();
+    return JSON.stringify({
+      warning: s.bossWarningVisible,
+      name: document.querySelector('#mod-we-bossalert-name').textContent.trim(),
+      edgePhase: s.edgePhase,
+      edgesRemaining: s.edgesRemaining,
+      edgeAttr: document.querySelector('.mod-whale-eater').dataset.edge || ''
+    });
   })()`);
-  check('最终 BOSS 预警：CORE_OVERLORD', JSON.parse(overlordWarn).warning === true && JSON.parse(overlordWarn).name === 'BOSS INBOUND // CORE_OVERLORD', overlordWarn);
+  const ow = JSON.parse(overlordWarn);
+  check(
+    '吞掉当前 BOSS 防火墙乌贼后：四周 32 块屏幕边缘才弹出并接入吞噬',
+    ow.edgePhase === true && ow.edgesRemaining === 32 && ow.edgeAttr === 'active',
+    overlordWarn
+  );
+  check('最终 BOSS 预警：CORE_OVERLORD', ow.warning === true && ow.name === 'BOSS INBOUND // CORE_OVERLORD', overlordWarn);
   const overlordSpawn = await js(`(() => {
     const d = window.__whaleEaterDebug;
     const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
