@@ -6,38 +6,47 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `modules/games/whale-eater.js` | 玩法、HUD、待机、OVERLOAD 叠层、边缘吞噬、输入、音效、弹窗与调试钩子 `window.__whaleEaterDebug` |
-| `modules/games/whale-eater-art.js` | 纯 Canvas 2D 程序化像素美术：四阶段主角（64×64 离屏像素缓冲 + 最近邻旋转，保持像素硬边）、14 类可吞噬物 / 障碍、HUD 16×16 内联 SVG 图标、色板与阶段表 |
-| `modules/games/whale-eater.css` | 赛博深海终端样式：0 圆角像素硬键、轻 HUD、舞台扫描线角标、待机与过载叠层、弹窗与响应式 |
+| `modules/games/whale-eater.js` | 玩法、HUD、待机、OVERLOAD 叠层、四只 BOSS 状态机与入场预警、图鉴弹窗、评级结算、边缘吞噬、输入、音效、弹窗与调试钩子 `window.__whaleEaterDebug` |
+| `modules/games/whale-eater-art.js` | 纯 Canvas 2D 程序化像素美术：四阶段主角（64×64 离屏像素缓冲 + 最近邻旋转，保持像素硬边）、14 类吞噬物 / 障碍、四只 BOSS 与图鉴图标绘制、HUD 16×16 内联 SVG 图标、色板、阶段阈值与 BOSS 定义 |
+| `modules/games/whale-eater.css` | 赛博深海终端样式：0 圆角像素硬键、轻 HUD、舞台扫描线角标、BOSS 预警条、待机与过载叠层、图鉴 / 暂停 / 重开 / 结算弹窗与响应式 |
 | `assets/covers/whale-eater.svg` | 400×225 手写像素鲸封面 |
-| `tests/whale-eater.test.mjs` | 33 项回归（注册路由、桌面 / 390 / 320 / 844×390 布局、拖动、掉头俯仰、粒子封顶、四阶段、结算、暂停重开、开关持久化、减弱动效） |
+| `tests/whale-eater.test.mjs` | 57 项回归（注册路由、桌面 / 390 / 320 / 844×390 布局、拖动、掉头俯仰、粒子封顶、四阶段、BOSS 链与特殊动作、图鉴、评级结算、暂停重开、开关持久化、减弱动效） |
 
 ## 美术与界面
 
 - 色板：深渊黑蓝 `#050A14`、终端青 `#00F5D4`、荧光紫 `#A855F7`、故障红 `#FF3366`、垃圾黄 `#FFCC33`；主题强调色、按钮全为直角平色硬键，不用渐变胶囊、圆角、毛玻璃或厚重街机机柜。
 - 主角四阶段：像素大肥鱼（16-bit 呆萌胖鱼，大眼短鳍扇尾）→ 霓虹幼鲸（拉长圆鲸、叉尾、霓虹内走线与垃圾拖尾）→ 机械利维坦（方块钢甲、红色机械眼、排气管 / 齿轮 / 推进喷口、嵌入 ERROR 框与文件夹、故障扫描线）→ 赛博鲲（星空巨鲸剪影、分叉尾鳍、背鳍与胸鳍电路星云、星点连线、边缘像素崩坏缺口、尾后数据碎屑）。
-- 可吞噬物：数据泡泡、旧键帽、旧键盘、工牌、保温杯、咸鱼、迷你 ERROR 弹窗、404 牌、软盘、文件夹、齿轮、电源键、像素小行星；巨型残骸为脉冲红障碍物（撞到 −2 质量、0.6s 无敌并弹开，不低于当前阶段阈值）。
+- 可吞噬物：数据泡泡、旧键帽、旧键盘、工牌、保温杯、咸鱼、迷你 ERROR 弹窗、404 牌、软盘、文件夹、齿轮、电源键、像素小行星；巨型残骸为脉冲红障碍物（撞到 −2 质量、0.6s 无敌并弹开，不低于当前阶段阈值）。全部 14 条可在图鉴查看像素图标、质量 / 障碍说明与已吞噬次数。
+- 四只守门 BOSS（程序化像素绘制，锁定态带红紫四角框，可吞态带金色四角框与向下箭头）：
+  - 报错鮟鱇 `ERROR_ANGLER`：进化到霓虹幼鲸解锁，奖励 +8；灯诱冲锋——灯笼闪红预警 0.8s 后直线冲锋，撞到扣 2 质量，冲完眩晕。
+  - 垃圾鲨 `BUG_SHARK`：机械利维坦解锁，奖励 +12；垃圾旋涡——停下张嘴把主角往嘴里吸；可吞态改为吸附近小垃圾且吞噬判定更宽。
+  - 防火墙乌贼 `FIREWALL_KRAKEN`：赛博鲲解锁，奖励 +16；正面举盾 + 扇形 3 枚慢速墨弹；可吞态盾持续 0.6s 并碎裂、只吐 1 枚慢弹。
+  - 终端母体 `CORE_OVERLORD`：吞完四边 32 块边缘后破防，奖励 0（吞掉即结算）；故障瞬移 + 原地扩散脉冲，破防后瞬移间隔拉长到 7s 且落地暴露 0.8s。
 - 背景：深渊径向渐变 + 五层数据涡环 + 像素点阵 + 十条竖向下坠数据流 + 低透明度幽灵桌面残骸（ERROR 窗 / 404 牌 / 文件夹 / 键盘 / 软盘 / 齿轮 / 电源键）+ 极淡 CRT 扫描线。
 - HUD：标题行 `WHALE_EATER.EXE / DEEP_SWALLOW // ARCADE_011` + 暂停 / 音效 / 震动三个 34px 小像素键（`::after` 扩到 44px 热区）；数值行 MASS / EVO 形态名 / BEST + 四段进化条（当前段描边亮青，完成段实色，未解锁虚线）。
-- 待机：Canvas 像素大肥鱼吐泡泡 + `SYSTEM_READY // DEEP_SWALLOW` + 历史最高 + 「启动吞噬」44px 实底硬键。
+- 待机：Canvas 像素大肥鱼吐泡泡 + `SYSTEM_READY // DEEP_SWALLOW` + 历史最高 + 「图鉴 DATA_BANK」与「启动吞噬」44px 硬键。
+- BOSS 预警：开场约 1s 后，舞台出现 `! WARNING !` / `BOSS INBOUND // <CODE>` 居中警示框与所在方向的红黄斜纹警戒条，持续 1.2s（减弱动效时以静态入场 0.08s 代替飞入）；随后 BOSS 从对应方向进入 0.6s 并开始游弋。
 - 过载：阶段 3 印章 `EVOLVED // MECH_LEVIATHAN`，阶段 4 `ASCENDED // CYBER_KUN`；`.mod-we-overload` 叠层内 `OVERLOAD` 多行狂刷、RGB 撕裂条、白闪、印章砸落；震屏只作用舞台内层；约 1.2s 后收起（减弱动效隐藏撕裂与白闪、刷屏行静态）。
-- 最终阶段：四边各 8 块（共 32 块）像素崩坏遮罩，主角靠近即自动吞掉并 +3 质量，吞完弹结算 `EDGE_CONSUMED // 100%`（最大质量 / 最终形态 / 用时）。
+- 最终阶段：四边各 8 块（共 32 块）像素崩坏遮罩，主角靠近即自动吞掉并 +3 质量；吞完 32 块后终端母体破防解锁（只提示 `CORE_EXPOSED`，不直接结算），吞掉它才弹结算。
+- 结算：`EDGE_CONSUMED // 100%` 弹窗显示评级 `RANK S / A / B`（无伤 S、受击 1–2 次 A、受击 3 次及以上 B，纯装饰）、NEW RECORD 标记、最大质量 / 最终形态 / 用时，以及吞噬垃圾件数、吞掉 BOSS `n / 4`、受击次数、吞掉边缘 `n / 32` 与图鉴收录 `n / 18`。
+- 图鉴：模块内 `<dialog>` 顶层弹层，待机屏与暂停弹窗都可进入；`DATA_BANK // ARCHIVE` 标题、总收录进度、小垃圾 14 / BOSS 4 两个页签、未知条目统一 `???` 与剪影；点击条目展开详情（锁定显示解锁条件 / 专属动作提示，已收录显示次数 / 首次日期或最快吞噬用时 / 风味文本），支持返回列表、点遮罩关闭、滚动锁与焦点归还。
 - 响应式：390×844 / 320×568 竖屏一屏内；844×390 矮横屏改 `height: calc(100svh - 68px)`、最大宽 760；≥961px 桌面高 `min(calc(100svh - 132px), 840px)`、宽 560。画布 `touch-action:none`，缩放基准 `clamp(min(w,h)/360, 0.72, 1.6)`。
 
 ## 玩法与系统
 
-- 质量阈值 `[0, 20, 60, 120]`；满 20 短进化 420ms；满 60 / 120 触发 1200ms OVERLOAD。
+- 质量阈值 `[0, 24, 72, 144]`（`FINAL_MASS = 144`，逐级拉陡；BOSS 奖励 +8 / +12 / +16 可抵消部分进度，实际吞垃圾需求约 24 → 40 → 60）；满 24 短进化 420ms；满 72 / 144 触发 1200ms OVERLOAD。
+- BOSS 链：按 报错鮟鱇 → 垃圾鲨 → 防火墙乌贼 → 终端母体 顺序排队；开场 1s 预警下一只，吞掉当前 BOSS 后 0.35s 进入下一只预警。锁定态 BOSS 会在场内游弋并释放专属动作，撞到主角扣 2 质量、0.6s 无敌、击退并累计受击（质量不低于当前阶段阈值）；对应阶段进化完成后立即破防解锁，旧慢弹 / 脉冲转为非敌对，身体接触即可吞噬。BOSS 特殊动作只在 active 状态运行，暂停与过载演出期间冻结。
 - 输入：任意位置 `pointerdown` 即接管，目标点位于手指上方（最高抬升 56px，顶部渐减），指数缓动 τ=0.09s、最大速度 7r/s，松手按指针速度给少量惯性；边界按主角半径夹取；首次拖动淡出底部「单指拖动 · 吞噬一切」提示。
 - 主角朝向与俯仰：四阶段主角都支持方向表现——目标水平差超过 `6px × scale` 才翻转朝向，连续约 `85ms` 迟滞防抖，翻转瞬间 `120ms` 像素压扁回弹（0.82 → 1）；按实际上下速度比例给最多 ±8° 俯仰（低头为正、抬头为负，按朝向换算），俯仰角在渲染时按 1.5° 一档量化并交给离屏像素缓冲最近邻旋转，像素硬边不发糊；减弱动效下直接切朝向、不做倾斜与压扁；OVERLOAD 等演出期间暂停更新、朝向与俯仰冻结；碰撞、速度、质量阈值与吞边缘逻辑不变。
 - 粒子：手机 80 / 桌面 120（`viewH < 420` 或 `viewW ≤ 520` 按手机上限），浮字 ≤12，终端反馈行手机 1 条 / 桌面 3 条。
-- 存档：`mod-whale-eater-v1` 保存 `bestMass / bestStage / sound / vibrate / evolutions`；音效（Web Audio 合成吃食 / 泡泡 / 报错 / 进化 / 过载 / 受击 / 结算）与震动开关可关并持久化。
-- 弹窗：暂停（继续吞噬 / 重新开始）、重开二次确认（继续本局 / 重新开始）、结算（再吞一局 / 返回待机）；均为模块内 `<dialog>`。
-- 清理：模块导出 `cleanup()` 会取消 rAF / 定时器、移除监听、关闭 AudioContext、移除调试钩子并清空画布；`cleanup.isInProgress()` 在 active / paused 返回 true，供切游戏确认使用。
+- 存档：`mod-whale-eater-v1` 保存 `bestMass / bestStage / sound / vibrate / evolutions / codex`；`codex` 分为 `junk`（14 条，含首次日期 / 次数）与 `bosses`（4 只，含次数 / 最快吞噬秒数）；音效（Web Audio 合成吃食 / 泡泡 / 报错 / 进化 / 过载 / 受击 / 预警 / 解锁 / 咬到 BOSS / 前摇 / 结算）与震动开关可关并持久化。
+- 弹窗：暂停（继续吞噬 / 图鉴 / 重新开始）、重开二次确认（继续本局 / 重新开始）、图鉴（待机与暂停共用）、结算（再吞一局 / 返回待机）；均为模块内 `<dialog>`。
+- 清理：模块导出 `cleanup()` 会取消 rAF / 定时器、移除监听、关闭图鉴并恢复滚动、移除调试钩子、关闭 AudioContext 并清空画布；`cleanup.isInProgress()` 在 active / paused 返回 true，供切游戏确认使用。
 
 ## 调试钩子
 
-`window.__whaleEaterDebug`：`snapshot()（含 facing / pitchDeg / turnAnim / squash 朝向字段）/ advance(seconds)（≤5s，1/60s 步进确定性推帧并渲染）/ grantMass(n) / spawn(type,x,y) / clearItems() / teleport(x,y) / burst(n) / consumeAllEdges()`，清理时删除。
+`window.__whaleEaterDebug`：`snapshot()`（含朝向字段、`boss` 状态 / 动作 / 阶段、`bossIndex`、`bossWarning`、`finalUnlocked`、`projectiles`、`pulses`、`stats`、`codex` 汇总）、`advance(seconds)`（≤5s，1/60s 步进确定性推帧并渲染，结算 / 过载期间停止）、`grantMass(n)`、`spawn(type,x,y)`、`clearItems()`、`teleport(x,y)`、`burst(n)`、`consumeAllEdges()`（快捷结算）、`clearEdgesForFinal()`（只清 32 块并解锁最终 BOSS，不结算）、`spawnBossNow(id)`、`setBossPos(x,y)`、`triggerBossAction()`、`forceBossEdible()`、`eatBossNow()`、`disableBoss()`、`forceHit()`、`codexInfo()`；清理时删除。
 
 ## 回归
 
-`node tests/whale-eater.test.mjs`（33 项全过：含掉头迟滞 / 压扁回弹、上下俯仰 ±8° 与纯垂直不误翻、松手回正、减弱动效直接切朝向）；截图脚本用 `TEST_SHOTS_DIR=/tmp/prev/shots/WE`，覆盖待机 / 运行 / 四阶段 / 过载 / 边缘崩坏 / 结算在 390、320、844×390、1280 的渲染。
+`node tests/whale-eater.test.mjs`（57 项全过：含掉头迟滞 / 压扁回弹、上下俯仰 ±8° 与纯垂直不误翻、松手回正、减弱动效直接切朝向、四只 BOSS 预警与入场 / 锁定态碰撞 / 专属动作完整流转 / 阶段解锁吞噬 / 最终 BOSS 破防与结算、小垃圾与 BOSS 图鉴、评级 S / A / B 与结算扩展数据）；截图脚本用 `TEST_SHOTS_DIR=/tmp/prev/shots/WE`，覆盖待机 / 图鉴 / BOSS 预警 / 四只 BOSS 锁定与动作 / 最终 BOSS 可吞 / 结算在 390、320、844×390、1280 的渲染。

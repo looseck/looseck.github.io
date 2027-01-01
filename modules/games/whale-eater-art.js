@@ -24,12 +24,12 @@ export const C = Object.freeze({
 
 export const STAGES = Object.freeze([
   { key: 'fry', code: 'PIXEL_FATTY', name: '像素大肥鱼', short: '鱼苗', threshold: 0 },
-  { key: 'whale', code: 'NEON_WHALE', name: '霓虹幼鲸', short: '幼鲸', threshold: 20 },
-  { key: 'leviathan', code: 'MECH_LEVIATHAN', name: '机械利维坦', short: '利维坦', threshold: 60 },
-  { key: 'kun', code: 'CYBER_KUN', name: '赛博鲲', short: '赛博鲲', threshold: 120 }
+  { key: 'whale', code: 'NEON_WHALE', name: '霓虹幼鲸', short: '幼鲸', threshold: 24 },
+  { key: 'leviathan', code: 'MECH_LEVIATHAN', name: '机械利维坦', short: '利维坦', threshold: 72 },
+  { key: 'kun', code: 'CYBER_KUN', name: '赛博鲲', short: '赛博鲲', threshold: 144 }
 ]);
 
-export const FINAL_MASS = 120;
+export const FINAL_MASS = 144;
 export const MASS_THRESHOLDS = Object.freeze(STAGES.map((s) => s.threshold));
 
 /** 可吞噬物与不可吞残骸定义：mass 为吞噬获得质量 */
@@ -48,6 +48,31 @@ export const ITEM_DEFS = Object.freeze({
   power: { mass: 4, label: '电源键', code: 'POWER_KEY', r: 6 },
   asteroid: { mass: 6, label: '像素小行星', code: 'ASTEROID', r: 10 },
   hazard: { mass: 0, label: '巨型残骸', code: 'BIG_JUNK', r: 16 }
+});
+
+/** 四只守门 BOSS：unlockStage=4 表示吞完四边 32 块边缘后破防 */
+export const BOSS_ORDER = Object.freeze(['angler', 'shark', 'kraken', 'overlord']);
+export const BOSS_DEFS = Object.freeze({
+  angler: {
+    id: 'angler', name: '报错鮟鱇', code: 'ERROR_ANGLER', unlockStage: 1, unlockText: '进化到霓虹幼鲸后可吞',
+    reward: 8, radius: 22, speed: 34, cooldown: 4.5, firstCooldown: 1.4,
+    actionName: '灯诱冲锋', actionText: 'ERROR 灯笼闪红预警 0.8 秒后直线冲锋，撞到扣 2 质量；冲完眩晕 1.2 秒，可吞态冲锋变慢、眩晕更久。'
+  },
+  shark: {
+    id: 'shark', name: '垃圾鲨', code: 'BUG_SHARK', unlockStage: 2, unlockText: '进化到机械利维坦后可吞',
+    reward: 12, radius: 30, speed: 28, cooldown: 5.5, firstCooldown: 2.0,
+    actionName: '垃圾旋涡', actionText: '停下张嘴把主角往嘴里吸，吸到扣 2 质量；可吞态改为吸附近小垃圾，张嘴时吞噬判定更宽。'
+  },
+  kraken: {
+    id: 'kraken', name: '防火墙乌贼', code: 'FIREWALL_KRAKEN', unlockStage: 3, unlockText: '进化到赛博鲲后可吞',
+    reward: 16, radius: 40, speed: 24, cooldown: 6.0, firstCooldown: 1.8,
+    actionName: '防火墙盾 + 三连慢弹', actionText: '正面举盾挡住吞噬并扇形吐 3 枚慢速墨弹，命中扣 2 质量；可吞态盾牌 0.6 秒碎裂且只吐 1 枚慢弹。'
+  },
+  overlord: {
+    id: 'overlord', name: '终端母体', code: 'CORE_OVERLORD', unlockStage: 4, unlockText: '吞完四边 32 块边缘后破防',
+    reward: 0, radius: 52, speed: 20, cooldown: 4.5, firstCooldown: 2.2,
+    actionName: '故障瞬移 + 边脉冲', actionText: '故障闪烁后瞬移到边缘锚点，并在原地留下扩散脉冲；破防后瞬移间隔拉长到 7 秒且落地暴露 0.8 秒。'
+  }
 });
 
 function px(ctx, x, y, w, h, color) {
@@ -348,6 +373,243 @@ export function drawHero(ctx, stageIndex, x, y, r, t, opts) {
   ctx.scale(facing * u * squash, u * stretch);
   ctx.drawImage(heroBuf, -HERO_BUF_CENTER, -HERO_BUF_CENTER);
   ctx.restore();
+}
+
+/* ---------------- BOSS 像素造型（四只，剪影差异明显） ---------------- */
+
+function drawErrorAngler(ctx, x, y, u, t, o) {
+  const P = makeGrid(ctx, x, y, u);
+  const tick = Math.floor(t * 7);
+  const lampOn = o.locked ? (Math.floor(t * 6) % 2 === 0) : (Math.sin(t * 5) > -0.2);
+  const tailWag = Math.round(Math.sin(t * 4) * 1);
+  // 尾鳍（左侧）
+  P(-10, -3 + tailWag, 3, 4, C.red);
+  P(-12, -5 + tailWag, 3, 3, C.redDark);
+  P(-12, 1 + tailWag, 3, 3, C.redDark);
+  P(-9, -1, 3, 3, C.redDark);
+  // 侧鳍
+  P(-2, 4, 4, 2, C.redDark);
+  P(-1, 5, 3, 1, C.purple);
+  P(-1, -5, 4, 2, C.purpleDim);
+  // 旧 CRT 显示器主体
+  const body = [
+    [-6, -4, 12], [-7, -3, 14], [-7, -2, 14], [-7, -1, 14], [-7, 0, 14],
+    [-6, 1, 13], [-5, 2, 11], [-3, 3, 8]
+  ];
+  drawRows(P, body, C.void, 1);
+  drawRows(P, body, C.steelDark);
+  // 机身暗面与高光
+  P(-6, -4, 11, 1, C.steel);
+  P(-6, 2, 9, 1, C.void);
+  P(-6, -3, 1, 5, C.steel);
+  // 屏幕面板
+  P(-4, -3, 8, 5, C.void);
+  P(-4, -3, 8, 5, C.panel);
+  // 屏幕内的像素眼与嘴
+  P(1, -2, 3, 3, C.void);
+  P(1, -2, 3, 3, o.locked ? C.red : C.cyan);
+  P(2, -1, 1, 1, C.white);
+  P(3, 0, 1, 1, C.void);
+  P(-2, 0, 3, 1, o.locked ? C.red : C.cyan);
+  P(-2, 1, 2, 1, C.yellow);
+  // 底部状态灯与散热栅
+  P(-4, 3, 2, 1, C.yellow);
+  P(0, 3, 4, 1, C.void);
+  // 天线与 ERROR 灯笼
+  P(2, -5, 1, 2, C.steel);
+  P(3, -7, 1, 2, C.steel);
+  P(2, -10, 4, 3, C.void);
+  P(3, -9, 2, 1, lampOn ? C.yellow : C.red);
+  P(4, -10, 1, 1, lampOn ? C.red : C.redDark);
+  P(2, -8, 4, 1, lampOn ? C.red : C.redDark);
+  // 故障扫描线
+  if (tick % 4 === 0) P(-6, -2 + (tick % 5), 12, 1, C.red);
+  // 残留 ERROR 气泡
+  P(5 + (tick % 2), -7, 2, 1, C.red);
+}
+
+function drawBugShark(ctx, x, y, u, t, o) {
+  const P = makeGrid(ctx, x, y, u);
+  const tick = Math.floor(t * 6);
+  const tailWag = Math.round(Math.sin(t * 5) * 1);
+  const open = o.action === 'suctionTele' || o.action === 'suction';
+  // 尾鳍（左侧，锯齿）
+  P(-12, -4 + tailWag, 3, 4, C.purple);
+  P(-14, -6 + tailWag, 3, 3, C.purpleDim);
+  P(-14, 2 + tailWag, 3, 3, C.purpleDim);
+  P(-10, -1, 3, 3, C.purple);
+  // 软盘背鳍
+  P(-3, -7, 6, 4, C.void);
+  P(-2, -6, 4, 3, C.steel);
+  P(-1, -6, 3, 1, C.ink);
+  P(0, -5, 2, 2, C.purple);
+  // 腹鳍与回收标志
+  P(-1, 4, 5, 2, C.redDark);
+  P(0, 5, 3, 1, C.yellow);
+  // 鲨鱼长身
+  const body = [
+    [-7, -5, 9], [-9, -4, 13], [-10, -3, 15], [-10, -2, 15], [-10, -1, 16], [-10, 0, 16],
+    [-9, 1, 15], [-8, 2, 13], [-6, 3, 10], [-4, 4, 7]
+  ];
+  drawRows(P, body, C.void, 1);
+  drawRows(P, body, C.red);
+  // 暗面与伤口
+  drawRows(P, [[-8, 2, 13], [-6, 3, 10], [-4, 4, 7], [-9, -4, 12]], C.redDark);
+  P(-6, -2, 5, 1, C.purple);
+  P(-6, 0, 4, 1, C.purpleDim);
+  P(-5, 1, 1, 2, C.yellow);
+  // 眼睛（故障黄眼）
+  P(2, -3, 3, 3, C.void);
+  P(2, -3, 3, 3, C.yellow);
+  P(3, -2, 1, 1, C.void);
+  P(4, -1, 1, 1, C.white);
+  // 嘴与牙齿
+  if (open) {
+    P(4, 0, 6, 5, C.void);
+    P(5, 1, 4, 3, C.redDark);
+    P(5, 1, 1, 1, C.white); P(7, 1, 1, 1, C.white);
+    P(5, 4, 1, 1, C.white); P(7, 4, 1, 1, C.white);
+  } else {
+    P(3, 2, 6, 1, C.void);
+    P(4, 2, 1, 1, C.white); P(6, 2, 1, 1, C.white); P(8, 2, 1, 1, C.white);
+    P(4, 3, 4, 1, C.redDark);
+  }
+  // 背上旧回收标
+  if (tick % 3 !== 0) P(-3, -3, 2, 1, C.cyan);
+}
+
+function drawFirewallKraken(ctx, x, y, u, t, o) {
+  const P = makeGrid(ctx, x, y, u);
+  const tick = Math.floor(t * 5);
+  const sway = Math.round(Math.sin(t * 3) * 1);
+  // 四条齿轮触手（向下后掠）
+  const tentacles = [
+    [-5, 5, 2, 4], [-7, 7 + sway, 2, 3], [-8, 9 + sway, 2, 2],
+    [-1, 6, 2, 5], [-2, 10, 2, 2],
+    [4, 5, 2, 4], [5, 8 - sway, 2, 3], [6, 10 - sway, 2, 2]
+  ];
+  for (const [tx, ty, tw, th] of tentacles) P(tx - 1, ty - 1, tw + 2, th + 2, C.void);
+  for (let i = 0; i < tentacles.length; i += 1) {
+    const [tx, ty, tw, th] = tentacles[i];
+    P(tx, ty, tw, th, i % 2 ? C.purple : C.purpleDim);
+    P(tx + tw - 1, ty + th - 1, 1, 1, C.yellow);
+  }
+  // 顶部排气管 / 齿轮耳
+  P(-6, -7, 3, 3, C.steelDark);
+  P(-6, -8, 3, 1, C.yellow);
+  P(3, -7, 3, 3, C.steelDark);
+  P(3, -8, 3, 1, C.yellow);
+  // 主体（防火墙盾形头）
+  const hull = [
+    [-5, -6, 10], [-7, -5, 14], [-8, -4, 16], [-8, -3, 16], [-8, -2, 16],
+    [-7, -1, 15], [-7, 0, 14], [-6, 1, 13], [-5, 2, 11], [-4, 3, 8]
+  ];
+  drawRows(P, hull, C.void, 1);
+  drawRows(P, hull, C.purpleDim);
+  // 防火墙砖纹（黄橙）
+  P(-6, -4, 5, 1, C.yellow); P(1, -4, 6, 1, C.yellow);
+  P(-7, -2, 8, 1, C.yellowDark); P(3, -2, 5, 1, C.yellowDark);
+  P(-6, 0, 5, 1, C.yellow); P(1, 0, 6, 1, C.yellow);
+  P(-4, -3, 1, 1, C.void); P(3, -3, 1, 1, C.void); P(-2, -1, 1, 1, C.void); P(4, -1, 1, 1, C.void);
+  // 中心核心与双眼
+  P(-2, -5, 5, 2, C.cyanDim);
+  P(0, -5, 1, 2, C.cyan);
+  P(-4, 1, 3, 2, C.void); P(-3, 1, 2, 1, C.white);
+  P(2, 1, 3, 2, C.void); P(3, 1, 2, 1, C.white);
+  // 下方喷口
+  P(-1, 4, 3, 1, C.steelDark);
+  P(0, 4, 1, 1, tick % 2 ? C.cyan : C.red);
+  // 故障扫描线
+  if (tick % 5 === 0) P(-7, -5 + (tick % 8), 15, 1, C.cyanDim);
+}
+
+function drawCoreOverlord(ctx, x, y, u, t, o) {
+  const P = makeGrid(ctx, x, y, u);
+  const tick = Math.floor(t * 5);
+  const pulse = Math.sin(t * 4) > 0;
+  // 外圈数据触手（六向）
+  const spikes = [[-10, -4, 4, 2], [-11, 0, 4, 2], [-10, 4, 4, 2], [6, -4, 4, 2], [7, 0, 4, 2], [6, 4, 4, 2], [-2, -11, 2, 4], [-2, 7, 2, 4]];
+  for (const [sx, sy, sw, sh] of spikes) P(sx - 1, sy - 1, sw + 2, sh + 2, C.void);
+  for (let i = 0; i < spikes.length; i += 1) {
+    const [sx, sy, sw, sh] = spikes[i];
+    P(sx, sy, sw, sh, i % 2 ? C.purpleDim : C.purple);
+    P(sx + sw - 1, sy, 1, 1, C.cyan);
+  }
+  // 核心巨躯（圆角方块）
+  const body = [
+    [-5, -7, 10], [-7, -6, 14], [-8, -5, 16], [-9, -4, 18], [-9, -3, 18], [-9, -2, 18],
+    [-9, -1, 18], [-9, 0, 18], [-8, 1, 16], [-8, 2, 16], [-7, 3, 14], [-6, 4, 12], [-4, 5, 8]
+  ];
+  drawRows(P, body, C.void, 1);
+  drawRows(P, body, C.space);
+  // 顶部屏幕冠
+  P(-4, -8, 8, 2, C.void);
+  P(-3, -8, 6, 1, C.red);
+  P(-1, -8, 1, 1, C.yellow);
+  // 星核
+  const r = 4 + (pulse ? 1 : 0);
+  P(-r + 1, -r + 1, r * 2 - 2, r * 2 - 2, C.cyanDim);
+  P(-r, -r + 2, r * 2, r * 2 - 4, C.cyanDim);
+  P(-r + 2, -r, r * 2 - 4, r * 2, C.cyanDim);
+  P(-r + 2, -r + 2, r * 2 - 4, r * 2 - 4, pulse ? C.cyan : C.purple);
+  P(-2, -2, 4, 4, C.void);
+  P(-1, -1, 2, 2, pulse ? C.white : C.yellow);
+  // 星点与故障孔
+  const holes = [[-6, -4, C.red], [-5, 3, C.cyan], [5, -5, C.yellow], [6, 2, C.red], [-2, 4, C.white], [2, -5, C.cyanLight]];
+  for (let i = 0; i < holes.length; i += 1) {
+    if ((tick + i) % 3 !== 0) P(holes[i][0], holes[i][1], 1, 1, holes[i][2]);
+  }
+  // 顶部像素环
+  if (tick % 2 === 0) { P(-10, -8, 2, 1, C.cyanDim); P(8, -8, 2, 1, C.cyanDim); }
+}
+
+function drawBossInto(ctx, id, x, y, u, t, o) {
+  if (id === 'angler') drawErrorAngler(ctx, x, y, u, t, o);
+  else if (id === 'shark') drawBugShark(ctx, x, y, u, t, o);
+  else if (id === 'kraken') drawFirewallKraken(ctx, x, y, u, t, o);
+  else drawCoreOverlord(ctx, x, y, u, t, o);
+}
+
+/** 绘制 BOSS：同样使用 64×64 离屏像素缓冲 + 最近邻放大，保持像素硬边 */
+export function drawBoss(ctx, id, x, y, r, t, opts) {
+  const o = opts || {};
+  const facing = o.facing === -1 ? -1 : 1;
+  const u = Math.max(2, Math.round(r / 8));
+  const bufCtx = ensureHeroBuffer();
+  if (!bufCtx) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(facing * u, u);
+    drawBossInto(ctx, id, 0, 0, 1, t, o);
+    ctx.restore();
+    return;
+  }
+  bufCtx.clearRect(0, 0, HERO_BUF_SIZE, HERO_BUF_SIZE);
+  bufCtx.save();
+  bufCtx.translate(HERO_BUF_CENTER, HERO_BUF_CENTER);
+  drawBossInto(bufCtx, id, 0, 0, 1, t, o);
+  bufCtx.restore();
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(facing * u, u);
+  ctx.drawImage(heroBuf, -HERO_BUF_CENTER, -HERO_BUF_CENTER);
+  ctx.restore();
+}
+
+/** 图鉴小图标：直接复用游戏内像素绘制函数，保证图鉴与局内外观一致 */
+export function drawCodexIcon(canvas, kind, key) {
+  const ctx2 = canvas.getContext('2d');
+  if (!ctx2) return;
+  const s = canvas.width;
+  ctx2.clearRect(0, 0, s, s);
+  ctx2.imageSmoothingEnabled = false;
+  if (kind === 'boss') {
+    drawBoss(ctx2, key, s / 2, s / 2, s * 0.4, 0.7, { facing: 1, locked: false });
+  } else {
+    const r = key === 'bubble' ? s * 0.3 : (key === 'keyboard' || key === 'hazard' ? s * 0.2 : s * 0.24);
+    drawItem(ctx2, { type: key, x: s / 2, y: s / 2, r, seed: 0.9 }, 0.7);
+  }
 }
 
 /* ---------------- 可吞噬物图标 ---------------- */

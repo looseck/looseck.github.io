@@ -128,7 +128,7 @@ export const GAMES = [
   {
     id: "whale-eater",
     title: "鲸吞万物",
-    summary: "单指拖动大肥鱼，在赛博深海吞掉像素垃圾与报错弹窗，一路进化为机械利维坦与赛博鲲，最后吞掉屏幕边缘。",
+    summary: "单指拖动大肥鱼，在赛博深海吞掉像素垃圾与报错弹窗，一路进化为机械利维坦与赛博鲲，挑战四只守门 BOSS 并吞掉屏幕边缘。",
     tags: ["吞噬成长", "像素风", "街机终端", "单指拖动", "本地存档"],
     status: "available",
     featured: true,

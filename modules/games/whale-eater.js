@@ -7,7 +7,7 @@
 import { readJSON, writeJSON } from '../../shared/storage.js';
 import {
   C, STAGES, FINAL_MASS, MASS_THRESHOLDS, ITEM_DEFS, ICONS,
-  drawHero, drawItem
+  BOSS_DEFS, BOSS_ORDER, drawHero, drawItem, drawBoss, drawCodexIcon
 } from './whale-eater-art.js';
 
 export const id = 'whale-eater';
@@ -31,12 +31,69 @@ const TURN_ANIM_TIME = 0.12;       // 掉头压扁回弹时长
 const MAX_PITCH = (8 * Math.PI) / 180; // 俯仰上限 ±8°
 const PITCH_TAU = 0.11;            // 俯仰缓动时间常数
 const MAX_FEED = 3;
+const BOSS_WARN_TIME = 1.2;
+const BOSS_ENTER_TIME = 0.6;
+const CODEX_JUNK_ORDER = [
+  'bubble', 'keycap', 'keyboard', 'badge', 'thermos', 'saltfish', 'errorwin',
+  'sign404', 'floppy', 'folder', 'gear', 'power', 'asteroid', 'hazard'
+];
+const JUNK_FLAVOR = {
+  bubble: '数据流里最轻的一口气，吞下去只有一点甜。',
+  keycap: '旧键盘上掉下来的键帽，上面还留着 W 的磨损。',
+  keyboard: '缝里卡着 2019 年的 Ctrl，重得像一段旧代码。',
+  badge: '工牌照片已经褪色，但门禁芯片还在发烫。',
+  thermos: '保温杯里是去年冬天的枸杞水，盖子还没拧紧。',
+  saltfish: '咸到发光的电子咸鱼，连报错弹窗都不想理它。',
+  errorwin: '迷你 ERROR 弹窗，关不掉，但是可以吞掉。',
+  sign404: '404 牌立在数据流里，像一块被遗忘的路标。',
+  floppy: '软盘上写着 1.44MB 的旧梦。',
+  folder: '文件夹里装着永远没空整理的资料。',
+  gear: '从报废风扇上掉下来的齿轮，还在微微发热。',
+  power: '电源键按下去，会想起十年前那台老电脑。',
+  asteroid: '屏幕边缘掉下来的像素小行星，还带着一点尾焰。',
+  hazard: '巨型残骸，吞不下；撞上它会掉 2 点质量并短暂无敌。'
+};
+const BOSS_FLAVOR = {
+  angler: '旧 CRT 屏幕还亮着最后一行 ERROR，灯笼一明一灭地诱人靠近。',
+  shark: '背鳍是一张 3.5 英寸软盘，嘴里嚼着永远删不掉的回收站。',
+  kraken: '触手是齿轮，外壳是防火墙砖墙，专拦没升级的像素鱼。',
+  overlord: '屏幕边缘背后的终端母体，四边被吞尽后才会露出星核。'
+};
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function rand(a, b) { return a + Math.random() * (b - a); }
 function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+}
+
+function normalizeCodex(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const junk = {};
+  const bosses = {};
+  if (src.junk && typeof src.junk === 'object') {
+    for (const key of CODEX_JUNK_ORDER) {
+      const row = src.junk[key];
+      if (!row || typeof row !== 'object' || !row.seen) continue;
+      junk[key] = {
+        seen: true,
+        count: Math.max(1, Math.floor(Number(row.count) || 1)),
+        firstAt: typeof row.firstAt === 'string' ? row.firstAt : ''
+      };
+    }
+  }
+  if (src.bosses && typeof src.bosses === 'object') {
+    for (const key of BOSS_ORDER) {
+      const row = src.bosses[key];
+      if (!row || typeof row !== 'object' || !row.seen) continue;
+      bosses[key] = {
+        seen: true,
+        count: Math.max(1, Math.floor(Number(row.count) || 1)),
+        bestSec: Number.isFinite(Number(row.bestSec)) && Number(row.bestSec) > 0 ? Number(row.bestSec) : null
+      };
+    }
+  }
+  return { junk, bosses };
 }
 
 function loadStore() {
@@ -47,7 +104,8 @@ function loadStore() {
     bestStage: Number.isFinite(data.bestStage) ? clamp(Math.floor(data.bestStage), 0, 3) : 0,
     sound: data.sound !== false,
     vibrate: data.vibrate !== false,
-    evolutions: Array.isArray(data.evolutions) ? data.evolutions.filter((x) => typeof x === 'string') : []
+    evolutions: Array.isArray(data.evolutions) ? data.evolutions.filter((x) => typeof x === 'string') : [],
+    codex: normalizeCodex(data.codex)
   };
 }
 
@@ -88,12 +146,25 @@ function buildTemplate() {
         <div class="mod-we-scan" aria-hidden="true"></div>
         <div class="mod-we-corners" aria-hidden="true"></div>
         <div class="mod-we-feed" id="mod-we-feed" aria-live="off"></div>
+        <div class="mod-we-bossalert" id="mod-we-bossalert" hidden aria-hidden="true" data-side="0">
+          <span class="mod-we-bossalert-band mod-we-bossalert-band--top"></span>
+          <span class="mod-we-bossalert-band mod-we-bossalert-band--right"></span>
+          <span class="mod-we-bossalert-band mod-we-bossalert-band--bottom"></span>
+          <span class="mod-we-bossalert-band mod-we-bossalert-band--left"></span>
+          <div class="mod-we-bossalert-box">
+            <span class="mod-we-bossalert-kicker">! WARNING !</span>
+            <b class="mod-we-bossalert-name" id="mod-we-bossalert-name">BOSS INBOUND</b>
+          </div>
+        </div>
 
         <div class="mod-we-standby" id="mod-we-standby">
           <p class="mod-we-standby-kicker">SYSTEM_READY // DEEP_SWALLOW</p>
           <div class="mod-we-standby-bottom">
             <p class="mod-we-standby-best">BEST <b id="mod-we-standby-best">000</b> // 最高形态 <span id="mod-we-standby-stage">像素大肥鱼</span></p>
-            <button class="mod-we-btn mod-we-btn--primary mod-we-btn--start" id="mod-we-start" type="button">启动吞噬</button>
+            <div class="mod-we-standby-actions">
+              <button class="mod-we-btn mod-we-btn--ghost mod-we-btn--codex-entry" id="mod-we-standby-codex" type="button">图鉴 DATA_BANK</button>
+              <button class="mod-we-btn mod-we-btn--primary mod-we-btn--start" id="mod-we-start" type="button">启动吞噬</button>
+            </div>
           </div>
         </div>
 
@@ -115,8 +186,9 @@ function buildTemplate() {
         <p class="mod-we-dialog-kicker">PAUSED // DEEP_SWALLOW</p>
         <h2 class="mod-we-dialog-title" id="mod-we-pause-title">吞噬暂停</h2>
         <p class="mod-we-dialog-copy">继续回到深海，或放弃当前质量重新开始。</p>
-        <div class="mod-we-dialog-actions">
+        <div class="mod-we-dialog-actions mod-we-dialog-actions--three">
           <button class="mod-we-btn mod-we-btn--primary" id="mod-we-resume" type="button">继续吞噬</button>
+          <button class="mod-we-btn mod-we-btn--ghost" id="mod-we-pause-codex" type="button">图鉴</button>
           <button class="mod-we-btn mod-we-btn--ghost" id="mod-we-pause-restart" type="button">重新开始</button>
         </div>
       </div>
@@ -138,15 +210,47 @@ function buildTemplate() {
       <div class="mod-we-dialog-card">
         <p class="mod-we-dialog-kicker">EDGE_CONSUMED // 100%</p>
         <h2 class="mod-we-dialog-title" id="mod-we-result-title">屏幕已被吞尽</h2>
+        <div class="mod-we-result-meta">
+          <span class="mod-we-result-rank" id="mod-we-result-rank">RANK S</span>
+          <span class="mod-we-result-record" id="mod-we-result-record" hidden>NEW RECORD</span>
+        </div>
         <dl class="mod-we-result-stats">
           <div><dt>最大质量</dt><dd id="mod-we-result-mass">0</dd></div>
           <div><dt>最终形态</dt><dd id="mod-we-result-stage">赛博鲲</dd></div>
           <div><dt>用时</dt><dd id="mod-we-result-time">0.0s</dd></div>
         </dl>
+        <dl class="mod-we-result-extra">
+          <div><dt>吞噬垃圾</dt><dd id="mod-we-result-junk">0 件</dd></div>
+          <div><dt>吞掉 BOSS</dt><dd id="mod-we-result-boss">0 / 4</dd></div>
+          <div><dt>受击次数</dt><dd id="mod-we-result-hits">0 次</dd></div>
+          <div><dt>吞掉边缘</dt><dd id="mod-we-result-edges">0 / 32</dd></div>
+        </dl>
+        <p class="mod-we-result-codex">图鉴收录 <b id="mod-we-result-codex">0 / 18</b></p>
         <p class="mod-we-dialog-copy">深渊数据流已归你所有，最高纪录已更新到本机。</p>
         <div class="mod-we-dialog-actions">
           <button class="mod-we-btn mod-we-btn--primary" id="mod-we-again" type="button">再吞一局</button>
           <button class="mod-we-btn mod-we-btn--ghost" id="mod-we-to-standby" type="button">返回待机</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="mod-we-dialog mod-we-codex-dialog" id="mod-we-codex-dialog" aria-labelledby="mod-we-codex-title">
+      <div class="mod-we-codex-panel">
+        <header class="mod-we-codex-head">
+          <div>
+            <p class="mod-we-dialog-kicker">DATA_BANK // ARCHIVE</p>
+            <h2 class="mod-we-dialog-title" id="mod-we-codex-title">吞噬图鉴</h2>
+          </div>
+          <button class="mod-we-iconbtn mod-we-codex-close" id="mod-we-codex-close" type="button" aria-label="关闭图鉴">×</button>
+        </header>
+        <div class="mod-we-codex-progress"><span>已收录</span><b id="mod-we-codex-count">0 / 18</b></div>
+        <div class="mod-we-codex-tabs" role="tablist" aria-label="图鉴分类">
+          <button class="mod-we-codex-tab is-active" id="mod-we-codex-tab-junk" type="button" role="tab" aria-selected="true" data-tab="junk">小垃圾 <span id="mod-we-codex-junk-count">0/14</span></button>
+          <button class="mod-we-codex-tab" id="mod-we-codex-tab-boss" type="button" role="tab" aria-selected="false" data-tab="boss">BOSS <span id="mod-we-codex-boss-count">0/4</span></button>
+        </div>
+        <div class="mod-we-codex-body">
+          <section class="mod-we-codex-detail" id="mod-we-codex-detail" hidden aria-live="polite"></section>
+          <div class="mod-we-codex-grid" id="mod-we-codex-grid" role="tabpanel"></div>
         </div>
       </div>
     </dialog>
@@ -165,13 +269,22 @@ export function mount(container) {
     pause: $('#mod-we-pause'), sound: $('#mod-we-sound'), vibrate: $('#mod-we-vibrate'),
     start: $('#mod-we-start'), standby: $('#mod-we-standby'),
     standbyBest: $('#mod-we-standby-best'), standbyStage: $('#mod-we-standby-stage'),
+    standbyCodex: $('#mod-we-standby-codex'), pauseCodex: $('#mod-we-pause-codex'),
     hint: $('#mod-we-hint'), feed: $('#mod-we-feed'),
+    bossAlert: $('#mod-we-bossalert'), bossAlertName: $('#mod-we-bossalert-name'),
     overload: $('#mod-we-overload'), overloadRows: $('#mod-we-overload-rows'),
     stamp: $('#mod-we-stamp'), stampName: $('#mod-we-stamp-name'),
     pauseDialog: $('#mod-we-pause-dialog'), resume: $('#mod-we-resume'), pauseRestart: $('#mod-we-pause-restart'),
     restartDialog: $('#mod-we-restart-dialog'), restartCancel: $('#mod-we-restart-cancel'), restartConfirm: $('#mod-we-restart-confirm'),
     resultDialog: $('#mod-we-result-dialog'), resultMass: $('#mod-we-result-mass'), resultStage: $('#mod-we-result-stage'), resultTime: $('#mod-we-result-time'),
-    again: $('#mod-we-again'), toStandby: $('#mod-we-to-standby')
+    resultRank: $('#mod-we-result-rank'), resultRecord: $('#mod-we-result-record'),
+    resultJunk: $('#mod-we-result-junk'), resultBoss: $('#mod-we-result-boss'), resultHits: $('#mod-we-result-hits'),
+    resultEdges: $('#mod-we-result-edges'), resultCodex: $('#mod-we-result-codex'),
+    again: $('#mod-we-again'), toStandby: $('#mod-we-to-standby'),
+    codexDialog: $('#mod-we-codex-dialog'), codexClose: $('#mod-we-codex-close'),
+    codexCount: $('#mod-we-codex-count'), codexJunkCount: $('#mod-we-codex-junk-count'), codexBossCount: $('#mod-we-codex-boss-count'),
+    codexTabJunk: $('#mod-we-codex-tab-junk'), codexTabBoss: $('#mod-we-codex-tab-boss'),
+    codexGrid: $('#mod-we-codex-grid'), codexDetail: $('#mod-we-codex-detail')
   };
   const controller = new AbortController();
   const { signal } = controller;
@@ -183,6 +296,7 @@ export function mount(container) {
   let soundOn = store.sound;
   let vibrateOn = store.vibrate;
   const evolutions = new Set(store.evolutions);
+  const codex = store.codex;
   let bestMass = store.bestMass;
   let bestStage = store.bestStage;
 
@@ -221,6 +335,20 @@ export function mount(container) {
   let cinematic = null;
   let edgePhase = false;
   let edges = [];
+  let finalUnlocked = false;
+  let boss = null;
+  let bossIndex = 0;
+  let bossSpawnDelay = 1.0;
+  let bossWarning = null;
+  let bossProjectiles = [];
+  let bossPulses = [];
+  let bossWarnSide = 0;
+  let stats = { junkCount: 0, bossesEaten: 0, hits: 0, edgeChunks: 0, overloads: 0, evolved: 0, newBestMass: false, newBestStage: false };
+  let codexTab = 'junk';
+  let codexSelected = null;
+  let codexReturnPause = false;
+  let codexOpener = null;
+  let scrollLockPrev = '';
   let dragging = false;
   let pointerId = null;
   let pointer = { x: 0, y: 0 };
@@ -283,6 +411,18 @@ export function mount(container) {
         this.tone(220, 0.16, 'square', 0.12, 300, 0.55);
       } else if (name === 'edge') this.tone(680, 0.09, 'square', 0.12, 420);
       else if (name === 'finish') { this.tone(392, 0.18, 'square', 0.14); this.tone(523, 0.18, 'square', 0.14, 0, 0.14); this.tone(659, 0.36, 'square', 0.16, 0, 0.28); }
+      else if (name === 'warning') {
+        this.tone(520, 0.14, 'square', 0.11, 380);
+        this.tone(520, 0.14, 'square', 0.11, 380, 0.24);
+        this.tone(110, 0.3, 'sawtooth', 0.08, 90);
+      } else if (name === 'unlock') {
+        this.tone(260, 0.16, 'triangle', 0.16, 520);
+        this.tone(520, 0.18, 'square', 0.09, 780, 0.1);
+      } else if (name === 'boss') {
+        this.tone(82, 0.42, 'sawtooth', 0.2, 46);
+        this.tone(330, 0.16, 'square', 0.12, 660, 0.06);
+        this.tone(660, 0.24, 'triangle', 0.12, 880, 0.2);
+      } else if (name === 'telegraph') this.tone(220, 0.12, 'square', 0.08, 320);
       else if (name === 'tick') this.tone(880, 0.04, 'square', 0.06);
     },
     suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
@@ -302,7 +442,8 @@ export function mount(container) {
 
   function saveStore() {
     writeJSON(STORAGE_KEY, {
-      bestMass, bestStage, sound: soundOn, vibrate: vibrateOn, evolutions: [...evolutions]
+      bestMass, bestStage, sound: soundOn, vibrate: vibrateOn, evolutions: [...evolutions],
+      codex: { junk: codex.junk, bosses: codex.bosses }
     });
   }
 
@@ -419,6 +560,574 @@ export function mount(container) {
     }
   }
 
+  /* ---------------- 图鉴（小垃圾 + BOSS） ---------------- */
+  function makeEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function codexJunkSeen() { return CODEX_JUNK_ORDER.filter((k) => codex.junk[k] && codex.junk[k].seen).length; }
+  function codexBossSeen() { return BOSS_ORDER.filter((k) => codex.bosses[k] && codex.bosses[k].seen).length; }
+  function codexTotal() { return codexJunkSeen() + codexBossSeen(); }
+
+  function recordJunk(type) {
+    if (!ITEM_DEFS[type]) return;
+    const row = codex.junk[type];
+    if (row) row.count += 1;
+    else codex.junk[type] = { seen: true, count: 1, firstAt: todayStr() };
+    saveStore();
+    if (els.codexDialog.open) renderCodex();
+  }
+
+  function recordBossCodex(def, sec) {
+    const row = codex.bosses[def.id];
+    const isNew = !row;
+    if (row) {
+      row.count += 1;
+      if (sec > 0 && (row.bestSec === null || sec < row.bestSec)) row.bestSec = Number(sec.toFixed(2));
+    } else {
+      codex.bosses[def.id] = { seen: true, count: 1, bestSec: sec > 0 ? Number(sec.toFixed(2)) : null };
+    }
+    saveStore();
+    if (els.codexDialog.open) renderCodex();
+    return isNew;
+  }
+
+  function codexCardSub(kind, key, seen) {
+    if (kind === 'boss') {
+      const def = BOSS_DEFS[key];
+      return seen ? `+${def.reward || 0} // ${def.actionName}` : 'BOSS // 未遭遇';
+    }
+    const def = ITEM_DEFS[key];
+    return key === 'hazard' ? '不可吞 // 撞击障碍' : `+${def.mass} MASS`;
+  }
+
+  function renderCodexGrid() {
+    els.codexGrid.replaceChildren();
+    const kind = codexTab;
+    const keys = kind === 'boss' ? BOSS_ORDER : CODEX_JUNK_ORDER;
+    const seenMap = kind === 'boss' ? codex.bosses : codex.junk;
+    keys.forEach((key) => {
+      const seen = Boolean(seenMap[key] && seenMap[key].seen);
+      const isBoss = kind === 'boss';
+      const meta = isBoss ? BOSS_DEFS[key] : ITEM_DEFS[key];
+      const btn = makeEl('button', `mod-we-codex-card${seen ? '' : ' is-locked'}`);
+      btn.type = 'button';
+      btn.dataset.key = key;
+      btn.dataset.kind = kind;
+      btn.setAttribute('aria-label', seen ? `${meta.name}` : `${isBoss ? 'BOSS' : '小垃圾'} 未收录`);
+      const thumb = makeEl('span', 'mod-we-codex-thumb');
+      const cv = document.createElement('canvas');
+      cv.width = 56; cv.height = 56;
+      cv.className = 'mod-we-codex-canvas';
+      thumb.appendChild(cv);
+      drawCodexIcon(cv, isBoss ? 'boss' : 'junk', key);
+      const name = makeEl('b', 'mod-we-codex-name', seen ? meta.name : '???');
+      const sub = makeEl('span', 'mod-we-codex-sub', codexCardSub(kind, key, seen));
+      btn.append(thumb, name, sub);
+      if (seen) {
+        const count = seenMap[key].count || 1;
+        const badge = makeEl('span', 'mod-we-codex-badge', kind === 'boss' ? `×${count}` : (key === 'hazard' ? `撞 ${count}` : `×${count}`));
+        btn.appendChild(badge);
+      }
+      btn.addEventListener('click', () => {
+        codexSelected = { kind, key };
+        renderCodexDetail();
+        els.codexDetail.scrollIntoView({ block: 'nearest' });
+      }, { signal });
+      els.codexGrid.appendChild(btn);
+    });
+  }
+
+  function renderCodexDetail() {
+    const box = els.codexDetail;
+    box.replaceChildren();
+    if (!codexSelected) { box.hidden = true; return; }
+    const { kind, key } = codexSelected;
+    const isBoss = kind === 'boss';
+    const meta = isBoss ? BOSS_DEFS[key] : ITEM_DEFS[key];
+    const row = isBoss ? codex.bosses[key] : codex.junk[key];
+    const seen = Boolean(row && row.seen);
+    box.hidden = false;
+    const head = makeEl('div', 'mod-we-codex-detail-head');
+    const big = document.createElement('canvas');
+    big.width = 72; big.height = 72;
+    big.className = `mod-we-codex-canvas mod-we-codex-detail-canvas${seen ? '' : ' is-locked'}`;
+    drawCodexIcon(big, isBoss ? 'boss' : 'junk', key);
+    const info = makeEl('div', 'mod-we-codex-detail-info');
+    info.appendChild(makeEl('b', 'mod-we-codex-detail-name', seen ? meta.name : '???'));
+    info.appendChild(makeEl('span', 'mod-we-codex-detail-code', seen ? meta.code : (isBoss ? 'BOSS // UNKNOWN' : 'JUNK // UNKNOWN')));
+    const back = makeEl('button', 'mod-we-codex-back', '× 返回列表');
+    back.type = 'button';
+    back.addEventListener('click', () => { codexSelected = null; renderCodexDetail(); }, { signal });
+    head.append(big, info, back);
+
+    const lines = [];
+    if (isBoss) {
+      lines.push(`解锁条件：${seen ? '已解锁' : meta.unlockText}`);
+      lines.push(`吞噬奖励：${meta.reward > 0 ? `+${meta.reward} 质量` : '最终结算'}`);
+      lines.push(`专属动作：${meta.actionName} — ${meta.actionText}`);
+      if (seen) {
+        lines.push(`已吞噬 ${row.count || 1} 次${row.bestSec ? ` · 最快 ${row.bestSec.toFixed(1)}s` : ''}`);
+        lines.push(BOSS_FLAVOR[key] || '');
+      } else {
+        lines.push('尚未吞噬：先满足解锁条件，再把它吞进肚子。');
+      }
+    } else {
+      if (key === 'hazard') {
+        lines.push('类型：不可吞障碍 · 撞击 −2 质量并短暂无敌');
+        lines.push(seen ? `已撞击 ${row.count || 1} 次` : '在深海垃圾场撞一次即可收录。');
+      } else {
+        lines.push(`质量：+${meta.mass} MASS`);
+        if (seen) {
+          lines.push(`已吞噬 ${row.count || 1} 次${row.firstAt ? ` · 首次 ${row.firstAt}` : ''}`);
+          lines.push(JUNK_FLAVOR[key] || '');
+        } else {
+          lines.push('尚未吞噬：在深海垃圾场吞掉一次即可收录。');
+        }
+      }
+      if (seen && JUNK_FLAVOR[key] && key !== 'hazard') lines.push('');
+    }
+    const text = makeEl('p', 'mod-we-codex-detail-text');
+    text.innerHTML = '';
+    lines.filter((x) => x !== undefined && x !== null).forEach((line) => {
+      if (!line) return;
+      const p = makeEl('p', '', line);
+      p.style.margin = '0';
+      text.appendChild(p);
+    });
+    const wrap = makeEl('div', 'mod-we-codex-detail-body');
+    wrap.append(head, text);
+    box.appendChild(wrap);
+  }
+
+  function renderCodex() {
+    const total = codexTotal();
+    els.codexCount.textContent = `${total} / 18`;
+    els.codexJunkCount.textContent = `${codexJunkSeen()}/14`;
+    els.codexBossCount.textContent = `${codexBossSeen()}/4`;
+    const isJunk = codexTab === 'junk';
+    els.codexTabJunk.classList.toggle('is-active', isJunk);
+    els.codexTabBoss.classList.toggle('is-active', !isJunk);
+    els.codexTabJunk.setAttribute('aria-selected', String(isJunk));
+    els.codexTabBoss.setAttribute('aria-selected', String(!isJunk));
+    renderCodexGrid();
+    renderCodexDetail();
+  }
+
+  function openCodex(opener, fromPause) {
+    if (els.codexDialog.open) return;
+    codexOpener = opener || null;
+    codexReturnPause = Boolean(fromPause);
+    if (fromPause && els.pauseDialog.open) els.pauseDialog.close();
+    codexTab = 'junk';
+    codexSelected = null;
+    renderCodex();
+    scrollLockPrev = document.documentElement.style.overflow || '';
+    document.documentElement.style.overflow = 'hidden';
+    if (!els.codexDialog.open) els.codexDialog.showModal();
+    els.codexClose.focus({ preventScroll: true });
+  }
+
+  function closeCodex() {
+    if (!els.codexDialog.open) return;
+    els.codexDialog.close();
+    document.documentElement.style.overflow = scrollLockPrev || '';
+    scrollLockPrev = '';
+    const opener = codexOpener;
+    const backPause = codexReturnPause && state === 'paused';
+    codexOpener = null;
+    codexReturnPause = false;
+    if (backPause) {
+      if (!els.pauseDialog.open) els.pauseDialog.showModal();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    } else if (opener && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+    }
+  }
+
+  /* ---------------- BOSS 系统 ---------------- */
+  function isBossUnlockable(def) {
+    return def.unlockStage >= 4 ? finalUnlocked : stageIndex >= def.unlockStage;
+  }
+
+  function hideBossAlert() {
+    if (els.bossAlert) els.bossAlert.hidden = true;
+    delete root.dataset.bossSide;
+  }
+
+  function startBossWarning() {
+    if (boss || bossWarning) return;
+    const id = BOSS_ORDER[bossIndex];
+    if (!id) return;
+    const def = BOSS_DEFS[id];
+    bossWarnSide = Math.floor(Math.random() * 4);
+    bossWarning = { id, t: BOSS_WARN_TIME };
+    els.bossAlert.dataset.side = String(bossWarnSide);
+    els.bossAlertName.textContent = `BOSS INBOUND // ${def.code}`;
+    els.bossAlert.hidden = false;
+    root.dataset.bossSide = String(bossWarnSide);
+    audio.cue('warning');
+    vibrate([25, 40, 25]);
+  }
+
+  function spawnBoss(id, side) {
+    const def = BOSS_DEFS[id];
+    if (!def) return;
+    const r = def.radius * scale;
+    const margin = r + 8;
+    const toX = clamp(rand(viewW * 0.28, viewW * 0.72), margin, viewW - margin);
+    const toY = clamp(rand(viewH * 0.24, viewH * 0.5), r * 1.35 + 8, Math.max(r * 1.35 + 8, viewH - r - 40));
+    let fromX = toX;
+    let fromY = toY;
+    if (side === 0) { fromX = rand(viewW * 0.25, viewW * 0.75); fromY = -r * 1.5 - 8; }
+    else if (side === 1) { fromX = viewW + r * 1.5 + 8; fromY = rand(viewH * 0.2, viewH * 0.55); }
+    else if (side === 2) { fromX = rand(viewW * 0.25, viewW * 0.75); fromY = viewH + r * 1.5 + 8; }
+    else { fromX = -r * 1.5 - 8; fromY = rand(viewH * 0.2, viewH * 0.55); }
+    boss = {
+      id, def, r, x: fromX, y: fromY, tx: toX, ty: toY, vx: 0, vy: 0, facing: fromX > toX ? -1 : 1,
+      phase: 'entering', phaseT: 0, enterDur: reducedMotion ? 0.08 : BOSS_ENTER_TIME,
+      fromX, fromY, toX, toY, locked: true, action: 'idle', actionT: 0, actionDur: 0, cooldown: def.firstCooldown,
+      shieldT: 0, shieldAngle: 0, dirX: 0, dirY: 0, retarget: 0, seed: Math.random() * 6.28,
+      spawnedAt: 0, actionHit: false
+    };
+  }
+
+  function refreshBossUnlock() {
+    if (!boss || !boss.locked || boss.phase !== 'active') return;
+    if (!isBossUnlockable(boss.def)) return;
+    boss.locked = false;
+    boss.action = 'idle';
+    boss.actionT = 0;
+    boss.actionDur = 0;
+    boss.shieldT = 0;
+    boss.vx = 0;
+    boss.vy = 0;
+    boss.cooldown = Math.max(boss.cooldown, 0.9);
+    boss.retarget = 0;
+    bossProjectiles.forEach((p) => { p.hostile = false; });
+    bossPulses.forEach((p) => { p.hostile = false; });
+    pushFeed('ARMOR_BREAK // 可吞噬', null);
+    pushFloat(boss.x, boss.y - boss.r - 12, 'ARMOR BREAK', C.yellow);
+    spawnBurst(boss.x, boss.y, 12, [C.yellow, C.cyan, C.white]);
+    audio.cue('unlock');
+    vibrate([18, 24]);
+  }
+
+  function spawnBossSpores(b, count, hostile) {
+    const speed = 90 * scale;
+    const base = b.shieldAngle;
+    for (let i = 0; i < count; i += 1) {
+      const off = count === 1 ? 0 : (i - 1) * 0.32;
+      const ang = base + off;
+      bossProjectiles.push({
+        x: b.x + Math.cos(ang) * b.r * 0.92, y: b.y + Math.sin(ang) * b.r * 0.92,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+        r: 6 * scale, life: 4, maxLife: 4, hostile
+      });
+    }
+    if (bossProjectiles.length > 3) bossProjectiles = bossProjectiles.slice(-3);
+  }
+
+  function startBossAction(b) {
+    const locked = b.locked;
+    if (b.id === 'angler') {
+      const dx = player.x - b.x;
+      const dy = player.y - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      b.dirX = dx / d; b.dirY = dy / d;
+      b.facing = b.dirX < 0 ? -1 : 1;
+      b.action = 'chargeTele'; b.actionT = locked ? 0.8 : 1.1; b.actionDur = b.actionT;
+      b.cooldown = b.def.cooldown;
+      audio.cue('telegraph');
+    } else if (b.id === 'shark') {
+      b.action = 'suctionTele'; b.actionT = 0.4; b.actionDur = 0.4;
+      b.cooldown = b.def.cooldown;
+      b.actionHit = false;
+      audio.cue('telegraph');
+    } else if (b.id === 'kraken') {
+      b.shieldAngle = Math.atan2(player.y - b.y, player.x - b.x);
+      b.facing = Math.cos(b.shieldAngle) < 0 ? -1 : 1;
+      b.action = 'shieldTele'; b.actionT = 0.7; b.actionDur = 0.7;
+      b.cooldown = b.def.cooldown;
+      audio.cue('telegraph');
+    } else {
+      b.action = 'glitchTele'; b.actionT = 0.4; b.actionDur = 0.4;
+      b.cooldown = locked ? b.def.cooldown : 7.0;
+      audio.cue('telegraph');
+    }
+  }
+
+  function updateBossAction(b, dt) {
+    const locked = b.locked;
+    b.actionT -= dt;
+    if (b.action === 'chargeTele') {
+      const elapsedTele = b.actionDur - b.actionT;
+      // 瞄准线在预警开始锁定玩家方向；末段闪红
+      if (b.actionT <= 0) {
+        b.action = 'charge'; b.actionT = locked ? 0.45 : 0.55; b.actionDur = b.actionT;
+        const sp = (locked ? 360 : 210) * scale;
+        b.vx = b.dirX * sp; b.vy = b.dirY * sp;
+        audio.cue('telegraph');
+      }
+    } else if (b.action === 'charge') {
+      const nx = b.x + b.vx * dt;
+      const ny = b.y + b.vy * dt;
+      const margin = b.r * 0.85;
+      const hitWall = nx < margin || nx > viewW - margin || ny < margin || ny > viewH - margin;
+      b.x = clamp(nx, margin, viewW - margin);
+      b.y = clamp(ny, margin, viewH - margin);
+      if (hitWall || b.actionT <= 0) {
+        b.action = 'stunned'; b.actionT = locked ? 1.2 : 1.8; b.actionDur = b.actionT; b.vx = 0; b.vy = 0;
+      }
+    } else if (b.action === 'stunned') {
+      b.vx = 0; b.vy = 0;
+      if (b.actionT <= 0) { b.action = 'idle'; b.retarget = 0.6; }
+    } else if (b.action === 'suctionTele') {
+      if (b.actionT <= 0) { b.action = 'suction'; b.actionT = 1.2; b.actionDur = 1.2; b.actionHit = false; }
+    } else if (b.action === 'suction') {
+      if (locked) {
+        const dx = b.x - player.x;
+        const dy = b.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 120 * scale) {
+          const pull = 7 * player.r * 0.45 * dt;
+          player.x = clamp(player.x + (dx / d) * pull, player.r * 0.7, viewW - player.r * 0.7);
+          player.y = clamp(player.y + (dy / d) * pull, player.r * 0.7, viewH - player.r * 0.7);
+        }
+      } else {
+        for (const it of items) {
+          if (it.hazard) continue;
+          const dx = b.x - it.x;
+          const dy = b.y - it.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d < 120 * scale) { it.x += (dx / d) * 40 * scale * dt; it.y += (dy / d) * 40 * scale * dt; }
+        }
+      }
+      if (b.actionT <= 0) { b.action = 'idle'; b.retarget = 0.6; }
+    } else if (b.action === 'shieldTele') {
+      if (b.actionT <= 0) {
+        b.action = 'shield'; b.shieldT = locked ? 1.5 : 0.6; b.actionT = b.shieldT; b.actionDur = b.shieldT;
+        spawnBossSpores(b, locked ? 3 : 1, locked);
+      }
+    } else if (b.action === 'shield') {
+      b.shieldT = Math.max(0, b.actionT);
+      if (b.actionT <= 0) { b.action = 'idle'; b.shieldT = 0; b.retarget = 0.8; }
+    } else if (b.action === 'glitchTele') {
+      if (b.actionT <= 0) {
+        const anchors = [
+          { x: viewW * 0.5, y: b.r + 22 * scale },
+          { x: viewW - b.r - 18 * scale, y: viewH * 0.5 },
+          { x: viewW * 0.5, y: viewH - b.r - 34 * scale },
+          { x: b.r + 18 * scale, y: viewH * 0.5 }
+        ];
+        const far = anchors.filter((a) => Math.hypot(a.x - player.x, a.y - player.y) > 70 * scale);
+        const a = pick(far.length ? far : anchors);
+        if (locked) bossPulses.push({ x: b.x, y: b.y, r: 10 * scale, max: 110 * scale, life: 0.9, maxLife: 0.9, hit: false, hostile: true });
+        spawnBurst(b.x, b.y, 8, [C.purple, C.cyan, C.red]);
+        b.x = clamp(a.x, b.r + 6, viewW - b.r - 6);
+        b.y = clamp(a.y, b.r + 6, viewH - b.r - 30);
+        b.tx = b.x; b.ty = b.y;
+        spawnBurst(b.x, b.y, 8, [C.purple, C.cyan]);
+        audio.cue('telegraph');
+        if (!locked) { b.action = 'exposed'; b.actionT = 0.8; b.actionDur = 0.8; }
+        else { b.action = 'idle'; b.retarget = 0.7; }
+      }
+    } else if (b.action === 'exposed') {
+      b.vx = 0; b.vy = 0;
+      if (b.actionT <= 0) { b.action = 'idle'; b.cooldown = 7.0; b.retarget = 0.6; }
+    }
+  }
+
+  function updateBossSpawn(dt) {
+    if (boss) return;
+    if (bossWarning) {
+      bossWarning.t -= dt;
+      if (bossWarning.t <= 0) {
+        const id = bossWarning.id;
+        const side = bossWarnSide;
+        bossWarning = null;
+        hideBossAlert();
+        spawnBoss(id, side);
+      }
+      return;
+    }
+    if (bossIndex >= BOSS_ORDER.length) return;
+    bossSpawnDelay -= dt;
+    if (bossSpawnDelay <= 0) startBossWarning();
+  }
+
+  function updateBossProjectiles(dt) {
+    for (let i = bossProjectiles.length - 1; i >= 0; i -= 1) {
+      const p = bossProjectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.x < -30 || p.x > viewW + 30 || p.y < -30 || p.y > viewH + 30) {
+        bossProjectiles.splice(i, 1);
+        continue;
+      }
+      const d = Math.hypot(player.x - p.x, player.y - p.y);
+      if (d < player.r + p.r) {
+        const hostileNow = p.hostile && boss && boss.locked;
+        if (hostileNow && invuln <= 0) {
+          if (hitPlayer(p.x, p.y, 'SPORE_HIT')) {
+            spawnBurst(p.x, p.y, 6, [C.purple, C.red]);
+            bossProjectiles.splice(i, 1);
+          }
+        } else if (!hostileNow) {
+          spawnAbsorb(p.x, p.y, 3, [C.purple, C.cyan]);
+          bossProjectiles.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function updateBossPulses(dt) {
+    for (let i = bossPulses.length - 1; i >= 0; i -= 1) {
+      const p = bossPulses[i];
+      p.life -= dt;
+      const progress = 1 - p.life / p.maxLife;
+      p.r = p.max * (0.25 + 0.75 * clamp(progress, 0, 1));
+      if (p.hostile && boss && boss.locked && !p.hit && invuln <= 0) {
+        const d = Math.hypot(player.x - p.x, player.y - p.y);
+        if (d < p.r + player.r * 0.5 && d > Math.max(0, p.r - player.r * 1.2)) {
+          if (hitPlayer(p.x, p.y, 'EDGE_PULSE')) p.hit = true;
+        }
+      }
+      if (p.life <= 0) bossPulses.splice(i, 1);
+    }
+  }
+
+  function updateBoss(dt) {
+    updateBossSpawn(dt);
+    updateBossProjectiles(dt);
+    updateBossPulses(dt);
+    if (!boss) return;
+    const b = boss;
+    const def = b.def;
+    if (b.phase === 'entering') {
+      b.phaseT += dt / b.enterDur;
+      const k = clamp(b.phaseT, 0, 1);
+      const e = reducedMotion ? 1 : 1 - (1 - k) * (1 - k);
+      b.x = b.fromX + (b.toX - b.fromX) * e;
+      b.y = b.fromY + (b.toY - b.fromY) * e;
+      if (k >= 1) {
+        b.phase = 'active';
+        b.x = b.toX; b.y = b.toY; b.tx = b.toX; b.ty = b.toY;
+        b.spawnedAt = elapsed;
+        b.retarget = rand(1.0, 1.8);
+        refreshBossUnlock();
+      }
+      return;
+    }
+    if (b.locked && isBossUnlockable(def)) refreshBossUnlock();
+    if (b.action === 'idle') {
+      b.cooldown -= dt;
+      b.retarget -= dt;
+      const margin = b.r + 8;
+      if (b.retarget <= 0 || Math.hypot(b.x - b.tx, b.y - b.ty) < 6 * scale) {
+        b.tx = rand(margin, Math.max(margin, viewW - margin));
+        b.ty = rand(b.r + 10, Math.max(b.r + 10, viewH - b.r - 34));
+        b.retarget = rand(1.3, 2.3);
+      }
+      const dx = b.tx - b.x;
+      const dy = b.ty - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const sp = def.speed * scale * (b.locked ? 1 : 0.86);
+      if (d > 2) {
+        b.vx = (dx / d) * sp; b.vy = (dy / d) * sp;
+        b.x = clamp(b.x + b.vx * dt, margin, Math.max(margin, viewW - margin));
+        b.y = clamp(b.y + b.vy * dt, b.r + 10, Math.max(b.r + 10, viewH - b.r - 34));
+        if (Math.abs(b.vx) > 4 * scale) b.facing = b.vx < 0 ? -1 : 1;
+      } else { b.vx = 0; b.vy = 0; }
+      if (b.cooldown <= 0) startBossAction(b);
+    } else {
+      updateBossAction(b, dt);
+    }
+    // 与主角碰撞 / 吞噬
+    const dxp = player.x - b.x;
+    const dyp = player.y - b.y;
+    const dist = Math.hypot(dxp, dyp) || 0.001;
+    if (!b.locked) {
+      if (b.id === 'kraken' && b.action === 'shield' && b.shieldT > 0) {
+        const front = dxp * Math.cos(b.shieldAngle) + dyp * Math.sin(b.shieldAngle) > 0;
+        if (front && dist < b.r * 1.28 + player.r) {
+          const nx = dxp / dist;
+          const ny = dyp / dist;
+          player.x = clamp(player.x + nx * player.r * 1.25, player.r, viewW - player.r);
+          player.y = clamp(player.y + ny * player.r * 1.25, player.r, viewH - player.r);
+          return;
+        }
+      }
+      if (dist < player.r + b.r * 0.68) { eatBoss(); return; }
+    } else if (invuln <= 0 && dist < player.r + b.r * 0.58) {
+      hitPlayer(b.x, b.y, `${def.code} COLLISION`);
+    }
+  }
+
+  function eatBoss() {
+    if (!boss) return;
+    const b = boss;
+    const def = b.def;
+    const sec = b.spawnedAt > 0 ? Math.max(0.1, elapsed - b.spawnedAt) : 0;
+    boss = null;
+    bossProjectiles = [];
+    bossPulses = [];
+    spawnBurst(b.x, b.y, 24, [C.cyan, C.yellow, C.purple, C.red, C.white]);
+    spawnAbsorb(b.x, b.y, 10, C.cyan);
+    pushFloat(b.x, b.y - b.r - 12, def.reward > 0 ? `+${def.reward}` : 'CORE DOWN', C.yellow);
+    pushFeed(`BOSS_CONSUMED // ${def.code}`, def.reward > 0 ? def.reward : null);
+    pushShockwave(b.x, b.y);
+    audio.cue('boss');
+    vibrate([30, 30, 60]);
+    const isNew = recordBossCodex(def, sec);
+    if (isNew) pushFeed(`NEW CODEX // ${def.code}`, null);
+    stats.bossesEaten += 1;
+    bossIndex += 1;
+    if (def.id === 'overlord') {
+      finishGame();
+      return;
+    }
+    if (def.reward > 0) addMass(def.reward);
+    bossSpawnDelay = 0.35;
+  }
+
+  function hitPlayer(sourceX, sourceY, feedCode) {
+    if (invuln > 0) return false;
+    const dx = player.x - sourceX;
+    const dy = player.y - sourceY;
+    const d = Math.hypot(dx, dy) || 1;
+    const push = player.r * 1.7;
+    player.x = clamp(player.x + (dx / d) * push, player.r, viewW - player.r);
+    player.y = clamp(player.y + (dy / d) * push, player.r, viewH - player.r);
+    player.tx = player.x;
+    player.ty = player.y;
+    invuln = 0.6;
+    flashHit = 0.25;
+    stats.hits += 1;
+    const floor = STAGES[stageIndex].threshold;
+    mass = Math.max(floor, mass - 2);
+    updateHud();
+    spawnBurst(player.x, player.y, 8, [C.red, C.redDark]);
+    pushFloat(player.x, player.y - player.r - 8, '-2', C.red);
+    pushFeed(feedCode, -2);
+    audio.cue('hit');
+    vibrate([25, 30, 25]);
+    root.classList.remove('is-hit');
+    void root.offsetWidth;
+    root.classList.add('is-hit');
+    return true;
+  }
+
   /* ---------------- 特效对象池 ---------------- */
   function isCompactField() { return viewW <= 520 || viewH < 420; }
   function maxParticles() { return isCompactField() ? PARTICLES_MOBILE : PARTICLES_DESKTOP; }
@@ -505,6 +1214,8 @@ export function mount(container) {
     const item = items[index];
     const def = ITEM_DEFS[item.type];
     items.splice(index, 1);
+    stats.junkCount += 1;
+    recordJunk(item.type);
     spawnAbsorb(item.x, item.y, item.type === 'errorwin' ? 7 : 5, item.type === 'errorwin' ? C.red : C.cyan);
     spawnBurst(player.x, player.y, 3, [C.cyan, C.cyanLight]);
     pushFloat(item.x, item.y, `+${def.mass}`, C.yellow);
@@ -527,6 +1238,8 @@ export function mount(container) {
 
   function advanceToStage(next) {
     stageIndex = next;
+    stats.evolved += 1;
+    if (next >= 2) stats.overloads += 1;
     evolutions.add(STAGES[next].key);
     saveStore();
     updateHud();
@@ -572,6 +1285,7 @@ export function mount(container) {
       }, reducedMotion ? 900 : 220);
       timers.add(t);
     }
+    if (state === 'active') refreshBossUnlock();
     if (state === 'active' && stageIndex === STAGES.length - 1) startEdgePhase();
   }
 
@@ -617,6 +1331,7 @@ export function mount(container) {
           spawnBurst(cx, cy, 6, [C.cyan, C.red, C.yellow]);
           pushFloat(cx, cy, '+3', C.yellow);
           pushFeed('EDGE_CHUNK', 3);
+          stats.edgeChunks += 1;
           mass += 3;
           audio.cue('edge');
           vibrate(14);
@@ -624,7 +1339,12 @@ export function mount(container) {
         }
       }
     }
-    if (remaining <= 0) finishGame();
+    if (remaining <= 0 && !finalUnlocked) {
+      finalUnlocked = true;
+      pushFeed('CORE_EXPOSED // 最终 BOSS 破防', null);
+      audio.cue('unlock');
+      refreshBossUnlock();
+    }
   }
 
   /* ---------------- 对局流程 ---------------- */
@@ -645,6 +1365,16 @@ export function mount(container) {
     cinematic = null;
     edgePhase = false;
     edges = [];
+    finalUnlocked = false;
+    boss = null;
+    bossIndex = 0;
+    bossSpawnDelay = 1.0;
+    bossWarning = null;
+    bossProjectiles = [];
+    bossPulses = [];
+    codexSelected = null;
+    stats = { junkCount: 0, bossesEaten: 0, hits: 0, edgeChunks: 0, overloads: 0, evolved: 0, newBestMass: false, newBestStage: false };
+    hideBossAlert();
     delete root.dataset.edge;
     delete root.dataset.cinematic;
     root.classList.remove('is-overload', 'is-evolve', 'is-hit');
@@ -676,6 +1406,7 @@ export function mount(container) {
     if (els.pauseDialog.open) els.pauseDialog.close();
     if (els.restartDialog.open) els.restartDialog.close();
     if (els.resultDialog.open) els.resultDialog.close();
+    if (els.codexDialog.open) closeCodex();
     els.standby.hidden = true;
     els.pause.setAttribute('aria-pressed', 'false');
     resetRun();
@@ -750,14 +1481,36 @@ export function mount(container) {
     rafId = 0;
     setState('over');
     delete root.dataset.edge;
+    hideBossAlert();
+    boss = null;
+    bossWarning = null;
+    bossProjectiles = [];
+    bossPulses = [];
     const finalMass = Math.floor(mass);
+    const prevBestMass = bestMass;
+    const prevBestStage = bestStage;
+    stats.newBestMass = finalMass > prevBestMass;
+    stats.newBestStage = stageIndex > prevBestStage;
     if (finalMass > bestMass) bestMass = finalMass;
     if (stageIndex > bestStage) bestStage = stageIndex;
     saveStore();
     updateHud();
+    const rank = stats.hits === 0 ? 'S' : stats.hits <= 2 ? 'A' : 'B';
+    els.resultRank.textContent = `RANK ${rank}`;
+    els.resultRank.dataset.rank = rank;
+    const recBits = [];
+    if (stats.newBestMass) recBits.push('最高质量');
+    if (stats.newBestStage) recBits.push('最高形态');
+    els.resultRecord.hidden = recBits.length === 0;
+    els.resultRecord.textContent = recBits.length ? `NEW RECORD // ${recBits.join(' + ')}` : '';
     els.resultMass.textContent = String(finalMass);
     els.resultStage.textContent = STAGES[stageIndex].name;
     els.resultTime.textContent = `${elapsed.toFixed(1)}s`;
+    els.resultJunk.textContent = `${stats.junkCount} 件`;
+    els.resultBoss.textContent = `${stats.bossesEaten} / 4`;
+    els.resultHits.textContent = `${stats.hits} 次`;
+    els.resultEdges.textContent = `${stats.edgeChunks} / 32`;
+    els.resultCodex.textContent = `${codexTotal()} / 18`;
     if (!els.resultDialog.open) els.resultDialog.showModal();
     audio.cue('finish');
     vibrate([40, 30, 80]);
@@ -824,7 +1577,7 @@ export function mount(container) {
 
   function onKeyDown(event) {
     if (event.code !== 'Space' || event.repeat) return;
-    if (state !== 'active' || els.pauseDialog.open || els.restartDialog.open || els.resultDialog.open) return;
+    if (state !== 'active' || els.pauseDialog.open || els.restartDialog.open || els.resultDialog.open || els.codexDialog.open) return;
     const tag = event.target && event.target.tagName;
     if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA') return;
     event.preventDefault();
@@ -893,6 +1646,8 @@ export function mount(container) {
     player.vx = dx / Math.max(dt, 0.001);
     player.vy = dy / Math.max(dt, 0.001);
     updateOrientation(dt, maxSpeed);
+    updateBoss(dt);
+    if (state !== 'active') return;
 
     // 生成
     spawnTimer -= dt;
@@ -915,26 +1670,7 @@ export function mount(container) {
       const dist = Math.hypot(it.x - player.x, it.y - player.y);
       if (it.type === 'hazard') {
         if (dist < player.r + it.r * 0.55 && invuln <= 0) {
-          const nx = (player.x - it.x) / Math.max(1, dist);
-          const ny = (player.y - it.y) / Math.max(1, dist);
-          const push = player.r * 1.7;
-          player.x = clamp(player.x + nx * push, player.r, viewW - player.r);
-          player.y = clamp(player.y + ny * push, player.r, viewH - player.r);
-          player.tx = player.x;
-          player.ty = player.y;
-          invuln = 0.6;
-          flashHit = 0.25;
-          const floor = STAGES[stageIndex].threshold;
-          mass = Math.max(floor, mass - 2);
-          updateHud();
-          spawnBurst(player.x, player.y, 8, [C.red, C.redDark]);
-          pushFloat(player.x, player.y - player.r - 8, '-2', C.red);
-          pushFeed('BIG_JUNK KNOCKBACK', -2);
-          audio.cue('hit');
-          vibrate([25, 30, 25]);
-          root.classList.remove('is-hit');
-          void root.offsetWidth;
-          root.classList.add('is-hit');
+          if (hitPlayer(it.x, it.y, 'BIG_JUNK KNOCKBACK')) recordJunk('hazard');
         }
         continue;
       }
@@ -1131,12 +1867,194 @@ export function mount(container) {
     }
   }
 
+  function drawBossLayer(t) {
+    for (const p of bossPulses) {
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = 0.35 + a * 0.55;
+      ctx.strokeStyle = p.hostile ? C.red : C.cyan;
+      ctx.lineWidth = 3;
+      const size = Math.max(6, Math.round(p.r * 2));
+      const x = Math.round(p.x - p.r);
+      const y = Math.round(p.y - p.r);
+      ctx.strokeRect(x, y, size, size);
+      ctx.strokeStyle = p.hostile ? C.yellow : C.cyanLight;
+      ctx.lineWidth = 1;
+      if (size > 12) ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);
+      ctx.restore();
+    }
+    if (!boss) return;
+    const b = boss;
+    const r = b.r;
+    const tick = Math.floor(t * 10);
+    // 动作前摇预警
+    if (b.action === 'chargeTele') {
+      ctx.save();
+      const remain = b.actionDur > 0 ? clamp(b.actionT / b.actionDur, 0, 1) : 0;
+      const len = (b.locked ? 230 : 160) * scale * (0.55 + (1 - remain) * 0.45);
+      ctx.strokeStyle = (!reducedMotion && tick % 2 === 0) ? C.yellow : C.red;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(b.x), Math.round(b.y));
+      ctx.lineTo(Math.round(b.x + b.dirX * len), Math.round(b.y + b.dirY * len));
+      ctx.stroke();
+      const ax = Math.round(b.x + b.dirX * len);
+      const ay = Math.round(b.y + b.dirY * len);
+      ctx.strokeRect(ax - 6, ay - 6, 12, 12);
+      ctx.restore();
+    } else if (b.action === 'suctionTele' || b.action === 'suction') {
+      ctx.save();
+      const maxR = 120 * scale;
+      const remain = b.actionDur > 0 ? clamp(b.actionT / b.actionDur, 0, 1) : 0;
+      const rr = b.action === 'suction'
+        ? maxR * (reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(t * 9))
+        : maxR * (0.55 + 0.45 * remain);
+      ctx.strokeStyle = b.locked ? C.red : C.cyan;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(Math.round(b.x), Math.round(b.y), Math.round(rr), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    } else if (b.action === 'shieldTele') {
+      ctx.save();
+      ctx.strokeStyle = C.yellow;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(Math.round(b.x), Math.round(b.y), Math.round(r * 1.32), b.shieldAngle - 0.9, b.shieldAngle + 0.9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    } else if (b.action === 'glitchTele') {
+      ctx.save();
+      ctx.fillStyle = tick % 2 === 0 ? C.red : C.cyan;
+      const span = Math.round(r * 2);
+      for (let i = 0; i < 6; i += 1) {
+        const yy = Math.round(b.y - r + ((i * 7 + tick * 3) % Math.max(4, span)));
+        ctx.fillRect(Math.round(b.x - r * 1.3 + (i % 3) * 8), yy, Math.round(r * 1.5), 2);
+      }
+      ctx.restore();
+    }
+    drawBoss(ctx, b.id, b.x, b.y, r, t, { facing: b.facing, locked: b.locked, action: b.action });
+    // 防火墙乌贼的正面盾弧
+    if (b.id === 'kraken' && b.action === 'shield' && b.shieldT > 0) {
+      ctx.save();
+      const shieldR = Math.round(r * 1.28);
+      const alpha = b.locked ? 0.95 : clamp(b.shieldT / 0.6, 0.25, 0.95);
+      const color = b.locked ? C.yellow : C.cyan;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha * 0.22;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(Math.round(b.x), Math.round(b.y), shieldR, b.shieldAngle - 0.9, b.shieldAngle + 0.9);
+      ctx.stroke();
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(Math.round(b.x), Math.round(b.y), shieldR, b.shieldAngle - 0.9, b.shieldAngle + 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = C.void;
+      ctx.lineWidth = 1;
+      const cracks = b.locked ? 0 : Math.max(1, Math.round((1 - b.shieldT / 0.6) * 3));
+      for (let i = 1; i <= cracks; i += 1) {
+        const ang = b.shieldAngle - 0.9 + (1.8 * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(b.x + Math.cos(ang) * r * 1.12), Math.round(b.y + Math.sin(ang) * r * 1.12));
+        ctx.lineTo(Math.round(b.x + Math.cos(ang) * r * 1.44), Math.round(b.y + Math.sin(ang) * r * 1.44));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 锁定 / 可吞噬 外框与锁标
+    const box = Math.round(r * 1.18 + 4);
+    ctx.save();
+    if (b.locked) {
+      ctx.strokeStyle = (!reducedMotion && tick % 3 === 0) ? C.purple : C.red;
+      ctx.lineWidth = 2;
+      const x = Math.round(b.x) - box;
+      const y = Math.round(b.y) - box;
+      const len = Math.max(8, Math.round(box * 0.35));
+      const corners = [
+        [x, y, 1, 1], [x + box * 2, y, -1, 1], [x, y + box * 2, 1, -1], [x + box * 2, y + box * 2, -1, -1]
+      ];
+      for (const [cx, cy, sx, sy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * len, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * len);
+        ctx.stroke();
+      }
+      // 小锁标
+      const lx = Math.round(b.x) + box - 12;
+      const ly = Math.round(b.y) - box - 6;
+      ctx.fillStyle = C.void; ctx.fillRect(lx - 2, ly - 2, 14, 14);
+      ctx.fillStyle = C.red;
+      ctx.fillRect(lx + 2, ly, 6, 2);
+      ctx.fillRect(lx + 1, ly + 2, 8, 6);
+      ctx.fillStyle = C.void; ctx.fillRect(lx + 4, ly + 4, 2, 3);
+    } else {
+      const pulse = reducedMotion ? 1 : 0.55 + 0.45 * Math.sin(t * 8);
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = C.yellow;
+      ctx.lineWidth = 2;
+      const x = Math.round(b.x) - box;
+      const y = Math.round(b.y) - box;
+      // 四角金色框
+      const len = Math.max(8, Math.round(box * 0.35));
+      const corners = [
+        [x, y, 1, 1], [x + box * 2, y, -1, 1], [x, y + box * 2, 1, -1], [x + box * 2, y + box * 2, -1, -1]
+      ];
+      for (const [cx, cy, sx, sy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * len, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * len);
+        ctx.stroke();
+      }
+      // 可吞噬向下箭头
+      const ax = Math.round(b.x);
+      const ay = Math.round(b.y) - box - 10;
+      ctx.fillStyle = C.yellow;
+      ctx.fillRect(ax - 1, ay, 3, 4);
+      ctx.fillRect(ax - 3, ay + 3, 7, 2);
+      ctx.fillRect(ax - 5, ay + 4, 3, 2);
+      ctx.fillRect(ax + 3, ay + 4, 3, 2);
+    }
+    // 前摇感叹号
+    if (b.action === 'chargeTele' || b.action === 'suctionTele' || b.action === 'shieldTele' || b.action === 'glitchTele') {
+      const tx = Math.round(b.x);
+      const ty = Math.round(b.y) - Math.round(r * 1.15) - 18;
+      const hot = reducedMotion || tick % 3 !== 0;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = C.void; ctx.fillRect(tx - 8, ty - 9, 16, 18);
+      ctx.strokeStyle = hot ? C.yellow : C.red; ctx.lineWidth = 2; ctx.strokeRect(tx - 8, ty - 9, 16, 18);
+      ctx.fillStyle = hot ? C.yellow : C.red;
+      ctx.fillRect(tx - 1, ty - 6, 3, 7);
+      ctx.fillRect(tx - 1, ty + 3, 3, 3);
+    }
+    ctx.restore();
+  }
+
+  function drawBossProjectiles(t) {
+    for (const p of bossProjectiles) {
+      const r = Math.max(3, Math.round(p.r));
+      const x = Math.round(p.x);
+      const y = Math.round(p.y);
+      const pulse = Math.floor(t * 10) % 2 === 0;
+      ctx.fillStyle = C.void;
+      ctx.fillRect(x - r - 2, y - r - 2, (r + 2) * 2, (r + 2) * 2);
+      ctx.fillStyle = p.hostile ? (pulse ? C.red : C.yellow) : C.purple;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.fillStyle = p.hostile ? C.yellow : C.cyanLight;
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+    }
+  }
+
   function render() {
     if (disposed) return;
     const t = animTime;
     drawBackdrop(t);
     drawShockwaves();
     for (const it of items) drawItem(ctx, it, t);
+    drawBossLayer(t);
     const blink = invuln > 0 && Math.floor(t * 14) % 2 === 0;
     if (blink) ctx.globalAlpha = 0.55;
     // 俯仰角按 1.5° 一档量化后交给离屏像素缓冲做最近邻旋转，保证像素硬边
@@ -1147,6 +2065,7 @@ export function mount(container) {
       squash: currentSquash()
     });
     ctx.globalAlpha = 1;
+    drawBossProjectiles(t);
     if (invuln > 0) {
       ctx.strokeStyle = C.red;
       ctx.lineWidth = 2;
@@ -1273,6 +2192,13 @@ export function mount(container) {
     els.resultDialog.addEventListener('cancel', (event) => { event.preventDefault(); }, { signal });
     els.again.addEventListener('click', startGame, { signal });
     els.toStandby.addEventListener('click', resetToIdle, { signal });
+    els.standbyCodex.addEventListener('click', () => openCodex(els.standbyCodex, false), { signal });
+    els.pauseCodex.addEventListener('click', () => openCodex(els.pauseCodex, true), { signal });
+    els.codexClose.addEventListener('click', closeCodex, { signal });
+    els.codexTabJunk.addEventListener('click', () => { codexTab = 'junk'; codexSelected = null; renderCodex(); }, { signal });
+    els.codexTabBoss.addEventListener('click', () => { codexTab = 'boss'; codexSelected = null; renderCodex(); }, { signal });
+    els.codexDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeCodex(); }, { signal });
+    els.codexDialog.addEventListener('click', (event) => { if (event.target === els.codexDialog) closeCodex(); }, { signal });
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -1306,7 +2232,13 @@ export function mount(container) {
           cinematic: cinematic ? cinematic.kind : '',
           edgePhase,
           edgesRemaining: edges.length ? edges.flat().filter(Boolean).length : 0,
-          evolutions: [...evolutions]
+          evolutions: [...evolutions],
+          boss: boss ? { id: boss.id, phase: boss.phase, locked: boss.locked, action: boss.action, actionT: Number(boss.actionT.toFixed(3)), x: Number(boss.x.toFixed(1)), y: Number(boss.y.toFixed(1)), r: boss.r } : null,
+          bossIndex, bossWarning: bossWarning ? Number(bossWarning.t.toFixed(2)) : 0,
+          bossWarningVisible: !els.bossAlert.hidden,
+          finalUnlocked, projectiles: bossProjectiles.length, pulses: bossPulses.length,
+          stats: { ...stats },
+          codex: { junk: codexJunkSeen(), bosses: codexBossSeen(), total: codexTotal() }
         };
       },
       grantMass(n) { addMass(Number(n) || 0); },
@@ -1323,6 +2255,7 @@ export function mount(container) {
         if (state !== 'active' || cinematic) return null;
         let left = clamp(Number(seconds) || 0, 0, 5);
         while (left > 1e-6) {
+          if (state !== 'active' || cinematic) break;
           const dt = Math.min(1 / 60, left);
           animTime += dt;
           update(dt);
@@ -1332,7 +2265,9 @@ export function mount(container) {
         return {
           facing, pitchDeg: Number(((pitch * 180) / Math.PI).toFixed(2)),
           squash: Number(currentSquash().toFixed(3)),
-          x: player.x, y: player.y, tx: player.tx, ty: player.ty
+          x: player.x, y: player.y, tx: player.tx, ty: player.ty,
+          boss: boss ? { id: boss.id, phase: boss.phase, locked: boss.locked, action: boss.action } : null,
+          bossWarning: bossWarning ? Number(bossWarning.t.toFixed(2)) : 0
         };
       },
       teleport(x, y) {
@@ -1345,9 +2280,66 @@ export function mount(container) {
         if (!edges.length) initEdges();
         startEdgePhase();
         for (let s = 0; s < 4; s += 1) for (let i = 0; i < EDGE_COUNT; i += 1) edges[s][i] = false;
+        stats.edgeChunks = 32;
+        finalUnlocked = true;
         mass += 24;
         updateHud();
         finishGame();
+      },
+      clearEdgesForFinal() {
+        if (!edges.length) initEdges();
+        startEdgePhase();
+        for (let s = 0; s < 4; s += 1) for (let i = 0; i < EDGE_COUNT; i += 1) edges[s][i] = false;
+        stats.edgeChunks = 32;
+        mass += 24;
+        updateHud();
+        if (!finalUnlocked) {
+          finalUnlocked = true;
+          pushFeed('CORE_EXPOSED // 最终 BOSS 破防', null);
+          audio.cue('unlock');
+          refreshBossUnlock();
+        }
+      },
+      spawnBossNow(id) {
+        const target = id && BOSS_DEFS[id] ? id : BOSS_ORDER[bossIndex];
+        if (!target) return null;
+        bossWarning = null;
+        hideBossAlert();
+        spawnBoss(target, Math.floor(Math.random() * 4));
+        return boss ? { id: boss.id, phase: boss.phase } : null;
+      },
+      setBossPos(x, y) {
+        if (!boss) return null;
+        boss.x = clamp(Number(x) || 0, boss.r, viewW - boss.r);
+        boss.y = clamp(Number(y) || 0, boss.r + 6, viewH - boss.r - 20);
+        boss.tx = boss.x; boss.ty = boss.y;
+        return { x: boss.x, y: boss.y };
+      },
+      triggerBossAction() {
+        if (!boss || boss.phase !== 'active') return null;
+        startBossAction(boss);
+        return { id: boss.id, action: boss.action, actionT: boss.actionT };
+      },
+      forceBossEdible() {
+        if (!boss) return null;
+        boss.locked = false;
+        boss.action = 'idle'; boss.actionT = 0; boss.shieldT = 0; boss.cooldown = 2; bossProjectiles.forEach((p) => { p.hostile = false; }); bossPulses.forEach((p) => { p.hostile = false; });
+        return { locked: false };
+      },
+      codexInfo() { return { junk: Object.keys(codex.junk), bosses: Object.keys(codex.bosses), total: codexTotal() }; },
+      eatBossNow() { if (!boss) return null; const before = boss.id; eatBoss(); return { eaten: before, state }; },
+      disableBoss() {
+        boss = null;
+        bossWarning = null;
+        bossSpawnDelay = 99999;
+        bossProjectiles = [];
+        bossPulses = [];
+        hideBossAlert();
+        return true;
+      },
+      forceHit() {
+        if (state !== 'active' || invuln > 0) return false;
+        return hitPlayer(player.x + 1, player.y, 'DEBUG_HIT');
       }
     };
   }
@@ -1389,6 +2381,9 @@ export function mount(container) {
     if (els.pauseDialog.open) els.pauseDialog.close();
     if (els.restartDialog.open) els.restartDialog.close();
     if (els.resultDialog.open) els.resultDialog.close();
+    if (els.codexDialog.open) els.codexDialog.close();
+    document.documentElement.style.overflow = scrollLockPrev || '';
+    scrollLockPrev = '';
     audio.destroy();
     if (window.__whaleEaterDebug) { try { delete window.__whaleEaterDebug; } catch (e) { window.__whaleEaterDebug = undefined; } }
   }

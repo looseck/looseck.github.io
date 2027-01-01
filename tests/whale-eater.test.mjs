@@ -61,7 +61,7 @@ try {
     const root = document.querySelector('.mod-whale-eater');
     const start = document.querySelector('#mod-we-start');
     const startRect = start.getBoundingClientRect();
-    const iconBtns = [...document.querySelectorAll('.mod-we-iconbtn')].map((el) => {
+    const iconBtns = [...document.querySelectorAll('.mod-we-keys .mod-we-iconbtn')].map((el) => {
       const b = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       return { w: Math.round(b.width), h: Math.round(b.height), radius: cs.borderRadius };
@@ -115,6 +115,7 @@ try {
   // 启动 → 粒子 120 封顶 → 暂停 / 重开二次确认 → 继续
   await js(`document.querySelector('#mod-we-start').click(); true`);
   await sleep(220);
+  await js(`window.__whaleEaterDebug.disableBoss(); true`);
   const afterStartDesktop = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
     standbyDisplay: getComputedStyle(document.querySelector('#mod-we-standby')).display
@@ -191,6 +192,7 @@ try {
 
   await js(`document.querySelector('#mod-we-start').click(); true`);
   await sleep(260);
+  await js(`window.__whaleEaterDebug.disableBoss(); true`);
   const dragA = await js(`(() => {
     const canvas = document.querySelector('.mod-we-canvas');
     const b = canvas.getBoundingClientRect();
@@ -240,6 +242,7 @@ try {
     document.querySelector('#mod-we-pause').click();
     document.querySelector('#mod-we-pause-restart').click();
     document.querySelector('#mod-we-restart-confirm').click();
+    window.__whaleEaterDebug.disableBoss();
     window.__whaleEaterDebug.clearItems();
     const c = document.querySelector('.mod-we-canvas');
     const b = c.getBoundingClientRect();
@@ -300,7 +303,7 @@ try {
   check('390 手机：吸入粒子封顶 80', mParticles > 0 && mParticles <= 80, `particles=${mParticles}`);
 
   // 四阶段进化
-  await js(`window.__whaleEaterDebug.grantMass(20); true`);
+  await js(`window.__whaleEaterDebug.grantMass(24); true`);
   await sleep(60);
   const stage1 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -319,7 +322,7 @@ try {
   );
   await sleep(560);
 
-  await js(`window.__whaleEaterDebug.grantMass(40); true`);
+  await js(`window.__whaleEaterDebug.grantMass(48); true`);
   await sleep(80);
   const stage2 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -348,7 +351,7 @@ try {
   })`);
   check('OVERLOAD 演出结束后关闭叠层并恢复操控', JSON.parse(afterOverload).clsOverload === false && JSON.parse(afterOverload).overlayHidden === true && JSON.parse(afterOverload).cinematic === '', afterOverload);
 
-  await js(`window.__whaleEaterDebug.grantMass(60); window.__whaleEaterDebug.teleport(172, 320); true`);
+  await js(`window.__whaleEaterDebug.grantMass(72); window.__whaleEaterDebug.teleport(172, 320); true`);
   await sleep(80);
   const stage3 = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
@@ -404,6 +407,7 @@ try {
 
   await js(`document.querySelector('#mod-we-again').click(); true`);
   await sleep(260);
+  await js(`window.__whaleEaterDebug.disableBoss(); true`);
   const again = await js(`JSON.stringify({
     snap: window.__whaleEaterDebug.snapshot(),
     resultOpen: document.querySelector('#mod-we-result-dialog').open,
@@ -468,6 +472,581 @@ try {
   check('音效 / 震动可重新打开', (await js(`document.querySelector('#mod-we-sound').getAttribute('aria-pressed') === 'true' && document.querySelector('#mod-we-vibrate').getAttribute('aria-pressed') === 'true'`)) === true);
 
   /* ======================================================================
+     3.5 图鉴 / 四只 BOSS / 入场预警 / 解锁吞噬链 / 评级结算
+     ====================================================================== */
+  await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
+  await js(`localStorage.removeItem('mod-whale-eater-v1'); true`);
+  await openRoute('game/whale-eater', '.mod-whale-eater');
+  await js(`window.__weSafe = () => {
+    const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
+    window.__whaleEaterDebug.teleport(c.width * 0.5, c.height * 0.82);
+    return true;
+  };
+  window.__weEvolve = (target) => {
+    const d = window.__whaleEaterDebug;
+    const cur = d.snapshot().mass;
+    if (cur < target) d.grantMass(target - cur);
+    return d.snapshot().mass;
+  }; true`);
+
+  const codexStandby = await js(`(() => {
+    document.querySelector('#mod-we-standby-codex').click();
+    const d = document.querySelector('#mod-we-codex-dialog');
+    const body = document.querySelector('.mod-we-codex-body');
+    const panel = d.querySelector('.mod-we-codex-panel').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.mod-we-codex-card')];
+    return JSON.stringify({
+      open: d.open,
+      count: document.querySelector('#mod-we-codex-count').textContent.trim(),
+      cardCount: cards.length,
+      locked: cards.filter((c) => c.classList.contains('is-locked')).length,
+      allUnknown: cards.every((c) => c.querySelector('.mod-we-codex-name').textContent.trim() === '???'),
+      tabJunk: document.querySelector('#mod-we-codex-junk-count').textContent.trim(),
+      tabBoss: document.querySelector('#mod-we-codex-boss-count').textContent.trim(),
+      overflowX: body.scrollWidth - body.clientWidth,
+      panelTop: Math.round(panel.top), panelBottom: Math.round(panel.bottom), panelW: Math.round(panel.width),
+      vw: window.innerWidth, vh: window.innerHeight,
+      radius: getComputedStyle(d.querySelector('.mod-we-codex-panel')).borderRadius,
+      docOverflow: document.documentElement.style.overflow,
+      focusId: document.activeElement && document.activeElement.id
+    });
+  })()`);
+  const cs = JSON.parse(codexStandby);
+  check(
+    '待机屏图鉴入口：弹层打开、14 条小垃圾 + 4 条 BOSS、未收录统一 ???、无横向溢出且锁滚动',
+    cs.open === true && cs.count === '0 / 18' && cs.cardCount === 14 && cs.locked === 14 && cs.allUnknown
+      && cs.tabJunk === '0/14' && cs.tabBoss === '0/4' && cs.overflowX <= 1
+      && cs.panelTop >= 0 && cs.panelBottom <= cs.vh + 1 && cs.panelW <= cs.vw
+      && cs.radius === '0px' && cs.docOverflow === 'hidden' && cs.focusId === 'mod-we-codex-close',
+    codexStandby
+  );
+
+  const codexJunkDetail = await js(`(() => {
+    const cards = [...document.querySelectorAll('.mod-we-codex-card')];
+    const floppy = cards.find((c) => c.dataset.key === 'floppy');
+    const hazard = cards.find((c) => c.dataset.key === 'hazard');
+    floppy.click();
+    const detail = document.querySelector('#mod-we-codex-detail');
+    const first = {
+      hidden: detail.hidden,
+      text: detail.textContent.replace(/\\s+/g, ' ').trim(),
+      hasIcon: Boolean(detail.querySelector('canvas.mod-we-codex-detail-canvas'))
+    };
+    detail.querySelector('.mod-we-codex-back').click();
+    const backHidden = detail.hidden;
+    return JSON.stringify({ first, backHidden, hazardSub: hazard.querySelector('.mod-we-codex-sub').textContent.trim() });
+  })()`);
+  const cjd = JSON.parse(codexJunkDetail);
+  check(
+    '小垃圾图鉴：锁定条目显示解锁提示与像素图标，返回按钮收起详情，残骸标注不可吞',
+    cjd.first.hidden === false && cjd.first.hasIcon && cjd.first.text.includes('JUNK // UNKNOWN')
+      && cjd.first.text.includes('尚未吞噬') && cjd.backHidden === true
+      && cjd.hazardSub.includes('不可吞'),
+    codexJunkDetail
+  );
+
+  const codexBossTab = await js(`(() => {
+    document.querySelector('#mod-we-codex-tab-boss').click();
+    const cards = [...document.querySelectorAll('.mod-we-codex-card')];
+    const first = cards[0];
+    first.click();
+    const detail = document.querySelector('#mod-we-codex-detail');
+    const out = {
+      count: cards.length,
+      allLocked: cards.every((c) => c.classList.contains('is-locked')),
+      keys: cards.map((c) => c.dataset.key).join(','),
+      detail: detail.textContent.replace(/\\s+/g, ' ').trim(),
+      activeTab: document.querySelector('#mod-we-codex-tab-boss').classList.contains('is-active')
+    };
+    detail.querySelector('.mod-we-codex-back').click();
+    document.querySelector('#mod-we-codex-close').click();
+    out.openAfterClose = document.querySelector('#mod-we-codex-dialog').open;
+    out.overflowAfterClose = document.documentElement.style.overflow;
+    out.focusAfterClose = document.activeElement && document.activeElement.id;
+    return JSON.stringify(out);
+  })()`);
+  const cbt = JSON.parse(codexBossTab);
+  check(
+    'BOSS 图鉴：4 只按顺序排列、锁定显示解锁条件与专属动作，关闭后归还焦点并恢复滚动',
+    cbt.count === 4 && cbt.allLocked && cbt.keys === 'angler,shark,kraken,overlord'
+      && cbt.detail.includes('报错鮟鱇') === false && cbt.detail.includes('解锁条件')
+      && cbt.detail.includes('灯诱冲锋') && cbt.activeTab
+      && cbt.openAfterClose === false && cbt.overflowAfterClose === '' && cbt.focusAfterClose === 'mod-we-standby-codex',
+    codexBossTab
+  );
+
+  // 吃一个小垃圾 → 图鉴收录；暂停弹窗进图鉴 → 关闭后回到暂停并归还焦点
+  await js(`document.querySelector('#mod-we-start').click(); true`);
+  await sleep(200);
+  const junkEat = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.disableBoss();
+    d.clearItems();
+    const s0 = d.snapshot();
+    d.spawn('floppy', s0.x, s0.y);
+    d.advance(0.04);
+    const s1 = d.snapshot();
+    const store = JSON.parse(localStorage.getItem('mod-whale-eater-v1') || 'null');
+    return JSON.stringify({ s0: s0.mass, s1: s1.mass, codex: s1.codex, floppy: store && store.codex && store.codex.junk && store.codex.junk.floppy });
+  })()`);
+  const je = JSON.parse(junkEat);
+  check(
+    '吞噬小垃圾：质量 +3、图鉴写入软盘条目并累计次数、本地持久化',
+    je.s1 === je.s0 + 3 && je.codex.junk === 1 && je.floppy && je.floppy.seen === true && je.floppy.count === 1,
+    junkEat
+  );
+
+  const pauseCodex = await js(`(() => {
+    document.querySelector('#mod-we-pause').click();
+    const pauseBefore = document.querySelector('#mod-we-pause-dialog').open;
+    document.querySelector('#mod-we-pause-codex').click();
+    const codexOpen = document.querySelector('#mod-we-codex-dialog').open;
+    const pauseWhileCodex = document.querySelector('#mod-we-pause-dialog').open;
+    const card = document.querySelector('.mod-we-codex-card[data-key="floppy"]');
+    const unlocked = !card.classList.contains('is-locked');
+    card.click();
+    const detail = document.querySelector('#mod-we-codex-detail').textContent.replace(/\\s+/g, ' ').trim();
+    document.querySelector('.mod-we-codex-back').click();
+    document.querySelector('#mod-we-codex-close').click();
+    return JSON.stringify({
+      pauseBefore, codexOpen, pauseWhileCodex, unlocked, detail,
+      pauseAfter: document.querySelector('#mod-we-pause-dialog').open,
+      codexAfter: document.querySelector('#mod-we-codex-dialog').open,
+      focusId: document.activeElement && document.activeElement.id,
+      state: window.__whaleEaterDebug.snapshot().state
+    });
+  })()`);
+  const pc = JSON.parse(pauseCodex);
+  check(
+    '暂停弹窗进图鉴：来源弹窗暂时关闭，已收录条目显示名称与次数，关闭后恢复暂停并归还焦点',
+    pc.pauseBefore === true && pc.codexOpen === true && pc.pauseWhileCodex === false
+      && pc.unlocked === true && pc.detail.includes('软盘') && pc.detail.includes('已吞噬 1 次')
+      && pc.pauseAfter === true && pc.codexAfter === false && pc.focusId === 'mod-we-pause-codex' && pc.state === 'paused',
+    pauseCodex
+  );
+  await js(`document.querySelector('#mod-we-resume').click(); true`);
+  await sleep(160);
+
+  // 重开一局，走四只 BOSS 的完整链条
+  await js(`(() => {
+    document.querySelector('#mod-we-pause').click();
+    document.querySelector('#mod-we-pause-restart').click();
+    document.querySelector('#mod-we-restart-confirm').click();
+    window.__whaleEaterDebug.clearItems();
+    return true;
+  })()`);
+  await sleep(160);
+
+  const warn1 = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.clearItems();
+    d.advance(1.1);
+    const snap = d.snapshot();
+    const alert = document.querySelector('#mod-we-bossalert');
+    return JSON.stringify({
+      snap, hidden: alert.hidden, side: alert.dataset.side,
+      name: document.querySelector('#mod-we-bossalert-name').textContent.trim(),
+      kicker: alert.querySelector('.mod-we-bossalert-kicker').textContent.trim()
+    });
+  })()`);
+  const w1 = JSON.parse(warn1);
+  check(
+    'BOSS 入场预警：开场约 1 秒后出 WARNING 与方向警戒条、显示 ERROR_ANGLER',
+    w1.snap.state === 'active' && w1.snap.boss === null && w1.snap.bossWarning > 0
+      && w1.snap.bossWarningVisible === true && w1.hidden === false
+      && w1.name === 'BOSS INBOUND // ERROR_ANGLER' && w1.kicker === '! WARNING !'
+      && ['0', '1', '2', '3'].includes(w1.side),
+    warn1
+  );
+
+  const spawn1 = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.advance(1.25);
+    const mid = d.snapshot();
+    d.advance(0.5);
+    const end = d.snapshot();
+    const alert = document.querySelector('#mod-we-bossalert');
+    return JSON.stringify({ mid: { boss: mid.boss, warning: mid.bossWarning, visible: mid.bossWarningVisible }, end, alertHidden: alert.hidden });
+  })()`);
+  const sp1 = JSON.parse(spawn1);
+  check(
+    '预警结束 BOSS 入场：先进入 entering 再变 active，锁定态不可吞，预警条隐藏',
+    sp1.mid.boss && sp1.mid.boss.id === 'angler' && sp1.mid.boss.phase === 'entering' && sp1.mid.visible === false
+      && sp1.end.boss && sp1.end.boss.id === 'angler' && sp1.end.boss.phase === 'active' && sp1.end.boss.locked === true
+      && sp1.alertHidden === true,
+    spawn1
+  );
+
+  const lockedHit = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const s = d.snapshot();
+    d.teleport(s.boss.x, s.boss.y);
+    d.advance(0.016);
+    const after = d.snapshot();
+    window.__weSafe();
+    return JSON.stringify({
+      before: { hits: s.stats.hits, mass: s.mass },
+      after: { hits: after.stats.hits, mass: after.mass, bossStill: Boolean(after.boss), bossId: after.boss && after.boss.id },
+      feed: document.querySelector('#mod-we-feed').textContent
+    });
+  })()`);
+  const lh = JSON.parse(lockedHit);
+  check(
+    '锁定态 BOSS 撞到主角：扣 2 质量（不低于阶段门槛）、受击 +1、BOSS 不会被吞噬',
+    lh.after.hits === lh.before.hits + 1 && lh.after.mass === Math.max(0, lh.before.mass - 2)
+      && lh.after.bossStill === true && lh.after.bossId === 'angler' && lh.feed.includes('ERROR_ANGLER'),
+    lockedHit
+  );
+
+  const anglerAction = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
+    d.setBossPos(180, 130);
+    d.teleport(180, c.height * 0.82);
+    d.advance(0.02);
+    const start = d.triggerBossAction();
+    d.advance(0.85);
+    const charging = d.snapshot().boss;
+    d.advance(0.55);
+    const after = d.snapshot().boss;
+    return JSON.stringify({ start: start.action, charging: charging.action, chargingT: charging.actionT, after: after.action });
+  })()`);
+  const aa = JSON.parse(anglerAction);
+  check(
+    '报错鮟鱇专属动作：0.8s 灯诱冲锋前摇（chargeTele）→ 冲锋（charge）→ 撞墙眩晕（stunned）',
+    aa.start === 'chargeTele' && aa.charging === 'charge' && aa.chargingT > 0 && aa.chargingT <= 0.55 && aa.after === 'stunned',
+    anglerAction
+  );
+
+  // 进化到幼鲸 → 解锁并吞掉鮟鱇
+  await js(`window.__weSafe(); window.__weEvolve(24); true`);
+  await sleep(60);
+  await js(`document.querySelector('#mod-we-pause').click(); true`);
+  await sleep(50);
+  await js(`document.querySelector('#mod-we-resume').click(); true`);
+  await sleep(260);
+  const anglerUnlock = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const s = d.snapshot();
+    const bossStill = Boolean(s.boss);
+    let eaten = null;
+    if (bossStill) {
+      d.clearItems();
+      d.teleport(s.boss.x, s.boss.y);
+      eaten = d.advance(0.05);
+    }
+    const after = d.snapshot();
+    window.__weSafe();
+    const store = JSON.parse(localStorage.getItem('mod-whale-eater-v1') || 'null');
+    return JSON.stringify({
+      pre: { stage: s.stage, locked: s.boss && s.boss.locked, id: s.boss && s.boss.id, mass: s.mass },
+      post: { boss: after.boss, bossIndex: after.bossIndex, mass: after.mass, bossesEaten: after.stats.bossesEaten, codex: after.codex },
+      angler: store && store.codex && store.codex.bosses && store.codex.bosses.angler
+    });
+  })()`);
+  const au = JSON.parse(anglerUnlock);
+  check(
+    '进化到幼鲸解锁鮟鱇：锁定解除，吞掉后 +8 质量、统计 +1、写入 BOSS 图鉴与最快用时',
+    au.pre.stage === 1 && au.pre.id === 'angler' && au.pre.locked === false
+      && au.post.boss === null && au.post.bossIndex === 1 && au.post.mass === au.pre.mass + 8
+      && au.post.bossesEaten === 1 && au.post.codex.bosses === 1
+      && au.angler && au.angler.seen === true && au.angler.count === 1 && typeof au.angler.bestSec === 'number',
+    anglerUnlock
+  );
+
+  // 下一只垃圾鲨：预警名、锁定态、专属动作
+  const sharkWarn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.advance(0.4);
+    return JSON.stringify({
+      warning: d.snapshot().bossWarningVisible,
+      name: document.querySelector('#mod-we-bossalert-name').textContent.trim()
+    });
+  })()`);
+  check('吞掉当前 BOSS 后下一只排队登场：预警显示 ERROR_ANGLER 之后的 BUG_SHARK', JSON.parse(sharkWarn).warning === true && JSON.parse(sharkWarn).name === 'BOSS INBOUND // BUG_SHARK', sharkWarn);
+  const sharkSpawn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
+    d.advance(1.25); d.advance(0.5);
+    const s = d.snapshot();
+    d.setBossPos(180, 130);
+    d.teleport(180, c.height * 0.82);
+    d.advance(0.02);
+    const act = d.triggerBossAction();
+    d.advance(0.45);
+    const sucking = d.snapshot().boss;
+    d.advance(1.35);
+    const after = d.snapshot().boss;
+    window.__weSafe();
+    return JSON.stringify({ boss: s.boss && { id: s.boss.id, phase: s.boss.phase, locked: s.boss.locked }, act, sucking, after });
+  })()`);
+  const shs = JSON.parse(sharkSpawn);
+  check(
+    '垃圾鲨：幼鲸阶段仍锁定，专属动作 0.4s 前摇（suctionTele）→ 垃圾旋涡（suction）→ 收招（idle）',
+    shs.boss && shs.boss.id === 'shark' && shs.boss.phase === 'active' && shs.boss.locked === true
+      && String(shs.act && shs.act.action).startsWith('suction')
+      && shs.sucking.action === 'suction' && shs.sucking.actionT > 0
+      && shs.after.action === 'idle',
+    sharkSpawn
+  );
+
+  // 进化到利维坦 → 解锁吞鲨
+  await js(`window.__weSafe(); window.__weEvolve(72); true`);
+  await sleep(60);
+  await js(`document.querySelector('#mod-we-pause').click(); true`);
+  await sleep(50);
+  await js(`document.querySelector('#mod-we-resume').click(); true`);
+  await sleep(320);
+  const sharkUnlock = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    let s = d.snapshot();
+    if (!s.boss) return JSON.stringify({ error: 'no boss', s });
+    const locked = s.boss.locked;
+    const stage = s.stage;
+    d.clearItems();
+    d.teleport(s.boss.x, s.boss.y);
+    d.advance(0.05);
+    const after = d.snapshot();
+    window.__weSafe();
+    return JSON.stringify({
+      stage, locked, id: s.boss.id, massBefore: s.mass,
+      after: { boss: after.boss, bossIndex: after.bossIndex, mass: after.mass, bossesEaten: after.stats.bossesEaten, codex: after.codex }
+    });
+  })()`);
+  const su = JSON.parse(sharkUnlock);
+  check(
+    '进化到利维坦解锁垃圾鲨：吞掉后 +12 质量、BOSS 图鉴收录 2 只',
+    su.stage === 2 && su.id === 'shark' && su.locked === false
+      && su.after.boss === null && su.after.bossIndex === 2 && su.after.mass === su.massBefore + 12
+      && su.after.bossesEaten === 2 && su.after.codex.bosses === 2,
+    sharkUnlock
+  );
+
+  // 下一只防火墙乌贼
+  const krakenWarn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.advance(0.4);
+    return JSON.stringify({ warning: d.snapshot().bossWarningVisible, name: document.querySelector('#mod-we-bossalert-name').textContent.trim() });
+  })()`);
+  check('第三只 BOSS 预警：FIREWALL_KRAKEN', JSON.parse(krakenWarn).warning === true && JSON.parse(krakenWarn).name === 'BOSS INBOUND // FIREWALL_KRAKEN', krakenWarn);
+  const krakenSpawn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
+    d.advance(1.25); d.advance(0.5);
+    const s = d.snapshot();
+    d.setBossPos(180, 130);
+    d.teleport(180, c.height * 0.82);
+    d.advance(0.02);
+    const act = d.triggerBossAction();
+    d.advance(0.75);
+    const shield = d.snapshot();
+    d.advance(1.55);
+    const after = d.snapshot();
+    window.__weSafe();
+    return JSON.stringify({
+      boss: s.boss && { id: s.boss.id, phase: s.boss.phase, locked: s.boss.locked },
+      act, shieldAction: shield.boss.action, shieldT: shield.boss.actionT, shieldProjectiles: shield.projectiles,
+      afterAction: after.boss.action
+    });
+  })()`);
+  const ks = JSON.parse(krakenSpawn);
+  check(
+    '防火墙乌贼：利维坦阶段仍锁定，专属动作 0.7s 举盾前摇（shieldTele）→ 正面盾 + 3 枚慢弹（shield）→ 收招',
+    ks.boss && ks.boss.id === 'kraken' && ks.boss.phase === 'active' && ks.boss.locked === true
+      && String(ks.act && ks.act.action).startsWith('shield')
+      && ks.shieldAction === 'shield' && ks.shieldT > 0 && ks.shieldProjectiles >= 1
+      && ks.afterAction === 'idle',
+    krakenSpawn
+  );
+
+  // 进化到赛博鲲 → 解锁吞乌贼
+  await js(`window.__weSafe(); window.__weEvolve(144); true`);
+  await sleep(60);
+  await js(`document.querySelector('#mod-we-pause').click(); true`);
+  await sleep(50);
+  await js(`document.querySelector('#mod-we-resume').click(); true`);
+  await sleep(420);
+  const krakenUnlock = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    let s = d.snapshot();
+    if (!s.boss) return JSON.stringify({ error: 'no boss', s });
+    const info = { stage: s.stage, locked: s.boss.locked, id: s.boss.id, massBefore: s.mass, edgePhase: s.edgePhase, edgesRemaining: s.edgesRemaining };
+    d.clearItems();
+    d.teleport(s.boss.x, s.boss.y);
+    d.advance(0.05);
+    const after = d.snapshot();
+    window.__weSafe();
+    info.after = { boss: after.boss, bossIndex: after.bossIndex, mass: after.mass, bossesEaten: after.stats.bossesEaten, codex: after.codex };
+    return JSON.stringify(info);
+  })()`);
+  const ku = JSON.parse(krakenUnlock);
+  check(
+    '进化到赛博鲲解锁防火墙乌贼：吞掉后 +16 质量、BOSS 图鉴收录 3 只，边缘阶段仍开启',
+    ku.stage === 3 && ku.id === 'kraken' && ku.locked === false && ku.edgesRemaining === 32
+      && ku.after.boss === null && ku.after.bossIndex === 3 && ku.after.mass === ku.massBefore + 16
+      && ku.after.bossesEaten === 3 && ku.after.codex.bosses === 3,
+    krakenUnlock
+  );
+
+  // 最终 BOSS 终端母体：未吞完边缘保持锁定；吞完 32 块破防但不直接结算；吞掉才结算
+  const overlordWarn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.advance(0.4);
+    return JSON.stringify({ warning: d.snapshot().bossWarningVisible, name: document.querySelector('#mod-we-bossalert-name').textContent.trim() });
+  })()`);
+  check('最终 BOSS 预警：CORE_OVERLORD', JSON.parse(overlordWarn).warning === true && JSON.parse(overlordWarn).name === 'BOSS INBOUND // CORE_OVERLORD', overlordWarn);
+  const overlordSpawn = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const c = document.querySelector('.mod-we-canvas').getBoundingClientRect();
+    d.advance(1.25); d.advance(0.5);
+    const s = d.snapshot();
+    d.setBossPos(180, 130);
+    d.teleport(180, c.height * 0.82);
+    d.advance(0.02);
+    const before = d.snapshot().boss;
+    const act = d.triggerBossAction();
+    d.advance(0.45);
+    const after = d.snapshot();
+    window.__weSafe();
+    return JSON.stringify({
+      boss: s.boss && { id: s.boss.id, phase: s.boss.phase, locked: s.boss.locked },
+      finalUnlocked: s.finalUnlocked, act, before: { x: before.x, y: before.y },
+      after: { action: after.boss && after.boss.action, x: after.boss && after.boss.x, y: after.boss && after.boss.y, pulses: after.pulses }
+    });
+  })()`);
+  const os = JSON.parse(overlordSpawn);
+  check(
+    '终端母体：未吞完边缘前锁定不可吞，专属动作 0.4s 故障前摇（glitchTele）→ 瞬移 + 原地脉冲',
+    os.boss && os.boss.id === 'overlord' && os.boss.phase === 'active' && os.boss.locked === true
+      && os.finalUnlocked === false && String(os.act && os.act.action).startsWith('glitch')
+      && os.after.action === 'idle'
+      && (Math.abs(os.after.x - os.before.x) > 20 || Math.abs(os.after.y - os.before.y) > 20)
+      && os.after.pulses >= 1,
+    overlordSpawn
+  );
+
+  const overlordBreak = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    d.clearEdgesForFinal();
+    const s = d.snapshot();
+    return JSON.stringify({
+      state: s.state, finalUnlocked: s.finalUnlocked, locked: s.boss && s.boss.locked,
+      edgesRemaining: s.edgesRemaining, edgeChunks: s.stats.edgeChunks,
+      resultOpen: document.querySelector('#mod-we-result-dialog').open
+    });
+  })()`);
+  const ob = JSON.parse(overlordBreak);
+  check(
+    '吞完 32 块边缘：最终 BOSS 破防解锁但暂不结算，等待玩家吞掉它',
+    ob.state === 'active' && ob.finalUnlocked === true && ob.locked === false
+      && ob.edgesRemaining === 0 && ob.edgeChunks === 32 && ob.resultOpen === false,
+    overlordBreak
+  );
+
+  const finalEat = await js(`(() => {
+    const d = window.__whaleEaterDebug;
+    const s = d.snapshot();
+    d.teleport(s.boss.x, s.boss.y);
+    d.advance(0.05);
+    const end = d.snapshot();
+    const hits = end.stats.hits;
+    const expectRank = hits === 0 ? 'S' : hits <= 2 ? 'A' : 'B';
+    const store = JSON.parse(localStorage.getItem('mod-whale-eater-v1') || 'null');
+    return JSON.stringify({
+      end: { state: end.state, boss: end.boss, stats: end.stats, codex: end.codex, mass: end.mass },
+      result: {
+        open: document.querySelector('#mod-we-result-dialog').open,
+        rank: document.querySelector('#mod-we-result-rank').textContent.trim(),
+        rankAttr: document.querySelector('#mod-we-result-rank').dataset.rank,
+        recordHidden: document.querySelector('#mod-we-result-record').hidden,
+        record: document.querySelector('#mod-we-result-record').textContent.trim(),
+        mass: document.querySelector('#mod-we-result-mass').textContent.trim(),
+        boss: document.querySelector('#mod-we-result-boss').textContent.trim(),
+        hits: document.querySelector('#mod-we-result-hits').textContent.trim(),
+        edges: document.querySelector('#mod-we-result-edges').textContent.trim(),
+        junk: document.querySelector('#mod-we-result-junk').textContent.trim(),
+        codex: document.querySelector('#mod-we-result-codex').textContent.trim()
+      },
+      expectRank, expectRankText: 'RANK ' + expectRank,
+      overlordCodex: store && store.codex && store.codex.bosses && store.codex.bosses.overlord
+    });
+  })()`);
+  const fe = JSON.parse(finalEat);
+  check(
+    '吞掉终端母体触发结算：4/4 BOSS、32/32 边缘、评级与数据齐全、图鉴 4 只 BOSS 收录',
+    fe.end.state === 'over' && fe.end.boss === null && fe.end.stats.bossesEaten === 4
+      && fe.result.open === true && fe.result.rank === fe.expectRankText && fe.result.rankAttr === fe.expectRank
+      && fe.result.recordHidden === false && fe.result.record.includes('NEW RECORD')
+      && fe.result.boss === '4 / 4' && fe.result.edges === '32 / 32'
+      && fe.result.hits === `${fe.end.stats.hits} 次`
+      && fe.result.codex === `${fe.end.codex.total} / 18` && fe.end.codex.total >= 5
+      && fe.overlordCodex && fe.overlordCodex.seen === true,
+    finalEat
+  );
+
+  // 评级 S / A / B 确定性：新开一局分别 0 / 1 / 3 次受击后用快捷结算验证
+  async function againRun() {
+    await js(`document.querySelector('#mod-we-again').click(); true`);
+    await sleep(200);
+    await js(`window.__whaleEaterDebug.disableBoss(); window.__whaleEaterDebug.clearItems(); true`);
+  }
+  async function rankAfterHits(three) {
+    await againRun();
+    for (let i = 0; i < three; i += 1) {
+      if (i > 0) await js(`window.__whaleEaterDebug.advance(0.7); true`);
+      await js(`window.__whaleEaterDebug.forceHit(); true`);
+    }
+    return js(`(() => {
+      const d = window.__whaleEaterDebug;
+      d.consumeAllEdges();
+      const s = d.snapshot();
+      return JSON.stringify({
+        hits: s.stats.hits, state: s.state,
+        rank: document.querySelector('#mod-we-result-rank').textContent.trim(),
+        attr: document.querySelector('#mod-we-result-rank').dataset.rank,
+        open: document.querySelector('#mod-we-result-dialog').open
+      });
+    })()`);
+  }
+  const rankA = JSON.parse(await rankAfterHits(1));
+  check('结算评级 A：受击 1–2 次', rankA.hits === 1 && rankA.rank === 'RANK A' && rankA.attr === 'A' && rankA.open === true, JSON.stringify(rankA));
+  const rankB = JSON.parse(await rankAfterHits(3));
+  check('结算评级 B：受击 3 次及以上', rankB.hits === 3 && rankB.rank === 'RANK B' && rankB.attr === 'B' && rankB.open === true, JSON.stringify(rankB));
+  const rankS = JSON.parse(await rankAfterHits(0));
+  check('结算评级 S：全程无伤', rankS.hits === 0 && rankS.rank === 'RANK S' && rankS.attr === 'S' && rankS.open === true, JSON.stringify(rankS));
+
+  await js(`document.querySelector('#mod-we-to-standby').click(); true`);
+  await sleep(240);
+  const bossCodexDone = await js(`(() => {
+    document.querySelector('#mod-we-standby-codex').click();
+    document.querySelector('#mod-we-codex-tab-boss').click();
+    const cards = [...document.querySelectorAll('.mod-we-codex-card')];
+    const info = {
+      locked: cards.filter((c) => c.classList.contains('is-locked')).length,
+      count: document.querySelector('#mod-we-codex-count').textContent.trim(),
+      bossCount: document.querySelector('#mod-we-codex-boss-count').textContent.trim(),
+      junkCount: document.querySelector('#mod-we-codex-junk-count').textContent.trim()
+    };
+    const first = cards[0];
+    first.click();
+    info.detail = document.querySelector('#mod-we-codex-detail').textContent.replace(/\\s+/g, ' ').trim();
+    info.badge = first.querySelector('.mod-we-codex-badge')?.textContent.trim() || '';
+    document.querySelector('.mod-we-codex-back').click();
+    document.querySelector('#mod-we-codex-close').click();
+    return JSON.stringify(info);
+  })()`);
+  const bcd = JSON.parse(bossCodexDone);
+  const junkSeen = parseInt(bcd.junkCount, 10);
+  check(
+    '通关后 BOSS 图鉴：4 只全部点亮、显示名称编号与最快用时、小垃圾残骸仍在图鉴',
+    bcd.locked === 0 && bcd.bossCount === '4/4' && Number.isFinite(junkSeen) && junkSeen >= 1
+      && bcd.count === `${junkSeen + 4} / 18` && bcd.badge.startsWith('×')
+      && bcd.detail.includes('报错鮟鱇') && bcd.detail.includes('ERROR_ANGLER') && bcd.detail.includes('灯诱冲锋')
+      && bcd.detail.includes('最快'),
+    bossCodexDone
+  );
+
+  /* ======================================================================
      4. 320 极窄屏 / 844×390 横屏：一屏适配与横向溢出
      ====================================================================== */
   await t.setViewport(320, 568, { mobile: true, touch: true, dpr: 2 });
@@ -492,6 +1071,7 @@ try {
   );
   await js(`document.querySelector('#mod-we-start').click(); true`);
   await sleep(260);
+  await js(`window.__whaleEaterDebug.disableBoss(); true`);
   const landPlay = await js(`JSON.stringify(window.__whaleEaterDebug.snapshot())`);
   check('横屏可启动运行', JSON.parse(landPlay).state === 'active', landPlay);
 
@@ -505,6 +1085,7 @@ try {
     const root = document.querySelector('.mod-whale-eater');
     const state = { mq: matchMedia('(prefers-reduced-motion: reduce)').matches };
     document.querySelector('#mod-we-start').click();
+    window.__whaleEaterDebug.disableBoss();
     return JSON.stringify(state);
   })()`);
   await sleep(160);
@@ -527,7 +1108,7 @@ try {
     rmt && rmt.facing === -1 && rmt.pitchDeg === 0 && rmt.squash === 1,
     String(rmTurn)
   );
-  await js(`window.__whaleEaterDebug.grantMass(60); true`);
+  await js(`window.__whaleEaterDebug.grantMass(72); true`);
   await sleep(80);
   const rmOver = await js(`JSON.stringify({
     mq: matchMedia('(prefers-reduced-motion: reduce)').matches,
