@@ -3,6 +3,7 @@
  * - 注册 / 路由 / 像素硬键（0 圆角、44px 启动键、34px 小像素键 44px 热区）、待机屏、分段进化条；
  * - 390 / 320 竖屏与 844×390 横屏一屏适配、无横向溢出；1280 桌面宽度基线；
  * - 单指拖动跟手、拖出边界夹取；粒子上限（手机 80 / 桌面 120）；
+ * - 左右掉头（6px 阈值 + 85ms 迟滞 + 120ms 压扁回弹）与上下俯仰（±8°，纯垂直不误翻）；
  * - 四阶段进化：幼鲸短进化、利维坦 / 赛博鲲 OVERLOAD 叠层与盖章、第四阶段四边遮罩（32 块）；
  * - 吞尽边缘结算弹窗、再吞一局、返回待机、最高质量本地持久化；
  * - 暂停 → 重开二次确认弹窗；音效 / 震动开关持久化；减弱动效降级。
@@ -234,6 +235,67 @@ try {
     JSON.stringify({ distBefore, distAfter, fo })
   );
 
+  /* ---------- 掉头 + 俯仰：重新开局以 facing=1 起步，用确定性 advance 推帧 ---------- */
+  const orient = await js(`(() => {
+    document.querySelector('#mod-we-pause').click();
+    document.querySelector('#mod-we-pause-restart').click();
+    document.querySelector('#mod-we-restart-confirm').click();
+    window.__whaleEaterDebug.clearItems();
+    const c = document.querySelector('.mod-we-canvas');
+    const b = c.getBoundingClientRect();
+    const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, clientX: b.left + x, clientY: b.top + y,
+      pointerId: 11, pointerType: 'touch', isPrimary: true, button: 0
+    }));
+    const adv = (sec) => window.__whaleEaterDebug.advance(sec);
+    ev('pointerdown', b.width * 0.22, b.height * 0.26);
+    const start = window.__whaleEaterDebug.snapshot();
+    const p1 = adv(0.05);
+    const p2 = adv(0.06);
+    const p3 = adv(0.30);
+    ev('pointermove', b.width * 0.82, b.height * 0.85);
+    const q1 = adv(0.05);
+    const q2 = adv(0.06);
+    const q3 = adv(0.35);
+    const vs = window.__whaleEaterDebug.snapshot();
+    ev('pointermove', vs.x + 2, b.height * 0.92);
+    const v1 = adv(0.28);
+    const vs2 = window.__whaleEaterDebug.snapshot();
+    ev('pointermove', vs2.x + 2, vs2.y + 1);
+    const vs3 = window.__whaleEaterDebug.snapshot();
+    window.__whaleEaterDebug.teleport(vs3.x, vs3.y);
+    const lv = adv(0.9);
+    ev('pointerup', b.width * 0.5, b.height * 0.5);
+    const end = window.__whaleEaterDebug.snapshot();
+    return JSON.stringify({
+      start: { facing: start.facing, state: start.state }, p1, p2, p3, q1, q2, q3, v1, lv,
+      endFacing: end.facing, endPitch: end.pitchDeg
+    });
+  })()`);
+  const or = JSON.parse(orient);
+  check(
+    '掉头迟滞：目标在左侧 50ms 内保持朝右，超过 85ms 才翻成朝左并触发 120ms 压扁回弹',
+    or.start.state === 'active' && or.start.facing === 1
+      && or.p1.facing === 1 && or.p1.squash === 1
+      && or.p2.facing === -1 && or.p2.squash < 0.96 && or.p2.squash >= 0.79
+      && or.p3.facing === -1 && or.p3.squash === 1,
+    JSON.stringify({ start: or.start, p1: or.p1, p2: or.p2, p3: or.p3 })
+  );
+  check(
+    '上下俯仰：向上拖抬头（负角）、向右下拖先迟滞再翻朝右并低头（正角），幅度不超过 8°',
+    or.p3.pitchDeg < -3 && or.p3.pitchDeg >= -8.01
+      && or.q1.facing === -1
+      && or.q2.facing === 1 && or.q2.squash < 0.96
+      && or.q3.facing === 1 && or.q3.squash === 1 && or.q3.pitchDeg > 3 && or.q3.pitchDeg <= 8.01,
+    JSON.stringify({ p3: or.p3, q1: or.q1, q2: or.q2, q3: or.q3 })
+  );
+  check(
+    '纯垂直向下不误翻：水平差 < 阈值时保持朝向，松手停稳后俯仰回正',
+    or.v1.facing === 1 && or.v1.pitchDeg > 3 && or.v1.pitchDeg <= 8.01
+      && or.lv.squash === 1 && or.endFacing === 1 && Math.abs(or.lv.pitchDeg) < 0.8 && Math.abs(or.endPitch) < 0.8,
+    JSON.stringify({ v1: or.v1, lv: or.lv, endFacing: or.endFacing, endPitch: or.endPitch })
+  );
+
   const mParticles = await js(`window.__whaleEaterDebug.burst(300)`);
   check('390 手机：吸入粒子封顶 80', mParticles > 0 && mParticles <= 80, `particles=${mParticles}`);
 
@@ -446,6 +508,25 @@ try {
     return JSON.stringify(state);
   })()`);
   await sleep(160);
+  const rmTurn = await js(`(() => {
+    const c = document.querySelector('.mod-we-canvas');
+    const b = c.getBoundingClientRect();
+    const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, clientX: b.left + x, clientY: b.top + y,
+      pointerId: 12, pointerType: 'touch', isPrimary: true, button: 0
+    }));
+    ev('pointerdown', b.width * 0.18, b.height * 0.22);
+    const snap = window.__whaleEaterDebug.advance(0.05);
+    ev('pointerup', b.width * 0.18, b.height * 0.22);
+    window.__whaleEaterDebug.clearItems();
+    return JSON.stringify(snap);
+  })()`);
+  const rmt = JSON.parse(rmTurn || 'null');
+  check(
+    '减弱动效：直接翻朝向，不做俯仰倾斜也不做压扁回弹',
+    rmt && rmt.facing === -1 && rmt.pitchDeg === 0 && rmt.squash === 1,
+    String(rmTurn)
+  );
   await js(`window.__whaleEaterDebug.grantMass(60); true`);
   await sleep(80);
   const rmOver = await js(`JSON.stringify({

@@ -288,13 +288,65 @@ function drawCyberKun(ctx, x, y, u, t) {
   }
 }
 
-export function drawHero(ctx, stageIndex, x, y, r, t) {
-  const u = Math.max(2, Math.round(r / 5));
-  ctx.save();
+/* 主角像素缓冲：64×64 逻辑格子，1 格 = 1 像素，最后按网格单位 u 最近邻放大并旋转，避免直角边发糊 */
+const HERO_BUF_SIZE = 64;
+const HERO_BUF_CENTER = 32;
+let heroBuf = null;
+let heroBufCtx = null;
+
+function ensureHeroBuffer() {
+  if (heroBufCtx || typeof document === 'undefined') return heroBufCtx;
+  heroBuf = document.createElement('canvas');
+  heroBuf.width = HERO_BUF_SIZE;
+  heroBuf.height = HERO_BUF_SIZE;
+  heroBufCtx = heroBuf.getContext('2d');
+  if (!heroBufCtx) return null;
+  heroBufCtx.imageSmoothingEnabled = false;
+  return heroBufCtx;
+}
+
+function drawStageInto(ctx, stageIndex, x, y, u, t) {
   if (stageIndex === 0) drawFry(ctx, x, y, u, t);
   else if (stageIndex === 1) drawNeonWhale(ctx, x, y, u, t);
   else if (stageIndex === 2) drawMechLeviathan(ctx, x, y, u, t);
   else drawCyberKun(ctx, x, y, u, t);
+}
+
+/**
+ * 绘制主角。
+ * opts.facing: 1 朝右 / -1 朝左（水平镜像）
+ * opts.pitch:  俯仰角（弧度，>0 低头，<0 抬头；按朝向换算到世界旋转）
+ * opts.squash: 转向瞬间横向压扁系数（0.82~1），纵向相应轻微拉伸
+ */
+export function drawHero(ctx, stageIndex, x, y, r, t, opts) {
+  const u = Math.max(2, Math.round(r / 5));
+  const o = opts || {};
+  const facing = o.facing === -1 ? -1 : 1;
+  const pitch = Number.isFinite(o.pitch) ? o.pitch : 0;
+  const rawSquash = Number.isFinite(o.squash) ? o.squash : 1;
+  const squash = Math.min(1.08, Math.max(0.72, rawSquash));
+  const stretch = 1 + (1 - squash) * 0.45;
+  const bufCtx = ensureHeroBuffer();
+  if (!bufCtx) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(pitch * facing);
+    ctx.scale(facing * squash, stretch);
+    drawStageInto(ctx, stageIndex, 0, 0, u, t);
+    ctx.restore();
+    return;
+  }
+  bufCtx.clearRect(0, 0, HERO_BUF_SIZE, HERO_BUF_SIZE);
+  bufCtx.save();
+  bufCtx.translate(HERO_BUF_CENTER, HERO_BUF_CENTER);
+  drawStageInto(bufCtx, stageIndex, 0, 0, 1, t);
+  bufCtx.restore();
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.rotate(pitch * facing);
+  ctx.scale(facing * u * squash, u * stretch);
+  ctx.drawImage(heroBuf, -HERO_BUF_CENTER, -HERO_BUF_CENTER);
   ctx.restore();
 }
 

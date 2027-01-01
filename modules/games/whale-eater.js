@@ -25,6 +25,11 @@ const MAX_ITEMS_DESKTOP = 28;
 const PARTICLES_MOBILE = 80;
 const PARTICLES_DESKTOP = 120;
 const MAX_FLOATS = 12;
+const TURN_THRESHOLD = 6;          // 水平目标差超过 6×scale 才考虑掉头
+const TURN_DELAY = 0.085;          // 超过阈值后保持 85ms 才翻转，抑制左右抖动
+const TURN_ANIM_TIME = 0.12;       // 掉头压扁回弹时长
+const MAX_PITCH = (8 * Math.PI) / 180; // 俯仰上限 ±8°
+const PITCH_TAU = 0.11;            // 俯仰缓动时间常数
 const MAX_FEED = 3;
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -196,6 +201,11 @@ export function mount(container) {
   let flashHit = 0;
 
   const player = { x: 180, y: 240, tx: 180, ty: 240, r: 15, vx: 0, vy: 0 };
+  let facing = 1;
+  let facingPending = 0;
+  let facingPendingAt = 0;
+  let turnAnim = 0;
+  let pitch = 0;
   let items = [];
   let particles = [];
   let floats = [];
@@ -650,6 +660,11 @@ export function mount(container) {
     player.ty = player.y;
     player.vx = 0;
     player.vy = 0;
+    facing = 1;
+    facingPending = 0;
+    facingPendingAt = 0;
+    turnAnim = 0;
+    pitch = 0;
     dragging = false;
     pointerId = null;
     pointerLast.active = false;
@@ -816,6 +831,45 @@ export function mount(container) {
     pauseGame();
   }
 
+  /* ---------------- 朝向 / 俯仰 ---------------- */
+  function updateOrientation(dt, maxSpeed) {
+    const dx = player.tx - player.x;
+    const th = TURN_THRESHOLD * scale;
+    if (reducedMotion) {
+      if (dx > th) facing = 1;
+      else if (dx < -th) facing = -1;
+      facingPending = 0;
+      turnAnim = 0;
+      pitch = 0;
+      return;
+    }
+    const want = dx > th ? 1 : dx < -th ? -1 : 0;
+    if (want && want !== facing) {
+      if (facingPending !== want) {
+        facingPending = want;
+        facingPendingAt = elapsed;
+      } else if (elapsed - facingPendingAt >= TURN_DELAY) {
+        facing = want;
+        facingPending = 0;
+        turnAnim = TURN_ANIM_TIME;
+      }
+    } else {
+      facingPending = 0;
+    }
+    if (turnAnim > 0) turnAnim = Math.max(0, turnAnim - dt);
+    // 俯仰：按实际上下速度比例给 ±8°，低头为正、抬头为负
+    const ratio = clamp(player.vy / Math.max(1, maxSpeed), -1, 1);
+    const targetPitch = ratio * MAX_PITCH;
+    pitch += (targetPitch - pitch) * (1 - Math.exp(-dt / PITCH_TAU));
+  }
+
+  function currentSquash() {
+    if (reducedMotion || turnAnim <= 0) return 1;
+    const k = clamp(turnAnim / TURN_ANIM_TIME, 0, 1);
+    const easeOut = 1 - k * k;
+    return 0.82 + 0.18 * easeOut;
+  }
+
   /* ---------------- 主循环 ---------------- */
   function update(dt) {
     elapsed += dt;
@@ -838,6 +892,7 @@ export function mount(container) {
     player.y = clamp(player.y + dy, player.r * 0.7, viewH - player.r * 0.7);
     player.vx = dx / Math.max(dt, 0.001);
     player.vy = dy / Math.max(dt, 0.001);
+    updateOrientation(dt, maxSpeed);
 
     // 生成
     spawnTimer -= dt;
@@ -1084,7 +1139,13 @@ export function mount(container) {
     for (const it of items) drawItem(ctx, it, t);
     const blink = invuln > 0 && Math.floor(t * 14) % 2 === 0;
     if (blink) ctx.globalAlpha = 0.55;
-    drawHero(ctx, stageIndex, player.x, player.y, player.r, t);
+    // 俯仰角按 1.5° 一档量化后交给离屏像素缓冲做最近邻旋转，保证像素硬边
+    const pitchShown = Math.round(((pitch * 180) / Math.PI) / 1.5) * 1.5 * (Math.PI / 180);
+    drawHero(ctx, stageIndex, player.x, player.y, player.r, t, {
+      facing,
+      pitch: reducedMotion ? 0 : pitchShown,
+      squash: currentSquash()
+    });
     ctx.globalAlpha = 1;
     if (invuln > 0) {
       ctx.strokeStyle = C.red;
@@ -1240,6 +1301,7 @@ export function mount(container) {
         return {
           state, stage: stageIndex, mass, bestMass, elapsed,
           r: player.r, x: player.x, y: player.y, tx: player.tx, ty: player.ty,
+          facing, pitchDeg: Number(((pitch * 180) / Math.PI).toFixed(2)), turnAnim: Number(turnAnim.toFixed(3)), squash: Number(currentSquash().toFixed(3)),
           items: items.length, particles: particles.length, floats: floats.length,
           cinematic: cinematic ? cinematic.kind : '',
           edgePhase,
@@ -1257,6 +1319,22 @@ export function mount(container) {
       },
       clearItems() { items = []; },
       burst(n) { spawnAbsorb(player.x, player.y, Math.max(1, Number(n) || 1), [C.cyan, C.yellow]); return particles.length; },
+      advance(seconds) {
+        if (state !== 'active' || cinematic) return null;
+        let left = clamp(Number(seconds) || 0, 0, 5);
+        while (left > 1e-6) {
+          const dt = Math.min(1 / 60, left);
+          animTime += dt;
+          update(dt);
+          left -= dt;
+        }
+        render();
+        return {
+          facing, pitchDeg: Number(((pitch * 180) / Math.PI).toFixed(2)),
+          squash: Number(currentSquash().toFixed(3)),
+          x: player.x, y: player.y, tx: player.tx, ty: player.ty
+        };
+      },
       teleport(x, y) {
         player.x = clamp(x, player.r, viewW - player.r);
         player.y = clamp(y, player.r, viewH - player.r);
