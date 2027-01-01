@@ -125,6 +125,18 @@ export const GAMES = [
     cover: "assets/covers/void-gacha.svg",
     coverAlt: "赛博垃圾桶封面：深夜回收湾里睁着豆豆眼的荧光绿垃圾箱，箱口飞出两张发光卡牌",
   },
+  {
+    id: "whale-eater",
+    title: "鲸吞万物",
+    summary: "单指拖动大肥鱼，在赛博深海吞掉像素垃圾与报错弹窗，一路进化为机械利维坦与赛博鲲，最后吞掉屏幕边缘。",
+    tags: ["吞噬成长", "像素风", "街机终端", "单指拖动", "本地存档"],
+    status: "available",
+    featured: true,
+    order: 11,
+    accent: "#00f5d4",
+    cover: "assets/covers/whale-eater.svg",
+    coverAlt: "鲸吞万物封面：深海终端涡心中一条发光的像素大肥鱼，正吞向像素垃圾与报错弹窗",
+  },
 ];
 
 export const TOOLS = [

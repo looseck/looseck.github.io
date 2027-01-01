@@ -33,7 +33,8 @@ const GAME_MODULES = Object.freeze({
   'cat-command': () => import('./modules/games/cat-command.js'),
   'toybox-blaster': () => import('./modules/games/toybox-blaster.js'),
   'cyber-fishing': () => import('./modules/games/cyber-fishing.js'),
-  'void-gacha': () => import('./modules/games/void-gacha.js')
+  'void-gacha': () => import('./modules/games/void-gacha.js'),
+  'whale-eater': () => import('./modules/games/whale-eater.js')
 });
 
 const TOOL_MODULES = Object.freeze({
@@ -63,7 +64,8 @@ const MODULE_STYLES = Object.freeze({
     'cat-command': 'modules/games/cat-command.css',
     'toybox-blaster': 'modules/games/toybox-blaster.css',
     'cyber-fishing': 'modules/games/cyber-fishing.css',
-    'void-gacha': 'modules/games/void-gacha.css'
+    'void-gacha': 'modules/games/void-gacha.css',
+    'whale-eater': 'modules/games/whale-eater.css'
   },
   tool: {
     electricity: 'modules/tools/electricity.css',
@@ -579,7 +581,7 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
 }
 
 const GAME_SWITCH_COMPACT_LIMIT = 4;
-const GAME_SWITCH_WIDE_LIMIT = 10;
+const GAME_SWITCH_WIDE_LIMIT = 11;
 
 function renderGameSwitcher(activeId) {
   const games = sortItems(GAMES).filter((item) => item && item.status === 'available');
