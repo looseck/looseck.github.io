@@ -33,6 +33,7 @@ shared/
   select.js                    共享自绘下拉组件：原生 select 同步层、桌面锚定菜单 / 手机底部面板、键盘与路由清理
   nav-indicator.js             顶部导航滑动指示圈：aria-current 跟随、宽度贴合、无动画校准与减弱动效
   mode-indicator.js            共享分段控件滑块：420ms 滑动、instant 校准、支持 aria-pressed / aria-checked，测量抵消祖先缩放
+  arcade-shell.css             霓虹街机机柜外壳原语（.arc-cabinet / .arc-plate / .arc-key / .arc-lamp）；进游戏时由 app.js 随模块 CSS 一起注入，见 docs/arcade-shell.md
   motion.js                    共享 JS 动效常量：与 style.css 的 --motion-* / --ease-* 对应（见 docs/motion.md）
   extruded-title.js            通用 3D 标题引擎：拖动、惯性、整圈旋转、入页回正、回正、可见性暂停与减弱动效
   hero-title-3d.js             首页 3D 标题适配器：LOOSECK 层叠挤出、深度配置与 viewentered 入场回正

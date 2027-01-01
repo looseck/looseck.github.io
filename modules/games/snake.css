@@ -2370,3 +2370,875 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   ARCADE CABINET SKIN (snake)
+   --------------------------------------------------------------------------
+   The board becomes a physical arcade cabinet assembled from the shared
+   primitives in shared/arcade-shell.css:
+     marquee  -> .mod-snake-board-head   (name plate + status lamp)
+     HUD      -> .mod-snake-scores       (recessed readout window)
+     screen   -> .mod-snake-stage        (bezel) + canvas-wrap (lit CRT)
+     deck     -> .mod-snake-panel--controls (D-pad + keycaps)
+     segment  -> .mod-snake-modebar      (recessed mode track)
+   Only visuals change here; layout metrics the JS fit loop measures stay
+   self-consistent (see getStageChrome() in snake.js).
+   ========================================================================== */
+
+.mod-snake-root.arc-cabinet {
+  /* Snake's cabinet signature colour is the teal #00F5D4; the other four
+     accent presets keep their own theme colour so the chassis never fights
+     the rest of the site. */
+  --cab-accent: #00f5d4;
+  --cab-accent-rgb: 0, 245, 212;
+  --snake-glow: var(--cab-accent);
+  --snake-glow-rgb: var(--cab-accent-rgb);
+  --snake-key-ink: var(--cab-accent);
+  --snake-key-border: rgba(var(--cab-accent-rgb), 0.42);
+  padding: 0;
+}
+
+html[data-accent="violet"] .mod-snake-root.arc-cabinet,
+html[data-accent="mint"] .mod-snake-root.arc-cabinet,
+html[data-accent="amber"] .mod-snake-root.arc-cabinet,
+html[data-accent="pink"] .mod-snake-root.arc-cabinet {
+  --cab-accent: var(--cyan, #64e7ff);
+  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
+}
+
+/* --- board = stack of cabinet modules ------------------------------------ */
+.mod-snake-root.arc-cabinet .mod-snake-board {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: var(--mod-snake-board-width, 100%);
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-board > * {
+  min-width: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-board-head { order: 1; }
+.mod-snake-root.arc-cabinet .mod-snake-scores { order: 2; }
+.mod-snake-root.arc-cabinet .mod-snake-stage { order: 3; }
+.mod-snake-root.arc-cabinet .mod-snake-modebar { order: 4; }
+.mod-snake-root.arc-cabinet .mod-snake-toolbar { order: 5; }
+
+/* --- marquee: name plate + status lamp ---------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 8px 5px 9px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-ident {
+  gap: 9px;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-ident-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--snake-glow);
+  background: linear-gradient(180deg, #0c1d26, #06111a);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--snake-glow-rgb), 0.5),
+    inset 0 0 12px rgba(var(--snake-glow-rgb), 0.16);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-ident-icon svg {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 0 5px rgba(var(--snake-glow-rgb), 0.55));
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-ident-copy {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-name {
+  margin: 0;
+  color: #ecfffb;
+  font-family: var(--cab-mono);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-shadow: 0 0 16px rgba(var(--snake-glow-rgb), 0.34);
+  white-space: nowrap;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-code {
+  display: block;
+  margin: 0;
+  color: #84a8b1;
+  font-family: var(--cab-mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+  min-width: 44px;
+  padding: 4px 6px;
+  color: #8ba4ae;
+  background: linear-gradient(180deg, #0a161f, #061017);
+  border: 2px solid #152634;
+  border-top-color: #22384a;
+  border-bottom-color: #050e15;
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.6),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(0, 0, 0, 0.7);
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-status[data-state="running"] {
+  color: var(--snake-glow);
+  background: rgba(var(--snake-glow-rgb), 0.1);
+  border-color: rgba(var(--snake-glow-rgb), 0.42);
+}
+
+/* --- HUD readout window -------------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 5px 2px 6px;
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score {
+  min-width: 0;
+  padding: 2px 7px;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score + .mod-snake-score,
+.mod-snake-root.arc-cabinet .mod-snake-score:nth-child(2n) {
+  border-left: 1px solid #040c13;
+  box-shadow: inset 1px 0 0 rgba(126, 186, 206, 0.18);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score-label {
+  color: #8fd8cf;
+  font-family: var(--cab-mono);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  line-height: 1.25;
+  text-shadow: 0 0 10px rgba(var(--snake-glow-rgb), 0.2);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score--best .mod-snake-score-label {
+  color: var(--cab-gold);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score-cell {
+  margin: 1px 0 0;
+  color: #e7faf7;
+  font-family: var(--cab-mono);
+  font-size: clamp(1.1rem, 4.7vw, 1.34rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.16;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score--primary .mod-snake-score-cell {
+  color: #f0fffc;
+  text-shadow: 0 0 16px rgba(var(--snake-glow-rgb), 0.45);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-score--best .mod-snake-score-cell {
+  color: var(--cab-gold);
+  text-shadow: 0 0 14px rgba(255, 204, 61, 0.34);
+}
+
+/* --- screen: bezel + lit CRT --------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-stage {
+  width: min(100%, var(--mod-snake-stage-size, 100%));
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 5px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px),
+    linear-gradient(180deg, #223848 0%, #14232f 42%, #0b151e 100%);
+  border: 4px solid #1d3141;
+  border-top-color: #527792;
+  border-bottom-color: #050e15;
+  border-radius: 0;
+  box-shadow:
+    0 2px 0 #010508,
+    0 5px 0 #010508,
+    0 16px 30px rgba(0, 0, 0, 0.55),
+    inset 0 0 24px #000,
+    inset 0 2px 0 rgba(170, 215, 235, 0.26);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-stage::before,
+.mod-snake-root.arc-cabinet .mod-snake-stage::after {
+  content: none;
+  display: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap {
+  border: 2px solid rgba(var(--snake-glow-rgb), 0.78);
+  border-radius: 0;
+  background-color: #050e16;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(var(--snake-glow-rgb), 0.1), transparent 72%),
+    radial-gradient(circle, rgba(var(--snake-glow-rgb), 0.2) 1px, transparent 1.5px),
+    linear-gradient(rgba(var(--snake-glow-rgb), 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--snake-glow-rgb), 0.08) 1px, transparent 1px);
+  background-size:
+    auto,
+    calc(100% / 20) calc(100% / 20),
+    calc(100% / 20) calc(100% / 20),
+    calc(100% / 20) calc(100% / 20);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.75),
+    0 0 16px rgba(var(--snake-glow-rgb), 0.32),
+    inset 0 0 34px rgba(var(--snake-glow-rgb), 0.16);
+}
+
+/* Four glowing corner brackets, like cathode clamps. */
+.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  --arc-l: 20px;
+  --arc-t: 4px;
+  --arc-i: 5px;
+  background:
+    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) top var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) top var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) top var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) top var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) bottom var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) bottom var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) bottom var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
+    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) bottom var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat;
+  content: "";
+  filter: drop-shadow(0 0 4px var(--snake-glow));
+  pointer-events: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.038) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 42%, rgba(0, 4, 8, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 6, 11, 0.4), transparent 16%, transparent 84%, rgba(2, 6, 11, 0.46));
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
+}
+
+/* --- overlay prompt (standby / paused) ---------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-overlay {
+  background:
+    radial-gradient(ellipse 62% 54% at center, rgba(4, 10, 18, 0.88) 0%, rgba(3, 7, 13, 0.56) 60%, rgba(2, 6, 11, 0.26) 100%),
+    linear-gradient(180deg, rgba(2, 6, 12, 0.4), transparent 26%, transparent 72%, rgba(2, 6, 12, 0.5));
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-overlay-code {
+  color: var(--snake-glow);
+  font-size: 0.52rem;
+  letter-spacing: 0.18em;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-overlay-title {
+  color: #f2fffc;
+  font-family: var(--cab-mono);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 20px rgba(var(--snake-glow-rgb), 0.4);
+}
+
+/* --- mode segment bar ---------------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-modebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 4px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-switch {
+  align-self: stretch;
+  gap: 2px;
+  padding: 2px;
+  background: #040c13;
+  border: 2px solid #050e16;
+  border-top-color: #0a1720;
+  border-radius: 0;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.85),
+    inset 0 -1px 0 rgba(120, 180, 200, 0.14),
+    0 1px 0 rgba(130, 190, 210, 0.14);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-button {
+  min-height: 40px;
+  padding: 0 14px;
+  color: #7d95a6;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--cab-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="false"] {
+  color: #8aa3b3;
+  background: linear-gradient(180deg, #13222c, #08121a 62%, #050e15);
+  border-color: #162a38;
+  box-shadow:
+    inset 0 1px 0 rgba(150, 200, 220, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(120, 180, 200, 0.1);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="false"]:hover {
+  color: #c6e3ea;
+  border-color: #24455a;
+}
+
+/* Selected paddle prints dark ink on the accent face for contrast. */
+.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="true"] {
+  color: #032027;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-button[data-mode="mutant"][aria-pressed="true"] {
+  color: #22081a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-indicator {
+  border: 2px solid rgba(var(--snake-glow-rgb), 0.9);
+  border-radius: 0;
+  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 56%, #2196bd 100%);
+  box-shadow:
+    0 2px 0 #010508,
+    0 0 14px rgba(var(--snake-glow-rgb), 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mode-indicator::before {
+  border-radius: 0;
+  background: linear-gradient(180deg, #ffb1ea 0%, #ff62c8 56%, #c032a2 100%);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-portrait-hint {
+  color: #7f98a6;
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* --- control deck -------------------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls {
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-panel-head,
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-panel-copy {
+  color: #a9c1c9;
+}
+
+/* D-pad base tray (landscape / desktop 3x3 cluster). */
+.mod-snake-root.arc-cabinet .mod-snake-dpad {
+  position: relative;
+  isolation: isolate;
+  --pad: 4px;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad::before {
+  position: absolute;
+  inset: calc(var(--pad) * -1);
+  z-index: -1;
+  background: linear-gradient(180deg, #1b2f3e, #0e1c27 55%, #0a141c);
+  border: 0;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 0 rgba(150, 200, 220, 0.24),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.75);
+  content: "";
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button {
+  color: var(--snake-key-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #2e4859 0%, #1a2e3c 54%, #12212d 100%);
+  border: 2px solid var(--snake-key-border);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(205, 240, 250, 0.28),
+    inset 0 -5px 0 rgba(1, 5, 9, 0.6),
+    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 9px 12px rgba(0, 0, 0, 0.42);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 0 5px rgba(var(--snake-glow-rgb), 0.45));
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button:active,
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button.mod-snake-pressed {
+  color: #03161c;
+  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 58%, #2196bd 100%);
+  border-color: var(--snake-key-border);
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 3px 6px rgba(0, 0, 0, 0.55),
+    0 1px 0 #010407;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button:active svg,
+.mod-snake-root.arc-cabinet .mod-snake-dpad-button.mod-snake-pressed svg {
+  filter: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-core {
+  background: linear-gradient(180deg, #0d1b25, #08121a);
+  border: 1px solid #182c3a;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-core::before {
+  border-color: rgba(var(--snake-glow-rgb), 0.34);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dpad-core::after {
+  background: var(--snake-glow);
+  box-shadow: 0 0 12px rgba(var(--snake-glow-rgb), 0.7);
+}
+
+/* Action keycaps (pause / restart) in the mobile deck. */
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button {
+  color: var(--snake-key-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #2b4556 0%, #1a2e3c 54%, #12212d 100%);
+  border: 2px solid var(--snake-key-border);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(205, 240, 250, 0.26),
+    inset 0 -5px 0 rgba(1, 5, 9, 0.6),
+    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 9px 12px rgba(0, 0, 0, 0.42);
+  font-family: var(--cab-mono);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:first-child {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #375a6e 0%, #21404f 54%, #162b38 100%);
+  border-color: var(--snake-key-border);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:disabled {
+  filter: saturate(0.3);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:not(:disabled):active {
+  color: #03161c;
+  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 58%, #2196bd 100%);
+  border-color: var(--snake-key-border);
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 3px 6px rgba(0, 0, 0, 0.5),
+    0 1px 0 #010407;
+}
+
+/* --- general buttons / keycaps ------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-button {
+  border-radius: 6px;
+  font-family: var(--cab-mono);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-button.arc-key--primary,
+.mod-snake-root.arc-cabinet .mod-snake-button--primary {
+  color: #04202a;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #9df7ea 0%, var(--cab-accent, #00f5d4) 52%, #2196c0 100%);
+  border: 2px solid rgba(var(--snake-glow-rgb), 0.9);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -5px 0 rgba(0, 55, 70, 0.5),
+    inset 0 0 0 1px rgba(0, 30, 40, 0.35),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 10px 20px rgba(var(--snake-glow-rgb), 0.24);
+  font-weight: 800;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-button:not(.mod-snake-button--primary) {
+  color: #c7e3ea;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #20333f 0%, #101d28 100%);
+  border: 2px solid #27455a;
+  box-shadow:
+    inset 0 2px 0 rgba(180, 225, 240, 0.2),
+    inset 0 -5px 0 rgba(1, 5, 9, 0.65),
+    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 9px 14px rgba(0, 0, 0, 0.4);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-button:disabled {
+  filter: saturate(0.3);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-button:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 3px 7px rgba(0, 0, 0, 0.5),
+    0 1px 0 #010407;
+}
+
+/* --- side deck panels (desktop / tablet) --------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-panel:not(.mod-snake-panel--controls) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-panel-title {
+  color: #9fe0d8;
+  font-family: var(--cab-mono);
+  letter-spacing: 0.1em;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-mission-index {
+  color: var(--snake-glow);
+  background: rgba(var(--snake-glow-rgb), 0.08);
+  border: 1px solid rgba(var(--snake-glow-rgb), 0.3);
+  border-radius: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-key {
+  color: #b9d6dc;
+  background: #0c1822;
+  border: 1px solid #24404f;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 #010407;
+}
+
+/* --- result / mode dialogs ----------------------------------------------- */
+.mod-snake-root.arc-cabinet .mod-snake-result-shell {
+  border-radius: 0;
+  border: 2px solid #2c4759;
+  background:
+    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(var(--snake-glow-rgb), 0.12), transparent 62%),
+    linear-gradient(160deg, #14242f 0%, #0a131c 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(160, 205, 225, 0.16);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-dialog {
+  border-radius: 0;
+}
+
+.mod-snake-root.arc-cabinet .mod-snake-result-close {
+  border-radius: 4px;
+  border-color: #24404f;
+  background: #0c1822;
+}
+
+/* --- portrait phones: inverted-T cross base for the D-pad ---------------- */
+@media (max-width: 680px) and (orientation: portrait) {
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 8px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad {
+    --k: 48px;
+    --g: 4px;
+    --pad: 4px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad::before {
+    clip-path: polygon(
+      calc(var(--k) + var(--g) / 2 + var(--pad)) 0,
+      calc(100% - var(--k) - var(--g) / 2 - var(--pad)) 0,
+      calc(100% - var(--k) - var(--g) / 2 - var(--pad)) calc(var(--k) + var(--g) / 2 + var(--pad)),
+      100% calc(var(--k) + var(--g) / 2 + var(--pad)),
+      100% 100%,
+      0 100%,
+      0 calc(var(--k) + var(--g) / 2 + var(--pad)),
+      calc(var(--k) + var(--g) / 2 + var(--pad)) calc(var(--k) + var(--g) / 2 + var(--pad))
+    );
+    filter: drop-shadow(0 2px 0 #010407);
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-scores {
+    padding: 5px 3px 6px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-score {
+    padding: 2px 7px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-board-head {
+    padding: 5px 8px 5px 9px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-mode-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) and (orientation: portrait) {
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
+    gap: 8px;
+    padding: 5px 6px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad {
+    --k: 44px;
+    --g: 3px;
+    --pad: 3px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-score {
+    padding: 2px 5px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-status {
+    min-width: 40px;
+    padding: 3px 5px;
+    font-size: 0.52rem;
+  }
+}
+
+/* --- short landscape phones: keep compact cabinet ------------------------ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-snake-root.arc-cabinet .mod-snake-board-head {
+    display: none;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-board {
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
+    padding: 6px;
+    border-radius: 0;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-dpad {
+    --pad: 3px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-dpad::before {
+    border-radius: 4px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-board {
+    gap: 4px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-scores {
+    padding: 3px 2px 4px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-modebar {
+    padding: 1px 3px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-mode-switch {
+    padding: 0;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-mode-button {
+    min-height: 44px;
+    padding: 0 11px;
+    font-size: 0.66rem;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-mode-status {
+    font-size: 0.5rem;
+    line-height: 1.15;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-stage {
+    padding: 4px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::before {
+    --arc-l: 14px;
+  }
+}
+
+/* --- tight / narrow board down-steps ------------------------------------ */
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-ident-icon,
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-code {
+  display: none;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-board-head {
+  min-height: 40px;
+  padding: 4px 7px 4px 8px;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-name {
+  font-size: 0.8rem;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-status {
+  padding: 3px 5px;
+  font-size: 0.5rem;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score {
+  padding: 2px 4px;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score-label {
+  font-size: 0.44rem;
+  letter-spacing: 0.02em;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score-cell {
+  font-size: 0.86rem;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-name {
+  font-size: 0.7rem;
+}
+
+.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-overlay {
+  background: rgba(4, 10, 18, 0.82);
+}
+
+/* Desktop / tablet: keep the deck breathing room from the plate edges. */
+@media (min-width: 681px) {
+  .mod-snake-root.arc-cabinet .mod-snake-panel {
+    padding: 16px 15px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-board-head {
+    min-height: 54px;
+    padding: 8px 12px 8px 13px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-ident-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-name {
+    font-size: 1.06rem;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-code {
+    font-size: 0.5rem;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-scores {
+    padding: 6px 4px 7px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-score {
+    padding: 3px 12px;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-score-label {
+    font-size: 0.56rem;
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-score-cell {
+    font-size: clamp(1.16rem, 2vw, 1.5rem);
+  }
+
+  .mod-snake-root.arc-cabinet .mod-snake-modebar {
+    padding: 3px 5px;
+  }
+}

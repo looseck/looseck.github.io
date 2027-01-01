@@ -1,0 +1,265 @@
+/* ==========================================================================
+   Arcade cabinet shell
+   --------------------------------------------------------------------------
+   Shared "arcade cabinet" chassis for the classic game modules. The cabinet
+   skeleton is painted from three primitives so every game reads as the same
+   physical machine while keeping its own screen and controls:
+
+     .arc-cabinet        the machine wall + 4px metal outer frame + 4 corner screws
+     .arc-plate          a thick chamfered chassis plate (bevel + rim light)
+     .arc-plate--window  same plate with a recessed inner window
+     .arc-key            a physical keycap (5px cap wall + 4px press travel)
+     .arc-lamp           a square status lamp (pulses while running)
+
+   Pure CSS: gradients, clip-path and one tiny inline SVG circuit tile. No
+   images, fonts, frameworks or scripts are requested. Accent colour follows
+   the site theme (--cyan / --cyan-rgb) so the five themes keep working.
+   ========================================================================== */
+
+.arc-cabinet {
+  --cab-void: #010407;
+  --cab-wall-1: #0a1a23;
+  --cab-wall-2: #060e15;
+  --cab-plate-hi: #2b4456;
+  --cab-plate-1: #1f3342;
+  --cab-plate-2: #15242f;
+  --cab-plate-3: #0d1821;
+  --cab-rim: #3c5c73;
+  --cab-recess: #050d14;
+  --cab-ink: #e9f7f5;
+  --cab-soft: #b6d0d3;
+  --cab-muted: #7e9aa3;
+  --cab-gold: #ffcc3d;
+  --cab-danger: #ff5d6c;
+  --cab-accent: var(--cyan, #64e7ff);
+  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
+  --cab-mono: "Cascadia Code", "SFMono-Regular", "Consolas", "Menlo",
+    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace;
+  --cab-frame: #0d131c;
+  --cab-frame-hi: #26333f;
+  --cab-frame-lo: #04080d;
+  --cab-screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Ccircle cx='4.5' cy='4.5' r='4.1' fill='%23212e3a' stroke='%23475f72' stroke-width='1'/%3E%3Cpath d='M2.7 4.5h3.6M4.5 2.7v3.6' stroke='%235c7788' stroke-width='1.1' stroke-linecap='square'/%3E%3Ccircle cx='4.5' cy='4.5' r='1.15' fill='%230b1116'/%3E%3C/svg%3E");
+  --arc-cut: 9px;
+  --arc-gap: 6px;
+
+  position: relative;
+  isolation: isolate;
+  color: var(--cab-ink);
+  border: 4px solid var(--cab-frame);
+  border-top-color: var(--cab-frame-hi);
+  border-bottom-color: var(--cab-frame-lo);
+  /* Negative inline margin cancels the 4px frame so the chassis sits on the
+     page gutter without stealing width from the game board. */
+  margin-inline: -4px;
+  background:
+    radial-gradient(96% 34% at 50% 0%, rgba(var(--cab-accent-rgb), 0.1), transparent 72%),
+    linear-gradient(180deg, var(--cab-wall-1) 0%, var(--cab-wall-2) 42%, #03080c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 112, 134, 0.32),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.7),
+    0 2px 0 rgba(0, 0, 0, 0.85),
+    0 8px 0 #030508,
+    0 26px 46px rgba(0, 0, 0, 0.45);
+}
+
+/* Four corner screws, punched into the frame like a real cabinet panel. */
+.arc-cabinet::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background-image: var(--cab-screw), var(--cab-screw), var(--cab-screw), var(--cab-screw);
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+  background-position:
+    left 2px top 2px,
+    right 2px top 2px,
+    left 2px bottom 2px,
+    right 2px bottom 2px;
+  content: "";
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* Circuit-board trace tile behind the machine. */
+.arc-cabinet::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='176'%3E%3Cg fill='none' stroke='%232f5366' stroke-width='1'%3E%3Cpath d='M0 28h40l14 14h34'/%3E%3Cpath d='M176 112h-38l-14-14h-32'/%3E%3Cpath d='M58 0v24l12 12v26'/%3E%3Cpath d='M118 176v-22l-12-12v-28'/%3E%3Cpath d='M140 62h20l10-10V30'/%3E%3Cpath d='M34 148v-16l10-10h20'/%3E%3Ccircle cx='88' cy='42' r='3'/%3E%3Ccircle cx='92' cy='98' r='3'/%3E%3Ccircle cx='170' cy='30' r='3'/%3E%3Ccircle cx='64' cy='122' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 176px 176px;
+  content: "";
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Chassis plate: chamfered corners, brushed face, lit top edge, dark foot.
+   The face lives on ::before (z-index -1) so children stay above it and the
+   clip-path never clips real content.
+   -------------------------------------------------------------------------- */
+.arc-plate {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.arc-plate::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0, rgba(255, 255, 255, 0) 9px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    linear-gradient(180deg, var(--cab-plate-1) 0%, var(--cab-plate-2) 38%, var(--cab-plate-3) 100%);
+  clip-path: polygon(
+    var(--arc-cut) 0,
+    calc(100% - var(--arc-cut)) 0,
+    100% var(--arc-cut),
+    100% calc(100% - var(--arc-cut)),
+    calc(100% - var(--arc-cut)) 100%,
+    var(--arc-cut) 100%,
+    0 calc(100% - var(--arc-cut)),
+    0 var(--arc-cut)
+  );
+  box-shadow:
+    inset 0 3px 0 rgba(150, 196, 220, 0.4),
+    inset 3px 0 0 rgba(120, 166, 194, 0.18),
+    inset -3px 0 0 rgba(2, 6, 10, 0.55),
+    inset 0 -5px 0 rgba(2, 6, 10, 0.85),
+    inset 0 0 0 1px rgba(8, 16, 24, 0.6);
+  content: "";
+  pointer-events: none;
+}
+
+/* Recessed inner window (screen bay / readout window). */
+.arc-plate--window::after {
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 46%),
+    linear-gradient(180deg, #0a141d, #060d15);
+  clip-path: polygon(
+    calc(var(--arc-cut) - 3px) 0,
+    calc(100% - var(--arc-cut) + 3px) 0,
+    100% calc(var(--arc-cut) - 3px),
+    100% calc(100% - var(--arc-cut) + 3px),
+    calc(100% - var(--arc-cut) + 3px) 100%,
+    calc(var(--arc-cut) - 3px) 100%,
+    0 calc(100% - var(--arc-cut) + 3px),
+    0 calc(var(--arc-cut) - 3px)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.8),
+    inset 0 -2px 0 rgba(150, 200, 220, 0.16);
+  content: "";
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Keycap: bevelled cap standing on a 5px wall; :active sinks 4px and the
+   foot shadow collapses, so the key reads as a real arcade button.
+   -------------------------------------------------------------------------- */
+.arc-key {
+  position: relative;
+  border: 2px solid #0b141c;
+  border-radius: 5px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #34505f 0%, #1f3443 52%, #162836 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(210, 240, 250, 0.3),
+    inset 0 -5px 0 rgba(2, 6, 10, 0.6),
+    inset 0 0 0 1px rgba(6, 12, 18, 0.5),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 9px 14px rgba(0, 0, 0, 0.45);
+  color: var(--cab-accent);
+  transition: transform var(--motion-press, 120ms) var(--ease-fast, ease),
+    box-shadow var(--motion-press, 120ms) var(--ease-fast, ease),
+    background var(--motion-press, 120ms) var(--ease-fast, ease),
+    border-color var(--motion-press, 120ms) var(--ease-fast, ease),
+    color var(--motion-press, 120ms) var(--ease-fast, ease);
+}
+
+.arc-key:not(:disabled):active,
+.arc-key.is-pressed {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(210, 240, 250, 0.1),
+    inset 0 3px 6px rgba(0, 0, 0, 0.6),
+    0 1px 0 #010407;
+}
+
+.arc-key:disabled {
+  color: #5f7686;
+  filter: saturate(0.35);
+}
+
+.arc-key:focus-visible {
+  outline: 2px solid var(--cab-accent);
+  outline-offset: 2px;
+}
+
+/* Primary key: accent face, dark ink. */
+.arc-key--primary {
+  border-color: rgba(var(--cab-accent-rgb), 0.6);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #8bf3e2 0%, var(--cab-accent) 52%, #2aa8c4 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -5px 0 rgba(0, 40, 50, 0.5),
+    inset 0 0 0 1px rgba(0, 30, 40, 0.35),
+    0 1px 0 #010407,
+    0 5px 0 #010407,
+    0 10px 18px rgba(var(--cab-accent-rgb), 0.24);
+  color: #03161c;
+}
+
+.arc-key--primary:not(:disabled):active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 3px 6px rgba(0, 30, 40, 0.6),
+    0 1px 0 #010407;
+}
+
+/* --------------------------------------------------------------------------
+   Status lamp: a pulsing square instead of a round dot.
+   -------------------------------------------------------------------------- */
+.arc-lamp {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  border-radius: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.arc-lamp--pulse {
+  animation: arc-lamp-pulse 1.4s steps(2, end) infinite;
+}
+
+@keyframes arc-lamp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-lamp--pulse {
+    animation: none;
+  }
+
+  .arc-key {
+    transition: none;
+  }
+}

@@ -109,8 +109,17 @@ function loadStyleHref(href) {
   return promise;
 }
 
+// Classic arcade cabinets share one chassis stylesheet (shared/arcade-shell.css)
+// that is injected ahead of the module stylesheet, only when that game opens.
+const ARCADE_CABINET_STYLE = 'shared/arcade-shell.css';
+const ARCADE_CABINET_GAMES = new Set(['snake']);
+
 function loadModuleStyle(kind, id) {
-  return loadStyleHref(MODULE_STYLES[kind]?.[id]);
+  const moduleStyle = MODULE_STYLES[kind]?.[id];
+  if (kind === 'game' && ARCADE_CABINET_GAMES.has(id)) {
+    return Promise.all([loadStyleHref(ARCADE_CABINET_STYLE), loadStyleHref(moduleStyle)]);
+  }
+  return loadStyleHref(moduleStyle);
 }
 
 function beginLoadProgress(host, options) {

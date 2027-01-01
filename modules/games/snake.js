@@ -63,10 +63,10 @@ const STATE_LABELS = Object.freeze({
 });
 
 const TEMPLATE = `
-  <div class="mod-snake-root">
+  <div class="mod-snake-root arc-cabinet" data-arc="snake">
     <div class="mod-snake-layout">
       <div class="mod-snake-board">
-        <div class="mod-snake-board-head">
+        <div class="mod-snake-board-head arc-plate arc-plate--window arc-marquee">
           <div class="mod-snake-ident">
             <span class="mod-snake-ident-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -87,7 +87,7 @@ const TEMPLATE = `
           </div>
         </div>
 
-        <dl class="mod-snake-scores" aria-label="本局数据">
+        <dl class="mod-snake-scores arc-plate arc-plate--window arc-hud" aria-label="本局数据">
           <div class="mod-snake-score mod-snake-score--primary">
             <dt class="mod-snake-score-label">SCORE</dt>
             <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-score">000</span></dd>
@@ -106,7 +106,7 @@ const TEMPLATE = `
           </div>
         </dl>
 
-        <div class="mod-snake-modebar" role="group" aria-label="游戏模式">
+        <div class="mod-snake-modebar arc-plate arc-plate--window arc-segbar" role="group" aria-label="游戏模式">
           <div class="mod-snake-mode-switch" role="group" aria-label="切换游戏模式">
             <span class="mod-snake-mode-indicator" aria-hidden="true"></span>
             <button class="mod-snake-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
@@ -116,7 +116,7 @@ const TEMPLATE = `
           <span class="mod-snake-portrait-hint" aria-hidden="true">滑动棋盘也能转向</span>
         </div>
 
-        <div class="mod-snake-stage">
+        <div class="mod-snake-stage arc-screen">
           <div class="mod-snake-canvas-wrap" id="mod-snake-canvas-wrap">
             <canvas
               class="mod-snake-canvas"
@@ -132,7 +132,7 @@ const TEMPLATE = `
               <p class="mod-snake-overlay-code">SYSTEM_READY // GRID_20x20</p>
               <h3 class="mod-snake-overlay-title">准备接入网格</h3>
               <p class="mod-snake-overlay-copy">吞噬能量核心，让身体变长。撞上边界或咬到自己，本局立即结束。</p>
-              <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-start" type="button">
+              <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-start" type="button">
                 启动贪吃蛇
                 <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/>
@@ -145,7 +145,7 @@ const TEMPLATE = `
               <p class="mod-snake-overlay-code">SIMULATION_PAUSED</p>
               <h3 class="mod-snake-overlay-title">进程已暂停</h3>
               <p class="mod-snake-overlay-copy">网格已冻结。继续时，霓虹蛇会从刚才的位置出发。</p>
-              <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-resume" type="button">
+              <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-resume" type="button">
                 继续游戏
               </button>
             </div>
@@ -161,13 +161,13 @@ const TEMPLATE = `
             <span class="mod-snake-hint"><kbd class="mod-snake-key">SPACE</kbd>暂停</span>
           </div>
           <div class="mod-snake-actions">
-            <button class="mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-pause-button" type="button" disabled>
+            <button class="arc-key mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-pause-button" type="button" disabled>
               <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path id="mod-snake-pause-icon" d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
               <span id="mod-snake-pause-label">暂停</span>
             </button>
-            <button class="mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-reset" type="button" aria-label="重开" disabled>
+            <button class="arc-key mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-reset" type="button" aria-label="重开" disabled>
               <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4.8 9.8A7.5 7.5 0 1 1 5 15.4M4.8 4.8v5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -178,7 +178,7 @@ const TEMPLATE = `
       </div>
 
       <aside class="mod-snake-aside">
-        <section class="mod-snake-panel mod-snake-panel--controls" aria-labelledby="mod-snake-controls-title">
+        <section class="mod-snake-panel mod-snake-panel--controls arc-plate arc-deck" aria-labelledby="mod-snake-controls-title">
           <div class="mod-snake-panel-head">
             <h3 class="mod-snake-panel-title" id="mod-snake-controls-title">CONTROL_DECK</h3>
             <span class="mod-snake-panel-note">触控方向键</span>
@@ -207,7 +207,7 @@ const TEMPLATE = `
           <p class="mod-snake-panel-copy">方向键 / WASD 移动，空格暂停。<br>手机可在棋盘上滑动，最高分会保存在本机。</p>
         </section>
 
-        <section class="mod-snake-panel" aria-labelledby="mod-snake-mission-title">
+        <section class="mod-snake-panel arc-plate arc-deck arc-brief" aria-labelledby="mod-snake-mission-title">
           <div class="mod-snake-panel-head">
             <h3 class="mod-snake-panel-title" id="mod-snake-mission-title">MISSION_BRIEF</h3>
             <span class="mod-snake-panel-note">任务简报</span>
@@ -267,8 +267,8 @@ const TEMPLATE = `
           </div>
         </dl>
         <div class="mod-snake-result-actions">
-          <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-retry" type="button">再来一局</button>
-          <button class="mod-snake-button mod-snake-button--ghost" id="mod-snake-back" type="button">返回待机</button>
+          <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-retry" type="button">再来一局</button>
+          <button class="arc-key mod-snake-button mod-snake-button--ghost" id="mod-snake-back" type="button">返回待机</button>
         </div>
       </div>
     </dialog>
@@ -279,8 +279,8 @@ const TEMPLATE = `
         <h2 class="mod-snake-mode-dialog-title" id="mod-snake-mode-dialog-title">切换游戏模式？</h2>
         <p class="mod-snake-mode-dialog-copy" id="mod-snake-mode-dialog-copy">当前对局进行中，切换后本局将结束并返回待机。</p>
         <div class="mod-snake-mode-dialog-actions">
-          <button class="mod-snake-button mod-snake-button--ghost" id="mod-snake-mode-cancel" type="button">继续本局</button>
-          <button class="mod-snake-button mod-snake-button--primary" id="mod-snake-mode-confirm" type="button">结束并切换</button>
+          <button class="arc-key mod-snake-button mod-snake-button--ghost" id="mod-snake-mode-cancel" type="button">继续本局</button>
+          <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-mode-confirm" type="button">结束并切换</button>
         </div>
       </div>
     </dialog>
@@ -297,6 +297,7 @@ export function mount(container) {
     root: $('.mod-snake-root'),
     layout: $('.mod-snake-layout'),
     board: $('.mod-snake-board'),
+    stage: $('.mod-snake-stage'),
     canvas: $('#mod-snake-canvas'),
     canvasWrap: $('#mod-snake-canvas-wrap'),
     readyOverlay: $('#mod-snake-ready'),
@@ -912,6 +913,16 @@ export function mount(container) {
     elements.root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
   }
 
+  // Chrome the cabinet bezel adds around the square playfield (stage padding +
+  // stage border + canvas-wrap border). Measured, so the skin can change it
+  // without the fit loop drifting.
+  function getStageChrome() {
+    const { stage, canvasWrap } = elements;
+    if (!stage || !canvasWrap) return 2;
+    const chrome = stage.offsetWidth - canvasWrap.offsetWidth;
+    return chrome > 0 ? chrome : 2;
+  }
+
   function fitMobilePortraitBoard(heightBudget, layoutWidth, horizontalChrome) {
     const { root, board, canvasWrap } = elements;
 
@@ -921,7 +932,8 @@ export function mount(container) {
 
     // The card always keeps the full layout width; only the 1:1 stage shrinks
     // and stays centered inside it.
-    const maxCanvas = Math.max(0, layoutWidth - horizontalChrome - 2);
+    const stageChrome = getStageChrome();
+    const maxCanvas = Math.max(0, layoutWidth - horizontalChrome - stageChrome);
     const regularChrome = board.offsetHeight - canvasWrap.offsetHeight;
     let canvasSize = Math.max(
       MOBILE_MIN_CANVAS,
@@ -932,7 +944,7 @@ export function mount(container) {
     for (let pass = 0; pass < 4; pass += 1) {
       root.classList.toggle('mod-snake-root--tight', tight);
       root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
-      root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + 2)}px`);
+      root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + stageChrome)}px`);
       const measuredChrome = board.offsetHeight - canvasWrap.offsetHeight;
       const nextCanvas = Math.max(
         MOBILE_MIN_CANVAS,
@@ -946,7 +958,7 @@ export function mount(container) {
 
     root.classList.toggle('mod-snake-root--tight', tight);
     root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
-    root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + 2)}px`);
+    root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + stageChrome)}px`);
   }
 
   function fitMobileBoardToViewport() {
@@ -963,7 +975,8 @@ export function mount(container) {
       (parseFloat(boardStyle.paddingLeft) || 0) +
       (parseFloat(boardStyle.paddingRight) || 0) +
       (parseFloat(boardStyle.borderLeftWidth) || 0) +
-      (parseFloat(boardStyle.borderRightWidth) || 0);
+      (parseFloat(boardStyle.borderRightWidth) || 0) +
+      getStageChrome();
     const viewportHeight = getViewportHeight();
     const availableHeight = Math.max(
       0,
@@ -1138,55 +1151,100 @@ export function mount(container) {
     drawSnake(cell);
   }
 
+  function mixHex(from, to, t) {
+    const clampT = Math.max(0, Math.min(1, t));
+    const a = [1, 3, 5].map((offset) => parseInt(from.slice(offset, offset + 2), 16));
+    const b = [1, 3, 5].map((offset) => parseInt(to.slice(offset, offset + 2), 16));
+    const mixed = a.map((value, index) => Math.round(value + (b[index] - value) * clampT));
+    return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
+  }
+
+  function mixRgb(from, to, t) {
+    const clampT = Math.max(0, Math.min(1, t));
+    const a = [1, 3, 5].map((offset) => parseInt(from.slice(offset, offset + 2), 16));
+    const b = [1, 3, 5].map((offset) => parseInt(to.slice(offset, offset + 2), 16));
+    return a.map((value, index) => Math.round(value + (b[index] - value) * clampT));
+  }
+
+  // Brighten (factor > 1) or dim (factor < 1) an rgb triplet for the light /
+  // dark banding that runs along the snake body.
+  function shadeRgb(rgb, factor) {
+    return rgb
+      .map((value) => Math.max(0, Math.min(255, Math.round(value * factor))))
+      .join(', ');
+  }
+
+  // Arcade-block snake: every segment is its own lit square so the body reads
+  // as a chain of neon tiles instead of one continuous tube. Segments alternate
+  // between a lit and a dimmed plate and each one carries a glowing rim.
   function drawSnake(cell) {
     if (!snake.length) return;
 
-    const centers = snake.map((segment) => ({
-      x: (segment.x + 0.5) * cell,
-      y: (segment.y + 0.5) * cell
-    }));
-    const head = centers[0];
-    const tail = centers[centers.length - 1];
+    const total = snake.length;
+    const head = snake[0];
+    const headCenter = { x: (head.x + 0.5) * cell, y: (head.y + 0.5) * cell };
+    const tail = snake[total - 1];
+    const tailCenter = { x: (tail.x + 0.5) * cell, y: (tail.y + 0.5) * cell };
 
-    if (centers.length > 1) {
-      const bodyGradient = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
-      bodyGradient.addColorStop(0, '#8059ff');
-      bodyGradient.addColorStop(0.38, '#5d8dff');
-      bodyGradient.addColorStop(0.72, '#4ecbff');
-      bodyGradient.addColorStop(1, '#7cf4ff');
-
+    if (total > 1) {
       ctx.save();
-      ctx.lineCap = 'round';
+      ctx.lineCap = 'butt';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = bodyGradient;
-      ctx.lineWidth = cell * 0.6;
-      ctx.shadowColor = 'rgba(91, 220, 255, 0.72)';
-      ctx.shadowBlur = cell * 0.72;
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.2)';
+      ctx.lineWidth = cell * 0.56;
+      ctx.shadowColor = 'rgba(0, 245, 212, 0.75)';
+      ctx.shadowBlur = cell * 0.85;
       ctx.beginPath();
-      ctx.moveTo(tail.x, tail.y);
-      for (let index = centers.length - 2; index >= 0; index -= 1) {
-        ctx.lineTo(centers[index].x, centers[index].y);
+      ctx.moveTo(tailCenter.x, tailCenter.y);
+      for (let index = total - 2; index >= 0; index -= 1) {
+        ctx.lineTo((snake[index].x + 0.5) * cell, (snake[index].y + 0.5) * cell);
       }
       ctx.stroke();
-
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 0.3;
-      ctx.strokeStyle = '#e8feff';
-      ctx.lineWidth = Math.max(1, cell * 0.11);
-      ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.fillStyle = '#8b65ff';
-      ctx.shadowColor = 'rgba(128, 89, 255, 0.8)';
-      ctx.shadowBlur = cell * 0.45;
-      ctx.beginPath();
-      ctx.arc(tail.x, tail.y, cell * 0.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const inset = cell * 0.06;
+      const side = cell - inset * 2;
+      const radius = Math.max(2, cell * 0.16);
+      const edge = Math.max(1, cell * 0.055);
+      for (let index = total - 1; index >= 1; index -= 1) {
+        const segment = snake[index];
+        const t = 1 - index / Math.max(1, total - 1);
+        const x = segment.x * cell + inset;
+        const y = segment.y * cell + inset;
+        const base = t < 0.34
+          ? mixRgb('#8a4dff', '#5b7dff', t / 0.34)
+          : t < 0.7
+            ? mixRgb('#5b7dff', '#3fa8ff', (t - 0.34) / 0.36)
+            : mixRgb('#3fa8ff', '#00f5d4', (t - 0.7) / 0.3);
+
+        // Light / dark banding: alternate segments sit a stop apart.
+        ctx.fillStyle = `rgb(${shadeRgb(base, index % 2 === 0 ? 1.08 : 0.72)})`;
+        roundedRectPath(x, y, side, side, radius);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(0, 245, 212, ${0.2 + t * 0.28})`;
+        ctx.lineWidth = edge;
+        roundedRectPath(x + edge / 2, y + edge / 2, side - edge, side - edge, radius);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        roundedRectPath(x + edge, y + edge, side - edge * 2, Math.max(1.5, side * 0.26), radius * 0.5);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        const footH = Math.max(1.5, side * 0.22);
+        roundedRectPath(
+          x + edge,
+          y + side - footH - edge,
+          side - edge * 2,
+          footH,
+          radius * 0.45
+        );
+        ctx.fill();
+      }
     }
 
-    drawSnakeHead(head, cell);
+    drawSnakeHead(headCenter, cell);
   }
 
   function drawSnakeHead(head, cell) {
@@ -1194,60 +1252,56 @@ export function mount(container) {
     const isSlowed = mode === 'mutant' && slowRemaining > 0;
 
     ctx.save();
-    ctx.fillStyle = isOverdrive ? '#ffd166' : isSlowed ? '#9fe8ff' : '#87f3ff';
+    ctx.fillStyle = isOverdrive ? '#ffd166' : isSlowed ? '#9fe8ff' : '#5cffe4';
     ctx.shadowColor = isOverdrive
       ? 'rgba(255, 209, 102, 0.9)'
       : isSlowed
         ? 'rgba(159, 232, 255, 0.9)'
-        : 'rgba(100, 231, 255, 0.9)';
-    ctx.shadowBlur = cell * 0.8;
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, cell * 0.34, 0, Math.PI * 2);
+        : 'rgba(0, 245, 212, 0.9)';
+    ctx.shadowBlur = cell * 0.85;
+
+    const side = cell * 0.94;
+    roundedRectPath(head.x - side / 2, head.y - side / 2, side, side, cell * 0.2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(230, 254, 255, 0.7)';
-    ctx.beginPath();
-    ctx.arc(
-      head.x - direction.x * cell * 0.06,
-      head.y - direction.y * cell * 0.06,
-      cell * 0.16,
-      0,
-      Math.PI * 2
-    );
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    roundedRectPath(head.x - side / 2 + 1, head.y - side / 2 + 1, side - 2, side * 0.3, cell * 0.13);
     ctx.fill();
 
     const perpendicularX = direction.y;
     const perpendicularY = -direction.x;
-    const forwardOffset = cell * 0.11;
-    const lateralOffset = cell * 0.14;
+    const forwardOffset = cell * 0.17;
+    const lateralOffset = cell * 0.21;
+    const eyeSize = Math.max(2, cell * 0.19);
 
     ctx.fillStyle = '#04131c';
-    [-1, 1].forEach((side) => {
-      const eyeX = head.x + direction.x * forwardOffset + perpendicularX * lateralOffset * side;
-      const eyeY = head.y + direction.y * forwardOffset + perpendicularY * lateralOffset * side;
-      ctx.beginPath();
-      ctx.arc(eyeX, eyeY, cell * 0.058, 0, Math.PI * 2);
+    [-1, 1].forEach((sideSign) => {
+      const eyeX = head.x + direction.x * forwardOffset + perpendicularX * lateralOffset * sideSign;
+      const eyeY = head.y + direction.y * forwardOffset + perpendicularY * lateralOffset * sideSign;
+      roundedRectPath(eyeX - eyeSize / 2, eyeY - eyeSize / 2, eyeSize, eyeSize, eyeSize * 0.32);
       ctx.fill();
     });
 
     ctx.restore();
   }
 
+  // Food = pulsing energy core: a pixel ring of square cells plus a hot centre
+  // pixel. Grid position and scoring are untouched, only the paint changes.
   function drawFood(currentFood, cell, now) {
     if (mode === 'mutant' && currentFood.kind && currentFood.kind !== 'normal') {
       drawSpecialFood(currentFood, cell, now);
       return;
     }
 
-    const pulse = state === 'running' ? (Math.sin(now / 260) + 1) / 2 : 0.45;
+    const motion = state === 'running' && !prefersReducedMotion;
+    const pulse = motion ? (Math.sin(now / 260) + 1) / 2 : 0.45;
     const centerX = (currentFood.x + 0.5) * cell;
     const centerY = (currentFood.y + 0.5) * cell;
-    const coreSize = cell * (0.17 + pulse * 0.025);
 
     const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.15);
-    glow.addColorStop(0, 'rgba(255, 113, 202, 0.24)');
-    glow.addColorStop(0.46, 'rgba(255, 113, 202, 0.1)');
+    glow.addColorStop(0, 'rgba(255, 113, 202, 0.26)');
+    glow.addColorStop(0.46, 'rgba(255, 113, 202, 0.11)');
     glow.addColorStop(1, 'rgba(255, 113, 202, 0)');
 
     ctx.save();
@@ -1256,27 +1310,36 @@ export function mount(container) {
     ctx.arc(centerX, centerY, cell * 1.15, 0, Math.PI * 2);
     ctx.fill();
 
+    const ringRadius = cell * (0.33 + pulse * 0.025);
+    const block = cell * 0.13;
+    const blockCount = 12;
+    const spin = motion ? now / 2400 : 0;
+
     ctx.translate(centerX, centerY);
-    ctx.rotate(Math.PI / 4);
     ctx.fillStyle = '#ff78cf';
-    ctx.shadowColor = 'rgba(255, 80, 198, 0.95)';
-    ctx.shadowBlur = cell * 0.7;
-    roundedRectPath(-coreSize, -coreSize, coreSize * 2, coreSize * 2, cell * 0.1);
-    ctx.fill();
+    ctx.shadowColor = 'rgba(255, 80, 198, 0.9)';
+    ctx.shadowBlur = cell * 0.55;
+    for (let index = 0; index < blockCount; index += 1) {
+      const angle = (index / blockCount) * Math.PI * 2 + spin;
+      const size = index % 3 === 0 ? block * 1.2 : block;
+      const bx = Math.cos(angle) * ringRadius;
+      const by = Math.sin(angle) * ringRadius;
+      ctx.fillRect(bx - size / 2, by - size / 2, size, size);
+    }
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ffe2fa';
-    roundedRectPath(-coreSize * 0.34, -coreSize * 0.34, coreSize * 0.68, coreSize * 0.68, cell * 0.04);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.strokeStyle = `rgba(255, 114, 205, ${0.2 + pulse * 0.18})`;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, cell * (0.38 + pulse * 0.05), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 226, 250, ${0.34 + pulse * 0.26})`;
+    ctx.lineWidth = Math.max(1, cell * 0.05);
+    const inner = cell * (0.19 + pulse * 0.02);
+    roundedRectPath(-inner, -inner, inner * 2, inner * 2, cell * 0.06);
     ctx.stroke();
+
+    const core = cell * (0.12 + pulse * 0.045);
+    ctx.fillStyle = '#ffe2fa';
+    ctx.shadowColor = 'rgba(255, 230, 252, 0.95)';
+    ctx.shadowBlur = cell * 0.8;
+    roundedRectPath(-core, -core, core * 2, core * 2, cell * 0.045);
+    ctx.fill();
     ctx.restore();
   }
 

@@ -166,9 +166,9 @@ try {
   const row390 = await readDpadRow();
 
   check(
-    '390 贪吃蛇：恢复 NEON_SNAKE.EXE 标题行与状态胶囊，隐藏 ARCADE 小字，棋盘宽度对齐 2048 卡片',
+    '390 贪吃蛇：街机机柜铭牌保留 NEON_SNAKE.EXE 与 ARCADE 副标、方形状态灯，棋盘宽度对齐 2048 卡片',
     snake390.headDisplay === 'flex'
-      && snake390.codeDisplay === 'none'
+      && snake390.codeDisplay !== 'none'
       && snake390.name === 'NEON_SNAKE.EXE'
       && snake390.statusDisplay !== 'none'
       && snake390.statusText === '待机'
@@ -368,11 +368,13 @@ try {
     };
   })()`);
   check(
-    '380×682 小米17 视口：卡片 358 满宽、棋盘 326 居中，暂停 / 重开上下两排带图标文字，整块一屏完整',
+    '380×682 小米17 视口：卡片 358 满宽、棋盘 296 居中，暂停 / 重开上下两排带图标文字，整块一屏完整',
     xiaomi380.status === '运行中'
       && Math.abs(xiaomi380.board.w - xiaomi380.layout.w) <= 1
       && xiaomi380.board.w >= 357
-      && xiaomi380.canvas.w >= 324 && xiaomi380.canvas.w <= 328
+      // 机柜机壳（4px 外框 / 铭牌 / HUD 窗 / 加厚屏框）比旧卡片厚，
+      // 纵屏棋盘从 326 让出约 30px 给机壳。
+      && xiaomi380.canvas.w >= 288 && xiaomi380.canvas.w <= 306
       && xiaomi380.canvas.w === xiaomi380.canvas.h
       && Math.abs((xiaomi380.canvas.left - xiaomi380.board.left) - (xiaomi380.board.right - xiaomi380.canvas.right)) <= 2
       && xiaomi380.board.top >= xiaomi380.headerBottom - 1
@@ -510,12 +512,15 @@ try {
   })()`);
   const merge844Width = await mergeBoardWidth(844, 390);
   check(
-    '844×390 横屏：贪吃蛇保持棋盘与方向键面板左右并排，按钮留在侧栏，宽度对齐 2048',
+    '844×390 横屏：贪吃蛇保持棋盘与方向键面板左右并排，按钮留在侧栏，宽度与 2048 卡片贴合',
     landscapeSnake.actionsParent.includes('mod-snake-control-actions')
       && landscapeSnake.controlActionsDisplay !== 'none'
       && landscapeSnake.headDisplay === 'none'
       && landscapeSnake.tipsDisplay === 'none'
-      && Math.abs(landscapeSnake.board.width - merge844Width) <= 1
+      // 机柜屏框厚度与 2048 卡片内边距不同，横屏卡片宽度允许 ~16px 机壳差。
+      // 横屏棋盘由「可用高度」决定边长，加了 4px 外框后边长会略大于 2048 卡片，
+      // 这里放宽到 20px 只保证两者贴合不出现明显列宽跳变。
+      && Math.abs(landscapeSnake.board.width - merge844Width) <= 20
       && landscapeSnake.panel.left >= landscapeSnake.board.right - 1
       && landscapeSnake.buttons.every((item) => item.w >= 44 && item.h >= 44)
       && landscapeSnake.dpads.every((item) => item.w >= 44 && item.h >= 44)
