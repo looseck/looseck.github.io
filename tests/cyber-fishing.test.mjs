@@ -954,6 +954,52 @@ try {
   check('关闭鱼竿浮层后恢复游戏（不再暂停）', closedSheet.hidden === false && closedSheet.paused === false);
   await js(`(() => { ${HOOK}.setCoins(${won.coins}); return true; })()`);
 
+  /* ---------------------- 抛竿期间禁止换竿 ---------------------- */
+  const rodLock = await js(`(() => {
+    const h = ${HOOK};
+    h.setCoins(99999);
+    const before = { rod: h.snapshot().rod, coins: h.snapshot().coins };
+    h.press(); h.tick(500, 16); h.release();
+    const flight = h.snapshot().phase;
+    document.querySelector('[data-action="rods"]').click();
+    const openFlight = h.snapshot().overlays.rods;
+    document.querySelector('[data-rod="neon"]').click();
+    const s1 = h.snapshot();
+    const msg1 = document.querySelector('[data-rodmsg]');
+    const lockedFlight = {
+      phase: s1.phase, open: s1.overlays.rods, rod: s1.rod, active: s1.rodActive, coins: s1.coins,
+      msg: msg1.textContent.trim(), msgHidden: msg1.hidden, msgVisible: msg1.getBoundingClientRect().height > 0,
+      hint: s1.hint, paused: s1.paused, audioMiss: s1.audio.plays.includes('miss')
+    };
+    h.openRodSheet(false);
+    h.tick(600, 16);
+    const waiting = h.snapshot().phase;
+    document.querySelector('[data-action="rods"]').click();
+    document.querySelector('[data-rod="abyss"]').click();
+    const s2 = h.snapshot();
+    const msg2 = document.querySelector('[data-rodmsg]');
+    const lockedWaiting = { phase: s2.phase, open: s2.overlays.rods, rod: s2.rod, coins: s2.coins, msg: msg2.textContent.trim(), msgHidden: msg2.hidden };
+    h.openRodSheet(false);
+    const reopenedMsgHidden = (() => { document.querySelector('[data-action="rods"]').click(); const hidden = document.querySelector('[data-rodmsg]').hidden; h.openRodSheet(false); return hidden; })();
+    h.tick(12000, 50);
+    if (h.snapshot().phase === 'result') { h.tick(900, 20); h.press(); }
+    const ended = h.snapshot().phase;
+    h.setCoins(before.coins);
+    return { before, flight, openFlight, lockedFlight, waiting, lockedWaiting, reopenedMsgHidden, ended };
+  })()`);
+  check('抛竿飞行 / 等口期间可打开鱼竿面板但不能切换或购买：钓竿与金币不变、浮层保持打开并提示「先收线别急着换钓竿。」，关闭重开提示清除',
+    ['casting', 'waiting'].includes(rodLock.flight) && rodLock.openFlight === true
+      && rodLock.lockedFlight.open === true && rodLock.lockedFlight.rod === rodLock.before.rod
+      && rodLock.lockedFlight.active === rodLock.before.rod && rodLock.lockedFlight.coins === rodLock.before.coins
+      && rodLock.lockedFlight.msg === '先收线别急着换钓竿。' && rodLock.lockedFlight.msgHidden === false
+      && rodLock.lockedFlight.msgVisible === true && rodLock.lockedFlight.hint === '先收线别急着换钓竿。'
+      && rodLock.lockedFlight.paused === true && rodLock.lockedFlight.audioMiss === true
+      && rodLock.waiting === 'waiting' && rodLock.lockedWaiting.open === true
+      && rodLock.lockedWaiting.rod === rodLock.before.rod && rodLock.lockedWaiting.coins === rodLock.before.coins
+      && rodLock.lockedWaiting.msg === '先收线别急着换钓竿。' && rodLock.lockedWaiting.msgHidden === false
+      && rodLock.reopenedMsgHidden === true && rodLock.ended === 'ready',
+    JSON.stringify(rodLock));
+
   /* ---------------------- 图鉴浮层 ---------------------- */
   const dexBtn = await js(`document.querySelector('[data-dexcount]').textContent`);
   await js(`(() => { document.querySelector('[data-action="codex"]').click(); return true; })()`);

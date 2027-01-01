@@ -1707,8 +1707,9 @@ html.mod-cf-result-open body {
 }
 
 
-/* 钓点选择列表 */
-.mod-cf-spotmsg {
+/* 钓点 / 鱼竿选择提示 */
+.mod-cf-spotmsg,
+.mod-cf-rodmsg {
   margin: 0;
   padding: 6px 8px;
   border-radius: 2px;
@@ -1721,7 +1722,10 @@ html.mod-cf-result-open body {
   line-height: 1.4;
 }
 
-.mod-cf-spotmsg[hidden] { display: none; }
+.mod-cf-rodmsg { flex: none; }
+
+.mod-cf-spotmsg[hidden],
+.mod-cf-rodmsg[hidden] { display: none; }
 
 .mod-cf-spotlist {
   flex: 1 1 auto;

@@ -204,6 +204,7 @@ export function mount(root, options = {}) {
             <span class="mod-cf-drawer-bal"><svg class="mod-cf-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h6v1H3zM1 1h2v1H1zM9 1h2v1H9zM0 3h1v6H0zM11 3h1v6h-1zM1 10h2v1H1zM9 10h2v1H9zM3 11h6v1H3z"/><path fill="#ffd479" d="M4 4h4v4H4z"/></svg><b data-sheetcoins>0</b></span>
             <button type="button" class="mod-cf-close" data-close-rods aria-label="关闭钓鱼竿面板"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM10 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zM2 10h2v2H2z"/></svg></button>
           </div>
+          <p class="mod-cf-rodmsg" data-rodmsg role="status" hidden></p>
           <div class="mod-cf-rodlist" data-rodlist></div>
         </div>
       </div>
@@ -275,6 +276,7 @@ export function mount(root, options = {}) {
   dom.dexCount = root.querySelector('[data-dexcount]');
   dom.rodSheet = root.querySelector('[data-rodsheet]');
   dom.rodList = root.querySelector('[data-rodlist]');
+  dom.rodMsg = root.querySelector('[data-rodmsg]');
   dom.sheetCoins = root.querySelector('[data-sheetcoins]');
   dom.sheet = root.querySelector('[data-sheet]');
   dom.spotSheet = root.querySelector('[data-spotsheet]');
@@ -730,6 +732,7 @@ export function mount(root, options = {}) {
     });
     if (dom.hud) dom.hud.classList.remove('is-away');
     if (which === 'rods') {
+      setRodNotice('');
       refreshRodList();
       dom.sheetCoins.textContent = String(state.coins);
     } else if (which === 'spots') {
@@ -1280,15 +1283,33 @@ export function mount(root, options = {}) {
     openOverlay('spots', false);
   }
 
+  /** 鱼线已出手（飞行 / 等口 / 咬钩 / 收线）期间只允许打开鱼竿面板查看，不能切换或购买 */
+  function lineIsOut() {
+    return phase === 'casting' || phase === 'waiting' || phase === 'bite' || phase === 'reeling';
+  }
+
+  function setRodNotice(text) {
+    if (!dom.rodMsg) return;
+    dom.rodMsg.textContent = text || '';
+    dom.rodMsg.hidden = !text;
+  }
+
   function onRodPick(event) {
     const button = event.target.closest('[data-rod]');
     if (!button) return;
     const rodId = button.dataset.rod;
     const rod = ROD_BY_ID[rodId];
     if (!rod) return;
+    if (lineIsOut()) {
+      audio.play('miss');
+      setRodNotice('先收线别急着换钓竿。');
+      setHint('先收线别急着换钓竿。');
+      return;
+    }
     if (rodOwned(rodId)) {
       state.rod = rodId;
       audio.play('ui');
+      setRodNotice('');
       refreshWallet();
       save(true);
       renderer.step(0.016, renderModel());
@@ -1298,6 +1319,7 @@ export function mount(root, options = {}) {
       if (result.ok) {
         Object.assign(state, result.state);
         audio.play('upgrade');
+        setRodNotice('');
         renderer.emit('spark', { x: 192, y: 130, count: 20, color: ['#ffd479', '#ff7bd5'] });
         setHint(`买到 ${rod.name}，收线更稳了`);
         refreshWallet();
