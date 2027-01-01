@@ -2427,8 +2427,8 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
 
 .mod-snake-root.arc-cabinet .mod-snake-board-head { order: 1; }
 .mod-snake-root.arc-cabinet .mod-snake-scores { order: 2; }
-.mod-snake-root.arc-cabinet .mod-snake-stage { order: 3; }
-.mod-snake-root.arc-cabinet .mod-snake-modebar { order: 4; }
+.mod-snake-root.arc-cabinet .mod-snake-modebar { order: 3; }
+.mod-snake-root.arc-cabinet .mod-snake-stage { order: 4; }
 .mod-snake-root.arc-cabinet .mod-snake-toolbar { order: 5; }
 
 /* --- marquee: name plate + status lamp ---------------------------------- */

@@ -237,6 +237,18 @@ const TEMPLATE = `
         </div>
       </div>
     </dialog>
+
+    <dialog class="mod-number-merge-dialog" id="mod-number-merge-restart-dialog" aria-labelledby="mod-number-merge-restart-dialog-title" aria-describedby="mod-number-merge-restart-dialog-copy">
+      <div class="mod-number-merge-dialog-shell">
+        <p class="mod-number-merge-dialog-kicker">RESTART // CONFIRM</p>
+        <h2 class="mod-number-merge-dialog-title" id="mod-number-merge-restart-dialog-title">开始新游戏？</h2>
+        <p class="mod-number-merge-dialog-copy" id="mod-number-merge-restart-dialog-copy">当前得分和步数会被清空，最高分不受影响。</p>
+        <div class="mod-number-merge-dialog-actions">
+          <button class="arc-key mod-number-merge-button mod-number-merge-button--ghost" id="mod-number-merge-restart-cancel" type="button">继续本局</button>
+          <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-restart-confirm" type="button">开始新游戏</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 `;
 
@@ -281,6 +293,9 @@ export function mount(container) {
     modeDialogCopy: $('#mod-number-merge-mode-dialog-copy'),
     modeDialogCancel: $('#mod-number-merge-mode-cancel'),
     modeDialogConfirm: $('#mod-number-merge-mode-confirm'),
+    restartDialog: $('#mod-number-merge-restart-dialog'),
+    restartDialogCancel: $('#mod-number-merge-restart-cancel'),
+    restartDialogConfirm: $('#mod-number-merge-restart-confirm'),
     announcement: $('#mod-number-merge-announcement')
   };
 
@@ -353,7 +368,7 @@ export function mount(container) {
 
   function bindEvents() {
     elements.startButton.addEventListener('click', startFromReady, { signal });
-    elements.newButton.addEventListener('click', () => startNewGame({ reveal: true }), { signal });
+    elements.newButton.addEventListener('click', requestNewGame, { signal });
     elements.undoButton.addEventListener('click', undoMove, { signal });
     elements.continueButton.addEventListener('click', continueAfterWin, { signal });
     elements.winNewButton.addEventListener('click', () => startNewGame({ reveal: false }), { signal });
@@ -374,6 +389,15 @@ export function mount(container) {
       'click',
       (event) => {
         if (event.target === elements.modeDialog) closeModeDialog();
+      },
+      { signal }
+    );
+    elements.restartDialogCancel.addEventListener('click', closeRestartDialog, { signal });
+    elements.restartDialogConfirm.addEventListener('click', confirmRestartGame, { signal });
+    elements.restartDialog.addEventListener(
+      'click',
+      (event) => {
+        if (event.target === elements.restartDialog) closeRestartDialog();
       },
       { signal }
     );
@@ -439,6 +463,39 @@ export function mount(container) {
     revealPlayfield();
   }
 
+  function requestNewGame() {
+    if (disposed) return;
+    // 只有进行中且已经走过步数才需要防误触确认；待机 / 0 步 / 已达成 / 已结束直接开新局
+    if (state !== 'active' || moves <= 0) {
+      startNewGame({ reveal: true });
+      return;
+    }
+    if (elements.restartDialog.open) return;
+    if (typeof elements.restartDialog.showModal === 'function') {
+      elements.restartDialog.showModal();
+    } else {
+      elements.restartDialog.setAttribute('open', '');
+    }
+    later(() => elements.restartDialogCancel.focus({ preventScroll: true }), 30);
+  }
+
+  function closeRestartDialog() {
+    if (typeof elements.restartDialog.close === 'function' && elements.restartDialog.open) {
+      elements.restartDialog.close();
+      return;
+    }
+    if (elements.restartDialog.hasAttribute('open')) {
+      elements.restartDialog.removeAttribute('open');
+      elements.newButton?.focus({ preventScroll: true });
+    }
+  }
+
+  function confirmRestartGame() {
+    if (disposed) return;
+    closeRestartDialog();
+    startNewGame({ reveal: true });
+  }
+
   function startNewGame({ reveal = true } = {}) {
     if (disposed) return;
     cancelPendingMove();
@@ -484,7 +541,7 @@ export function mount(container) {
 
   function handleKeyDown(event) {
     if (disposed) return;
-    if (elements.modeDialog.open || pendingMode) return;
+    if (elements.modeDialog.open || elements.restartDialog.open || pendingMode) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isTypingTarget(event.target)) return;
 
@@ -497,7 +554,7 @@ export function mount(container) {
   }
 
   function handlePointerDown(event) {
-    if (state !== 'active' || animating || pendingMode || elements.modeDialog.open || !event.isPrimary) return;
+    if (state !== 'active' || animating || pendingMode || elements.modeDialog.open || elements.restartDialog.open || !event.isPrimary) return;
     if (event.target instanceof Element && event.target.closest('button')) return;
 
     swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -516,7 +573,7 @@ export function mount(container) {
     const deltaX = event.clientX - start.x;
     const deltaY = event.clientY - start.y;
     if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD) return;
-    if (state !== 'active' || animating || pendingMode || elements.modeDialog.open) return;
+    if (state !== 'active' || animating || pendingMode || elements.modeDialog.open || elements.restartDialog.open) return;
 
     const dirName =
       Math.abs(deltaX) > Math.abs(deltaY)
@@ -566,6 +623,7 @@ export function mount(container) {
       animating ||
       pendingMode ||
       elements.modeDialog.open ||
+      elements.restartDialog.open ||
       !DIRECTIONS[direction]
     ) return false;
     if (undoAnimating) finishUndoAnimation();
@@ -1406,6 +1464,9 @@ export function mount(container) {
     tilesById.clear();
     if (elements.modeDialog.open) {
       elements.modeDialog.close();
+    }
+    if (elements.restartDialog.open) {
+      elements.restartDialog.close();
     }
     pendingMode = null;
   }

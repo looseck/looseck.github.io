@@ -146,3 +146,9 @@ function getStageChrome() {
 2. **2048 模式说明搬进启动浮层**：待机时模式条不再显示 `#mod-number-merge-mode-status`（`[data-state="idle"]` 时 `display:none`，托板拉满整条）；启动浮层 `#mod-number-merge-ready` 去掉原通用说明段，改为 `模式说明徽标（#mod-number-merge-ready-mode，随模式切换）+ 精简规则清单（经典 2 条 / 异变 4 条，复用的 data-mode-only 显隐）+ 启动按钮`。完整规则仍保留在下方 MISSION_BRIEF 卡。
 3. **开局后的实时信息保留**：`#mod-number-merge-mode-status` 在 `active` 等非待机状态继续显示「连锁 ×N · 百搭 ×N / 距百搭 N 步」，与模式条灯键并排；`dataset.state` 同步写到根节点供 CSS 使用。
 4. **矮屏兜底**：规则清单 `flex: 0 1 auto; min-height: 0; overflow-y: auto`，启动键固定不缩；≤680 竖屏与横屏矮视口隐藏 `SYSTEM_READY` 小标、压紧标题 / 字号。390 经典与异变均完整显示无需滚动，320 与 844×390 小棋盘在清单内滚动、按钮始终可见。
+
+## 3.6 2048 新游戏确认与贪吃蛇模式条上移
+
+1. **2048 防误触确认**：`#mod-number-merge-new` 抽出 `requestNewGame()`，仅在 `state === 'active' && moves > 0` 时弹出独立 `<dialog id="mod-number-merge-restart-dialog">`（复用 `.mod-number-merge-dialog` 样式：`RESTART // CONFIRM` / 「开始新游戏？」/「当前得分和步数会被清空，最高分不受影响。」/「继续本局」+「开始新游戏」）。取消、ESC、点遮罩只关弹窗，不改棋盘 / 分数 / 步数 / 最高分；确认后 `startNewGame({ reveal: true })`。待机、进行中 0 步、won / over 结算浮层按钮（`#mod-number-merge-win-new`、`#mod-number-merge-retry`）仍直接开新局；待机「新游戏」键保持原样可点。弹窗打开时方向键 / 滑动 / `move()` 全部拦截，卸载时一并关闭。
+2. **贪吃蛇模式条上移**：`snake.css` 机柜 `order` 改为 `board-head 1 / scores 2 / modebar 3 / stage 4 / toolbar 5`——HUD 下方紧接模式条（1P / 2P + SOUND），再下面是棋盘，与 2048 一致；总高度、棋盘尺寸、一屏适配与共享滑块逻辑不变，桌面与横屏由同一组 order 生效。
+3. **测试**：新增 `tests/number-merge-restart.test.mjs`（10 项）：待机 / 0 步直开、进行中有步数弹确认、弹窗打开方向键无效、取消 / 遮罩不改对局、确认清空得分步数且最高分保留、结算浮层两按钮不弹确认、贪吃蛇模式条位于 HUD 与棋盘之间且满宽。
