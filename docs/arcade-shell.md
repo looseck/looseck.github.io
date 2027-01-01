@@ -139,3 +139,10 @@ function getStageChrome() {
 3. **点亮态**：贪吃蛇 / 2048 仍复用共享 `shared/mode-indicator.js` 滑块作为点亮灯罩——白色亮边 + 主题色径向灯面 + 外圈辉光，异变由 `::before` 切粉色灯面；`game-modes` 的滑块对齐与中间帧断言不变。数独无共享滑块，由 `[aria-pressed="true"]` 直接点亮灯罩。
 4. **数独文案**：按钮只留「经典 / 异变」（`MODE_META` 的 mobile / desktop 标签同步），灯键内不再放模式小图标，避免 42px 高度里挤成三行；结算文案仍用「经典模式 / 异变 · 对角线」。
 5. **贪吃蛇音效键与提示**：`.mod-snake-sound` 改为同款小灯罩自锁键（见 3.1）；「滑动棋盘也能转向」从模式条移入待机启动浮层（`.mod-snake-portrait-hint.mod-snake-overlay-hint`，竖屏显示、桌面隐藏），开局后随浮层消失，模式条只留模式与音效。
+
+## 3.5 铭牌状态灯与 2048 启动屏规则
+
+1. **状态灯去文字**：贪吃蛇与 2048 铭牌右上的状态盒只保留方形 LED（38×38，窄屏 36×36），`.mod-snake-status-label` / `.mod-number-merge-status-label` 用 CSS `display:none` 视觉隐藏但保留节点与 `textContent`（测试与读屏仍可读），状态盒 `aria-label` 随状态更新为「状态：待机 / 运行中 / 已暂停 / 已结束 / 已达成」。数独只有三颗脉冲灯，无需处理。
+2. **2048 模式说明搬进启动浮层**：待机时模式条不再显示 `#mod-number-merge-mode-status`（`[data-state="idle"]` 时 `display:none`，托板拉满整条）；启动浮层 `#mod-number-merge-ready` 去掉原通用说明段，改为 `模式说明徽标（#mod-number-merge-ready-mode，随模式切换）+ 精简规则清单（经典 2 条 / 异变 4 条，复用的 data-mode-only 显隐）+ 启动按钮`。完整规则仍保留在下方 MISSION_BRIEF 卡。
+3. **开局后的实时信息保留**：`#mod-number-merge-mode-status` 在 `active` 等非待机状态继续显示「连锁 ×N · 百搭 ×N / 距百搭 N 步」，与模式条灯键并排；`dataset.state` 同步写到根节点供 CSS 使用。
+4. **矮屏兜底**：规则清单 `flex: 0 1 auto; min-height: 0; overflow-y: auto`，启动键固定不缩；≤680 竖屏与横屏矮视口隐藏 `SYSTEM_READY` 小标、压紧标题 / 字号。390 经典与异变均完整显示无需滚动，320 与 844×390 小棋盘在清单内滚动、按钮始终可见。

@@ -1702,9 +1702,22 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
   white-space: nowrap;
 }
 
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0;
+  gap: 0;
+}
+
+/* 铭牌右上只留方块状态灯，文字只给读屏与状态语义（aria-label 同步） */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-status-label {
+  display: none;
+}
+
 .mod-number-merge-root.arc-cabinet .mod-number-merge-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 0;
   background: currentColor;
   box-shadow: 0 0 7px currentColor;
@@ -1957,6 +1970,15 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
 
 .mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-status {
   color: #ffb0e6;
+}
+
+/* 待机：模式条不显示说明文字（说明已搬进启动浮层），托板拉满整条 */
+.mod-number-merge-root.arc-cabinet[data-state="idle"] .mod-number-merge-mode-status {
+  display: none;
+}
+
+.mod-number-merge-root.arc-cabinet[data-state="idle"] .mod-number-merge-mode-switch {
+  flex: 1 1 auto;
 }
 
 /* --- CRT screen: thick bezel around the 4x4 data core -------------------- */
@@ -2378,6 +2400,121 @@ html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
 .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-title span {
   color: var(--nm-glow);
 }
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready {
+  justify-content: center;
+  gap: 0;
+  padding: 12px 14px;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready > * {
+  flex: 0 0 auto;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-mode {
+  margin: 6px 0 6px;
+  padding: 2px 10px;
+  color: var(--cab-accent, #b08cff);
+  background: rgba(var(--cab-accent-rgb), 0.1);
+  border: 1px solid rgba(var(--cab-accent-rgb), 0.38);
+  font-family: var(--cab-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-overlay-mode {
+  color: #ff9fe0;
+  background: rgba(255, 114, 205, 0.1);
+  border-color: rgba(255, 114, 205, 0.42);
+}
+
+/* 规则清单：空间够就完整显示，矮屏 / 小棋盘在清单内部滚动，启动键始终钉在底部可见 */
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rules {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 4px;
+  width: 100%;
+  max-width: 33ch;
+  min-height: 0;
+  margin: 0 0 10px;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  text-align: left;
+  scrollbar-width: thin;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #a9c6d3;
+  font-family: var(--mod-number-merge-font-ui);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule .mod-number-merge-rule-index {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--cab-accent, #b08cff);
+  font-family: var(--cab-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule.mod-number-merge-rule--mutant .mod-number-merge-rule-index {
+  color: #ff8ed7;
+}
+
+.mod-number-merge-root.arc-cabinet[data-mode="classic"] .mod-number-merge-overlay-rule.mod-number-merge-rule--mutant {
+  display: none;
+}
+
+/* 手机竖屏：压紧标题、隐藏 SYSTEM_READY 小标，把高度都给规则 */
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready {
+    padding: 8px 10px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-code {
+    display: none;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-title {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.25;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-mode {
+    margin: 4px 0 5px;
+    padding: 2px 8px;
+    font-size: 0.56rem;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-rules {
+    gap: 3px;
+    margin-bottom: 8px;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-rule {
+    gap: 5px;
+    font-size: 0.6rem;
+    line-height: 1.45;
+  }
+
+  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-button {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 0.78rem;
+  }
+}
+
 
 .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-title span,
 .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-code {

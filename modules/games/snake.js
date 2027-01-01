@@ -1509,6 +1509,7 @@ export function mount(container) {
 
     elements.statusPill.dataset.state = state;
     elements.statusLabel.textContent = STATE_LABELS[state];
+    elements.statusPill.setAttribute('aria-label', `状态：${STATE_LABELS[state]}`);
     elements.pauseButton.disabled = !canPause;
     elements.pauseLabel.textContent = state === 'paused' ? '继续' : '暂停';
     elements.pauseButton.setAttribute('aria-label', state === 'paused' ? '继续' : '暂停');

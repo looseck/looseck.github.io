@@ -2533,9 +2533,22 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   white-space: nowrap;
 }
 
+.mod-snake-root.arc-cabinet .mod-snake-status {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0;
+  gap: 0;
+}
+
+/* 铭牌右上只留方块状态灯，文字只给读屏与状态语义（aria-label 同步） */
+.mod-snake-root.arc-cabinet .mod-snake-status-label {
+  display: none;
+}
+
 .mod-snake-root.arc-cabinet .mod-snake-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 0;
   box-shadow: 0 0 7px currentColor;
 }
@@ -3235,9 +3248,10 @@ html[data-accent="pink"] .mod-snake-root.arc-cabinet {
   }
 
   .mod-snake-root.arc-cabinet .mod-snake-status {
-    min-width: 40px;
-    padding: 3px 5px;
-    font-size: 0.52rem;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
   }
 }
 

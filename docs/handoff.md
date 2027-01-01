@@ -4,6 +4,7 @@
 > 2026-12-28 自 `AGENTS.md` 归档；后续过期的「最近完成」条目继续追加到这里。
 
 ## 最近完成历史（自 AGENTS.md 归档）
+- 状态灯去文字 + 2048 启动屏规则（2027-01-01）：贪吃蛇 / 2048 铭牌右上状态盒只留方块灯（文字视觉隐藏、aria-label 同步）；2048 待机隐藏模式条说明文字，启动浮层改为「模式徽标 + 精简规则（经典 2 / 异变 4）+ 启动键」，开局后实时信息与 MISSION_BRIEF 完整规则保留；390 两模式无需滚动，320 / 844×390 规则区内部滚动按钮常驻。`snake-controls` 14、`sudoku` 38、`mobile-regression` 67、`theme-surfaces` 15、`motion` 4 全过；`game-modes` 43/47（4 项为 55ms 中间帧无头抖动基线）、`number-merge-undo` 5/6 为既有基线。
 - 模式灯罩键（2027-01-01）：按真实渲染预览拍板的方案 A，把贪吃蛇 / 2048 / 数独的「经典 / 异变」换成 1P / 2P 灯罩键（金属托板 + 白边主题色点亮灯罩，贪吃蛇与 2048 继续复用共享 `mode-indicator` 滑块，数独用 `aria-pressed` 点亮并只留「经典 / 异变」）；贪吃蛇音效键改同款 `SOUND` 小灯罩自锁键（开=点亮、静音=暗玻璃带叉），「滑动棋盘也能转向」移入待机启动浮层。测试：`snake-controls` 14、`sudoku` 38、`theme-surfaces` 15、`mobile-regression` 67、`motion` 4 全过；`game-modes` 44/47（3 项为模式滑块 55ms 中间帧的无头 rAF 时序采样，独立探测动画 0.42s 正常在跑）。
 - 霓虹钓手弹窗/结算 v5（2026-12-31，自 AGENTS.md 归档）：鱼获弹窗统一像素金币图标 + XP 徽章、电子垃圾分类标签只留一处、HUD 切角终端风；收工结算改独立 fixed 居中模态（2×2 终端槽 + 摘要标签 + 全宽薄荷「继续钓鱼」），375/667、390/844、320/844 一屏无滚动，防误触/滚动锁/底栏隐藏保留；`cyber-fishing` 144 项 + `cyber-fishing-result-ui` 23 项全过。
 - 详情自动定位（2026-12-29）：`app.js` 手机紧凑视口进入任意工具 / 游戏后把模块根元素或 `data-detail-scroll-target` 对齐吸顶导航 +4px，桌面不滚；`tests/detail-auto-scroll.test.mjs` 28 项全过（覆盖全部 8 款游戏与 6 件工具），详见 `docs/site-experience.md`。

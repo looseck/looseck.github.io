@@ -114,10 +114,28 @@ const TEMPLATE = `
             <div class="mod-number-merge-tile-layer" id="mod-number-merge-tile-layer" aria-hidden="true"></div>
           </div>
 
-          <div class="mod-number-merge-overlay" id="mod-number-merge-ready">
+          <div class="mod-number-merge-overlay mod-number-merge-overlay--ready" id="mod-number-merge-ready">
             <p class="mod-number-merge-overlay-code">SYSTEM_READY // GRID_4x4</p>
             <h3 class="mod-number-merge-overlay-title">接入数字网格</h3>
-            <p class="mod-number-merge-overlay-copy">滑动合并相同数字，每次合成都会获得分数。冲击 2048 终极核心，看看你能走多远。</p>
+            <p class="mod-number-merge-overlay-mode" id="mod-number-merge-ready-mode">经典规则 · 最高分独立</p>
+            <ul class="mod-number-merge-overlay-rules" aria-label="合成规则">
+              <li class="mod-number-merge-rule mod-number-merge-overlay-rule">
+                <span class="mod-number-merge-rule-index" aria-hidden="true">01</span>
+                <span>滑动让所有方块同向移动，相同数字相撞合并，每块每回合只合并一次。</span>
+              </li>
+              <li class="mod-number-merge-rule mod-number-merge-overlay-rule">
+                <span class="mod-number-merge-rule-index" aria-hidden="true">02</span>
+                <span>每次有效移动后出现一个新方块；合成 <strong class="mod-number-merge-strong">2048</strong> 即达成目标，仍可继续挑战。</span>
+              </li>
+              <li class="mod-number-merge-rule mod-number-merge-rule--mutant mod-number-merge-overlay-rule">
+                <span class="mod-number-merge-rule-index" aria-hidden="true">03</span>
+                <span>异变：每 7 步生成一个百搭块（最多 2 个），可与任意数字合并，结果 ×2。</span>
+              </li>
+              <li class="mod-number-merge-rule mod-number-merge-rule--mutant mod-number-merge-overlay-rule">
+                <span class="mod-number-merge-rule-index" aria-hidden="true">04</span>
+                <span>异变：一步合成 2 次及以上触发连锁加成，按合并总分的 25% ×（连锁数 - 1）额外加分。</span>
+              </li>
+            </ul>
             <button class="arc-key arc-key--primary mod-number-merge-button mod-number-merge-button--primary" id="mod-number-merge-start" type="button">
               启动 2048
               <svg class="mod-number-merge-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -249,6 +267,7 @@ export function mount(container) {
     overUndoButton: $('#mod-number-merge-over-undo'),
     statusPill: $('.mod-number-merge-status'),
     statusLabel: $('.mod-number-merge-status-label'),
+    readyMode: $('#mod-number-merge-ready-mode'),
     score: $('#mod-number-merge-score'),
     best: $('#mod-number-merge-best'),
     moves: $('#mod-number-merge-moves'),
@@ -1035,6 +1054,11 @@ export function mount(container) {
     if (elements.root.dataset.chain !== nextChain) elements.root.dataset.chain = nextChain;
     if (elements.root.dataset.wildcards !== nextWildcards) elements.root.dataset.wildcards = nextWildcards;
 
+    const modeIntro = mode === 'classic' ? '经典规则 · 最高分独立' : `每 ${WILDCARD_EVERY} 步生成百搭块`;
+    if (elements.readyMode && elements.readyMode.textContent !== modeIntro) {
+      elements.readyMode.textContent = modeIntro;
+    }
+
     let text;
     if (mode === 'classic') {
       text = '经典规则 · 最高分独立';
@@ -1146,7 +1170,9 @@ export function mount(container) {
   function updateUI() {
     const busy = animating;
     elements.statusPill.dataset.state = state;
+    elements.root.dataset.state = state;
     elements.statusLabel.textContent = STATE_LABELS[state] || '待机';
+    elements.statusPill.setAttribute('aria-label', `状态：${STATE_LABELS[state] || '待机'}`);
     elements.readyOverlay.hidden = state !== 'idle';
     elements.winOverlay.hidden = state !== 'won';
     elements.overOverlay.hidden = state !== 'over';
