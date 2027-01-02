@@ -161,6 +161,18 @@ export const GAMES = [
     cover: "assets/covers/tank-battle.svg",
     coverAlt: "坦克大战封面：左黄右青两台砖块游戏机，左边经典单色点阵空战场亮着 WARNING，右边异变霓虹战场里发光坦克围攻双炮管 BOSS，右侧都是 SCORE / WAVE / ENEMY / BOSS 状态栏",
   },
+  {
+    id: "galaxian",
+    title: "小蜜蜂",
+    summary: "钻进童年砖块游戏机打《小蜜蜂》：整块全宽 12×22 LCD 战场，46 只蜂群按 1979 街机原版 10 列编队横移，外侧列脱队俯冲扫射，旗舰带红护卫俯冲、先清两护航再击毁得 800 分；清完一波接下一波，剩 3 只触发狂暴蜂群。经典是单色点阵 LCD 单发弹；异变「霓虹蜂群」升级高精矢量发光，双发弹、俯冲更密、得分 ×1.5。",
+    tags: ["街机射击", "经典 / 异变", "砖块游戏机外壳", "键盘 / 触屏", "本地存档"],
+    status: "available",
+    featured: true,
+    order: 14,
+    accent: "#f5d21f",
+    cover: "assets/covers/galaxian.svg",
+    coverAlt: "小蜜蜂封面：左黄右青两台砖块游戏机，左边经典单色点阵蜂群与炮台，右边异变霓虹发光飞虫与金色旗舰，中间圆徽章写着 46 · SWARM",
+  },
 ];
 
 export const TOOLS = [
