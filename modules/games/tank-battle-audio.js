@@ -178,6 +178,30 @@ export function createAudio() {
         tone({ freq, type: 'square', start: i * 0.04, duration: 0.07, gain: 0.044 });
       });
     },
+    // 波次开场：两音上行
+    wave() {
+      tone({ freq: 523.25, type: 'square', duration: 0.055, gain: 0.04 });
+      tone({ freq: 783.99, type: 'square', start: 0.06, duration: 0.07, gain: 0.042 });
+    },
+    // BOSS 警告：三连急促警报
+    warning() {
+      [0, 0.16, 0.32].forEach((start) => {
+        tone({ freq: 880, type: 'square', start, duration: 0.07, gain: 0.045 });
+        tone({ freq: 660, type: 'square', start: start + 0.07, duration: 0.07, gain: 0.045 });
+      });
+    },
+    // BOSS 狂暴：下行锯齿 + 噪声
+    enrage() {
+      tone({ freq: 180, type: 'sawtooth', duration: 0.34, gain: 0.065, slideTo: 520 });
+      noise({ start: 0.04, duration: 0.22, gain: 0.028, type: 'bandpass', freq: 1200 });
+    },
+    // 击毁 BOSS：长爆炸
+    bossKill() {
+      tone({ freq: 240, type: 'square', duration: 0.22, gain: 0.07, slideTo: 52 });
+      noise({ start: 0.02, duration: 0.42, gain: 0.05, type: 'lowpass', freq: 900 });
+      tone({ freq: 523.25, type: 'square', start: 0.28, duration: 0.08, gain: 0.045 });
+      tone({ freq: 783.99, type: 'square', start: 0.36, duration: 0.1, gain: 0.045 });
+    },
     // 游戏结束：低频下滑 + 短噪声
     over() {
       tone({ freq: 220, type: 'sawtooth', duration: 0.34, gain: 0.06, slideTo: 66 });

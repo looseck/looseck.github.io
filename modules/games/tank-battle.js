@@ -14,9 +14,21 @@ const SOUND_KEY = 'mod-tank-sound-v1';
 const MODES = Object.freeze(['classic', 'mutant']);
 const MODE_LABELS = Object.freeze({ classic: '经典', mutant: '异变' });
 const PICKUP_LABELS = Object.freeze({
-  shield: '护盾 6 秒',
-  repair: '基地围墙修复',
-  freeze: '敌军时停 4 秒'
+  shield: '护盾，6 秒无敌',
+  speed: '加速，8 秒移动更快',
+  rapid: '速射，8 秒开火更快',
+  freeze: '冰冻，敌军暂停行动',
+  bomb: '炸弹，清除场上敌军',
+  oneup: '加命，生命加 1'
+});
+const PICKUP_BADGES = Object.freeze({ shield: '盾', speed: '速', rapid: '弹', freeze: '冻' });
+const PICKUP_COLORS = Object.freeze({
+  shield: '#00F5D4',
+  speed: '#FFCC33',
+  rapid: '#FF9F1C',
+  freeze: '#7AD9FF',
+  bomb: '#FF3366',
+  oneup: '#FF5B8A'
 });
 
 const KEY_DIRECTIONS = Object.freeze({
@@ -42,48 +54,55 @@ const TEMPLATE = `
           <div class="brick-shell__bezel-inner">
             <div class="brick-shell__screen">
               <div class="mt-lcd" data-mt-lcd data-mt-mode="classic">
-                <dl class="mt-hud" aria-label="本局数据">
-                  <div class="mt-hud-item mt-hud-item--primary">
-                    <dt>SCORE</dt>
-                    <dd><span id="mod-tank-score">000000</span></dd>
-                  </div>
-                  <div class="mt-hud-item mt-hud-item--best">
-                    <dt>HI</dt>
-                    <dd><span id="mod-tank-best">000000</span></dd>
-                  </div>
-                  <div class="mt-hud-item">
-                    <dt>STAGE</dt>
-                    <dd><span id="mod-tank-stage">01</span></dd>
-                  </div>
-                  <div class="mt-hud-item">
-                    <dt>ENEMY</dt>
-                    <dd><span id="mod-tank-remaining">08</span></dd>
-                  </div>
-                  <div class="mt-hud-item">
-                    <dt>LIVES</dt>
-                    <dd><span id="mod-tank-lives">×3</span></dd>
-                  </div>
-                  <div class="mt-hud-item mt-hud-item--energy" data-mt-energy hidden>
-                    <dt>OVERCLOCK</dt>
-                    <dd class="mt-energy" data-mt-energy-bars aria-label="超频能量"><i></i><i></i><i></i><i></i></dd>
-                  </div>
-                </dl>
-                <div class="mt-field" id="mod-tank-field" data-mt-field>
-                  <div class="mt-canvas-wrap" id="mod-tank-canvas-wrap">
-                    <canvas
-                      class="mt-canvas"
-                      id="mod-tank-canvas"
-                      width="384"
-                      height="576"
-                      tabindex="0"
-                      role="img"
-                      aria-label="坦克大战点阵战场。使用方向键、WASD、实体方向键或拖动战场移动，FIRE 或空格开火。"
-                    >你的浏览器不支持 Canvas。</canvas>
+                <div class="mt-play">
+                  <div class="mt-field" id="mod-tank-field" data-mt-field>
+                    <div class="mt-canvas-wrap" id="mod-tank-canvas-wrap">
+                      <canvas
+                        class="mt-canvas"
+                        id="mod-tank-canvas"
+                        width="352"
+                        height="768"
+                        tabindex="0"
+                        role="img"
+                        aria-label="坦克大战点阵战场：左侧 11×24 空战场。使用方向键、WASD、实体方向键或拖动战场移动，FIRE 或空格开火。"
+                      >你的浏览器不支持 Canvas。</canvas>
+                    </div>
                   </div>
                 </div>
+                <aside class="mt-panel" aria-label="得分与敌情面板">
+                  <div class="mt-panel-row mt-panel-row--score">
+                    <span class="mt-panel-label">SCORE</span>
+                    <strong class="mt-panel-digits" id="mod-tank-score">000000</strong>
+                  </div>
+                  <div class="mt-panel-row mt-panel-row--hi">
+                    <span class="mt-panel-label">HI</span>
+                    <strong class="mt-panel-value mt-panel-value--hi" id="mod-tank-best">000000</strong>
+                  </div>
+                  <div class="mt-panel-row mt-panel-row--wave">
+                    <span class="mt-panel-label">WAVE</span>
+                    <span class="mt-panel-wave"><b id="mod-tank-wave">1</b><i>/5</i></span>
+                  </div>
+                  <div class="mt-panel-row mt-panel-row--round">
+                    <span class="mt-panel-label">ROUND</span>
+                    <b class="mt-panel-value" id="mod-tank-round">1</b>
+                  </div>
+                  <div class="mt-panel-block mt-panel-enemy" id="mod-tank-enemy-panel">
+                    <div class="mt-panel-head"><span class="mt-panel-label">ENEMY</span><b class="mt-panel-count" id="mod-tank-remaining">8</b></div>
+                    <div class="mt-enemy-grid" id="mod-tank-enemy-grid" role="img" aria-label="本波尚未刷新的敌人坦克 8 辆"></div>
+                  </div>
+                  <div class="mt-panel-block mt-panel-boss" id="mod-tank-boss-panel" hidden>
+                    <div class="mt-panel-head"><span class="mt-panel-label">BOSS</span><b class="mt-panel-count" id="mod-tank-boss-hp">24</b></div>
+                    <div class="mt-boss-bar" id="mod-tank-boss-bar" role="img" aria-label="BOSS 血量"></div>
+                  </div>
+                  <div class="mt-panel-row mt-panel-row--lives">
+                    <span class="mt-panel-label">LIFE</span>
+                    <strong class="mt-panel-hearts" id="mod-tank-lives" aria-label="剩余生命 3">♥♥♥</strong>
+                  </div>
+                  <div class="mt-panel-powerups" id="mod-tank-powerups" aria-label="生效中的道具"></div>
+                </aside>
                 <div class="mt-status" data-mt-status>
                   <span class="mt-badge" data-mt-mode-badge>经典</span>
-                  <span class="mt-mode-status" id="mod-tank-mode-status">守卫基地 · 经典规则</span>
+                  <span class="mt-mode-status" id="mod-tank-mode-status">经典 · 5 波 + BOSS 循环</span>
                 </div>
                 <div class="mt-overlay" id="mod-tank-overlay" data-mt-overlay data-mt-view="idle" role="dialog" aria-label="坦克大战菜单"></div>
               </div>
@@ -135,19 +154,19 @@ const TEMPLATE = `
   </div>
 `;
 
-/* ---------------- 像素精灵（8×8 坦克 / 4×4 地形 / 补给图标） ---------------- */
+/* ---------------- 经典模式 8×8 点阵精灵 ---------------- */
 const BITMAPS = Object.freeze({
   tankA: ['...XX...', '...XX...', 'XXXXXXXX', 'XX.XX.XX', 'XXXXXXXX', 'X.X..X.X', 'XXXXXXXX', 'XX.XX.XX'],
   tankB: ['...XX...', '..XXXX..', '..XXXX..', '.XXXXXX.', '.XX..XX.', '.XXXXXX.', '..XXXX..', '...XX...'],
   tankC: ['.XXXXXX.', 'XXXXXXXX', 'XX.XX.XX', 'XXXXXXXX', 'XXXXXXXX', 'XX.XX.XX', 'XXXXXXXX', '.XXXXXX.'],
-  tankCDamaged: ['..XXXX..', '.XXXXXX.', 'XX.XX.XX', 'XXXXXXXX', 'XXXXXXXX', 'XX.XX.XX', '.XXXXXX.', '..XXXX..'],
-  eagle: ['..X..X..', '..XXXX..', '.XXXXXX.', 'XXXXXXXX', 'XX.XX.XX', '.XXXXXX.', '..X..X..', '.XXXXXX.'],
-  rubble: ['X..X.X..', '.X...X.X', '..XX....', 'X....XX.', '..X.X...', '.X..X.X.', 'X.X...X.', '.X.X.X.X'],
-  brick: ['XXXX', 'X.XX', 'XXXX', 'XX.X'],
-  steel: ['XXXX', 'X..X', 'X..X', 'XXXX'],
+  tankD: ['X.X..X.X', 'XXXXXXXX', '.XXXXXX.', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', 'XXXXXXXX', 'X.X..X.X'],
+  boss: ['.XX..XX.', 'XXXXXXXX', 'XX.XX.XX', 'XXXXXXXX', 'XXXXXXXX', 'XX.XX.XX', 'XXXXXXXX', '.XX..XX.'],
   pickupShield: ['.XX.', 'XXXX', 'XXXX', '.XX.'],
-  pickupRepair: ['.XX.', 'XXXX', '.XX.', '....'],
-  pickupFreeze: ['X..X', 'X..X', 'X..X', 'X..X']
+  pickupSpeed: ['..XX', '.XX.', 'XX..', '.XX.'],
+  pickupRapid: ['X..X', 'XXXX', 'XXXX', 'X..X'],
+  pickupFreeze: ['X.X.', 'XXX.', 'XXX.', 'X.X.'],
+  pickupBomb: ['..X.', '.XX.', 'XXXX', 'XXXX'],
+  pickupOneup: ['XX.XX.', 'XXXXXX', 'XXXXXX', 'XXXXXX', '.XXXX.', '..XX..']
 });
 
 function rotateBitmap(bitmap) {
@@ -173,17 +192,20 @@ function rotateSet(bitmap) {
 }
 
 const TANK_SPRITES = Object.freeze({
-  A: rotateSet(BITMAPS.tankA),
-  B: rotateSet(BITMAPS.tankB),
-  C: rotateSet(BITMAPS.tankC),
-  CDamaged: rotateSet(BITMAPS.tankCDamaged),
-  P: rotateSet(BITMAPS.tankA)
+  player: rotateSet(BITMAPS.tankA),
+  A: rotateSet(BITMAPS.tankB),
+  B: rotateSet(BITMAPS.tankC),
+  C: rotateSet(BITMAPS.tankD),
+  BOSS: rotateSet(BITMAPS.boss)
 });
 
 const PICKUP_SPRITES = Object.freeze({
   shield: BITMAPS.pickupShield,
-  repair: BITMAPS.pickupRepair,
-  freeze: BITMAPS.pickupFreeze
+  speed: BITMAPS.pickupSpeed,
+  rapid: BITMAPS.pickupRapid,
+  freeze: BITMAPS.pickupFreeze,
+  bomb: BITMAPS.pickupBomb,
+  oneup: BITMAPS.pickupOneup
 });
 
 const FX_DOTS = Object.freeze([
@@ -191,48 +213,83 @@ const FX_DOTS = Object.freeze([
   [0.45, -0.35], [-0.45, 0.35], [0.35, 0.45], [-0.35, -0.45]
 ]);
 
+const FX_BIG_DOTS = Object.freeze([
+  ...FX_DOTS,
+  [0.35, -0.95], [0.95, -0.35], [0.95, 0.35], [0.35, 0.95],
+  [-0.35, 0.95], [-0.95, 0.35], [-0.95, -0.35], [-0.35, -0.95],
+  [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55], [-0.55, -0.55]
+]);
+
 const PALETTE = Object.freeze({
   classic: Object.freeze({
     bg: '#B7C2A6',
     ink: '#1A241B',
     dot: 'rgba(26, 36, 27, 0.13)',
-    brick: '#1A241B',
-    steel: '#1A241B',
-    base: '#1A241B',
+    frame: '#1A241B',
     player: '#1A241B',
     playerCore: '#B7C2A6',
-    enemy: Object.freeze({ A: '#1A241B', B: '#1A241B', C: '#1A241B', P: '#1A241B' }),
-    pulse: '#1A241B',
+    enemy: '#1A241B',
+    boss: '#1A241B',
     bulletPlayer: '#1A241B',
     bulletEnemy: '#1A241B',
-    shield: '#1A241B',
-    warn: '#1A241B',
     pickup: '#1A241B',
     fx: '#1A241B',
-    frame: '#1A241B',
-    freeze: '#1A241B'
+    shield: '#1A241B',
+    freeze: '#1A241B',
+    bannerBg: 'rgba(183, 194, 166, 0.92)',
+    bannerInk: '#1A241B',
+    bannerGlow: 'transparent'
   }),
   mutant: Object.freeze({
     bg: '#050A14',
     ink: '#E6FFFB',
     dot: 'rgba(230, 255, 251, 0.12)',
-    brick: '#E6FFFB',
-    steel: '#8FA9C9',
-    base: '#FFCC33',
+    frame: '#00F5D4',
     player: '#00F5D4',
-    playerCore: '#050A14',
-    enemy: Object.freeze({ A: '#B967FF', B: '#FF3366', C: '#FF9F1C', P: '#7DFF9B' }),
-    pulse: '#7DFF9B',
-    bulletPlayer: '#E6FFFB',
+    enemy: '#B967FF',
+    boss: '#FF9F1C',
+    bulletPlayer: '#9BFFF0',
     bulletEnemy: '#FF3366',
-    shield: '#FF3366',
-    warn: '#00F5D4',
     pickup: '#FFCC33',
     fx: '#FFCC33',
-    frame: '#00F5D4',
-    freeze: '#FFCC33'
+    shield: '#00F5D4',
+    freeze: '#7AD9FF',
+    bannerBg: 'rgba(5, 10, 20, 0.84)',
+    bannerInk: '#FFCC33',
+    bannerGlow: 'rgba(255, 204, 51, 0.65)'
   })
 });
+
+const TAU = Math.PI * 2;
+const ANGLE_BY_DIR = Object.freeze({ up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 });
+
+function mutantTankPalette(tank) {
+  if (tank.isBoss) {
+    if (tank.enraged) {
+      return { hi: '#FFB3C2', main: '#FF3366', low: '#8E1038', edge: '#5A0A24', track: '#2A0A14', turret: '#FF6B8B', barrel: '#FFD1DC', accent: '#FFCC33', coreRing: 'rgba(255, 204, 51, 0.78)', glow: '#FF3366' };
+    }
+    return { hi: '#FFE0A8', main: '#FF9F1C', low: '#8A4E00', edge: '#5C3300', track: '#2A1A08', turret: '#FFC15A', barrel: '#FFE7C2', accent: '#FF3366', coreRing: 'rgba(255, 51, 102, 0.78)', glow: '#FF9F1C' };
+  }
+  if (tank.owner === 'player') {
+    return { hi: '#B7FFF4', main: '#00F5D4', low: '#057E78', edge: '#035954', track: '#062A2E', turret: '#3FF5DD', barrel: '#DFFFFA', accent: '#FFF27A', coreRing: 'rgba(255, 242, 122, 0.82)', glow: '#00F5D4' };
+  }
+  if (tank.type === 'B') {
+    return { hi: '#FFB3C6', main: '#FF3366', low: '#8E1038', edge: '#5A0A24', track: '#2A0A14', turret: '#FF6B8B', barrel: '#FFD1DC', accent: '#FFCC33', coreRing: 'rgba(255, 204, 51, 0.8)', glow: '#FF3366' };
+  }
+  if (tank.type === 'C') {
+    return { hi: '#FFE0A8', main: '#FF9F1C', low: '#8A4E00', edge: '#5C3300', track: '#2A1A08', turret: '#FFC15A', barrel: '#FFE7C2', accent: '#FF3366', coreRing: 'rgba(255, 51, 102, 0.8)', glow: '#FF9F1C' };
+  }
+  return { hi: '#E6C8FF', main: '#B967FF', low: '#4E1F8C', edge: '#34105F', track: '#1E0B36', turret: '#D29BFF', barrel: '#FFE6FF', accent: '#00F5D4', coreRing: 'rgba(0, 245, 212, 0.85)', glow: '#B967FF' };
+}
+
+function fxColor(key) {
+  if (key === 'player') return '#9BFFF0';
+  if (key === 'BOSS') return '#FF9F1C';
+  if (key === 'B') return '#FF3366';
+  if (key === 'C') return '#FF9F1C';
+  if (key === 'A') return '#B967FF';
+  return '#FFCC33';
+}
 
 export function mount(container) {
   container.innerHTML = TEMPLATE;
@@ -248,11 +305,16 @@ export function mount(container) {
     overlay: $('#mod-tank-overlay'),
     score: $('#mod-tank-score'),
     best: $('#mod-tank-best'),
-    stage: $('#mod-tank-stage'),
+    wave: $('#mod-tank-wave'),
+    round: $('#mod-tank-round'),
     remaining: $('#mod-tank-remaining'),
+    enemyPanel: $('#mod-tank-enemy-panel'),
+    enemyGrid: $('#mod-tank-enemy-grid'),
+    bossPanel: $('#mod-tank-boss-panel'),
+    bossBar: $('#mod-tank-boss-bar'),
+    bossHp: $('#mod-tank-boss-hp'),
     lives: $('#mod-tank-lives'),
-    energyItem: $('[data-mt-energy]'),
-    energyBars: $('[data-mt-energy-bars]'),
+    powerups: $('#mod-tank-powerups'),
     modeStatus: $('#mod-tank-mode-status'),
     modeBadge: $('[data-mt-mode-badge]'),
     powerButton: $('#mod-tank-power'),
@@ -293,12 +355,11 @@ export function mount(container) {
   let pendingMode = null;
   let resumeAfterConfirm = false;
   let lastResult = null;
-  let clearTimer = 0;
 
   let animationId = 0;
   let previousFrame = 0;
-  let viewSize = 0;
-  let viewHeight = 0;
+  let viewW = 0;
+  let viewH = 0;
   let pxUnit = 0;
   let resizeObserver = null;
   let fitFrame = 0;
@@ -308,12 +369,17 @@ export function mount(container) {
   const fireHeld = { button: false, key: false, drag: false };
   let canvasPointer = null;
 
-  const hudCache = { score: '', best: '', stage: '', remaining: '', lives: '', energy: '', status: '' };
+  const panelCache = {
+    score: '', best: '', wave: '', round: '', remaining: -1,
+    lives: '', powerups: '', bossKey: '', bossVisible: null, bossCells: 0
+  };
+  const statusCache = { text: '' };
 
   bindEvents();
   updateModeUI();
   updateUI();
-  renderHud(true);
+  renderPanel(true);
+  renderStatus(true);
   observeField();
   resizeCanvas();
   draw(performance.now());
@@ -321,35 +387,45 @@ export function mount(container) {
   /* ---------------- 调试钩子 ---------------- */
   const debug = {
     getState() {
+      const boss = core.getBoss(game);
+      const roundSpec = core.getRoundSpec(game);
       return {
         ui: uiState,
         mode,
         overlayView,
         confirmKind,
         pendingMode,
-        viewSize,
-        viewHeight,
+        viewSize: viewW,
+        viewHeight: viewH,
         soundOn,
         best: { ...bestByMode },
         game: {
+          mode: game.mode,
           status: game.status,
           overReason: game.overReason,
-          stage: game.stage,
-          mapIndex: game.mapIndex,
+          phase: game.phase,
+          phaseMs: game.phaseMs,
+          round: game.round,
+          wave: game.wave,
+          waveTotal: game.waveTotal,
+          spawnedThisWave: game.spawnedThisWave,
+          killsThisWave: game.killsThisWave,
+          dropsThisWave: game.dropsThisWave,
           score: game.score,
           lives: game.lives,
           destroyed: game.destroyed,
-          energy: game.energy,
-          overdriveMs: game.overdriveMs,
-          freezeMs: game.freezeMs,
-          baseAlive: game.baseAlive,
-          queueLen: game.queue.length,
-          enemies: game.enemies.map((e) => ({ ...e })),
-          bullets: game.bullets.map((b) => ({ ...b })),
-          pickups: game.pickups.map((p) => ({ ...p })),
-          pendingSpawn: game.pendingSpawn ? { ...game.pendingSpawn } : null,
+          bossKills: game.bossKills,
+          effects: { ...game.effects },
+          banner: { ...game.banner },
+          bossHp: boss ? boss.hp : null,
+          bossMaxHp: boss ? boss.maxHp : (game.phase === 'bossWarn' ? roundSpec.bossHp : null),
+          bossEnraged: Boolean(boss && boss.enraged),
+          enemies: game.enemies.map((enemy) => ({ ...enemy })),
+          bullets: game.bullets.map((bullet) => ({ ...bullet })),
+          pickups: game.pickups.map((pickup) => ({ ...pickup })),
           player: { ...game.player },
-          remaining: core.remainingEnemies(game)
+          remaining: core.remainingToSpawn(game),
+          remainingToSpawn: core.remainingToSpawn(game)
         }
       };
     },
@@ -630,14 +706,6 @@ export function mount(container) {
       return;
     }
 
-    if (uiState === 'running' && game.status === 'clear') {
-      if (event.code === 'Enter' || event.code === 'Space' || event.code === 'KeyJ') {
-        event.preventDefault();
-        advanceStage();
-      }
-      return;
-    }
-
     if (uiState !== 'running' || confirmKind) {
       if (confirmKind) {
         if (event.code === 'Enter') {
@@ -710,19 +778,11 @@ export function mount(container) {
       resetToIdle({ announce: true });
       return;
     }
-    if (uiState === 'running' && game.status === 'clear') {
-      advanceStage();
-      return;
-    }
     audio.play('key');
     openConfirm('power');
   }
 
   function handleGoClick() {
-    if (uiState === 'running' && game.status === 'clear') {
-      advanceStage();
-      return;
-    }
     if (uiState === 'idle' || uiState === 'over') {
       startGame();
       return;
@@ -735,10 +795,6 @@ export function mount(container) {
     if (modeButton && elements.overlay.contains(modeButton)) {
       audio.play('key');
       requestModeSwitch(modeButton.dataset.mode);
-      return;
-    }
-    if (overlayView === 'clear') {
-      advanceStage();
       return;
     }
     const actionButton = event.target.closest('[data-mt-action]');
@@ -827,20 +883,18 @@ export function mount(container) {
     if (uiState === 'idle') return 'idle';
     if (uiState === 'paused') return 'paused';
     if (uiState === 'over') return 'over';
-    if (uiState === 'running' && game.status === 'clear') return 'clear';
     return 'none';
   }
 
   function updateUI() {
     overlayView = getOverlayView();
-    const hasOverlay = overlayView !== 'none' && overlayView !== 'clear';
+    const hasOverlay = overlayView !== 'none';
     const isRunning = uiState === 'running';
     const playing = isRunning && game.status === 'playing';
 
     elements.root.dataset.state = uiState;
     elements.lcd.dataset.mtView = overlayView;
     elements.lcd.classList.toggle('has-overlay', hasOverlay);
-    elements.lcd.classList.toggle('has-clear', overlayView === 'clear');
     elements.modeBadge.textContent = MODE_LABELS[mode];
 
     elements.pauseButton.disabled = !(playing || uiState === 'paused') || Boolean(confirmKind);
@@ -866,7 +920,6 @@ export function mount(container) {
     pendingMode = null;
     resumeAfterConfirm = false;
     lastResult = null;
-    cancelClearTimer();
     cancelAnimationFrame(animationId);
     animationId = 0;
     game = core.createGame({ mode, rng: Math.random });
@@ -874,10 +927,11 @@ export function mount(container) {
     resetHeld();
     uiState = 'running';
     updateUI();
-    renderHud(true);
+    renderPanel(true);
+    renderStatus(true);
     scheduleResize();
     draw(performance.now());
-    announce('游戏开始。守住底部基地，击毁全部敌军。');
+    announce('游戏开始。5 波敌军后迎战 BOSS，击败 BOSS 进入下一轮。');
     previousFrame = performance.now();
     animationId = window.requestAnimationFrame(updateFrame);
   }
@@ -917,7 +971,6 @@ export function mount(container) {
   function resetToIdle(options = {}) {
     cancelAnimationFrame(animationId);
     animationId = 0;
-    cancelClearTimer();
     confirmKind = null;
     pendingMode = null;
     resumeAfterConfirm = false;
@@ -927,7 +980,8 @@ export function mount(container) {
     game = core.createGame({ mode, rng: Math.random });
     core.drainEvents(game);
     updateUI();
-    renderHud(true);
+    renderPanel(true);
+    renderStatus(true);
     scheduleResize();
     draw(performance.now());
     if (options.announce) announce('已回到待机状态。');
@@ -976,7 +1030,8 @@ export function mount(container) {
     bestScore = bestByMode[mode];
     resetToIdle();
     updateModeUI();
-    renderHud(true);
+    renderPanel(true);
+    renderStatus(true);
     scheduleResize();
   }
 
@@ -1023,10 +1078,9 @@ export function mount(container) {
 
   function afterStep() {
     handleEvents(core.drainEvents(game));
-    if (game.status === 'clear' && uiState === 'running' && overlayView !== 'clear') showStageClear();
     if (game.status === 'over' && uiState === 'running') endRound();
-    renderHud();
-    syncStatus();
+    renderPanel();
+    renderStatus();
   }
 
   function handleEvents(events) {
@@ -1038,43 +1092,59 @@ export function mount(container) {
         case 'enemyFire':
           audio.play('enemyFire');
           break;
-        case 'brickHit':
-          audio.play('brickHit');
+        case 'waveStart':
+          audio.play('wave');
           break;
-        case 'steelHit':
-        case 'steelBreak':
-          audio.play('steelHit');
+        case 'waveClear':
+          audio.play('stageClear');
+          announce(`第 ${event.wave} 波清空。`);
           break;
-        case 'enemyArmor':
+        case 'bossWarning':
+          audio.play('warning');
+          announce(`警告，BOSS 即将出现，血量 ${event.hp} 发。`);
+          break;
+        case 'bossSpawn':
+          audio.play('warning');
+          announce(`BOSS 出现，血量 ${event.hp} 发。`);
+          break;
+        case 'bossHit':
           audio.play('armor');
+          break;
+        case 'bossEnrage':
+          audio.play('enrage');
+          announce('BOSS 进入狂暴，弹幕加强。');
+          break;
+        case 'bossKilled':
+          audio.play('bossKill');
+          scorePop();
+          announce(`BOSS 被击毁，获得 ${event.score} 分，本轮通关奖励 ${event.bonus} 分。`);
+          break;
+        case 'roundClear':
+          announce(`第 ${event.round} 轮通过，即将开始下一轮。`);
+          break;
+        case 'roundStart':
+          announce(`第 ${event.round} 轮开始，难度提升。`);
           break;
         case 'enemyKilled':
           audio.play('enemyKill');
           scorePop();
-          if (event.enemyType === 'P') announce('脉冲坦克被击毁，掉落补给。');
           break;
         case 'pickupDrop':
           break;
-        case 'pickup':
+        case 'pickup': {
           audio.play('pickup');
-          announce(`拾取补给：${PICKUP_LABELS[event.kind] || event.kind}。`);
+          announce(`拾取道具：${PICKUP_LABELS[event.kind] || event.kind}。`);
           break;
+        }
         case 'playerHit':
           audio.play('playerHit');
-          announce(event.lives > 0 ? `坦克被击毁，剩余 ${event.lives} 条命。` : '坦克全部损毁。');
+          announce(event.lives > 0 ? `坦克被击毁，剩余 ${event.lives} 条命。` : '生命耗尽。');
+          break;
+        case 'playerRespawn':
+          announce('坦克重新出动，1.5 秒无敌。');
           break;
         case 'shieldBlock':
           audio.play('shield');
-          break;
-        case 'playerRespawn':
-          announce('坦克重新出动，护盾生效 2 秒。');
-          break;
-        case 'overdriveStart':
-          audio.play('overdrive');
-          announce('OVERDRIVE 启动：双发穿甲，持续 8 秒。');
-          break;
-        case 'baseHit':
-          audio.play('baseHit');
           break;
         default:
           break;
@@ -1082,70 +1152,36 @@ export function mount(container) {
     }
   }
 
-  function showStageClear() {
-    cancelClearTimer();
-    audio.play('stageClear');
-    announce(`第 ${game.stage} 关通过，奖励 ${core.STAGE_CLEAR_BONUS} 分。`);
-    updateUI();
-    draw(performance.now());
-    clearTimer = later(() => {
-      clearTimer = 0;
-      advanceStage();
-    }, core.STAGE_CLEAR_MS);
-  }
-
-  function cancelClearTimer() {
-    if (clearTimer) {
-      window.clearTimeout(clearTimer);
-      timers.delete(clearTimer);
-      clearTimer = 0;
-    }
-  }
-
-  function advanceStage() {
-    if (disposed || uiState !== 'running' || game.status !== 'clear') return;
-    cancelClearTimer();
-    core.nextStage(game);
-    handleEvents(core.drainEvents(game));
-    updateUI();
-    renderHud(true);
-    syncStatus();
-    draw(performance.now());
-    announce(`第 ${game.stage} 关开始，敌军 ${core.getStageSpec(game.stage).total} 辆。`);
-  }
-
   function endRound() {
     if (uiState !== 'running') return;
     cancelAnimationFrame(animationId);
     animationId = 0;
-    cancelClearTimer();
     resetHeld();
-    const reason = game.overReason || 'lives';
     const isNewRecord = game.score > bestByMode[mode];
     if (isNewRecord) {
       bestByMode[mode] = game.score;
       writeNumber(mode === 'mutant' ? MUTANT_BEST_KEY : BEST_KEY, bestByMode[mode]);
     }
     bestScore = bestByMode[mode];
-    lastResult = { reason, isNewRecord };
+    lastResult = {
+      reason: game.overReason || 'lives',
+      isNewRecord,
+      round: game.round,
+      wave: game.wave,
+      destroyed: game.destroyed
+    };
     uiState = 'over';
-    if (reason !== 'base') audio.play('over');
+    audio.play('over');
     updateUI();
-    renderHud(true);
-    syncStatus(true);
+    renderPanel(true);
+    renderStatus(true);
     draw(performance.now());
-    announce(
-      `游戏结束。${reason === 'base' ? '基地被毁' : '坦克全部损毁'}，最终得分 ${game.score} 分，到达第 ${game.stage} 关。`
-    );
+    announce(`游戏结束。最终得分 ${game.score} 分，到达第 ${game.round} 轮第 ${game.wave} 波。`);
   }
 
-  /* ---------------- HUD 与状态行 ---------------- */
+  /* ---------------- 右侧面板（分数 / 波次 / 待刷敌军 / BOSS 血格 / 道具） ---------------- */
   function formatScore(value) {
-    return String(Math.max(0, Math.floor(value))).padStart(6, '0');
-  }
-
-  function formatTwo(value) {
-    return String(Math.max(0, Math.floor(value))).padStart(2, '0');
+    return String(Math.max(0, Math.min(999999, Math.floor(value)))).padStart(6, '0');
   }
 
   function scorePop() {
@@ -1155,67 +1191,113 @@ export function mount(container) {
     elements.score.classList.add('mt-score-pop');
   }
 
-  function renderHud(force = false) {
+  function renderPanel(force = false) {
+    if (!elements.score) return;
     const scoreText = formatScore(game.score);
     const bestText = formatScore(Math.max(bestScore, game.score));
-    const stageText = formatTwo(game.stage);
-    const remainingText = formatTwo(core.remainingEnemies(game));
-    const livesText = `×${Math.max(0, game.lives)}`;
-    if (force || hudCache.score !== scoreText) {
+    const waveText = String(game.wave);
+    const roundText = String(game.round);
+    if (force || panelCache.score !== scoreText) {
       elements.score.textContent = scoreText;
-      hudCache.score = scoreText;
+      panelCache.score = scoreText;
     }
-    if (force || hudCache.best !== bestText) {
+    if (force || panelCache.best !== bestText) {
       elements.best.textContent = bestText;
-      hudCache.best = bestText;
+      panelCache.best = bestText;
     }
-    if (force || hudCache.stage !== stageText) {
-      elements.stage.textContent = stageText;
-      hudCache.stage = stageText;
+    if (force || panelCache.wave !== waveText) {
+      elements.wave.textContent = waveText;
+      panelCache.wave = waveText;
     }
-    if (force || hudCache.remaining !== remainingText) {
-      elements.remaining.textContent = remainingText;
-      hudCache.remaining = remainingText;
+    if (force || panelCache.round !== roundText) {
+      elements.round.textContent = roundText;
+      panelCache.round = roundText;
     }
-    if (force || hudCache.lives !== livesText) {
-      elements.lives.textContent = livesText;
-      hudCache.lives = livesText;
+
+    const boss = core.getBoss(game);
+    const roundSpec = core.getRoundSpec(game);
+    const showBoss = game.phase === 'bossWarn' || game.phase === 'boss';
+    if (force || panelCache.bossVisible !== showBoss) {
+      elements.bossPanel.hidden = !showBoss;
+      elements.enemyPanel.hidden = showBoss;
+      panelCache.bossVisible = showBoss;
+      panelCache.remaining = -1;
+      panelCache.bossKey = '';
     }
-    const showEnergy = isMutant();
-    if (elements.energyItem.hidden === showEnergy) elements.energyItem.hidden = !showEnergy;
-    const energyText = showEnergy ? `${Math.min(core.OVERCLOCK_MAX, game.energy)}/${core.OVERCLOCK_MAX}` : '';
-    if (force || hudCache.energy !== energyText) {
-      hudCache.energy = energyText;
-      const bars = elements.energyBars.querySelectorAll('i');
-      bars.forEach((bar, index) => {
-        bar.classList.toggle('is-on', showEnergy && index < Math.min(core.OVERCLOCK_MAX, game.energy));
-      });
-      elements.energyItem.dataset.overdrive = game.overdriveMs > 0 ? '1' : '0';
+
+    if (showBoss) {
+      const bossMax = boss ? boss.maxHp : roundSpec.bossHp;
+      const bossHp = boss ? boss.hp : bossMax;
+      if (panelCache.bossCells !== 24) {
+        elements.bossBar.innerHTML = Array.from({ length: 24 }, () => '<i></i>').join('');
+        panelCache.bossCells = 24;
+      }
+      const key = `${bossHp}/${bossMax}/${boss && boss.enraged ? 'E' : 'N'}`;
+      if (force || panelCache.bossKey !== key) {
+        const lit = bossHp > 0 ? Math.max(1, Math.ceil((bossHp / bossMax) * 24)) : 0;
+        const cells = elements.bossBar.children;
+        for (let i = 0; i < cells.length; i += 1) cells[i].classList.toggle('is-on', i < lit);
+        elements.bossBar.dataset.enraged = boss && boss.enraged ? '1' : '0';
+        elements.bossHp.textContent = String(bossHp);
+        elements.bossBar.setAttribute('aria-label', `BOSS 血量 ${bossHp}/${bossMax} 格`);
+        elements.bossPanel.dataset.enraged = boss && boss.enraged ? '1' : '0';
+        panelCache.bossKey = key;
+      }
+    } else {
+      const remaining = core.remainingToSpawn(game);
+      if (force || panelCache.remaining !== remaining) {
+        elements.remaining.textContent = String(remaining).padStart(2, '0');
+        let html = '';
+        for (let i = 0; i < remaining; i += 1) html += '<span class="mt-enemy-pip"></span>';
+        elements.enemyGrid.innerHTML = html;
+        elements.enemyGrid.setAttribute('aria-label', `本波尚未刷新的敌人坦克 ${remaining} 辆`);
+        elements.enemyPanel.dataset.empty = remaining === 0 ? '1' : '0';
+        panelCache.remaining = remaining;
+      }
     }
-    elements.lcd.dataset.overdrive = game.overdriveMs > 0 ? '1' : '0';
+
+    const livesText = '♥'.repeat(Math.max(0, Math.min(core.MAX_LIVES, game.lives)));
+    if (force || panelCache.lives !== livesText) {
+      elements.lives.textContent = livesText || '—';
+      elements.lives.setAttribute('aria-label', `剩余生命 ${game.lives}`);
+      panelCache.lives = livesText;
+    }
+
+    const p = game.player;
+    const badges = [];
+    if (p.shieldMs > 0) badges.push(`<span class="mt-pu mt-pu--shield" title="护盾"><b>盾</b><i>${Math.ceil(p.shieldMs / 1000)}</i></span>`);
+    if (p.speedMs > 0) badges.push(`<span class="mt-pu mt-pu--speed" title="加速"><b>速</b><i>${Math.ceil(p.speedMs / 1000)}</i></span>`);
+    if (p.rapidMs > 0) badges.push(`<span class="mt-pu mt-pu--rapid" title="速射"><b>弹</b><i>${Math.ceil(p.rapidMs / 1000)}</i></span>`);
+    if (game.effects.freezeMs > 0) badges.push(`<span class="mt-pu mt-pu--freeze" title="冰冻"><b>冻</b><i>${Math.ceil(game.effects.freezeMs / 1000)}</i></span>`);
+    const powerHtml = badges.join('');
+    if (force || panelCache.powerups !== powerHtml) {
+      elements.powerups.innerHTML = powerHtml;
+      panelCache.powerups = powerHtml;
+    }
   }
 
-  function syncStatus(force = false) {
+  function renderStatus(force = false) {
     let text;
-    if (!isMutant()) {
-      if (uiState === 'idle') text = '守卫基地 · 经典规则';
-      else if (uiState === 'over') text = '本局结束 · 最高分已记录';
-      else text = '守卫基地 · 击毁全部敌军';
-    } else if (uiState === 'idle') {
-      text = '超频战场 · 击毁充能满 4 格';
+    if (uiState === 'idle') {
+      text = isMutant() ? '异变 · 敌速×1.25 · 狂暴 BOSS' : '经典 · 5 波 + BOSS 循环';
     } else if (uiState === 'over') {
       text = '本局结束 · 最高分已记录';
+    } else if (game.phase === 'bossWarn') {
+      text = 'WARNING · BOSS 即将来袭';
+    } else if (game.phase === 'boss') {
+      const boss = core.getBoss(game);
+      const hp = boss ? `${boss.hp}/${boss.maxHp}` : '';
+      text = `BOSS ${hp}${boss && boss.enraged ? ' · 狂暴' : ''}`;
+    } else if (game.phase === 'roundEnd') {
+      text = `第 ${game.round} 轮通过 · 下一轮即将开始`;
+    } else if (game.phase === 'break') {
+      text = `WAVE ${game.wave} 清空 · 下一波即将开始`;
     } else {
-      const parts = [];
-      if (game.overdriveMs > 0) parts.push(`OVERDRIVE ${(game.overdriveMs / 1000).toFixed(1)}s`);
-      if (game.player && game.player.shieldMs > 0) parts.push(`SHIELD ${(game.player.shieldMs / 1000).toFixed(1)}s`);
-      if (game.freezeMs > 0) parts.push(`FREEZE ${(game.freezeMs / 1000).toFixed(1)}s`);
-      if (!parts.length) parts.push(`充能 ${Math.min(core.OVERCLOCK_MAX, game.energy)}/${core.OVERCLOCK_MAX}`);
-      text = parts.join(' · ');
+      text = `WAVE ${game.wave}/5 · 待刷 ${core.remainingToSpawn(game)} 辆 · 第 ${game.round} 轮`;
     }
-    if (force || hudCache.status !== text) {
+    if (force || statusCache.text !== text) {
       elements.modeStatus.textContent = text;
-      hudCache.status = text;
+      statusCache.text = text;
     }
   }
 
@@ -1237,8 +1319,6 @@ export function mount(container) {
       elements.overlay.innerHTML = renderConfirmOverlay();
     } else if (view === 'mode-confirm') {
       elements.overlay.innerHTML = renderModeConfirmOverlay();
-    } else if (view === 'clear') {
-      elements.overlay.innerHTML = renderClearOverlay();
     } else {
       elements.overlay.innerHTML = renderOverOverlay();
     }
@@ -1249,7 +1329,7 @@ export function mount(container) {
       <div class="mt-mode-switch" role="group" aria-label="游戏模式">
         <button class="mt-mode-button mod-tank-mode-button" type="button" data-mode="classic" aria-pressed="${mode === 'classic'}">
           <span class="mt-mode-button-name">经典</span>
-          <span class="mt-mode-button-sub">守卫基地</span>
+          <span class="mt-mode-button-sub">经典战场</span>
         </button>
         <button class="mt-mode-button mod-tank-mode-button" type="button" data-mode="mutant" aria-pressed="${mode === 'mutant'}">
           <span class="mt-mode-button-name">异变</span>
@@ -1261,16 +1341,16 @@ export function mount(container) {
 
   function renderRules() {
     return mode === 'classic'
-      ? '<p class="mt-rules">击毁敌军赚分，守住底部老鹰基地；基地被毁或 3 条命用完结束。</p>'
-      : '<p class="mt-rules">击毁充能满 4 格触发 OVERDRIVE：双发、穿钢墙；脉冲坦克掉补给。</p>';
+      ? '<p class="mt-rules">5 波敌军后迎战 BOSS，击败进入下一轮；战场随机掉落道具，3 条命。</p>'
+      : '<p class="mt-rules">同规则高压版：敌速 ×1.25、道具更多、BOSS 半血狂暴；战场掉落道具，3 条命。</p>';
   }
 
   function renderIdleOverlay() {
     return `
       <div class="mt-overlay-inner mt-overlay-inner--idle">
-        <p class="mt-overlay-kicker">TANK BATTLE // GRID 16×24</p>
+        <p class="mt-overlay-kicker">TANK BATTLE // GRID 11×24</p>
         <h2 class="mt-overlay-title">坦克大战</h2>
-        <p class="mt-overlay-sub">BRICK GAME · ${mode === 'mutant' ? '超频战场' : '守卫基地'}</p>
+        <p class="mt-overlay-sub">BRICK GAME · ${mode === 'mutant' ? '超频战场' : '经典战场'}</p>
         ${renderModeButtons()}
         <p class="mt-best-line">经典最高 ${formatScore(bestByMode.classic)} · 异变最高 ${formatScore(bestByMode.mutant)}</p>
         ${renderRules()}
@@ -1281,14 +1361,15 @@ export function mount(container) {
   }
 
   function renderPausedOverlay() {
+    const waveLabel = game.phase === 'boss' || game.phase === 'bossWarn' ? 'BOSS' : `${game.wave}/5`;
     return `
       <div class="mt-overlay-inner mt-overlay-inner--paused">
         <p class="mt-overlay-kicker">PAUSED // BATTLE_PAUSED</p>
         <h2 class="mt-overlay-title">已暂停</h2>
-        <p class="mt-overlay-sub">${MODE_LABELS[mode]} · 第 ${formatTwo(game.stage)} 关</p>
+        <p class="mt-overlay-sub">${MODE_LABELS[mode]} · 第 ${game.round} 轮 · WAVE ${waveLabel}</p>
         <dl class="mt-overlay-stats">
           <div><dt>SCORE</dt><dd>${formatScore(game.score)}</dd></div>
-          <div><dt>STAGE</dt><dd>${formatTwo(game.stage)}</dd></div>
+          <div><dt>WAVE</dt><dd>${waveLabel}</dd></div>
           <div><dt>LIVES</dt><dd>×${game.lives}</dd></div>
           <div><dt>BEST</dt><dd>${formatScore(bestScore)}</dd></div>
         </dl>
@@ -1300,7 +1381,7 @@ export function mount(container) {
             <button class="mt-btn mt-btn--ghost mt-btn--small" id="mod-tank-idle" type="button" data-mt-action="idle">返回待机</button>
           </div>
         </div>
-        <p class="mt-overlay-hint">${mode === 'classic' ? '经典规则 · 最高分独立' : '异变规则 · 超频与补给 · 最高分独立'}</p>
+        <p class="mt-overlay-hint">${mode === 'classic' ? '经典规则 · 最高分独立' : '异变规则 · 高压狂暴 · 最高分独立'}</p>
       </div>
     `;
   }
@@ -1335,23 +1416,13 @@ export function mount(container) {
     `;
   }
 
-  function renderClearOverlay() {
-    const nextStage = game.stage + 1;
-    return `
-      <div class="mt-clear" id="mod-tank-clear">
-        <p class="mt-clear-kicker">STAGE ${formatTwo(game.stage)} CLEAR</p>
-        <p class="mt-clear-bonus">+${core.STAGE_CLEAR_BONUS}</p>
-        <p class="mt-clear-hint">点击继续 · 即将进入 STAGE ${formatTwo(nextStage)}</p>
-      </div>
-    `;
-  }
-
-  function getResultReason(reason) {
-    return reason === 'base' ? '基地被毁：老鹰被敌方炮弹击中。' : '坦克全部损毁：3 条命已用完。';
+  function getResultReason() {
+    return '生命耗尽：3 条命已用完。';
   }
 
   function renderOverOverlay() {
-    const result = lastResult || { reason: 'lives', isNewRecord: false };
+    const result = lastResult || { reason: 'lives', isNewRecord: false, round: game.round, wave: game.wave, destroyed: game.destroyed };
+    const waveLabel = `${result.wave}/5`;
     return `
       <div class="mt-overlay-inner mt-overlay-inner--over" id="mod-tank-result">
         <p class="mt-overlay-kicker" data-record="${result.isNewRecord}">${result.isNewRecord ? 'NEW_PERSONAL_BEST // BATTLE_ENDED' : 'BATTLE_ENDED // GAME_OVER'}</p>
@@ -1368,9 +1439,9 @@ export function mount(container) {
           </div>
         </div>
         <dl class="mt-overlay-stats mt-overlay-stats--three">
-          <div><dt>STAGE</dt><dd id="mod-tank-result-stage">${formatTwo(game.stage)}</dd></div>
-          <div><dt>DESTROYED</dt><dd id="mod-tank-result-destroyed">${formatTwo(game.destroyed)}</dd></div>
-          <div><dt>LIVES</dt><dd>×0</dd></div>
+          <div><dt>ROUND</dt><dd id="mod-tank-result-round">${result.round}</dd></div>
+          <div><dt>WAVE</dt><dd id="mod-tank-result-wave">${waveLabel}</dd></div>
+          <div><dt>DESTROYED</dt><dd id="mod-tank-result-destroyed">${result.destroyed}</dd></div>
         </dl>
         ${result.isNewRecord ? '<p class="mt-new-best">NEW BEST · 新纪录</p>' : ''}
         <div class="mt-overlay-row mt-overlay-row--confirm">
@@ -1402,7 +1473,7 @@ export function mount(container) {
     elements.modeBadge.textContent = MODE_LABELS[next];
   }
 
-  /* ---------------- 画布尺寸与绘制 ---------------- */
+  /* ---------------- 画布尺寸 ---------------- */
   function observeField() {
     if (!('ResizeObserver' in window)) {
       window.addEventListener('resize', resizeCanvas, { signal });
@@ -1423,7 +1494,7 @@ export function mount(container) {
   function resizeCanvas() {
     if (disposed) return;
     const rect = elements.field.getBoundingClientRect();
-    // 竖版战场 16×24：宽高按 2:3 等比铺满左/上区域（格子保持正方）
+    // 左侧战场 11 列 × 24 行，格子保持正方，按可用区域等比缩放
     const width = Math.floor(Math.min(rect.width, (rect.height * core.COLS) / core.ROWS));
     if (width <= 0) return;
     const height = Math.floor((width * core.ROWS) / core.COLS);
@@ -1432,8 +1503,8 @@ export function mount(container) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixelW = Math.max(1, Math.round(width * dpr));
     const pixelH = Math.max(1, Math.round(height * dpr));
-    viewSize = width;
-    viewHeight = height;
+    viewW = width;
+    viewH = height;
     if (elements.canvas.width !== pixelW || elements.canvas.height !== pixelH) {
       elements.canvas.width = pixelW;
       elements.canvas.height = pixelH;
@@ -1443,14 +1514,14 @@ export function mount(container) {
     draw(performance.now());
   }
 
+  /* ---------------- 通用绘制辅助 ---------------- */
   function sp(n) {
-    return Math.round(n * pxUnit);
+    return n * pxUnit;
   }
   function fillSub(x0, y0, x1, y1, color) {
     ctx.fillStyle = color;
     ctx.fillRect(sp(x0), sp(y0), Math.max(1, sp(x1) - sp(x0)), Math.max(1, sp(y1) - sp(y0)));
   }
-
   function drawBitmap(bitmap, sx, sy, color) {
     ctx.fillStyle = color;
     for (let row = 0; row < bitmap.length; row += 1) {
@@ -1468,142 +1539,150 @@ export function mount(container) {
       }
     }
   }
-
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
   function blinkOn(now, period = 200) {
     if (prefersReducedMotion) return true;
     return Math.floor(now / period) % 2 === 0;
   }
+  function cellPxSize() {
+    return viewW / core.COLS;
+  }
+  function fxCenter(fx) {
+    const cell = cellPxSize();
+    if (fx.kind === 'spark') return { cx: (fx.x + 0.5) * cell, cy: (fx.y + 0.5) * cell };
+    return { cx: (fx.x + 1) * cell, cy: (fx.y + 1) * cell };
+  }
 
+  /* ---------------- 主绘制 ---------------- */
   function draw(now) {
-    if (!viewSize || !ctx) return;
-    pxUnit = viewSize / (core.COLS * core.SUBCELL);
+    if (!viewW || !ctx) return;
+    pxUnit = viewW / (core.COLS * core.SUBCELL);
     const pal = PALETTE[mode];
     const ms = now || 0;
+    const cell = cellPxSize();
 
-    // 底色
     ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, viewSize, viewHeight);
+    ctx.fillRect(0, 0, viewW, viewH);
 
-    // LCD 淡格点（每格左上角 1 个点）
+    // 点阵底纹
     ctx.fillStyle = pal.dot;
-    const dot = Math.max(1, sp(1));
+    const dot = Math.max(1, pxUnit * 0.85);
     for (let cy = 0; cy < core.ROWS; cy += 1) {
       for (let cx = 0; cx < core.COLS; cx += 1) {
         ctx.fillRect(sp(cx * core.SUBCELL), sp(cy * core.SUBCELL), dot, dot);
       }
     }
 
-    // 边界墙线：2 子像素封闭框
-    const frameW = 2;
-    fillSub(0, 0, core.COLS * core.SUBCELL, frameW, pal.frame);
-    fillSub(0, core.ROWS * core.SUBCELL - frameW, core.COLS * core.SUBCELL, core.ROWS * core.SUBCELL, pal.frame);
-    fillSub(0, 0, frameW, core.ROWS * core.SUBCELL, pal.frame);
-    fillSub(core.COLS * core.SUBCELL - frameW, 0, core.COLS * core.SUBCELL, core.ROWS * core.SUBCELL, pal.frame);
+    // 细边框（1 子像素厚）
+    const frame = 1;
+    fillSub(0, 0, core.COLS * core.SUBCELL, frame, pal.frame);
+    fillSub(0, core.ROWS * core.SUBCELL - frame, core.COLS * core.SUBCELL, core.ROWS * core.SUBCELL, pal.frame);
+    fillSub(0, 0, frame, core.ROWS * core.SUBCELL, pal.frame);
+    fillSub(core.COLS * core.SUBCELL - frame, 0, core.COLS * core.SUBCELL, core.ROWS * core.SUBCELL, pal.frame);
 
-    // 地形
-    const tiles = game.tiles;
-    for (let y = 0; y < core.ROWS; y += 1) {
-      for (let x = 0; x < core.COLS; x += 1) {
-        const tile = tiles[y][x];
-        if (tile === core.TILE.BRICK) drawBitmap(BITMAPS.brick, x * 4, y * 4, pal.brick);
-        else if (tile === core.TILE.STEEL) drawBitmap(BITMAPS.steel, x * 4, y * 4, pal.steel);
+    if (mode === 'classic') drawClassicScene(ms);
+    else drawMutantScene(ms, pal, cell, ms);
+
+    drawBanner(pal, cell);
+  }
+
+  function drawBanner(pal, cell) {
+    const banner = game.banner;
+    if (!banner || banner.ms <= 0) return;
+    const text = banner.text;
+    if (!text) return;
+    let size = Math.max(10, viewW * 0.16);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${size}px "Courier New", ui-monospace, monospace`;
+    while (ctx.measureText(text).width > viewW * 0.9 && size > 7) {
+      size -= 0.8;
+      ctx.font = `900 ${size}px "Courier New", ui-monospace, monospace`;
+    }
+    const cy = viewH * 0.42;
+    ctx.fillStyle = pal.bannerBg;
+    ctx.fillRect(0, cy - size * 0.9, viewW, size * 1.8);
+    ctx.fillStyle = pal.bannerInk;
+    if (mode === 'mutant') {
+      ctx.shadowColor = pal.bannerGlow;
+      ctx.shadowBlur = size * 0.55;
+    }
+    ctx.fillText(text, viewW / 2, cy + size * 0.04);
+    ctx.restore();
+  }
+
+  /* ---------------- 经典场景（单色点阵） ---------------- */
+  function drawClassicScene(ms) {
+    const pal = PALETTE.classic;
+
+    // 道具块：四角括号 + 4×4 / 6×6 图标
+    for (const pickup of game.pickups) {
+      const sx = pickup.x * core.SUBCELL;
+      const sy = pickup.y * core.SUBCELL;
+      if (blinkOn(ms, 220)) {
+        fillSub(sx, sy, sx + 2, sy + 1, pal.pickup);
+        fillSub(sx, sy, sx + 1, sy + 2, pal.pickup);
+        fillSub(sx + 6, sy, sx + 8, sy + 1, pal.pickup);
+        fillSub(sx + 7, sy, sx + 8, sy + 2, pal.pickup);
+        fillSub(sx, sy + 7, sx + 2, sy + 8, pal.pickup);
+        fillSub(sx, sy + 6, sx + 1, sy + 8, pal.pickup);
+        fillSub(sx + 6, sy + 7, sx + 8, sy + 8, pal.pickup);
+        fillSub(sx + 7, sy + 6, sx + 8, sy + 8, pal.pickup);
+      }
+      const sprite = PICKUP_SPRITES[pickup.kind] || PICKUP_SPRITES.shield;
+      if (pickup.kind === 'oneup') drawBitmap(sprite, sx + 1, sy + 1, pal.pickup);
+      else drawBitmap(sprite, sx + 2, sy + 2, pal.pickup);
+    }
+
+    // 玩家
+    const p = game.player;
+    if (p && p.alive) {
+      const blinking = p.invulnMs > 0 && !blinkOn(ms, 100);
+      if (!blinking) {
+        const sx = p.x * core.SUBCELL;
+        const sy = p.y * core.SUBCELL;
+        drawBitmap(TANK_SPRITES.player[p.dir], sx, sy, pal.player);
+        fillSub(sx + 3, sy + 3, sx + 5, sy + 5, pal.playerCore);
+        if (p.shieldMs > 0) drawClassicBrackets(sx, sy, pal.shield);
       }
     }
 
-    // 基地（老鹰 / 残骸）
-    drawBitmap(
-      game.baseAlive ? BITMAPS.eagle : BITMAPS.rubble,
-      core.BASE_POS.x * 4,
-      core.BASE_POS.y * 4,
-      game.baseAlive ? pal.base : pal.enemy.B
-    );
-
-    // 敌军出生预警：2×2 格四角 + 中心点闪烁
-    if (game.pendingSpawn && blinkOn(ms, 150)) {
-      const { x, y } = game.pendingSpawn;
-      const sx = x * 4;
-      const sy = y * 4;
-      fillSub(sx, sy, sx + 1, sy + 1, pal.warn);
-      fillSub(sx + 7, sy, sx + 8, sy + 1, pal.warn);
-      fillSub(sx, sy + 7, sx + 1, sy + 8, pal.warn);
-      fillSub(sx + 7, sy + 7, sx + 8, sy + 8, pal.warn);
-      fillSub(sx + 3, sy + 3, sx + 5, sy + 5, pal.warn);
-    }
-
-    // 补给方块
-    for (const pickup of game.pickups) {
-      if (!blinkOn(ms, 180)) continue;
-      const sx = pickup.x * 4;
-      const sy = pickup.y * 4;
-      fillSub(sx, sy, sx + 8, sy + 1, pal.pickup);
-      fillSub(sx, sy + 7, sx + 8, sy + 8, pal.pickup);
-      fillSub(sx, sy, sx + 1, sy + 8, pal.pickup);
-      fillSub(sx + 7, sy, sx + 8, sy + 8, pal.pickup);
-      drawBitmap(PICKUP_SPRITES[pickup.kind] || PICKUP_SPRITES.shield, sx + 2, sy + 2, pal.pickup);
+    // 敌军（含 BOSS）
+    for (const enemy of game.enemies) {
+      const sx = enemy.x * core.SUBCELL;
+      const sy = enemy.y * core.SUBCELL;
+      const key = enemy.isBoss ? 'BOSS' : enemy.type;
+      drawBitmap(TANK_SPRITES[key][enemy.dir], sx, sy, enemy.isBoss ? pal.boss : pal.enemy);
+      if (enemy.isBoss) {
+        // BOSS 核心闪烁
+        if (blinkOn(ms, 180)) fillSub(sx + 3, sy + 3, sx + 5, sy + 5, pal.bg);
+        if (enemy.enraged && blinkOn(ms, 90)) drawClassicBrackets(sx, sy, pal.boss);
+      }
+      if (game.effects.freezeMs > 0 && !enemy.isBoss) {
+        fillSub(sx + 1, sy, sx + 2, sy + 2, pal.freeze);
+        fillSub(sx + 6, sy + 6, sx + 7, sy + 8, pal.freeze);
+      }
     }
 
     // 子弹
     for (const bullet of game.bullets) {
-      let cx;
-      let cy;
-      if (bullet.dir === 'up' || bullet.dir === 'down') {
-        cx = (bullet.x + 1) * 4;
-        cy = bullet.y * 4 + 2;
-      } else {
-        cx = bullet.x * 4 + 2;
-        cy = (bullet.y + 1) * 4;
-      }
-      fillSub(cx - 1, cy - 1, cx + 1, cy + 1, bullet.owner === 'player' ? pal.bulletPlayer : pal.bulletEnemy);
-    }
-
-    // 敌军坦克
-    for (const enemy of game.enemies) {
-      const sx = enemy.x * 4;
-      const sy = enemy.y * 4;
-      let sprite;
-      if (enemy.type === 'C') sprite = (enemy.hp <= 1 ? TANK_SPRITES.CDamaged : TANK_SPRITES.C)[enemy.dir];
-      else sprite = TANK_SPRITES[enemy.type][enemy.dir];
-      drawBitmap(sprite, sx, sy, pal.enemy[enemy.type]);
-      if (enemy.type === 'P' && blinkOn(ms, 120)) {
-        fillSub(sx + 3, sy + 3, sx + 5, sy + 5, pal.pulse);
-      }
-      if (isMutant() && game.freezeMs > 0) {
-        fillSub(sx + 2, sy + 1, sx + 3, sy + 3, pal.freeze);
-        fillSub(sx + 5, sy + 1, sx + 6, sy + 3, pal.freeze);
-      }
-    }
-
-    // 玩家坦克
-    const p = game.player;
-    if (p && p.alive) {
-      const sx = p.x * 4;
-      const sy = p.y * 4;
-      drawBitmap(TANK_SPRITES.A[p.dir], sx, sy, pal.player);
-      fillSub(sx + 3, sy + 3, sx + 5, sy + 5, pal.playerCore);
-      if (p.shieldMs > 0 && blinkOn(ms, 200)) {
-        // 四角护盾括号
-        fillSub(sx, sy, sx + 2, sy + 1, pal.shield);
-        fillSub(sx, sy, sx + 1, sy + 2, pal.shield);
-        fillSub(sx + 6, sy, sx + 8, sy + 1, pal.shield);
-        fillSub(sx + 7, sy, sx + 8, sy + 2, pal.shield);
-        fillSub(sx, sy + 7, sx + 2, sy + 8, pal.shield);
-        fillSub(sx, sy + 6, sx + 1, sy + 8, pal.shield);
-        fillSub(sx + 6, sy + 7, sx + 8, sy + 8, pal.shield);
-        fillSub(sx + 7, sy + 6, sx + 8, sy + 8, pal.shield);
-      }
+      const sx = bullet.x * core.SUBCELL;
+      const sy = bullet.y * core.SUBCELL;
+      fillSub(sx + 1, sy + 1, sx + 3, sy + 3, bullet.owner === 'player' ? pal.bulletPlayer : pal.bulletEnemy);
     }
 
     // 特效
     for (const fx of game.fx) {
       const progress = Math.min(1, fx.age / fx.duration);
       const phase = prefersReducedMotion ? 1 : Math.min(2, Math.floor(progress * 3));
-      const cx = fx.x * 4 + 2;
-      const cy = fx.y * 4 + 2;
-      if (fx.kind === 'brick') {
-        fillSub(fx.x * 4 + 1, fx.y * 4 + 1, fx.x * 4 + 2, fx.y * 4 + 2, pal.fx);
-        fillSub(fx.x * 4 + 2, fx.y * 4 + 2, fx.x * 4 + 3, fx.y * 4 + 3, pal.fx);
-        if (phase >= 1) fillSub(fx.x * 4, fx.y * 4, fx.x * 4 + 1, fx.y * 4 + 1, pal.fx);
-      } else if (fx.kind === 'spark') {
+      if (fx.kind === 'spark') {
+        const cx = fx.x * 4 + 2;
+        const cy = fx.y * 4 + 2;
         fillSub(cx - 1, cy - 1, cx + 1, cy + 1, pal.fx);
         if (phase >= 1) {
           fillSub(cx - 2, cy, cx - 1, cy + 1, pal.fx);
@@ -1611,18 +1690,439 @@ export function mount(container) {
           fillSub(cx, cy - 2, cx + 1, cy - 1, pal.fx);
           fillSub(cx, cy + 1, cx + 1, cy + 2, pal.fx);
         }
-      } else {
-        const radius = [1.6, 2.6, 3.4][phase];
-        const baseX = fx.x * 4 + 4;
-        const baseY = fx.y * 4 + 4;
-        for (let i = 0; i < FX_DOTS.length; i += 1) {
-          const [dx, dy] = FX_DOTS[i];
-          const px = Math.round(baseX + dx * radius) - 1;
-          const py = Math.round(baseY + dy * radius) - 1;
-          fillSub(px, py, px + 1, py + 1, pal.fx);
-        }
+        continue;
+      }
+      if (fx.kind === 'spawn') {
+        const sx = fx.x * 4;
+        const sy = fx.y * 4;
+        const r = 8 + Math.floor(progress * 4);
+        const cx = sx + 4;
+        const cy = sy + 4;
+        fillSub(cx - 1, cy - r, cx + 1, cy - r + 1, pal.fx);
+        fillSub(cx - 1, cy + r - 1, cx + 1, cy + r, pal.fx);
+        fillSub(cx - r, cy - 1, cx - r + 1, cy + 1, pal.fx);
+        fillSub(cx + r - 1, cy - 1, cx + r, cy + 1, pal.fx);
+        continue;
+      }
+      const center = fx.kind === 'pickup' ? { cx: fx.x * 4 + 4, cy: fx.y * 4 + 4 } : { cx: fx.x * 4 + 4, cy: fx.y * 4 + 4 };
+      const big = fx.kind === 'bigBoom';
+      const dots = big ? FX_BIG_DOTS : FX_DOTS;
+      const radius = fx.kind === 'pickup'
+        ? [0.8, 1.4, 2.0][phase]
+        : big
+          ? [2.2, 3.8, 5.2][phase]
+          : [1.4, 2.4, 3.2][phase];
+      for (const [dx, dy] of dots) {
+        const x = Math.round(center.cx + dx * radius) - 1;
+        const y = Math.round(center.cy + dy * radius) - 1;
+        fillSub(x, y, x + 2, y + 2, pal.fx);
       }
     }
+  }
+
+  function drawClassicBrackets(sx, sy, color) {
+    fillSub(sx, sy, sx + 2, sy + 1, color);
+    fillSub(sx, sy, sx + 1, sy + 2, color);
+    fillSub(sx + 6, sy, sx + 8, sy + 1, color);
+    fillSub(sx + 7, sy, sx + 8, sy + 2, color);
+    fillSub(sx, sy + 7, sx + 2, sy + 8, color);
+    fillSub(sx, sy + 6, sx + 1, sy + 8, color);
+    fillSub(sx + 6, sy + 7, sx + 8, sy + 8, color);
+    fillSub(sx + 7, sy + 6, sx + 8, sy + 8, color);
+  }
+
+  /* ---------------- 异变场景（霓虹高精坦克 + 发光特效） ---------------- */
+  function drawMutantScene(ms, pal, cell) {
+    const softBlink = !prefersReducedMotion;
+
+    // 道具发光徽章
+    for (const pickup of game.pickups) {
+      drawMutantPickup(pickup, cell, ms);
+    }
+
+    // 玩家坦克
+    const p = game.player;
+    if (p && p.alive) {
+      const alpha = p.invulnMs > 0 && softBlink && !blinkOn(ms, 100) ? 0.35 : 1;
+      const cx = (p.x + 1) * cell;
+      const cy = (p.y + 1) * cell;
+      drawMutantTank({ ...p, owner: 'player' }, cx, cy, cell * 2, ms, alpha);
+      if (p.shieldMs > 0) drawMutantShield(cx, cy, cell * 2, ms, pal.shield);
+      if (p.speedMs > 0 && !prefersReducedMotion) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 245, 212, 0.55)';
+        ctx.lineWidth = Math.max(1, cell * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(cx - cell * 1.15, cy + cell * 0.55);
+        ctx.lineTo(cx - cell * 1.45, cy + cell * 0.55);
+        ctx.moveTo(cx + cell * 1.15, cy + cell * 0.55);
+        ctx.lineTo(cx + cell * 1.45, cy + cell * 0.55);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 敌军
+    for (const enemy of game.enemies) {
+      const cx = (enemy.x + 1) * cell;
+      const cy = (enemy.y + 1) * cell;
+      const frozen = (game.effects.freezeMs > 0 && !enemy.isBoss) || (enemy.isBoss && game.effects.freezeBossMs > 0);
+      drawMutantTank({ ...enemy, owner: 'enemy' }, cx, cy, cell * (enemy.isBoss ? 2.08 : 2), ms, 1);
+      if (frozen) {
+        ctx.save();
+        ctx.strokeStyle = '#7AD9FF';
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = Math.max(1.2, cell * 0.1);
+        ctx.shadowColor = '#7AD9FF';
+        ctx.shadowBlur = 6;
+        const half = cell * (enemy.isBoss ? 1.06 : 1.02);
+        ctx.strokeRect(cx - half, cy - half, half * 2, half * 2);
+        ctx.restore();
+      }
+    }
+
+    // 子弹：发光能量弹
+    for (const bullet of game.bullets) {
+      const bx = (bullet.x + 0.5) * cell;
+      const by = (bullet.y + 0.5) * cell;
+      const col = bullet.owner === 'player' ? '#9BFFF0' : (bullet.enraged ? '#FFCC33' : '#FF3366');
+      const len = cell * (bullet.owner === 'player' ? 0.64 : 0.56);
+      const thick = Math.max(2, cell * 0.2);
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = bullet.enraged ? 12 : 8;
+      ctx.fillStyle = col;
+      if (bullet.dir === 'up' || bullet.dir === 'down') roundRectPath(bx - thick / 2, by - len / 2, thick, len, thick / 2);
+      else roundRectPath(bx - len / 2, by - thick / 2, len, thick, thick / 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(bx, by, Math.max(1, thick * 0.36), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 发光爆炸 / 特效
+    for (const fx of game.fx) {
+      drawMutantFx(fx, cell);
+    }
+  }
+
+  function drawMutantPickup(pickup, cell, ms) {
+    const cx = (pickup.x + 1) * cell;
+    const cy = (pickup.y + 1) * cell;
+    const col = PICKUP_COLORS[pickup.kind] || '#FFCC33';
+    const half = cell * 0.92;
+    const pulse = prefersReducedMotion || !blinkOn(ms, 240) ? 1 : 1.06;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = 'rgba(5, 10, 20, 0.82)';
+    roundRectPath(-half, -half, half * 2, half * 2, Math.max(3, cell * 0.26));
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(1.4, cell * 0.12);
+    ctx.stroke();
+
+    ctx.shadowBlur = 6;
+    ctx.strokeStyle = '#F4FFFE';
+    ctx.fillStyle = col;
+    ctx.lineWidth = Math.max(1.3, cell * 0.1);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const r = half * 0.55;
+    if (pickup.kind === 'shield') {
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.05);
+      ctx.lineTo(r * 0.9, -r * 0.62);
+      ctx.lineTo(r * 0.78, r * 0.18);
+      ctx.quadraticCurveTo(r * 0.55, r * 0.85, 0, r * 1.12);
+      ctx.quadraticCurveTo(-r * 0.55, r * 0.85, -r * 0.78, r * 0.18);
+      ctx.lineTo(-r * 0.9, -r * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pickup.kind === 'speed') {
+      ctx.beginPath();
+      ctx.moveTo(r * 0.25, -r * 1.05);
+      ctx.lineTo(-r * 0.7, r * 0.12);
+      ctx.lineTo(-r * 0.08, r * 0.12);
+      ctx.lineTo(-r * 0.3, r * 1.05);
+      ctx.lineTo(r * 0.72, -r * 0.18);
+      ctx.lineTo(r * 0.08, -r * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pickup.kind === 'rapid') {
+      [-0.42, 0.42].forEach((offset) => {
+        ctx.beginPath();
+        ctx.arc(offset * r, -r * 0.45, r * 0.22, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(offset * r, -r * 0.1);
+        ctx.lineTo(offset * r, r * 0.95);
+        ctx.stroke();
+      });
+    } else if (pickup.kind === 'freeze') {
+      for (let i = 0; i < 3; i += 1) {
+        const angle = (Math.PI / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * -r, Math.sin(angle) * -r);
+        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i += 1) {
+        const angle = (Math.PI / 3) * i;
+        [-1, 1].forEach((sign) => {
+          const tipX = Math.cos(angle) * r * sign;
+          const tipY = Math.sin(angle) * r * sign;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, r * 0.14, 0, TAU);
+          ctx.fill();
+        });
+      }
+    } else if (pickup.kind === 'bomb') {
+      ctx.beginPath();
+      ctx.arc(0, r * 0.15, r * 0.75, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.35, -r * 0.45);
+      ctx.quadraticCurveTo(r * 0.75, -r * 0.85, r * 0.95, -r * 0.5);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.95);
+      ctx.bezierCurveTo(-r * 1.35, r * 0.1, -r * 0.72, -r * 0.95, 0, -r * 0.32);
+      ctx.bezierCurveTo(r * 0.72, -r * 0.95, r * 1.35, r * 0.1, 0, r * 0.95);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMutantTank(tank, cx, cy, size, now, alpha = 1) {
+    const c = mutantTankPalette(tank);
+    const isPlayer = tank.owner === 'player';
+    const isBoss = Boolean(tank.isBoss);
+    const scale = size / 34;
+    const angle = ANGLE_BY_DIR[tank.dir] ?? 0;
+    const tone = isPlayer ? 1 : tank.type === 'A' ? 0.9 : 0.95;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha *= alpha * tone;
+    ctx.lineJoin = 'round';
+
+    // 底盘光晕
+    ctx.shadowColor = c.glow;
+    ctx.shadowBlur = isBoss ? 16 : 11;
+
+    // 两侧履带
+    ctx.fillStyle = c.track;
+    roundRectPath(-15.5, -14, 6.4, 28, 2.4); ctx.fill();
+    roundRectPath(9.1, -14, 6.4, 28, 2.4); ctx.fill();
+    ctx.fillStyle = c.low;
+    for (let y = -11; y <= 10; y += 4.2) {
+      ctx.fillRect(-15, y, 5.4, 1.7);
+      ctx.fillRect(9.6, y, 5.4, 1.7);
+    }
+
+    // 车体主装甲（渐变）
+    const hull = ctx.createLinearGradient(-10, -13, 10, 13);
+    hull.addColorStop(0, c.hi);
+    hull.addColorStop(0.42, c.main);
+    hull.addColorStop(1, c.low);
+    ctx.fillStyle = hull;
+    roundRectPath(-10, -12.5, 20, 25, 4.4);
+    ctx.fill();
+    ctx.strokeStyle = c.edge;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 侧装甲亮条
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    roundRectPath(-8.2, -10.5, 3.2, 21, 1.4); ctx.fill();
+    roundRectPath(5, -10.5, 3.2, 21, 1.4); ctx.fill();
+    if (isBoss) {
+      ctx.fillStyle = c.accent;
+      ctx.fillRect(-10, -12.5, 20, 2.2);
+      ctx.fillRect(-10, 10.3, 20, 2.2);
+      // BOSS 尖刺装甲
+      ctx.beginPath();
+      ctx.moveTo(-10, -6); ctx.lineTo(-13.4, -2.6); ctx.lineTo(-10, 0.8);
+      ctx.moveTo(10, -6); ctx.lineTo(13.4, -2.6); ctx.lineTo(10, 0.8);
+      ctx.fillStyle = c.main;
+      ctx.fill();
+    }
+
+    // 炮塔（渐变 + 高光）
+    ctx.shadowColor = c.glow;
+    ctx.shadowBlur = isBoss ? 10 : 6;
+    const turret = ctx.createLinearGradient(-7, -8, 7, 8);
+    turret.addColorStop(0, c.barrel);
+    turret.addColorStop(0.45, c.turret);
+    turret.addColorStop(1, c.main);
+    ctx.fillStyle = turret;
+    roundRectPath(-7.2, -8, 14.4, 14, 3.6);
+    ctx.fill();
+    ctx.strokeStyle = c.edge;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 炮管：玩家单管，BOSS 双管，敌军单管
+    ctx.fillStyle = c.barrel;
+    if (isBoss) {
+      roundRectPath(-7.6, -22.5, 4.4, 16, 1.4); ctx.fill();
+      roundRectPath(3.2, -22.5, 4.4, 16, 1.4); ctx.fill();
+      ctx.fillStyle = c.accent;
+      ctx.fillRect(-7.6, -23.6, 4.4, 2.2);
+      ctx.fillRect(3.2, -23.6, 4.4, 2.2);
+    } else {
+      roundRectPath(-2.5, -21, 5, 15, 1.4);
+      ctx.fill();
+      ctx.fillStyle = isPlayer ? '#FFF27A' : c.accent;
+      ctx.fillRect(-2.5, -22, 5, 2);
+    }
+
+    // 炮塔核心（发光）
+    const pulse = prefersReducedMotion ? 1 : 0.86 + 0.14 * Math.sin(now / (isBoss && tank.enraged ? 90 : 220));
+    ctx.shadowColor = c.accent;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = c.accent;
+    ctx.beginPath();
+    ctx.arc(0, 0, (isBoss ? 4.0 : 3.4) * pulse, 0, TAU);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = c.coreRing;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, isBoss ? 6.2 : 5.2, 0, TAU);
+    ctx.stroke();
+
+    // 玩家专属：车头能量纹
+    if (isPlayer) {
+      ctx.strokeStyle = 'rgba(255, 242, 122, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -10.6);
+      ctx.lineTo(0, -8.2);
+      ctx.lineTo(6.2, -10.6);
+      ctx.stroke();
+      if (tank.rapidMs > 0) {
+        ctx.fillStyle = '#FFF27A';
+        ctx.beginPath();
+        ctx.arc(-6, -13.5, 1.4, 0, TAU);
+        ctx.arc(6, -13.5, 1.4, 0, TAU);
+        ctx.fill();
+      }
+    } else if (isBoss) {
+      // BOSS 眼纹
+      ctx.strokeStyle = c.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-4.6, -6);
+      ctx.lineTo(-1.6, -4.4);
+      ctx.moveTo(4.6, -6);
+      ctx.lineTo(1.6, -4.4);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawMutantShield(cx, cy, size, now, color) {
+    const radius = size * 0.68;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.6, size * 0.035);
+    const spin = prefersReducedMotion ? 0 : (now / 900) % TAU;
+    ctx.setLineDash([size * 0.34, size * 0.12]);
+    ctx.lineDashOffset = -spin * size * 0.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.86, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMutantFx(fx, cell) {
+    const p = prefersReducedMotion ? 1 : Math.min(1, fx.age / fx.duration);
+    const fade = 1 - p;
+    const { cx, cy } = fxCenter(fx);
+    if (fx.kind === 'spark') {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.shadowColor = '#FFCC33';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(1, cell * 0.28 * (1 - p * 0.5)), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (fx.kind === 'pickup') {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.strokeStyle = '#FFCC33';
+      ctx.shadowColor = '#FFCC33';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = Math.max(1.2, cell * 0.1);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * (0.5 + p * 0.9), 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (fx.kind === 'spawn') {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.strokeStyle = '#FFCC33';
+      ctx.shadowColor = '#FFCC33';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = Math.max(1.2, cell * 0.08);
+      ctx.strokeRect(cx - cell * (1 + p * 0.5), cy - cell * (1 + p * 0.5), cell * (2 + p), cell * (2 + p));
+      ctx.restore();
+      return;
+    }
+    const big = fx.kind === 'bigBoom';
+    const col = fxColor(fx.key);
+    const dots = big ? FX_BIG_DOTS : FX_DOTS;
+    const radius = big ? cell * (0.6 + p * 2.6) : cell * (0.35 + p * 1.45);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.fillStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = big ? 14 : 9;
+    for (const [dx, dy] of dots) {
+      const x = cx + dx * radius;
+      const y = cy + dy * radius;
+      const r = Math.max(1, cell * (big ? 0.15 : 0.11) * (1 - p * 0.4));
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+    }
+    if (big) {
+      ctx.strokeStyle = '#FFCC33';
+      ctx.lineWidth = Math.max(1.4, cell * 0.12);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * (0.6 + p * 2.2), 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /* ---------------- 清理 ---------------- */
@@ -1632,7 +2132,6 @@ export function mount(container) {
     controller.abort();
     cancelAnimationFrame(animationId);
     animationId = 0;
-    cancelClearTimer();
     if (fitFrame) {
       cancelAnimationFrame(fitFrame);
       fitFrame = 0;

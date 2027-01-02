@@ -1,1073 +1,1029 @@
-/* ==========================================================================
-   坦克大战 TANK — 纯规则核心（不依赖 DOM / Canvas / 浏览器 API）
-   16×24 竖版逻辑格（铺满砖块机竖长 LCD）：坦克占 2×2 格、子弹占 1 格、砖/钢/基地各占 1 格。
-   经典模式：守基地 + 清敌军；异变模式「超频战场」：击毁充能 → OVERDRIVE，
-   脉冲坦克掉补给（护盾 / 修复基地围墙 / 时停）。
-   ========================================================================== */
+/**
+ * 坦克大战（13 · TANK）纯逻辑核心 —— 砖块游戏机 9999 in 1《01 · 坦克对战》式玩法
+ * 左战场 11 列 × 24 行空旷点阵区，无砖墙 / 无基地 / 无固定地图：
+ * 随机刷怪 → 5 波 → BOSS → 进入下一轮循环，难度递增；战场随机掉落 6 种道具。
+ * 经典 / 异变共用同一套规则，异变是高压变体（更快、同屏更多、道具更多、BOSS 半血狂暴）。
+ */
 
-export const COLS = 16;
+export const COLS = 11;
 export const ROWS = 24;
 export const SUBCELL = 4;
 export const TANK = 2;
 
-export const TILE = Object.freeze({ EMPTY: 0, BRICK: 1, STEEL: 2, BASE: 3 });
-
-export const DIRS = Object.freeze({
-  up: Object.freeze({ name: 'up', dx: 0, dy: -1 }),
-  right: Object.freeze({ name: 'right', dx: 1, dy: 0 }),
-  down: Object.freeze({ name: 'down', dx: 0, dy: 1 }),
-  left: Object.freeze({ name: 'left', dx: -1, dy: 0 })
+export const DIR_VEC = Object.freeze({
+  up: Object.freeze({ x: 0, y: -1 }),
+  right: Object.freeze({ x: 1, y: 0 }),
+  down: Object.freeze({ x: 0, y: 1 }),
+  left: Object.freeze({ x: -1, y: 0 })
 });
 export const DIR_NAMES = Object.freeze(['up', 'right', 'down', 'left']);
 export const REVERSE_DIR = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
 
 export const PLAYER_SPAWN = Object.freeze({ x: 4, y: 22 });
-export const BASE_POS = Object.freeze({ x: 7, y: 22 });
-export const ENEMY_SPAWNS = Object.freeze([
-  Object.freeze({ x: 1, y: 0 }),
-  Object.freeze({ x: 7, y: 0 }),
-  Object.freeze({ x: 13, y: 0 })
-]);
 
-/* ---------------- 数值口径 ---------------- */
-export const PLAYER_SPEED_MS = 110;
-export const PLAYER_SPEED_OVERDRIVE_MS = 90;
-export const PLAYER_FIRE_COOLDOWN_MS = 220;
-export const PLAYER_FIRE_COOLDOWN_OVERDRIVE_MS = 150;
-export const PLAYER_BULLET_MS = 35;
-export const ENEMY_BULLET_MS = 70;
-export const SHIELD_MS = 2000;
-export const RESPAWN_MS = 600;
+export const MAX_WAVE = 5;
+export const WAVE_TOTALS = Object.freeze([8, 10, 12, 14, 16]);
+export const WAVE_ACTIVE = Object.freeze([3, 3, 4, 4, 4]);
+export const WAVE_SPEED_MUL = Object.freeze([1, 1.1, 1.2, 1.3, 1.4]);
+export const WAVE_FIRE_MUL = Object.freeze([1, 0.92, 0.85, 0.78, 0.7]);
+export const ROUND_SPEED_STEP = 0.08;
+export const ROUND_FIRE_STEP = 0.06;
+export const BOSS_HP_BASE = Object.freeze({ classic: 24, mutant: 36 });
+export const BOSS_HP_PER_ROUND = 6;
+
 export const START_LIVES = 3;
+export const MAX_LIVES = 5;
 
-export const ENEMY = Object.freeze({
-  A: Object.freeze({ id: 'A', name: '普通', hp: 1, speedMs: 220, score: 100, fireMin: 900, fireMax: 1800, chase: 0.6 }),
-  B: Object.freeze({ id: 'B', name: '快攻', hp: 1, speedMs: 150, score: 200, fireMin: 700, fireMax: 1400, chase: 0.8 }),
-  C: Object.freeze({ id: 'C', name: '重甲', hp: 2, speedMs: 260, score: 400, fireMin: 900, fireMax: 1800, chase: 0.7 }),
-  P: Object.freeze({ id: 'P', name: '脉冲', hp: 1, speedMs: 140, score: 200, fireMin: 800, fireMax: 1500, chase: 0.7 })
+export const PLAYER_MOVE_MS = 95;
+export const PLAYER_FIRE_COOLDOWN_MS = 250;
+export const PLAYER_BULLET_MS = 32;
+export const PLAYER_BULLETS_CLASSIC = 2;
+export const PLAYER_BULLETS_MUTANT = 3;
+export const RESPAWN_INVULN_MS = 1500;
+
+export const ENEMY_MOVE_MS = 170;
+export const ENEMY_FIRE_BASE_MS = 1700;
+export const ENEMY_BULLET_MS = 60;
+export const ENEMY_SPAWN_INTERVAL_MS = 1250;
+export const ENEMY_SPAWN_FIRST_MS = 500;
+
+export const BOSS_WARN_MS = 1200;
+export const WAVE_BREAK_MS = 800;
+export const ROUND_BREAK_MS = 1400;
+export const BANNER_MS = 800;
+export const BOSS_FIRE_MS = Object.freeze({ classic: 1500, mutant: 1350 });
+export const BOSS_MOVE_MS = Object.freeze({ classic: 140, mutant: 110 });
+export const BOSS_TRACK_BULLET_MS = 28;
+export const BOMB_BOSS_DAMAGE = 6;
+
+export const PICKUP_TTL_MS = 10000;
+export const PICKUP_SHIELD_MS = 6000;
+export const PICKUP_SPEED_MS = 8000;
+export const PICKUP_RAPID_MS = 8000;
+export const PICKUP_FREEZE_MS = 4000;
+export const PICKUP_FREEZE_BOSS_MS = 2000;
+export const PICKUP_SPEED_FACTOR = 0.74;
+export const PICKUP_RAPID_CD_FACTOR = 0.5;
+export const PICKUP_RAPID_BULLET_FACTOR = 0.8;
+
+export const DROP_CHANCE = Object.freeze({ classic: 0.45, mutant: 0.6 });
+export const PICKUP_KINDS = Object.freeze(['shield', 'speed', 'rapid', 'freeze', 'bomb', 'oneup']);
+export const PICKUP_WEIGHTS = Object.freeze({ shield: 25, speed: 20, rapid: 20, freeze: 15, bomb: 15, oneup: 5 });
+export const PICKUP_LABELS = Object.freeze({
+  shield: '护盾',
+  speed: '加速',
+  rapid: '速射',
+  freeze: '冰冻',
+  bomb: '炸弹',
+  oneup: '加命'
 });
 
-export const MAX_ACTIVE_ENEMIES = 3;
-export const SPAWN_INTERVAL_MS = 2200;
-export const SPAWN_WARN_MS = 400;
-export const SPAWN_RETRY_MS = 150;
+export const SCORE_ENEMY = 100;
+export const SCORE_BOSS = 1000;
+export const SCORE_ROUND = 500;
+export const MUTANT_SCORE_MUL = 1.5;
 
-export const OVERCLOCK_MAX = 4;
-export const OVERDRIVE_MS = 8000;
-export const PULSE_SLOTS = Object.freeze([2, 5, 8, 11, 14]);
-export const PICKUP_TTL_MS = 3000;
-export const PICKUP_KINDS = Object.freeze(['shield', 'repair', 'freeze']);
-export const PICKUP_SHIELD_MS = 6000;
-export const PICKUP_FREEZE_MS = 4000;
+export const FX_DURATION = Object.freeze({ boom: 320, bigBoom: 520, spark: 150, pickup: 240, spawn: 220 });
 
-export const STAGE_CLEAR_BONUS = 300;
-export const STAGE_CLEAR_MS = 1400;
-export const STAGE_SPEED_SCALE_STEP = 0.05;
-export const STAGE_SPEED_SCALE_MAX = 1.3;
-
-/* ---------------- 6 张手绘关卡地图（16×24 竖版，. B S E） ---------------- */
-export const STAGES = Object.freeze([
-  Object.freeze([
-    '................',
-    '................',
-    '..BB..BBBB..BB..',
-    '..BB..BBBB..BB..',
-    '.....B....B.....',
-    '..BB.B....B.BB..',
-    '..BB.B....B.BB..',
-    '................',
-    '..BBBB.BBBB.BBBB',
-    '..S...........S.',
-    '..B..BB..BB..B..',
-    '..B...B..B...B..',
-    '................',
-    '.BB..BBBBBB..BB.',
-    '..BB..B..B..BB..',
-    '......B..B......',
-    '..SS..BBBB..SS..',
-    '................',
-    '...BB......BB...',
-    '..BBB......BBB..',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ]),
-  Object.freeze([
-    '................',
-    '................',
-    '.BBB.BB..BB.BBB.',
-    '.BBB.BB..BB.BBB.',
-    '................',
-    '.SS.BBB..BBB.SS.',
-    '....B......B....',
-    '.BB.B.BBBB.B.BB.',
-    '.BB...B..B...BB.',
-    '....B.B..B.B....',
-    '.BB.B.BBBB.B.BB.',
-    '.BB...B..B...BB.',
-    '....B.B..B.B....',
-    '.SS.B.BBBB.B.SS.',
-    '.BB...B..B...BB.',
-    '................',
-    '..BBB.B..B.BBB..',
-    '..B...BBBB...B..',
-    '..B..........B..',
-    '..BB..BBBB..BB..',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ]),
-  Object.freeze([
-    '................',
-    '................',
-    '.BBB..B..B..BBB.',
-    '.BBB..B..B..BBB.',
-    '................',
-    '..BBBB....BBBB..',
-    '......SSSS......',
-    '..BB..S..S..BB..',
-    '..BB..S..S..BB..',
-    '......SSSS......',
-    '..BBBB....BBBB..',
-    '................',
-    '.BBB..BBBB..BBB.',
-    '..BB..B..B..BB..',
-    '......B..B......',
-    '..BB..BBBB..BB..',
-    '..B...B..B...B..',
-    '......BBBB......',
-    '..BBB......BBB..',
-    '................',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ]),
-  Object.freeze([
-    '................',
-    '................',
-    '.BB.........BB..',
-    '.BB.BBBBBBB.BB..',
-    '....B.....B.....',
-    '....B.BBB.B.....',
-    '....B.B.B.B.....',
-    '......B.B.......',
-    '..BB..B.B..BB...',
-    '..BB..BBB..BB...',
-    '....B.....B.....',
-    '.BB.B.BBB.B.BB..',
-    '..S...BBBB...S..',
-    '.BB...B..B...BB.',
-    '.BB.BBB..BBB.BB.',
-    '................',
-    '..BBBB....BBBB..',
-    '..B..........B..',
-    '..B..BBBBBB..B..',
-    '..BBBB....BBBB..',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ]),
-  Object.freeze([
-    '................',
-    '................',
-    '..BBBB....BBBB..',
-    '..B..........B..',
-    '..B..BBBBBB..B..',
-    '..B..B....B..B..',
-    '.....B.SS.B.....',
-    '.BB..B.SS.B..BB.',
-    '.BB..B....B..BB.',
-    '.....B.BB.B.....',
-    '..B..BBBBBB..B..',
-    '..B..........B..',
-    '..BB..BBBB..BB..',
-    '......B..B......',
-    '.BB..BB..BB..BB.',
-    '.BB..B....B..BB.',
-    '......B..B......',
-    '..BBBB.BB.BBBB..',
-    '..B..........B..',
-    '..BBBB....BBBB..',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ]),
-  Object.freeze([
-    '................',
-    '................',
-    '.BB.SS.BB.SS.BB.',
-    '.BB.SS.BB.SS.BB.',
-    '................',
-    '...BB.BBBB.BB...',
-    '...BB......BB...',
-    '..S.BB.BB.BB.S..',
-    '..S..B.BB.B..S..',
-    '..S..B....B..S..',
-    '...BBB.BB.BBB...',
-    '......B..B......',
-    '..BB..BBBB..BB..',
-    '..BB..B..B..BB..',
-    '......B..B......',
-    '.BBB..BBBB..BBB.',
-    '.B............B.',
-    '.B.BB..BB..BB.B.',
-    '...BB......BB...',
-    '................',
-    '................',
-    '......BBBB......',
-    '......BEEB......',
-    '......BEEB......'
-  ])
-]);
-
-/* ---------------- 关卡配比 ---------------- */
-const STAGE_SPECS = Object.freeze([
-  Object.freeze({ total: 8, A: 8, B: 0, C: 0 }),
-  Object.freeze({ total: 10, A: 7, B: 3, C: 0 }),
-  Object.freeze({ total: 12, A: 8, B: 4, C: 0 }),
-  Object.freeze({ total: 14, A: 8, B: 4, C: 2 }),
-  Object.freeze({ total: 16, A: 9, B: 5, C: 2 }),
-  Object.freeze({ total: 16, A: 8, B: 5, C: 3 })
-]);
-
-export function getStageSpec(stage) {
-  const index = Math.min(Math.max(1, stage), STAGE_SPECS.length) - 1;
-  return STAGE_SPECS[index];
-}
-
-export function getStageMapIndex(stage) {
-  return (Math.max(1, stage) - 1) % STAGES.length;
-}
-
-export function getEnemySpeedScale(stage) {
-  return Math.min(STAGE_SPEED_SCALE_MAX, 1 + STAGE_SPEED_SCALE_STEP * Math.max(0, stage - STAGES.length));
-}
-
-/* ---------------- 确定性随机 ---------------- */
+/* ---------------- 基础工具 ---------------- */
 export function createRng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  let value = (Number(seed) >>> 0) || 0x9e3779b9;
+  return function rng() {
+    value ^= value << 13;
+    value >>>= 0;
+    value ^= value >>> 17;
+    value ^= value << 5;
+    value >>>= 0;
+    return value / 0x100000000;
   };
 }
 
-export function stageSeed(stage, mode) {
-  return (Math.max(1, stage) * 2654435761 + (mode === 'mutant' ? 0x9e3779b9 : 0x85ebca6b)) >>> 0;
+function randFloat(rng) {
+  const value = Number(rng());
+  if (!Number.isFinite(value)) return 0.5;
+  return Math.max(0, Math.min(0.999999, value));
 }
-
+function randInt(rng, maxExclusive) {
+  return Math.floor(randFloat(rng) * Math.max(1, maxExclusive));
+}
 function randRange(rng, min, max) {
-  return min + (max - min) * rng();
+  return min + randFloat(rng) * (max - min);
 }
-
-/* ---------------- 地图解析与校验 ---------------- */
-export function parseStage(rows) {
-  return rows.map((row) =>
-    Array.from(row, (ch) => {
-      if (ch === 'B') return TILE.BRICK;
-      if (ch === 'S') return TILE.STEEL;
-      if (ch === 'E') return TILE.BASE;
-      return TILE.EMPTY;
-    })
-  );
-}
-
-function inBounds(x, y) {
-  return x >= 0 && y >= 0 && x < COLS && y < ROWS;
-}
-
-function cellAt(rows, x, y) {
-  if (y < 0 || y >= rows.length) return '';
-  const row = rows[y];
-  if (x < 0 || x >= row.length) return '';
-  return row[x];
-}
-
-function bfsReachable(rows, from, to) {
-  const seen = new Set();
-  const key = (p) => `${p.x},${p.y}`;
-  const passable = (x, y) => inBounds(x, y) && cellAt(rows, x, y) === '.';
-  if (!passable(from.x, from.y) || !passable(to.x, to.y)) return false;
-  const queue = [from];
-  seen.add(key(from));
-  while (queue.length) {
-    const cur = queue.shift();
-    if (cur.x === to.x && cur.y === to.y) return true;
-    for (const dir of Object.values(DIRS)) {
-      const nx = cur.x + dir.dx;
-      const ny = cur.y + dir.dy;
-      const k = `${nx},${ny}`;
-      if (!seen.has(k) && passable(nx, ny)) {
-        seen.add(k);
-        queue.push({ x: nx, y: ny });
-      }
-    }
-  }
-  return false;
-}
-
-export function validateStage(rows) {
-  const errors = [];
-  if (!Array.isArray(rows) || rows.length !== ROWS) {
-    errors.push(`行数应为 ${ROWS}`);
-    return { ok: false, errors };
-  }
-  rows.forEach((row, y) => {
-    if (typeof row !== 'string' || row.length !== COLS) errors.push(`第 ${y} 行宽度应为 ${COLS}`);
-    else if (!/^[.BSE]+$/.test(row)) errors.push(`第 ${y} 行含非法字符`);
-  });
-  if (errors.length) return { ok: false, errors };
-
-  // ① 顶部两行必空（3 个出生点 2×2 格可直接落地）
-  for (const y of [0, 1]) {
-    if (/[^.]/.test(rows[y])) errors.push(`第 ${y} 行应为空`);
-  }
-  // ② 基地 2×2 与围墙（上一行 4 格 + 左右两列），固定在底部两行
-  const baseY = BASE_POS.y;
-  for (const [x, y] of [
-    [BASE_POS.x, baseY],
-    [BASE_POS.x + 1, baseY],
-    [BASE_POS.x, baseY + 1],
-    [BASE_POS.x + 1, baseY + 1]
-  ]) {
-    if (cellAt(rows, x, y) !== 'E') errors.push(`基地格 (${x},${y}) 应为 E`);
-  }
-  for (const [x, y] of [
-    [BASE_POS.x - 1, baseY - 1],
-    [BASE_POS.x, baseY - 1],
-    [BASE_POS.x + 1, baseY - 1],
-    [BASE_POS.x + 2, baseY - 1],
-    [BASE_POS.x - 1, baseY],
-    [BASE_POS.x + 2, baseY],
-    [BASE_POS.x - 1, baseY + 1],
-    [BASE_POS.x + 2, baseY + 1]
-  ]) {
-    if (cellAt(rows, x, y) !== 'B') errors.push(`围墙格 (${x},${y}) 应为 B`);
-  }
-  // ③ 玩家出生点 2×2 为空
-  for (const [x, y] of [
-    [PLAYER_SPAWN.x, PLAYER_SPAWN.y],
-    [PLAYER_SPAWN.x + 1, PLAYER_SPAWN.y],
-    [PLAYER_SPAWN.x, PLAYER_SPAWN.y + 1],
-    [PLAYER_SPAWN.x + 1, PLAYER_SPAWN.y + 1]
-  ]) {
-    if (cellAt(rows, x, y) !== '.') errors.push(`玩家出生点 (${x},${y}) 应为空`);
-  }
-  // ④ 3 个敌方出生点到玩家出生点存在可通行路径
-  for (const spawn of ENEMY_SPAWNS) {
-    for (const [dx, dy] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1]
-    ]) {
-      if (!bfsReachable(rows, { x: spawn.x + dx, y: spawn.y + dy }, { x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y })) {
-        errors.push(`出生点 (${spawn.x},${spawn.y}) 到玩家出生点不可达`);
-        break;
-      }
-    }
-  }
-  // ⑤ 砖 ≥ 20、钢 ≥ 2
-  let bricks = 0;
-  let steel = 0;
-  for (const row of rows) {
-    for (const ch of row) {
-      if (ch === 'B') bricks += 1;
-      if (ch === 'S') steel += 1;
-    }
-  }
-  if (bricks < 20) errors.push(`砖块不足 20（当前 ${bricks}）`);
-  if (steel < 2) errors.push(`钢墙不足 2（当前 ${steel}）`);
-
-  return { ok: errors.length === 0, errors };
-}
-
-/* ---------------- 敌军队列 ---------------- */
-export function buildEnemyQueue(stage, mode, rng) {
-  const spec = getStageSpec(stage);
-  const queue = [];
-  for (const type of ['A', 'B', 'C']) {
-    for (let i = 0; i < spec[type]; i += 1) queue.push(type);
-  }
-  for (let i = queue.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = queue[i];
-    queue[i] = queue[j];
-    queue[j] = tmp;
-  }
-  if (mode === 'mutant') {
-    for (const slot of PULSE_SLOTS) {
-      if (slot <= queue.length) queue[slot - 1] = 'P';
-    }
-  }
-  return queue;
-}
-
-/* ---------------- 事件与小特效 ---------------- */
 export function emit(state, type, data = {}) {
-  state.events.push({ type, ...data });
+  // type 必须放在最后：敌人数据里也有 type 字段（A/B/C/BOSS），不能覆盖事件类型
+  state.events.push({ ...data, type });
 }
-
 export function drainEvents(state) {
-  return state.events.splice(0, state.events.length);
+  const events = state.events.slice();
+  state.events.length = 0;
+  return events;
+}
+export function addFx(state, kind, x, y, extra = {}) {
+  state.fx.push({ kind, x, y, age: 0, duration: FX_DURATION[kind] || 240, ...extra });
+}
+function inBounds(x, y, w, h) {
+  return x >= 0 && y >= 0 && x + w <= COLS && y + h <= ROWS;
+}
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
 
-function addFx(state, kind, x, y) {
-  const duration = kind === 'big' ? 360 : kind === 'spark' ? 180 : 200;
-  state.fx.push({ kind, x, y, age: 0, duration });
+/* ---------------- 规格计算 ---------------- */
+export function getWaveSpec(wave) {
+  const index = Math.max(0, Math.min(MAX_WAVE - 1, Math.floor(wave) - 1));
+  return {
+    wave: index + 1,
+    total: WAVE_TOTALS[index],
+    activeClassic: WAVE_ACTIVE[index],
+    speedMul: WAVE_SPEED_MUL[index],
+    fireMul: WAVE_FIRE_MUL[index]
+  };
+}
+export function getActiveMax(state) {
+  const spec = getWaveSpec(state.wave);
+  return Math.min(4, spec.activeClassic + (state.mode === 'mutant' && spec.activeClassic < 4 ? 1 : 0));
+}
+export function getRoundSpec(state) {
+  const round = Math.max(1, Math.floor(state.round || 1));
+  const mode = state.mode === 'mutant' ? 'mutant' : 'classic';
+  return {
+    round,
+    speedScale: 1 + ROUND_SPEED_STEP * (round - 1),
+    fireScale: Math.pow(1 - ROUND_FIRE_STEP, round - 1),
+    bossHp: BOSS_HP_BASE[mode] + BOSS_HP_PER_ROUND * (round - 1),
+    scoreMul: mode === 'mutant' ? MUTANT_SCORE_MUL : 1
+  };
+}
+export function getBossMaxHp(round, mode = 'classic') {
+  return BOSS_HP_BASE[mode === 'mutant' ? 'mutant' : 'classic'] + BOSS_HP_PER_ROUND * (Math.max(1, Math.floor(round)) - 1);
+}
+export function awardScore(state, base) {
+  const roundSpec = getRoundSpec(state);
+  return Math.round(base * roundSpec.scoreMul);
+}
+export function getPlayerMoveMs(state) {
+  const p = state.player;
+  return PLAYER_MOVE_MS * (p && p.speedMs > 0 ? PICKUP_SPEED_FACTOR : 1);
+}
+export function getPlayerFireCooldownMs(state) {
+  const p = state.player;
+  return PLAYER_FIRE_COOLDOWN_MS * (p && p.rapidMs > 0 ? PICKUP_RAPID_CD_FACTOR : 1);
+}
+export function getPlayerBulletCap(state) {
+  const base = state.mode === 'mutant' ? PLAYER_BULLETS_MUTANT : PLAYER_BULLETS_CLASSIC;
+  return base + (state.player && state.player.rapidMs > 0 ? 1 : 0);
+}
+export function getEnemyMoveMs(state, spec = getWaveSpec(state.wave)) {
+  const roundSpec = getRoundSpec(state);
+  const mutantBoost = state.mode === 'mutant' ? 1.25 : 1;
+  return ENEMY_MOVE_MS / (spec.speedMul * roundSpec.speedScale * mutantBoost);
+}
+export function getEnemyFireInterval(state, spec = getWaveSpec(state.wave)) {
+  const roundSpec = getRoundSpec(state);
+  return ENEMY_FIRE_BASE_MS * spec.fireMul * roundSpec.fireScale;
+}
+export function getEnemyBulletMs(state) {
+  return ENEMY_BULLET_MS / (state.mode === 'mutant' ? 1.25 : 1);
+}
+export function remainingToSpawn(state) {
+  if (state.phase === 'bossWarn' || state.phase === 'boss' || state.phase === 'roundEnd') return 0;
+  return Math.max(0, state.waveTotal - state.spawnedThisWave);
+}
+export function activeEnemyCount(state) {
+  return state.enemies.filter((enemy) => !enemy.isBoss).length;
+}
+export function getBoss(state) {
+  return state.bossEnemy && state.enemies.includes(state.bossEnemy)
+    ? state.bossEnemy
+    : state.enemies.find((enemy) => enemy.isBoss) || null;
 }
 
-/* ---------------- 创建对局 ---------------- */
+/* ---------------- 构筑 ---------------- */
 export function createPlayer() {
   return {
     x: PLAYER_SPAWN.x,
     y: PLAYER_SPAWN.y,
     dir: 'up',
     alive: true,
-    moveAcc: 0,
-    fireCooldownMs: 0,
-    respawnMs: 0,
-    shieldMs: SHIELD_MS
+    invulnMs: 0,
+    shieldMs: 0,
+    speedMs: 0,
+    rapidMs: 0,
+    moveMs: 0,
+    fireCdMs: 0
   };
 }
 
 export function createGame(options = {}) {
   const mode = options.mode === 'mutant' ? 'mutant' : 'classic';
-  const rng = typeof options.rng === 'function' ? options.rng : createRng(stageSeed(options.stage || 1, mode));
+  const rng = typeof options.rng === 'function' ? options.rng : createRng(options.seed ?? 0x9e3779b9);
   const state = {
     mode,
     rng,
     status: 'playing',
     overReason: null,
-    stage: 1,
-    mapIndex: 0,
-    tiles: [],
-    wallCells: [],
-    baseAlive: true,
-    player: null,
-    enemies: [],
-    bullets: [],
-    pickups: [],
-    queue: [],
-    spawnPointIndex: 0,
-    pendingSpawn: null,
-    lastSpawnAt: -SPAWN_INTERVAL_MS,
     score: 0,
     lives: START_LIVES,
     destroyed: 0,
-    energy: 0,
-    overdriveMs: 0,
-    freezeMs: 0,
-    clearMs: 0,
-    timeMs: 0,
-    nextEnemyId: 1,
+    bossKills: 0,
+    round: 1,
+    wave: 1,
+    phase: 'wave',
+    phaseMs: 0,
+    waveTotal: WAVE_TOTALS[0],
+    spawnedThisWave: 0,
+    killsThisWave: 0,
+    killsThisRound: 0,
+    dropsThisWave: 0,
+    killsSinceDrop: 0,
+    oneUpThisRound: 0,
+    spawnTimerMs: ENEMY_SPAWN_FIRST_MS,
+    bossEnemy: null,
+    player: createPlayer(),
+    enemies: [],
+    bullets: [],
+    pickups: [],
     fx: [],
+    effects: { freezeMs: 0, freezeBossMs: 0 },
+    banner: { text: 'WAVE 1', ms: BANNER_MS, totalMs: BANNER_MS },
     events: [],
-    stats: { shots: 0, bricks: 0, kills: 0 }
+    nextId: 1,
+    timeMs: 0
   };
-  setupStage(state, 1);
+  emit(state, 'waveStart', { wave: 1, round: 1, total: state.waveTotal, mode });
   return state;
 }
 
-export function setupStage(state, stage) {
-  state.stage = stage;
-  state.mapIndex = getStageMapIndex(stage);
-  const rows = STAGES[state.mapIndex];
-  state.tiles = parseStage(rows);
-  state.wallCells = [];
-  for (let y = ROWS - 4; y < ROWS; y += 1) {
-    for (let x = 5; x <= 10; x += 1) {
-      if (state.tiles[y][x] === TILE.BRICK) state.wallCells.push({ x, y });
-    }
-  }
-  state.baseAlive = true;
-  state.queue = buildEnemyQueue(stage, state.mode, state.rng);
-  state.enemies = [];
-  state.bullets = [];
-  state.pickups = [];
-  state.pendingSpawn = null;
-  state.spawnPointIndex = 0;
-  state.lastSpawnAt = -SPAWN_INTERVAL_MS;
-  state.freezeMs = 0;
-  state.overdriveMs = 0;
-  state.clearMs = 0;
-  state.player = createPlayer();
-  state.status = 'playing';
-  state.overReason = null;
-  state.holdClear = false;
-  emit(state, 'stageStart', { stage });
+function nextId(state) {
+  const id = state.nextId;
+  state.nextId += 1;
+  return id;
 }
 
-export function nextStage(state) {
-  if (state.status !== 'clear') return false;
-  setupStage(state, state.stage + 1);
-  return true;
+export function startWave(state, wave) {
+  const w = Math.max(1, Math.min(MAX_WAVE, Math.floor(wave)));
+  state.wave = w;
+  state.phase = 'wave';
+  state.phaseMs = 0;
+  state.waveTotal = WAVE_TOTALS[w - 1];
+  state.spawnedThisWave = 0;
+  state.killsThisWave = 0;
+  state.dropsThisWave = 0;
+  state.killsSinceDrop = 0;
+  state.spawnTimerMs = ENEMY_SPAWN_FIRST_MS;
+  state.banner = { text: `WAVE ${w}`, ms: BANNER_MS, totalMs: BANNER_MS };
+  emit(state, 'waveStart', { wave: w, round: state.round, total: state.waveTotal, mode: state.mode });
 }
 
-/* ---------------- 查询辅助 ---------------- */
-export function getPlayerSpeedMs(state) {
-  return state.mode === 'mutant' && state.overdriveMs > 0 ? PLAYER_SPEED_OVERDRIVE_MS : PLAYER_SPEED_MS;
+export function createEnemy(state, x, y, type = 'A') {
+  const spec = getWaveSpec(state.wave);
+  const moveMs = getEnemyMoveMs(state, spec);
+  const fireMs = getEnemyFireInterval(state, spec);
+  return {
+    id: nextId(state),
+    type,
+    isBoss: false,
+    x,
+    y,
+    dir: 'down',
+    hp: 1,
+    moveMs: 0,
+    moveIntervalMs: moveMs,
+    fireMs: randRange(state.rng, 700, 1500),
+    fireIntervalMs: fireMs,
+    enraged: false
+  };
 }
 
-export function getPlayerFireCooldownMs(state) {
-  return state.mode === 'mutant' && state.overdriveMs > 0 ? PLAYER_FIRE_COOLDOWN_OVERDRIVE_MS : PLAYER_FIRE_COOLDOWN_MS;
-}
-
-export function getPlayerBulletCap(state) {
-  return state.mode === 'mutant' && state.overdriveMs > 0 ? 2 : 1;
-}
-
-export function getEnemyMoveMs(state, enemy) {
-  return ENEMY[enemy.type].speedMs / getEnemySpeedScale(state.stage);
-}
-
-
-export function canTankOccupy(state, x, y, ignore = null) {
-  if (x < 0 || y < 0 || x + TANK > COLS || y + TANK > ROWS) return false;
-  for (let cy = y; cy < y + TANK; cy += 1) {
-    for (let cx = x; cx < x + TANK; cx += 1) {
-      if (state.tiles[cy][cx] !== TILE.EMPTY) return false;
-    }
-  }
-  const overlaps = (tank) => x < tank.x + TANK && x + TANK > tank.x && y < tank.y + TANK && y + TANK > tank.y;
+function spawnAreaFree(state, x, y) {
+  const player = state.player;
+  if (player && player.alive && rectsOverlap(x, y, TANK, TANK, player.x, player.y, TANK, TANK)) return false;
   for (const enemy of state.enemies) {
-    if (enemy !== ignore && overlaps(enemy)) return false;
+    if (rectsOverlap(x, y, TANK, TANK, enemy.x, enemy.y, TANK, TANK)) return false;
   }
-  const p = state.player;
-  if (p && p !== ignore && p.alive && overlaps(p)) return false;
   return true;
 }
 
-export function remainingEnemies(state) {
-  return state.queue.length + state.enemies.length + (state.pendingSpawn ? 1 : 0);
+export function spawnEnemyNow(state, options = {}) {
+  if (state.spawnedThisWave >= state.waveTotal) return null;
+  let x = options.x;
+  if (!Number.isInteger(x)) {
+    x = -1;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const candidate = randInt(state.rng, COLS - TANK + 1);
+      if (spawnAreaFree(state, candidate, 0)) {
+        x = candidate;
+        break;
+      }
+    }
+    if (x < 0) {
+      for (let candidate = 0; candidate < COLS - TANK + 1; candidate += 1) {
+        if (spawnAreaFree(state, candidate, 0)) {
+          x = candidate;
+          break;
+        }
+      }
+    }
+    if (x < 0) return null;
+  }
+  const types = ['A', 'B', 'C'];
+  const type = options.type || types[randInt(state.rng, types.length)];
+  const enemy = createEnemy(state, x, options.y ?? 0, type);
+  state.enemies.push(enemy);
+  state.spawnedThisWave += 1;
+  state.spawnTimerMs = state.mode === 'mutant' ? ENEMY_SPAWN_INTERVAL_MS * 0.78 : ENEMY_SPAWN_INTERVAL_MS;
+  addFx(state, 'spawn', enemy.x, enemy.y);
+  emit(state, 'enemySpawn', { id: enemy.id, type: enemy.type, x: enemy.x, y: enemy.y, remaining: remainingToSpawn(state) });
+  return enemy;
 }
 
-/* ---------------- 子弹 ---------------- */
+export function spawnBoss(state) {
+  const roundSpec = getRoundSpec(state);
+  const hp = roundSpec.bossHp;
+  const boss = {
+    id: nextId(state),
+    type: 'BOSS',
+    isBoss: true,
+    x: Math.floor((COLS - TANK) / 2),
+    y: 1,
+    dir: 'right',
+    hp,
+    maxHp: hp,
+    moveMs: 0,
+    moveIntervalMs: BOSS_MOVE_MS[state.mode] || BOSS_MOVE_MS.classic,
+    fireMs: 700,
+    fireIntervalMs: BOSS_FIRE_MS[state.mode] || BOSS_FIRE_MS.classic,
+    fireCount: 0,
+    enraged: false
+  };
+  state.enemies.push(boss);
+  state.bossEnemy = boss;
+  state.phase = 'boss';
+  state.phaseMs = 0;
+  state.banner = { text: 'BOSS', ms: 700, totalMs: 700 };
+  addFx(state, 'spawn', boss.x, boss.y);
+  emit(state, 'bossSpawn', { id: boss.id, hp, maxHp: hp, x: boss.x, y: boss.y });
+  return boss;
+}
+
+function beginBossWarn(state) {
+  state.phase = 'bossWarn';
+  state.phaseMs = 0;
+  state.banner = { text: 'WARNING', ms: BOSS_WARN_MS, totalMs: BOSS_WARN_MS };
+  // BOSS 出场前保底掉一个道具（替换场上旧道具）
+  spawnPickup(state, pickPickupKind(state), { count: false });
+  emit(state, 'bossWarning', { round: state.round, hp: getRoundSpec(state).bossHp });
+}
+
+/* ---------------- 道具 ---------------- */
+export function pickPickupKind(state) {
+  const p = state.player;
+  const oneUpLimit = state.mode === 'mutant' ? 2 : 1;
+  const pool = [];
+  for (const kind of PICKUP_KINDS) {
+    if (kind === 'shield' && p && p.shieldMs > 0) continue;
+    if (kind === 'speed' && p && p.speedMs > 0) continue;
+    if (kind === 'rapid' && p && p.rapidMs > 0) continue;
+    if (kind === 'freeze' && state.effects.freezeMs > 0) continue;
+    if (kind === 'oneup' && (state.lives >= MAX_LIVES || state.oneUpThisRound >= oneUpLimit)) continue;
+    pool.push(kind);
+  }
+  if (!pool.length) return 'bomb';
+  let total = 0;
+  for (const kind of pool) total += PICKUP_WEIGHTS[kind] || 0;
+  let roll = randFloat(state.rng) * total;
+  for (const kind of pool) {
+    roll -= PICKUP_WEIGHTS[kind] || 0;
+    if (roll < 0) return kind;
+  }
+  return pool[pool.length - 1];
+}
+
+function pickupSpotFree(state, x, y) {
+  if (state.player && state.player.alive && rectsOverlap(x, y, TANK, TANK, state.player.x, state.player.y, TANK, TANK)) return false;
+  for (const enemy of state.enemies) {
+    if (rectsOverlap(x, y, TANK, TANK, enemy.x, enemy.y, TANK, TANK)) return false;
+  }
+  return true;
+}
+
+export function spawnPickup(state, kind = 'shield', options = {}) {
+  let x = options.x;
+  let y = options.y;
+  if (!Number.isInteger(x) || !Number.isInteger(y)) {
+    x = -1;
+    y = -1;
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      const cx = randInt(state.rng, COLS - TANK + 1);
+      const cy = randRange(state.rng, 1, ROWS - TANK - 1) | 0;
+      if (pickupSpotFree(state, cx, cy)) {
+        x = cx;
+        y = cy;
+        break;
+      }
+    }
+    if (x < 0) {
+      for (let cy = 2; cy < ROWS - TANK - 1 && x < 0; cy += 1) {
+        for (let cx = 0; cx <= COLS - TANK; cx += 1) {
+          if (pickupSpotFree(state, cx, cy)) {
+            x = cx;
+            y = cy;
+            break;
+          }
+        }
+      }
+    }
+    if (x < 0) {
+      x = 0;
+      y = 2;
+    }
+  }
+  const pickup = { id: nextId(state), kind, x, y, ttlMs: PICKUP_TTL_MS, maxTtlMs: PICKUP_TTL_MS };
+  state.pickups = [pickup];
+  if (kind === 'oneup') state.oneUpThisRound += 1;
+  if (options.count !== false) state.dropsThisWave += 1;
+  addFx(state, 'pickup', x, y);
+  emit(state, 'pickupDrop', { id: pickup.id, kind, x, y });
+  return pickup;
+}
+
+export function forceDropPickup(state, options = {}) {
+  return spawnPickup(state, pickPickupKind(state), options);
+}
+
+function maybeDropPickup(state) {
+  const specialWave = state.mode === 'mutant' && (state.wave === 3 || state.wave === 5);
+  const maxDrops = specialWave ? 2 : 1;
+  if (state.dropsThisWave >= maxDrops) return;
+  const forcedByStreak = state.killsSinceDrop >= 4;
+  const forcedSpecial = specialWave && state.dropsThisWave === 0;
+  const chance = DROP_CHANCE[state.mode] ?? DROP_CHANCE.classic;
+  const roll = state.killsThisWave <= 3 && randFloat(state.rng) < chance;
+  if (!forcedByStreak && !forcedSpecial && !roll) return;
+  spawnPickup(state, pickPickupKind(state));
+  state.killsSinceDrop = 0;
+}
+
+export function applyPickup(state, pickup) {
+  const kind = pickup.kind;
+  const player = state.player;
+  switch (kind) {
+    case 'shield':
+      player.shieldMs = PICKUP_SHIELD_MS;
+      break;
+    case 'speed':
+      player.speedMs = PICKUP_SPEED_MS;
+      break;
+    case 'rapid':
+      player.rapidMs = PICKUP_RAPID_MS;
+      break;
+    case 'freeze':
+      state.effects.freezeMs = PICKUP_FREEZE_MS;
+      state.effects.freezeBossMs = PICKUP_FREEZE_BOSS_MS;
+      break;
+    case 'bomb': {
+      const targets = state.enemies.slice();
+      for (const enemy of targets) {
+        if (!state.enemies.includes(enemy)) continue;
+        addFx(state, enemy.isBoss ? 'bigBoom' : 'boom', enemy.x, enemy.y, { key: enemy.type });
+        damageEnemy(state, enemy, enemy.isBoss ? BOMB_BOSS_DAMAGE : 1, { drop: false });
+        if (state.status !== 'playing') break;
+      }
+      break;
+    }
+    case 'oneup':
+      state.lives = Math.min(MAX_LIVES, state.lives + 1);
+      break;
+    default:
+      break;
+  }
+  emit(state, 'pickup', { kind, x: pickup.x, y: pickup.y });
+}
+
+/* ---------------- 坦克移动与射击 ---------------- */
+function tankBlocked(state, nx, ny, ignore) {
+  if (!inBounds(nx, ny, TANK, TANK)) return true;
+  const player = state.player;
+  if (ignore !== player && player && player.alive && rectsOverlap(nx, ny, TANK, TANK, player.x, player.y, TANK, TANK)) return true;
+  for (const enemy of state.enemies) {
+    if (enemy === ignore) continue;
+    if (rectsOverlap(nx, ny, TANK, TANK, enemy.x, enemy.y, TANK, TANK)) return true;
+  }
+  return false;
+}
+
+function muzzleFor(tank, dir, extraX = 0) {
+  const vec = DIR_VEC[dir];
+  let x;
+  let y;
+  if (dir === 'up') {
+    x = tank.x + extraX;
+    y = tank.y - 1;
+  } else if (dir === 'down') {
+    x = tank.x + extraX;
+    y = tank.y + TANK;
+  } else if (dir === 'left') {
+    x = tank.x - 1;
+    y = tank.y + extraX;
+  } else {
+    x = tank.x + TANK;
+    y = tank.y + extraX;
+  }
+  if (vec.y !== 0) y = tank.y + (dir === 'up' ? -1 : TANK);
+  return { x, y };
+}
+
+function fireBullet(state, owner, tank, dir, options = {}) {
+  let x;
+  let y;
+  if (options.at) {
+    x = options.at.x;
+    y = options.at.y;
+  } else {
+    const muzzle = muzzleFor(tank, dir, options.lane ?? 0);
+    x = muzzle.x;
+    y = muzzle.y;
+  }
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return null;
+  const bullet = {
+    id: nextId(state),
+    owner,
+    x,
+    y,
+    prevX: x,
+    prevY: y,
+    dir,
+    stepMs: options.stepMs || (owner === 'player' ? PLAYER_BULLET_MS : getEnemyBulletMs(state)),
+    accMs: 0,
+    boss: Boolean(options.boss),
+    enraged: Boolean(options.enraged)
+  };
+  state.bullets.push(bullet);
+  return bullet;
+}
+
+export function firePlayer(state) {
+  const p = state.player;
+  if (!p || !p.alive || p.fireCdMs > 0) return null;
+  const own = state.bullets.filter((bullet) => bullet.owner === 'player').length;
+  if (own >= getPlayerBulletCap(state)) return null;
+  const stepMs = PLAYER_BULLET_MS * (p.rapidMs > 0 ? PICKUP_RAPID_BULLET_FACTOR : 1);
+  const bullet = fireBullet(state, 'player', p, p.dir, { stepMs });
+  p.fireCdMs = getPlayerFireCooldownMs(state);
+  if (bullet) emit(state, 'fire', { x: bullet.x, y: bullet.y, dir: bullet.dir });
+  return bullet;
+}
+
+function enemyFire(state, enemy) {
+  if (enemy.isBoss) {
+    const firing = fireBossBarrage(state, enemy);
+    return firing;
+  }
+  const start = muzzleFor(enemy, enemy.dir, randInt(state.rng, TANK));
+  const bullet = fireBullet(state, 'enemy', enemy, enemy.dir, { at: start });
+  if (bullet) emit(state, 'enemyFire', { id: enemy.id, x: bullet.x, y: bullet.y, dir: bullet.dir });
+  return bullet;
+}
+
+function clampLane(value) {
+  return Math.max(0, Math.min(COLS - 1, value));
+}
+
+function fireBossBarrage(state, boss) {
+  const dir = 'down';
+  let fired = 0;
+  const shoot = (x, extra = {}) => {
+    const bullet = fireBullet(state, 'enemy', boss, dir, { at: { x: clampLane(x), y: boss.y + TANK }, boss: true, enraged: Boolean(extra.enraged) });
+    if (bullet) fired += 1;
+    return bullet;
+  };
+  boss.fireCount += 1;
+  const pattern = boss.enraged ? 'enraged' : (boss.fireCount % 3 === 0 ? 'fan3' : 'single');
+  if (pattern === 'single') {
+    shoot(boss.x);
+  } else if (pattern === 'fan3') {
+    [-2, 0, 2].forEach((offset) => shoot(boss.x + offset));
+  } else {
+    [-4, -2, 0, 2, 4].forEach((offset) => shoot(boss.x + offset, { enraged: true }));
+    // 追踪快弹：瞄准玩家当前列的两发快速弹
+    const targetX = state.player ? state.player.x : boss.x;
+    const fastA = shoot(targetX, { enraged: true });
+    const fastB = shoot(targetX + 1, { enraged: true });
+    if (fastA) fastA.stepMs = BOSS_TRACK_BULLET_MS;
+    if (fastB) fastB.stepMs = BOSS_TRACK_BULLET_MS;
+  }
+  if (fired > 0) emit(state, 'enemyFire', { id: boss.id, boss: true, pattern, count: fired });
+  return fired;
+}
+
+/* ---------------- 伤害与生命 ---------------- */
+export function killNormalEnemy(state, enemy, options = {}) {
+  const index = state.enemies.indexOf(enemy);
+  if (index >= 0) state.enemies.splice(index, 1);
+  const gain = awardScore(state, SCORE_ENEMY * state.round);
+  state.score += gain;
+  state.destroyed += 1;
+  state.killsThisWave += 1;
+  state.killsThisRound += 1;
+  state.killsSinceDrop += 1;
+  addFx(state, 'boom', enemy.x, enemy.y, { key: enemy.type });
+  emit(state, 'enemyKilled', { id: enemy.id, type: enemy.type, x: enemy.x, y: enemy.y, score: gain, killsThisWave: state.killsThisWave });
+  if (options.drop !== false && state.status === 'playing') maybeDropPickup(state);
+}
+
+export function killBoss(state, boss) {
+  const index = state.enemies.indexOf(boss);
+  if (index >= 0) state.enemies.splice(index, 1);
+  state.bossEnemy = null;
+  state.bossKills += 1;
+  state.destroyed += 1;
+  const killGain = awardScore(state, SCORE_BOSS * state.round);
+  const bonus = awardScore(state, SCORE_ROUND * state.round);
+  state.score += killGain + bonus;
+  addFx(state, 'bigBoom', boss.x, boss.y, { key: 'BOSS' });
+  // 清空敌方残余子弹
+  state.bullets = state.bullets.filter((bullet) => bullet.owner === 'player');
+  emit(state, 'bossKilled', { id: boss.id, x: boss.x, y: boss.y, score: killGain, bonus, round: state.round });
+  emit(state, 'roundClear', { round: state.round, bonus, score: state.score });
+  state.phase = 'roundEnd';
+  state.phaseMs = 0;
+  state.banner = { text: `ROUND ${state.round} CLEAR`, ms: ROUND_BREAK_MS, totalMs: ROUND_BREAK_MS };
+}
+
+export function damageEnemy(state, enemy, damage = 1, options = {}) {
+  if (!state.enemies.includes(enemy)) return false;
+  if (!enemy.isBoss) {
+    killNormalEnemy(state, enemy, options);
+    return true;
+  }
+  enemy.hp = Math.max(0, enemy.hp - Math.max(1, Math.floor(damage)));
+  emit(state, 'bossHit', { id: enemy.id, hp: enemy.hp, maxHp: enemy.maxHp, x: enemy.x, y: enemy.y });
+  if (state.mode === 'mutant' && !enemy.enraged && enemy.hp > 0 && enemy.hp <= enemy.maxHp / 2) {
+    enemy.enraged = true;
+    emit(state, 'bossEnrage', { id: enemy.id, hp: enemy.hp, maxHp: enemy.maxHp });
+  }
+  if (enemy.hp <= 0) {
+    state.enemies.splice(state.enemies.indexOf(enemy), 1);
+    killBoss(state, enemy);
+    return true;
+  }
+  return false;
+}
+
+export function hitPlayer(state) {
+  const p = state.player;
+  if (!p || !p.alive || state.status !== 'playing') return;
+  state.lives = Math.max(0, state.lives - 1);
+  addFx(state, 'boom', p.x, p.y, { key: 'player' });
+  state.bullets = state.bullets.filter((bullet) => bullet.owner === 'player');
+  emit(state, 'playerHit', { lives: state.lives, x: p.x, y: p.y });
+  if (state.lives <= 0) {
+    p.alive = false;
+    state.status = 'over';
+    state.overReason = 'lives';
+    state.phase = 'over';
+    emit(state, 'over', { score: state.score, round: state.round, wave: state.wave });
+    return;
+  }
+  p.x = PLAYER_SPAWN.x;
+  p.y = PLAYER_SPAWN.y;
+  p.dir = 'up';
+  p.moveMs = 0;
+  p.fireCdMs = 0;
+  p.invulnMs = RESPAWN_INVULN_MS;
+  p.shieldMs = 0;
+  p.speedMs = 0;
+  p.rapidMs = 0;
+  state.effects.freezeMs = 0;
+  state.effects.freezeBossMs = 0;
+  emit(state, 'playerRespawn', { lives: state.lives });
+}
+
+/* ---------------- 子弹推进 ---------------- */
 function removeBullet(state, bullet) {
   const index = state.bullets.indexOf(bullet);
   if (index >= 0) state.bullets.splice(index, 1);
 }
 
-function frontCell(tank) {
-  if (tank.dir === 'up') return { x: tank.x, y: tank.y - 1 };
-  if (tank.dir === 'down') return { x: tank.x, y: tank.y + TANK };
-  if (tank.dir === 'left') return { x: tank.x - 1, y: tank.y };
-  return { x: tank.x + TANK, y: tank.y };
+function bulletHitsEnemy(enemy, x, y) {
+  return x >= enemy.x && x < enemy.x + TANK && y >= enemy.y && y < enemy.y + TANK;
 }
 
-function spawnBulletFromTank(state, owner, tank, enemyId = null) {
-  const cell = frontCell(tank);
-  const bullet = {
-    owner,
-    enemyId,
-    x: cell.x,
-    y: cell.y,
-    dir: tank.dir,
-    acc: 0,
-    interval: owner === 'player' ? PLAYER_BULLET_MS : ENEMY_BULLET_MS
-  };
-  if (!resolveBulletCell(state, bullet, cell.x, cell.y)) {
-    state.bullets.push(bullet);
-  }
-  return bullet;
-}
-
-/** 结算子弹进入 (cx, cy) 格：返回 true 表示子弹已消耗（撞墙/边界/坦克/对撞）。 */
-function resolveBulletCell(state, bullet, cx, cy) {
-  if (!inBounds(cx, cy)) {
-    emit(state, 'spark', { x: cx, y: cy });
-    return true;
-  }
-  const tile = state.tiles[cy][cx];
-  if (tile === TILE.BRICK) {
-    state.tiles[cy][cx] = TILE.EMPTY;
-    state.stats.bricks += 1;
-    addFx(state, 'brick', cx, cy);
-    emit(state, 'brickHit', { x: cx, y: cy });
-    return true;
-  }
-  if (tile === TILE.STEEL) {
-    if (bullet.owner === 'player' && state.mode === 'mutant' && state.overdriveMs > 0) {
-      state.tiles[cy][cx] = TILE.EMPTY;
-      addFx(state, 'brick', cx, cy);
-      emit(state, 'steelBreak', { x: cx, y: cy });
-    } else {
-      addFx(state, 'spark', cx, cy);
-      emit(state, 'steelHit', { x: cx, y: cy });
-    }
-    return true;
-  }
-  if (tile === TILE.BASE) {
-    state.baseAlive = false;
-    addFx(state, 'big', cx, cy);
-    emit(state, 'baseHit', { x: cx, y: cy });
-    endGame(state, 'base');
-    return true;
-  }
-  for (const other of state.bullets) {
-    if (other === bullet || other.owner === bullet.owner) continue;
-    if (other.x === cx && other.y === cy) {
-      removeBullet(state, other);
-      addFx(state, 'spark', cx, cy);
-      emit(state, 'clash', { x: cx, y: cy });
-      return true;
-    }
-  }
-  if (bullet.owner === 'player') {
-    const enemy = state.enemies.find((e) => cx >= e.x && cx < e.x + TANK && cy >= e.y && cy < e.y + TANK);
-    if (enemy) {
-      hitEnemy(state, enemy);
-      return true;
-    }
-  } else {
-    const p = state.player;
-    if (p && p.alive && cx >= p.x && cx < p.x + TANK && cy >= p.y && cy < p.y + TANK) {
-      hitPlayer(state);
-      return true;
-    }
-  }
-  return false;
-}
-
-export function tryFire(state) {
-  const p = state.player;
-  if (state.status !== 'playing' || !p || !p.alive) return false;
-  if (p.fireCooldownMs > 0) return false;
-  const cap = getPlayerBulletCap(state);
-  let live = 0;
-  for (const bullet of state.bullets) if (bullet.owner === 'player') live += 1;
-  if (live >= cap) return false;
-  spawnBulletFromTank(state, 'player', p);
-  p.fireCooldownMs = getPlayerFireCooldownMs(state);
-  state.stats.shots += 1;
-  emit(state, 'fire', { owner: 'player' });
-  return true;
-}
-
-/* ---------------- 伤害与击杀 ---------------- */
-function hitEnemy(state, enemy) {
-  enemy.hp -= 1;
-  if (enemy.hp > 0) {
-    enemy.damaged = true;
-    addFx(state, 'spark', enemy.x, enemy.y);
-    emit(state, 'enemyArmor', { id: enemy.id, enemyType: enemy.type, x: enemy.x, y: enemy.y });
+function advanceBullet(state, bullet) {
+  const vec = DIR_VEC[bullet.dir];
+  const fromX = bullet.x;
+  const fromY = bullet.y;
+  const nx = fromX + vec.x;
+  const ny = fromY + vec.y;
+  if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) {
+    removeBullet(state, bullet);
+    addFx(state, 'spark', nx, ny);
+    emit(state, 'wallHit', { x: nx, y: ny });
     return;
   }
-  const index = state.enemies.indexOf(enemy);
-  if (index >= 0) state.enemies.splice(index, 1);
-  const spec = ENEMY[enemy.type];
-  state.score += spec.score;
-  state.destroyed += 1;
-  state.stats.kills += 1;
-  addFx(state, 'big', enemy.x, enemy.y);
-  emit(state, 'enemyKilled', { id: enemy.id, enemyType: enemy.type, score: spec.score, x: enemy.x, y: enemy.y });
+  const foeOwner = bullet.owner === 'player' ? 'enemy' : 'player';
+  const clash = state.bullets.find((other) => {
+    if (other === bullet || other.owner !== foeOwner) return false;
+    if (other.x === nx && other.y === ny) return true;
+    // 对穿：双方交换位置
+    return other.x === fromX && other.y === fromY && other.prevX === nx && other.prevY === ny;
+  });
+  if (clash) {
+    removeBullet(state, bullet);
+    removeBullet(state, clash);
+    addFx(state, 'spark', nx, ny);
+    emit(state, 'bulletClash', { x: nx, y: ny });
+    return;
+  }
+  bullet.prevX = fromX;
+  bullet.prevY = fromY;
+  bullet.x = nx;
+  bullet.y = ny;
 
-  if (state.mode === 'mutant') {
-    if (enemy.type === 'P') {
-      const kind = PICKUP_KINDS[Math.min(PICKUP_KINDS.length - 1, Math.floor(state.rng() * PICKUP_KINDS.length))];
-      state.pickups.push({ x: enemy.x, y: enemy.y, kind, ttlMs: PICKUP_TTL_MS });
-      emit(state, 'pickupDrop', { kind, x: enemy.x, y: enemy.y });
+  if (bullet.owner === 'player') {
+    const enemy = state.enemies.find((item) => bulletHitsEnemy(item, nx, ny));
+    if (enemy) {
+      removeBullet(state, bullet);
+      addFx(state, 'spark', nx, ny);
+      const boss = enemy.isBoss;
+      const killed = damageEnemy(state, enemy, 1);
+      if (boss && !killed) emit(state, 'bossArmorHit', { x: nx, y: ny, hp: enemy.hp });
+      return;
     }
-    if (state.overdriveMs <= 0) {
-      state.energy = Math.min(OVERCLOCK_MAX, state.energy + 1);
-      if (state.energy >= OVERCLOCK_MAX) {
-        state.overdriveMs = OVERDRIVE_MS;
-        emit(state, 'overdriveStart', { });
-      }
+    return;
+  }
+
+  const p = state.player;
+  if (p && p.alive && nx >= p.x && nx < p.x + TANK && ny >= p.y && ny < p.y + TANK) {
+    removeBullet(state, bullet);
+    if (p.invulnMs > 0) {
+      addFx(state, 'spark', nx, ny);
+      return;
     }
+    if (p.shieldMs > 0) {
+      addFx(state, 'spark', nx, ny);
+      emit(state, 'shieldBlock', { x: nx, y: ny, kind: bullet.boss ? 'boss' : 'bullet' });
+      return;
+    }
+    hitPlayer(state);
   }
 }
 
-function hitPlayer(state) {
+/* ---------------- 更新 ---------------- */
+function updatePlayer(state, dt, input) {
   const p = state.player;
   if (!p || !p.alive) return;
-  if (p.shieldMs > 0) {
-    addFx(state, 'spark', p.x, p.y);
-    emit(state, 'shieldBlock', { x: p.x, y: p.y });
-    return;
+  p.invulnMs = Math.max(0, p.invulnMs - dt);
+  p.shieldMs = Math.max(0, p.shieldMs - dt);
+  p.speedMs = Math.max(0, p.speedMs - dt);
+  p.rapidMs = Math.max(0, p.rapidMs - dt);
+  p.fireCdMs = Math.max(0, p.fireCdMs - dt);
+
+  const dir = input.dir;
+  if (dir && DIR_VEC[dir]) {
+    p.dir = dir;
+    p.moveMs += dt;
+    const interval = getPlayerMoveMs(state);
+    if (p.moveMs >= interval) {
+      p.moveMs = 0;
+      const vec = DIR_VEC[dir];
+      const nx = p.x + vec.x;
+      const ny = p.y + vec.y;
+      if (!tankBlocked(state, nx, ny, p)) {
+        p.x = nx;
+        p.y = ny;
+      }
+    }
+  } else {
+    p.moveMs = 0;
   }
-  p.alive = false;
-  p.respawnMs = RESPAWN_MS;
-  state.lives = Math.max(0, state.lives - 1);
-  addFx(state, 'big', p.x, p.y);
-  emit(state, 'playerHit', { lives: state.lives, x: p.x, y: p.y });
-  if (state.lives <= 0) endGame(state, 'lives');
-}
 
-function endGame(state, reason) {
-  if (state.status !== 'playing') return;
-  state.status = 'over';
-  state.overReason = reason;
-  emit(state, 'over', { reason });
-}
+  if (input.fire) firePlayer(state);
 
-/* ---------------- 敌军 AI ---------------- */
-function tryMoveTank(state, tank, dirName) {
-  const dir = DIRS[dirName];
-  const nx = tank.x + dir.dx;
-  const ny = tank.y + dir.dy;
-  if (!canTankOccupy(state, nx, ny, tank)) return false;
-  tank.x = nx;
-  tank.y = ny;
-  return true;
-}
-
-function dirWeight(state, enemy, name) {
-  const dir = DIRS[name];
-  let weight = 1;
-  const targets = [{ x: BASE_POS.x + 1, y: BASE_POS.y + 1, w: 1.6 }];
-  const p = state.player;
-  if (p && p.alive) targets.push({ x: p.x + 1, y: p.y + 1, w: 1.2 });
-  const cx = enemy.x + 1;
-  const cy = enemy.y + 1;
-  const chase = ENEMY[enemy.type].chase;
-  for (const target of targets) {
-    const dx = target.x - cx;
-    const dy = target.y - cy;
-    const cur = Math.abs(dx) + Math.abs(dy);
-    const next = Math.abs(dx - dir.dx) + Math.abs(dy - dir.dy);
-    if (next < cur) weight += target.w * chase;
+  // 拾取道具（2×2 重叠）
+  if (state.pickups.length) {
+    const picked = state.pickups.find((pickup) => rectsOverlap(p.x, p.y, TANK, TANK, pickup.x, pickup.y, TANK, TANK));
+    if (picked) {
+      state.pickups = state.pickups.filter((pickup) => pickup !== picked);
+      applyPickup(state, picked);
+    }
   }
-  return weight;
 }
 
-function chooseEnemyDir(state, enemy, keepProb) {
-  const reverse = REVERSE_DIR[enemy.dir];
+function chooseEnemyDir(state, enemy) {
   const options = [];
   for (const name of DIR_NAMES) {
-    if (name === reverse) continue;
-    const dir = DIRS[name];
-    if (canTankOccupy(state, enemy.x + dir.dx, enemy.y + dir.dy, enemy)) options.push(name);
+    if (name === REVERSE_DIR[enemy.dir]) continue;
+    const vec = DIR_VEC[name];
+    if (!tankBlocked(state, enemy.x + vec.x, enemy.y + vec.y, enemy)) options.push(name);
   }
-  if (!options.length) {
-    const dir = DIRS[reverse];
-    return canTankOccupy(state, enemy.x + dir.dx, enemy.y + dir.dy, enemy) ? reverse : null;
+  if (options.length && randFloat(state.rng) < 0.55) {
+    enemy.dir = options[randInt(state.rng, options.length)];
+    return;
   }
-  if (options.length === 1) return options[0];
-  if (options.includes(enemy.dir) && state.rng() < keepProb) return enemy.dir;
-  const others = options.filter((name) => name !== enemy.dir);
-  const pool = others.length ? others : options;
-  let total = 0;
-  const weights = pool.map((name) => {
-    const w = dirWeight(state, enemy, name);
-    total += w;
-    return w;
+  if (!tankBlocked(state, enemy.x + DIR_VEC[enemy.dir].x, enemy.y + DIR_VEC[enemy.dir].y, enemy)) {
+    if (options.length && randFloat(state.rng) < 0.25) {
+      enemy.dir = options[randInt(state.rng, options.length)];
+    }
+    return;
+  }
+  const all = DIR_NAMES.filter((name) => {
+    const vec = DIR_VEC[name];
+    return name !== enemy.dir && !tankBlocked(state, enemy.x + vec.x, enemy.y + vec.y, enemy);
   });
-  let roll = state.rng() * total;
-  for (let i = 0; i < pool.length; i += 1) {
-    roll -= weights[i];
-    if (roll < 0) return pool[i];
+  if (all.length) enemy.dir = all[randInt(state.rng, all.length)];
+}
+
+function updateEnemies(state, dt) {
+  const frozen = state.effects.freezeMs > 0;
+  const bossSlow = state.effects.freezeBossMs > 0;
+  const spec = getWaveSpec(state.wave);
+  const moveMs = getEnemyMoveMs(state, spec);
+  const fireMs = getEnemyFireInterval(state, spec);
+
+  for (const enemy of state.enemies.slice()) {
+    if (!state.enemies.includes(enemy)) continue;
+    if (!enemy.isBoss) {
+      if (frozen) continue;
+      enemy.moveMs += dt;
+      while (enemy.moveMs >= enemy.moveIntervalMs) {
+        enemy.moveMs -= enemy.moveIntervalMs;
+        if (randFloat(state.rng) < 0.3) chooseEnemyDir(state, enemy);
+        const vec = DIR_VEC[enemy.dir];
+        const nx = enemy.x + vec.x;
+        const ny = enemy.y + vec.y;
+        if (!tankBlocked(state, nx, ny, enemy)) {
+          enemy.x = nx;
+          enemy.y = ny;
+        } else {
+          chooseEnemyDir(state, enemy);
+        }
+        if (state.status !== 'playing') break;
+      }
+      enemy.fireMs += dt;
+      if (enemy.fireMs >= enemy.fireIntervalMs && state.status === 'playing') {
+        enemy.fireMs = randRange(state.rng, enemy.fireIntervalMs * 0.25, enemy.fireIntervalMs * 0.55);
+        enemy.fireIntervalMs = fireMs * randRange(state.rng, 0.75, 1.25);
+        enemyFire(state, enemy);
+      }
+      continue;
+    }
+
+    // BOSS
+    const slowFactor = bossSlow ? 0.5 : 1;
+    enemy.moveIntervalMs = (BOSS_MOVE_MS[state.mode] || BOSS_MOVE_MS.classic) * (enemy.enraged ? 0.65 : 1);
+    enemy.moveMs += dt * slowFactor;
+    while (enemy.moveMs >= enemy.moveIntervalMs) {
+      enemy.moveMs -= enemy.moveIntervalMs;
+      const vec = DIR_VEC[enemy.dir === 'left' ? 'left' : 'right'];
+      const nx = enemy.x + vec.x;
+      if (nx >= 0 && nx <= COLS - TANK) enemy.x = nx;
+      else enemy.dir = enemy.dir === 'left' ? 'right' : 'left';
+    }
+    enemy.fireIntervalMs = (BOSS_FIRE_MS[state.mode] || BOSS_FIRE_MS.classic) * (enemy.enraged ? 0.65 : 1);
+    enemy.fireMs += dt * slowFactor;
+    if (enemy.fireMs >= enemy.fireIntervalMs && state.status === 'playing') {
+      enemy.fireMs = 0;
+      enemyFire(state, enemy);
+    }
   }
-  return pool[pool.length - 1];
 }
 
-function enemyFacingTarget(state, enemy) {
-  const dir = DIRS[enemy.dir];
-  const head = frontCell(enemy);
-  let fx = head.x;
-  let fy = head.y;
-  for (let step = 0; step < 6; step += 1) {
-    if (!inBounds(fx, fy)) return false;
-    const tile = state.tiles[fy][fx];
-    if (tile === TILE.BRICK || tile === TILE.STEEL || tile === TILE.BASE) return true;
-    const p = state.player;
-    if (p && p.alive && fx >= p.x && fx < p.x + TANK && fy >= p.y && fy < p.y + TANK) return true;
-    fx += dir.dx;
-    fy += dir.dy;
+function updateBullets(state, dt) {
+  const list = state.bullets.slice();
+  for (const bullet of list) {
+    if (!state.bullets.includes(bullet) || state.status !== 'playing') continue;
+    bullet.accMs += dt;
+    while (bullet.accMs >= bullet.stepMs) {
+      bullet.accMs -= bullet.stepMs;
+      if (!state.bullets.includes(bullet) || state.status !== 'playing') break;
+      advanceBullet(state, bullet);
+    }
   }
-  return false;
 }
 
-function spawnCellFree(state, x, y) {
-  return canTankOccupy(state, x, y, null);
-}
-
-/* ---------------- 补给 ---------------- */
-function applyPickup(state, pickup) {
-  const p = state.player;
-  if (pickup.kind === 'shield' && p) {
-    p.shieldMs = Math.max(p.shieldMs, PICKUP_SHIELD_MS);
-  } else if (pickup.kind === 'repair') {
-    for (const cell of state.wallCells) state.tiles[cell.y][cell.x] = TILE.BRICK;
-  } else if (pickup.kind === 'freeze') {
-    state.freezeMs = PICKUP_FREEZE_MS;
+function updatePickups(state, dt) {
+  if (!state.pickups.length) return;
+  for (const pickup of state.pickups.slice()) {
+    pickup.ttlMs -= dt;
+    if (pickup.ttlMs <= 0) {
+      state.pickups = state.pickups.filter((item) => item !== pickup);
+      emit(state, 'pickupExpire', { kind: pickup.kind, x: pickup.x, y: pickup.y });
+    }
   }
-  addFx(state, 'spark', pickup.x, pickup.y);
-  emit(state, 'pickup', { kind: pickup.kind, x: pickup.x, y: pickup.y });
 }
 
-/* ---------------- 主步进 ---------------- */
+function updateEffects(state, dt) {
+  state.effects.freezeMs = Math.max(0, state.effects.freezeMs - dt);
+  state.effects.freezeBossMs = Math.max(0, state.effects.freezeBossMs - dt);
+  if (state.banner && state.banner.ms > 0) state.banner.ms = Math.max(0, state.banner.ms - dt);
+  for (const fx of state.fx) fx.age += dt;
+  if (state.fx.length) state.fx = state.fx.filter((fx) => fx.age < fx.duration);
+}
+
+function updateWaveSpawning(state, dt) {
+  if (state.phase !== 'wave') return;
+  if (state.spawnedThisWave >= state.waveTotal) return;
+  state.spawnTimerMs -= dt;
+  while (state.spawnTimerMs <= 0 && state.spawnedThisWave < state.waveTotal && activeEnemyCount(state) < getActiveMax(state)) {
+    const spawned = spawnEnemyNow(state);
+    if (!spawned) {
+      state.spawnTimerMs = 150;
+      break;
+    }
+  }
+}
+
+function updatePhase(state, dt) {
+  if (state.phase === 'break') {
+    state.phaseMs += dt;
+    if (state.phaseMs >= WAVE_BREAK_MS) startWave(state, state.wave + 1);
+  } else if (state.phase === 'bossWarn') {
+    state.phaseMs += dt;
+    if (state.phaseMs >= BOSS_WARN_MS) spawnBoss(state);
+    if (randFloat(state.rng) < 0.12) {
+      // 警告期间随机闪烁提示位（仅视觉）
+      const fx = state.fx.length;
+      if (fx < 8) addFx(state, 'spark', randInt(state.rng, COLS - TANK), 1);
+    }
+  } else if (state.phase === 'roundEnd') {
+    state.phaseMs += dt;
+    if (state.phaseMs >= ROUND_BREAK_MS) {
+      state.round += 1;
+      state.oneUpThisRound = 0;
+      state.killsThisRound = 0;
+      emit(state, 'roundStart', { round: state.round });
+      startWave(state, 1);
+    }
+  }
+}
+
+function checkWaveClear(state) {
+  if (state.phase !== 'wave') return;
+  if (state.spawnedThisWave < state.waveTotal || state.enemies.length > 0) return;
+  const specialWave = state.mode === 'mutant' && (state.wave === 3 || state.wave === 5);
+  const minDrops = specialWave ? 2 : 1;
+  while (state.dropsThisWave < minDrops) {
+    forceDropPickup(state);
+    // 保底最多两枚：第二次直接替换场上第一枚，不影响计数流程
+    if (state.dropsThisWave >= minDrops) break;
+  }
+  emit(state, 'waveClear', { wave: state.wave, round: state.round, next: state.wave < MAX_WAVE ? 'nextWave' : 'boss' });
+  if (state.wave < MAX_WAVE) {
+    state.phase = 'break';
+    state.phaseMs = 0;
+    state.banner = { text: `WAVE ${state.wave} CLEAR`, ms: WAVE_BREAK_MS, totalMs: WAVE_BREAK_MS };
+  } else {
+    beginBossWarn(state);
+  }
+}
+
 const EMPTY_INPUT = Object.freeze({ dir: null, fire: false });
 
 export function step(state, dtMs, input = EMPTY_INPUT) {
-  const dt = Math.max(0, Number.isFinite(dtMs) ? dtMs : 0);
-
-  // 特效老化对所有状态都生效（结算层背后仍可看爆炸散场）
-  for (let i = state.fx.length - 1; i >= 0; i -= 1) {
-    const fx = state.fx[i];
-    fx.age += dt;
-    if (fx.age >= fx.duration) state.fx.splice(i, 1);
-  }
-
-  if (state.status === 'clear') {
-    state.clearMs = Math.max(0, state.clearMs - dt);
-    return state;
-  }
-  if (state.status !== 'playing') return state;
-
+  if (!state || state.status !== 'playing') return state;
+  const dt = Math.max(0, Math.min(1000, Number(dtMs) || 0));
   state.timeMs += dt;
+  const control = input && typeof input === 'object'
+    ? { dir: DIR_VEC[input.dir] ? input.dir : null, fire: Boolean(input.fire) }
+    : { dir: null, fire: false };
 
-  // 异变计时
-  if (state.mode === 'mutant') {
-    if (state.overdriveMs > 0) {
-      state.overdriveMs = Math.max(0, state.overdriveMs - dt);
-      if (state.overdriveMs === 0) {
-        state.energy = 0;
-        emit(state, 'overdriveEnd', {});
-      }
-    }
-    if (state.freezeMs > 0) {
-      state.freezeMs = Math.max(0, state.freezeMs - dt);
-      if (state.freezeMs === 0) emit(state, 'freezeEnd', {});
-    }
-  }
-
-  /* -------- 玩家 -------- */
-  const p = state.player;
-  if (p.fireCooldownMs > 0) p.fireCooldownMs = Math.max(0, p.fireCooldownMs - dt);
-  if (p.shieldMs > 0) p.shieldMs = Math.max(0, p.shieldMs - dt);
-  if (!p.alive) {
-    if (state.lives > 0) {
-      p.respawnMs -= dt;
-      if (p.respawnMs <= 0) {
-        if (spawnCellFree(state, PLAYER_SPAWN.x, PLAYER_SPAWN.y)) {
-          p.x = PLAYER_SPAWN.x;
-          p.y = PLAYER_SPAWN.y;
-          p.dir = 'up';
-          p.alive = true;
-          p.moveAcc = 0;
-          p.fireCooldownMs = 0;
-          p.shieldMs = SHIELD_MS;
-          emit(state, 'playerRespawn', { x: p.x, y: p.y });
-        } else {
-          p.respawnMs = SPAWN_RETRY_MS;
-        }
-      }
-    }
-  } else {
-    const dirName = input && DIRS[input.dir] ? input.dir : null;
-    const moveMs = getPlayerSpeedMs(state);
-    if (dirName) {
-      if (p.dir !== dirName) {
-        p.dir = dirName;
-        p.moveAcc = Math.max(p.moveAcc, moveMs - 30);
-      }
-      p.moveAcc = Math.min(moveMs + 20, p.moveAcc + dt);
-      if (p.moveAcc >= moveMs) {
-        p.moveAcc = Math.max(0, p.moveAcc - moveMs);
-        tryMoveTank(state, p, p.dir);
-      }
-    } else {
-      p.moveAcc = 0;
-    }
-    if (input && input.fire) tryFire(state);
-  }
-
-  /* -------- 敌军出生 -------- */
-  if (state.pendingSpawn) {
-    const warn = state.pendingSpawn;
-    warn.warnMs -= dt;
-    if (warn.warnMs <= 0) {
-      if (spawnCellFree(state, warn.x, warn.y)) {
-        const spec = ENEMY[warn.type];
-        const enemy = {
-          id: state.nextEnemyId,
-          type: warn.type,
-          x: warn.x,
-          y: warn.y,
-          dir: 'down',
-          hp: spec.hp,
-          maxHp: spec.hp,
-          damaged: false,
-          moveAcc: 0,
-          fireIn: randRange(state.rng, spec.fireMin, spec.fireMax)
-        };
-        state.nextEnemyId += 1;
-        state.enemies.push(enemy);
-        state.pendingSpawn = null;
-        emit(state, 'spawn', { id: enemy.id, enemyType: enemy.type, x: enemy.x, y: enemy.y });
-      } else {
-        warn.warnMs = SPAWN_RETRY_MS;
-      }
-    }
-  } else if (
-    state.queue.length > 0 &&
-    state.enemies.length < MAX_ACTIVE_ENEMIES &&
-    state.timeMs - state.lastSpawnAt >= SPAWN_INTERVAL_MS
-  ) {
-    let chosenIndex = -1;
-    for (let i = 0; i < ENEMY_SPAWNS.length; i += 1) {
-      const idx = (state.spawnPointIndex + i) % ENEMY_SPAWNS.length;
-      const point = ENEMY_SPAWNS[idx];
-      if (spawnCellFree(state, point.x, point.y)) {
-        chosenIndex = idx;
-        break;
-      }
-    }
-    if (chosenIndex >= 0) {
-      const point = ENEMY_SPAWNS[chosenIndex];
-      const type = state.queue.shift();
-      state.pendingSpawn = { x: point.x, y: point.y, type, warnMs: SPAWN_WARN_MS };
-      state.spawnPointIndex = (chosenIndex + 1) % ENEMY_SPAWNS.length;
-      state.lastSpawnAt = state.timeMs;
-      emit(state, 'spawnWarn', { x: point.x, y: point.y, enemyType: type });
-    }
-  }
-
-  /* -------- 敌军行动 -------- */
-  const frozen = state.mode === 'mutant' && state.freezeMs > 0;
-  for (const enemy of [...state.enemies]) {
-    if (!state.enemies.includes(enemy)) continue;
-    if (frozen) continue;
-    const spec = ENEMY[enemy.type];
-
-    enemy.fireIn -= dt;
-    if (enemy.fireIn <= 0) {
-      const live = state.bullets.some((b) => b.owner === 'enemy' && b.enemyId === enemy.id);
-      if (!live) {
-        spawnBulletFromTank(state, 'enemy', enemy, enemy.id);
-        emit(state, 'enemyFire', { id: enemy.id });
-      }
-      let min = spec.fireMin;
-      let max = spec.fireMax;
-      if (enemyFacingTarget(state, enemy)) {
-        min *= 0.6;
-        max *= 0.6;
-      }
-      enemy.fireIn = randRange(state.rng, min, max);
-    }
-
-    const moveMs = getEnemyMoveMs(state, enemy);
-    enemy.moveAcc = Math.min(moveMs + 20, enemy.moveAcc + dt);
-    if (enemy.moveAcc >= moveMs) {
-      enemy.moveAcc = Math.max(0, enemy.moveAcc - moveMs);
-      if (tryMoveTank(state, enemy, enemy.dir)) {
-        const next = chooseEnemyDir(state, enemy, 0.45);
-        if (next) enemy.dir = next;
-      } else {
-        const next = chooseEnemyDir(state, enemy, 0);
-        if (next) {
-          enemy.dir = next;
-          tryMoveTank(state, enemy, enemy.dir);
-        }
-      }
-    }
-  }
-
-  /* -------- 子弹 -------- */
-  const snapshot = [...state.bullets];
-  for (const bullet of snapshot) {
-    if (!state.bullets.includes(bullet)) continue;
-    bullet.acc += dt;
-    let guard = 0;
-    while (bullet.acc >= bullet.interval && guard < 16) {
-      guard += 1;
-      bullet.acc -= bullet.interval;
-      const dir = DIRS[bullet.dir];
-      const nx = bullet.x + dir.dx;
-      const ny = bullet.y + dir.dy;
-      bullet.x = nx;
-      bullet.y = ny;
-      if (resolveBulletCell(state, bullet, nx, ny)) {
-        removeBullet(state, bullet);
-        break;
-      }
-      if (state.status !== 'playing') break;
-    }
-  }
-
-  /* -------- 补给 -------- */
-  for (const pickup of [...state.pickups]) {
-    pickup.ttlMs -= dt;
-    if (pickup.ttlMs <= 0) {
-      state.pickups.splice(state.pickups.indexOf(pickup), 1);
-      emit(state, 'pickupExpire', { x: pickup.x, y: pickup.y });
-      continue;
-    }
-    const p2 = state.player;
-    if (p2 && p2.alive && p2.x < pickup.x + TANK && p2.x + TANK > pickup.x && p2.y < pickup.y + TANK && p2.y + TANK > pickup.y) {
-      state.pickups.splice(state.pickups.indexOf(pickup), 1);
-      applyPickup(state, pickup);
-    }
-  }
-
-  /* -------- 过关判定 -------- */
-  if (
-    state.status === 'playing' &&
-    state.queue.length === 0 &&
-    state.enemies.length === 0 &&
-    !state.pendingSpawn &&
-    !state.holdClear
-  ) {
-    state.status = 'clear';
-    state.clearMs = STAGE_CLEAR_MS;
-    state.score += STAGE_CLEAR_BONUS;
-    emit(state, 'stageClear', { stage: state.stage, bonus: STAGE_CLEAR_BONUS });
-  }
-
+  updateEffects(state, dt);
+  updatePhase(state, dt);
+  if (state.status !== 'playing') return state;
+  updateWaveSpawning(state, dt);
+  updatePlayer(state, dt, control);
+  if (state.status !== 'playing') return state;
+  updateEnemies(state, dt);
+  if (state.status !== 'playing') return state;
+  updateBullets(state, dt);
+  if (state.status !== 'playing') return state;
+  updatePickups(state, dt);
+  checkWaveClear(state);
   return state;
 }
 
-/* ---------------- 测试辅助 ---------------- */
 export const __test__ = {
-  setTile(state, x, y, tile) {
-    state.tiles[y][x] = tile;
-  },
-  setPlayer(state, patch) {
-    Object.assign(state.player, patch);
-  },
-  clearField(state) {
-    state.enemies = [];
-    state.bullets = [];
-    state.pickups = [];
-    state.pendingSpawn = null;
-    state.queue = [];
-    state.holdClear = true;
-  },
-  releaseClear(state) {
-    state.holdClear = false;
-  },
-  addEnemy(state, patch = {}) {
-    const spec = ENEMY[patch.type || 'A'];
-    const enemy = {
-      id: state.nextEnemyId,
-      type: 'A',
-      x: 1,
-      y: 0,
-      dir: 'down',
-      hp: spec.hp,
-      maxHp: spec.hp,
-      damaged: false,
-      moveAcc: 0,
-      fireIn: 999999,
-      ...patch
-    };
-    state.nextEnemyId += 1;
-    state.enemies.push(enemy);
-    return enemy;
-  },
-  addBullet(state, patch = {}) {
-    const bullet = { owner: 'enemy', enemyId: null, x: 0, y: 0, dir: 'down', acc: 0, interval: ENEMY_BULLET_MS, ...patch };
-    state.bullets.push(bullet);
-    return bullet;
-  },
-  STAGE_SPECS
+  randInt,
+  randRange,
+  randFloat,
+  tankBlocked,
+  muzzleFor,
+  fireBullet,
+  updatePhase,
+  checkWaveClear,
+  startWave,
+  beginBossWarn,
+  spawnBoss,
+  advanceBullet,
+  updatePlayer,
+  updateEnemies,
+  updateBullets,
+  updatePickups,
+  updateEffects,
+  spawnAreaFree,
+  pickupSpotFree,
+  bulletHitsEnemy,
+  rectsOverlap,
+  inBounds
 };

@@ -152,14 +152,14 @@ export const GAMES = [
   {
     id: "tank-battle",
     title: "坦克大战",
-    summary: "钻进童年砖块游戏机开坦克：16×16 点阵战场，守老鹰基地、打砖墙、清敌军；经典单色 LCD，异变「超频战场」击毁充能触发 OVERDRIVE 双发穿甲、脉冲坦克掉补给。",
+    summary: "钻进童年砖块游戏机开坦克：左 11×24 空战场、右得分状态栏，每波随机刷 8–16 辆敌坦，5 波后打 BOSS，击杀进下一轮无限循环；地图随机刷护盾、加速、三连发、冰冻等 6 种道具。经典是单色点阵 LCD；异变高压场敌速弹速更快、BOSS 半血狂暴放扇形弹，坦克升级为霓虹高精矢量发光风。",
     tags: ["坦克射击", "经典 / 异变", "砖块游戏机外壳", "键盘 / 触屏", "本地存档"],
     status: "available",
     featured: true,
     order: 13,
     accent: "#f5d21f",
     cover: "assets/covers/tank-battle.svg",
-    coverAlt: "坦克大战封面：童年黄色砖块游戏机，单色点阵屏幕里一辆像素坦克守着老鹰基地，上方是砖墙与敌方坦克",
+    coverAlt: "坦克大战封面：左黄右青两台砖块游戏机，左边经典单色点阵空战场亮着 WARNING，右边异变霓虹战场里发光坦克围攻双炮管 BOSS，右侧都是 SCORE / WAVE / ENEMY / BOSS 状态栏",
   },
 ];
 
