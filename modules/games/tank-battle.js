@@ -42,19 +42,6 @@ const TEMPLATE = `
           <div class="brick-shell__bezel-inner">
             <div class="brick-shell__screen">
               <div class="mt-lcd" data-mt-lcd data-mt-mode="classic">
-                <div class="mt-field" id="mod-tank-field" data-mt-field>
-                  <div class="mt-canvas-wrap" id="mod-tank-canvas-wrap">
-                    <canvas
-                      class="mt-canvas"
-                      id="mod-tank-canvas"
-                      width="512"
-                      height="512"
-                      tabindex="0"
-                      role="img"
-                      aria-label="坦克大战点阵战场。使用方向键、WASD、实体方向键或拖动战场移动，FIRE 或空格开火。"
-                    >你的浏览器不支持 Canvas。</canvas>
-                  </div>
-                </div>
                 <dl class="mt-hud" aria-label="本局数据">
                   <div class="mt-hud-item mt-hud-item--primary">
                     <dt>SCORE</dt>
@@ -81,6 +68,19 @@ const TEMPLATE = `
                     <dd class="mt-energy" data-mt-energy-bars aria-label="超频能量"><i></i><i></i><i></i><i></i></dd>
                   </div>
                 </dl>
+                <div class="mt-field" id="mod-tank-field" data-mt-field>
+                  <div class="mt-canvas-wrap" id="mod-tank-canvas-wrap">
+                    <canvas
+                      class="mt-canvas"
+                      id="mod-tank-canvas"
+                      width="384"
+                      height="576"
+                      tabindex="0"
+                      role="img"
+                      aria-label="坦克大战点阵战场。使用方向键、WASD、实体方向键或拖动战场移动，FIRE 或空格开火。"
+                    >你的浏览器不支持 Canvas。</canvas>
+                  </div>
+                </div>
                 <div class="mt-status" data-mt-status>
                   <span class="mt-badge" data-mt-mode-badge>经典</span>
                   <span class="mt-mode-status" id="mod-tank-mode-status">守卫基地 · 经典规则</span>
@@ -99,7 +99,6 @@ const TEMPLATE = `
           <button type="button" class="brick-key brick-key--fn" id="mod-tank-power" data-tank-btn="power" aria-label="ON/OFF 开始或结束本局"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">ON/OFF</span></button>
           <button type="button" class="brick-key brick-key--fn" id="mod-tank-pause-button" data-tank-btn="pause" aria-label="S/P 暂停" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">S/P</span></button>
           <button type="button" class="brick-key brick-key--fn" id="mod-tank-sound" data-tank-btn="sound" aria-label="SOUND 关闭按键音效" aria-pressed="true"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">SOUND</span></button>
-          <button type="button" class="brick-key brick-key--fn" id="mod-tank-reset" data-tank-btn="reset" aria-label="RESET 重开本局" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">RESET</span></button>
         </div>
         <div class="brick-shell__controls">
           <div class="brick-shell__dpad" role="group" aria-label="实体方向键">
@@ -259,7 +258,6 @@ export function mount(container) {
     powerButton: $('#mod-tank-power'),
     pauseButton: $('#mod-tank-pause-button'),
     soundButton: $('#mod-tank-sound'),
-    resetButton: $('#mod-tank-reset'),
     fireButton: $('#mod-tank-fire'),
     dirButtons: Array.from(container.querySelectorAll('[data-tank-dir]')),
     announcement: $('#mod-tank-announcement')
@@ -300,6 +298,7 @@ export function mount(container) {
   let animationId = 0;
   let previousFrame = 0;
   let viewSize = 0;
+  let viewHeight = 0;
   let pxUnit = 0;
   let resizeObserver = null;
   let fitFrame = 0;
@@ -329,6 +328,7 @@ export function mount(container) {
         confirmKind,
         pendingMode,
         viewSize,
+        viewHeight,
         soundOn,
         best: { ...bestByMode },
         game: {
@@ -434,7 +434,6 @@ export function mount(container) {
     elements.powerButton.addEventListener('click', handlePowerClick, { signal });
     elements.pauseButton.addEventListener('click', togglePause, { signal });
     elements.soundButton.addEventListener('click', toggleSound, { signal });
-    elements.resetButton.addEventListener('click', handleResetClick, { signal });
     elements.overlay.addEventListener('click', handleOverlayClick, { signal });
     syncSoundUI();
 
@@ -493,6 +492,7 @@ export function mount(container) {
           /* 同上 */
         }
         audio.unlock();
+        audio.play('key');
         kick();
       },
       { signal }
@@ -508,6 +508,7 @@ export function mount(container) {
       (event) => {
         if (uiState === 'running' && game.status === 'playing' && !confirmKind) {
           if (event.detail === 0) {
+            audio.play('key');
             fireHeld.key = true;
             kick();
             later(() => {
@@ -717,16 +718,6 @@ export function mount(container) {
     openConfirm('power');
   }
 
-  function handleResetClick() {
-    if (uiState === 'idle' || confirmKind) return;
-    if (uiState === 'over') {
-      startGame();
-      return;
-    }
-    audio.play('key');
-    openConfirm('reset');
-  }
-
   function handleGoClick() {
     if (uiState === 'running' && game.status === 'clear') {
       advanceStage();
@@ -820,7 +811,9 @@ export function mount(container) {
   }
 
   function toggleSound() {
-    soundOn = !soundOn;
+    const turningOn = !soundOn;
+    if (!turningOn) audio.play('key');
+    soundOn = turningOn;
     audio.setMuted(!soundOn);
     writeJSON(SOUND_KEY, soundOn);
     syncSoundUI();
@@ -853,7 +846,6 @@ export function mount(container) {
     elements.pauseButton.disabled = !(playing || uiState === 'paused') || Boolean(confirmKind);
     elements.pauseButton.setAttribute('aria-label', uiState === 'paused' ? 'S/P 继续' : 'S/P 暂停');
     elements.pauseButton.classList.toggle('is-active', uiState === 'paused');
-    elements.resetButton.disabled = uiState === 'idle' || Boolean(confirmKind);
     elements.fireButton.disabled = Boolean(confirmKind);
     elements.fireButton.setAttribute(
       'aria-label',
@@ -1276,7 +1268,7 @@ export function mount(container) {
   function renderIdleOverlay() {
     return `
       <div class="mt-overlay-inner mt-overlay-inner--idle">
-        <p class="mt-overlay-kicker">TANK BATTLE // GRID 16×16</p>
+        <p class="mt-overlay-kicker">TANK BATTLE // GRID 16×24</p>
         <h2 class="mt-overlay-title">坦克大战</h2>
         <p class="mt-overlay-sub">BRICK GAME · ${mode === 'mutant' ? '超频战场' : '守卫基地'}</p>
         ${renderModeButtons()}
@@ -1431,16 +1423,20 @@ export function mount(container) {
   function resizeCanvas() {
     if (disposed) return;
     const rect = elements.field.getBoundingClientRect();
-    const size = Math.floor(Math.min(rect.width, rect.height));
-    if (size <= 0) return;
-    elements.canvasWrap.style.width = `${size}px`;
-    elements.canvasWrap.style.height = `${size}px`;
+    // 竖版战场 16×24：宽高按 2:3 等比铺满左/上区域（格子保持正方）
+    const width = Math.floor(Math.min(rect.width, (rect.height * core.COLS) / core.ROWS));
+    if (width <= 0) return;
+    const height = Math.floor((width * core.ROWS) / core.COLS);
+    elements.canvasWrap.style.width = `${width}px`;
+    elements.canvasWrap.style.height = `${height}px`;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pixelSize = Math.max(1, Math.round(size * dpr));
-    viewSize = size;
-    if (elements.canvas.width !== pixelSize || elements.canvas.height !== pixelSize) {
-      elements.canvas.width = pixelSize;
-      elements.canvas.height = pixelSize;
+    const pixelW = Math.max(1, Math.round(width * dpr));
+    const pixelH = Math.max(1, Math.round(height * dpr));
+    viewSize = width;
+    viewHeight = height;
+    if (elements.canvas.width !== pixelW || elements.canvas.height !== pixelH) {
+      elements.canvas.width = pixelW;
+      elements.canvas.height = pixelH;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -1486,7 +1482,7 @@ export function mount(container) {
 
     // 底色
     ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, viewSize, viewSize);
+    ctx.fillRect(0, 0, viewSize, viewHeight);
 
     // LCD 淡格点（每格左上角 1 个点）
     ctx.fillStyle = pal.dot;

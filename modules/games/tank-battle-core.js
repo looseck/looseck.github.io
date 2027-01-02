@@ -1,12 +1,12 @@
 /* ==========================================================================
    坦克大战 TANK — 纯规则核心（不依赖 DOM / Canvas / 浏览器 API）
-   16×16 逻辑格：坦克占 2×2 格、子弹占 1 格、砖/钢/基地各占 1 格。
+   16×24 竖版逻辑格（铺满砖块机竖长 LCD）：坦克占 2×2 格、子弹占 1 格、砖/钢/基地各占 1 格。
    经典模式：守基地 + 清敌军；异变模式「超频战场」：击毁充能 → OVERDRIVE，
    脉冲坦克掉补给（护盾 / 修复基地围墙 / 时停）。
    ========================================================================== */
 
 export const COLS = 16;
-export const ROWS = 16;
+export const ROWS = 24;
 export const SUBCELL = 4;
 export const TANK = 2;
 
@@ -21,8 +21,8 @@ export const DIRS = Object.freeze({
 export const DIR_NAMES = Object.freeze(['up', 'right', 'down', 'left']);
 export const REVERSE_DIR = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
 
-export const PLAYER_SPAWN = Object.freeze({ x: 4, y: 14 });
-export const BASE_POS = Object.freeze({ x: 7, y: 14 });
+export const PLAYER_SPAWN = Object.freeze({ x: 4, y: 22 });
+export const BASE_POS = Object.freeze({ x: 7, y: 22 });
 export const ENEMY_SPAWNS = Object.freeze([
   Object.freeze({ x: 1, y: 0 }),
   Object.freeze({ x: 7, y: 0 }),
@@ -65,7 +65,7 @@ export const STAGE_CLEAR_MS = 1400;
 export const STAGE_SPEED_SCALE_STEP = 0.05;
 export const STAGE_SPEED_SCALE_MAX = 1.3;
 
-/* ---------------- 6 张手绘关卡地图（16×16，. B S E） ---------------- */
+/* ---------------- 6 张手绘关卡地图（16×24 竖版，. B S E） ---------------- */
 export const STAGES = Object.freeze([
   Object.freeze([
     '................',
@@ -80,7 +80,15 @@ export const STAGES = Object.freeze([
     '..S...........S.',
     '..B..BB..BB..B..',
     '..B...B..B...B..',
-    '.....BBBBBB.....',
+    '................',
+    '.BB..BBBBBB..BB.',
+    '..BB..B..B..BB..',
+    '......B..B......',
+    '..SS..BBBB..SS..',
+    '................',
+    '...BB......BB...',
+    '..BBB......BBB..',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -98,7 +106,15 @@ export const STAGES = Object.freeze([
     '....B.B..B.B....',
     '.BB.B.BBBB.B.BB.',
     '.BB...B..B...BB.',
-    '......BBBB......',
+    '....B.B..B.B....',
+    '.SS.B.BBBB.B.SS.',
+    '.BB...B..B...BB.',
+    '................',
+    '..BBB.B..B.BBB..',
+    '..B...BBBB...B..',
+    '..B..........B..',
+    '..BB..BBBB..BB..',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -116,7 +132,15 @@ export const STAGES = Object.freeze([
     '......SSSS......',
     '..BBBB....BBBB..',
     '................',
-    '.....BBBBBB.....',
+    '.BBB..BBBB..BBB.',
+    '..BB..B..B..BB..',
+    '......B..B......',
+    '..BB..BBBB..BB..',
+    '..B...B..B...B..',
+    '......BBBB......',
+    '..BBB......BBB..',
+    '................',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -135,6 +159,14 @@ export const STAGES = Object.freeze([
     '....B.....B.....',
     '.BB.B.BBB.B.BB..',
     '..S...BBBB...S..',
+    '.BB...B..B...BB.',
+    '.BB.BBB..BBB.BB.',
+    '................',
+    '..BBBB....BBBB..',
+    '..B..........B..',
+    '..B..BBBBBB..B..',
+    '..BBBB....BBBB..',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -153,6 +185,14 @@ export const STAGES = Object.freeze([
     '..B..BBBBBB..B..',
     '..B..........B..',
     '..BB..BBBB..BB..',
+    '......B..B......',
+    '.BB..BB..BB..BB.',
+    '.BB..B....B..BB.',
+    '......B..B......',
+    '..BBBB.BB.BBBB..',
+    '..B..........B..',
+    '..BBBB....BBBB..',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -170,7 +210,15 @@ export const STAGES = Object.freeze([
     '..S..B....B..S..',
     '...BBB.BB.BBB...',
     '......B..B......',
-    '......BBBB......',
+    '..BB..BBBB..BB..',
+    '..BB..B..B..BB..',
+    '......B..B......',
+    '.BBB..BBBB..BBB.',
+    '.B............B.',
+    '.B.BB..BB..BB.B.',
+    '...BB......BB...',
+    '................',
+    '................',
     '......BBBB......',
     '......BEEB......',
     '......BEEB......'
@@ -282,33 +330,34 @@ export function validateStage(rows) {
   for (const y of [0, 1]) {
     if (/[^.]/.test(rows[y])) errors.push(`第 ${y} 行应为空`);
   }
-  // ② 基地 2×2 与围墙（上一行 4 格 + 左右两列）
+  // ② 基地 2×2 与围墙（上一行 4 格 + 左右两列），固定在底部两行
+  const baseY = BASE_POS.y;
   for (const [x, y] of [
-    [7, 14],
-    [8, 14],
-    [7, 15],
-    [8, 15]
+    [BASE_POS.x, baseY],
+    [BASE_POS.x + 1, baseY],
+    [BASE_POS.x, baseY + 1],
+    [BASE_POS.x + 1, baseY + 1]
   ]) {
     if (cellAt(rows, x, y) !== 'E') errors.push(`基地格 (${x},${y}) 应为 E`);
   }
   for (const [x, y] of [
-    [6, 13],
-    [7, 13],
-    [8, 13],
-    [9, 13],
-    [6, 14],
-    [9, 14],
-    [6, 15],
-    [9, 15]
+    [BASE_POS.x - 1, baseY - 1],
+    [BASE_POS.x, baseY - 1],
+    [BASE_POS.x + 1, baseY - 1],
+    [BASE_POS.x + 2, baseY - 1],
+    [BASE_POS.x - 1, baseY],
+    [BASE_POS.x + 2, baseY],
+    [BASE_POS.x - 1, baseY + 1],
+    [BASE_POS.x + 2, baseY + 1]
   ]) {
     if (cellAt(rows, x, y) !== 'B') errors.push(`围墙格 (${x},${y}) 应为 B`);
   }
   // ③ 玩家出生点 2×2 为空
   for (const [x, y] of [
-    [4, 14],
-    [5, 14],
-    [4, 15],
-    [5, 15]
+    [PLAYER_SPAWN.x, PLAYER_SPAWN.y],
+    [PLAYER_SPAWN.x + 1, PLAYER_SPAWN.y],
+    [PLAYER_SPAWN.x, PLAYER_SPAWN.y + 1],
+    [PLAYER_SPAWN.x + 1, PLAYER_SPAWN.y + 1]
   ]) {
     if (cellAt(rows, x, y) !== '.') errors.push(`玩家出生点 (${x},${y}) 应为空`);
   }
@@ -434,7 +483,7 @@ export function setupStage(state, stage) {
   const rows = STAGES[state.mapIndex];
   state.tiles = parseStage(rows);
   state.wallCells = [];
-  for (let y = 12; y < ROWS; y += 1) {
+  for (let y = ROWS - 4; y < ROWS; y += 1) {
     for (let x = 5; x <= 10; x += 1) {
       if (state.tiles[y][x] === TILE.BRICK) state.wallCells.push({ x, y });
     }

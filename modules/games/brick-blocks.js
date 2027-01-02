@@ -49,6 +49,7 @@ function createSoundEngine() {
   let ctx = null;
   let enabled = true;
   const VOICES = {
+    key: [880, 0.026],
     ui: [360, 0.035],
     start: [440, 0.08],
     move: [220, 0.022],
@@ -223,7 +224,6 @@ export function mount(container) {
           <button type="button" class="brick-key brick-key--fn" data-bb-btn="power" aria-label="ON/OFF 启动或回到待机"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">ON/OFF</span></button>
           <button type="button" class="brick-key brick-key--fn" data-bb-btn="pause" aria-label="S/P 暂停或继续"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">S/P</span></button>
           <button type="button" class="brick-key brick-key--fn" data-bb-btn="sound" aria-label="SOUND 音效开关" aria-pressed="true"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">SOUND</span></button>
-          <button type="button" class="brick-key brick-key--fn" data-bb-btn="reset" aria-label="RESET 重开本局"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">RESET</span></button>
         </div>
         <div class="brick-shell__controls">
           <div class="brick-shell__dpad" role="group" aria-label="方向与硬降">
@@ -279,7 +279,6 @@ export function mount(container) {
     power: root.querySelector('[data-bb-btn="power"]'),
     pauseBtn: root.querySelector('[data-bb-btn="pause"]'),
     soundBtn: root.querySelector('[data-bb-btn="sound"]'),
-    resetBtn: root.querySelector('[data-bb-btn="reset"]'),
     left: root.querySelector('[data-bb-btn="left"]'),
     right: root.querySelector('[data-bb-btn="right"]'),
     down: root.querySelector('[data-bb-btn="down"]'),
@@ -812,6 +811,8 @@ export function mount(container) {
       e.preventDefault();
       lastPointer = performance.now();
       el.classList.add('is-pressed');
+      audio.unlock();
+      audio.play('key');
       action();
       if (repeat) {
         pressTimer = window.setTimeout(() => {
@@ -826,7 +827,11 @@ export function mount(container) {
     el.addEventListener('click', (e) => {
       if (performance.now() - lastPointer < 500) return;
       if (el.disabled) return;
-      if (e.detail === 0 || e.detail === 1) action();
+      if (e.detail === 0 || e.detail === 1) {
+        audio.unlock();
+        audio.play('key');
+        action();
+      }
     }, { signal });
   }
 
@@ -839,7 +844,7 @@ export function mount(container) {
 
   els.power.addEventListener('click', () => {
     audio.unlock();
-    audio.play('ui');
+    audio.play('key');
     if (phase === 'idle' || phase === 'over') startGame(mode);
     else if (phase === 'confirm') {
       if (confirmKind === 'idle') cancelConfirm();
@@ -848,6 +853,7 @@ export function mount(container) {
 
   els.pauseBtn.addEventListener('click', () => {
     audio.unlock();
+    audio.play('key');
     if (phase === 'active') pauseGame();
     else if (phase === 'paused') resumeGame();
     else if (phase === 'confirm') cancelConfirm();
@@ -855,18 +861,13 @@ export function mount(container) {
   }, { signal });
 
   els.soundBtn.addEventListener('click', () => {
-    store.sound = !store.sound;
+    const turningOn = !store.sound;
+    if (!turningOn) audio.play('key');
+    store.sound = turningOn;
     writeStore(store);
     audio.setEnabled(store.sound);
-    if (store.sound) { audio.unlock(); audio.play('ui'); }
+    if (store.sound) { audio.unlock(); audio.play('key'); }
     updateModeUi();
-  }, { signal });
-
-  els.resetBtn.addEventListener('click', () => {
-    audio.unlock();
-    audio.play('ui');
-    if (phase === 'active' || phase === 'paused') openConfirm('reset');
-    else if (phase === 'over') startGame(mode);
   }, { signal });
 
   // 键盘：桌面端操作；只在模块挂载期间生效

@@ -1,6 +1,6 @@
 /**
  * 坦克大战 TANK（13 · TANK）回归：
- * 1. 纯逻辑：6 张 16×16 地图校验、初始状态与敌军队列（经典 / 异变脉冲坦克占位）、
+ * 1. 纯逻辑：6 张 16×24 竖版地图校验、初始状态与敌军队列（经典 / 异变脉冲坦克占位）、
  *    移动 110ms / 格、开火冷却 220ms 与 OVERDRIVE 150ms 双发上限 2、砖 / 钢（OVERDRIVE 穿钢）/ 重甲两发、
  *    补给（护盾 / 修墙 / 时停）、OVERCLOCK 满 4 格触发 8 秒 OVERDRIVE、过关 +300 与 nextStage、基地被毁 / 命数耗尽结算；
  * 2. 真机页面：注册 / 路由 / 共享砖块外壳 13 · TANK / 9 枚实体键（无 HOLD）/ 经典与异变 LCD 底色与机壳主题、
@@ -25,14 +25,14 @@ try {
   {
     const results = core.STAGES.map((rows) => core.validateStage(rows));
     const totals = core.__test__.STAGE_SPECS.map((s) => s.total);
-    check('6 张 16×16 地图全部通过 validateStage；关卡敌军数 8 → 10 → 12 → 14 → 16 → 16',
+    check('6 张 16×24 竖版地图全部通过 validateStage；关卡敌军数 8 → 10 → 12 → 14 → 16 → 16',
       core.STAGES.length === 6 && results.every((r) => r.ok) && JSON.stringify(totals) === JSON.stringify([8, 10, 12, 14, 16, 16]),
       JSON.stringify({ count: core.STAGES.length, errors: results.map((r) => r.errors), totals }));
   }
 
   {
     const g = core.createGame({ mode: 'classic', rng: core.createRng(1) });
-    check('经典开局：第 1 关、3 条命、玩家在 (4,14) 朝上、基地存活、队列 8 辆、分数 0',
+    check('经典开局：第 1 关、3 条命、玩家在 (4,22) 朝上、基地存活、队列 8 辆、分数 0',
       g.status === 'playing' && g.stage === 1 && g.mapIndex === 0 && g.lives === core.START_LIVES
         && g.player.x === core.PLAYER_SPAWN.x && g.player.y === core.PLAYER_SPAWN.y && g.player.dir === 'up'
         && g.baseAlive === true && g.queue.length === 8 && g.score === 0 && g.enemies.length === 0,
@@ -243,7 +243,7 @@ try {
     // 基地被毁 / 命数耗尽
     const g = core.createGame({ mode: 'classic', rng: core.createRng(12) });
     core.__test__.clearField(g);
-    core.__test__.addBullet(g, { owner: 'enemy', x: 7, y: 13, dir: 'down', interval: core.ENEMY_BULLET_MS });
+    core.__test__.addBullet(g, { owner: 'enemy', x: core.BASE_POS.x, y: core.BASE_POS.y - 1, dir: 'down', interval: core.ENEMY_BULLET_MS });
     core.step(g, 71, { dir: null, fire: false });
     const ev = core.drainEvents(g).map((e) => e.type);
     check('基地被毁：敌方子弹打中 E 格 → baseAlive=false、status=over、overReason=base 并发 baseHit / over',
@@ -252,11 +252,11 @@ try {
 
     const h = core.createGame({ mode: 'classic', rng: core.createRng(13) });
     core.__test__.clearField(h);
-    core.__test__.setPlayer(h, { x: 4, y: 14, dir: 'up' });
+    core.__test__.setPlayer(h, { x: core.PLAYER_SPAWN.x, y: core.PLAYER_SPAWN.y, dir: 'up' });
     const hits = [];
     for (let i = 0; i < 3; i += 1) {
       core.__test__.setPlayer(h, { shieldMs: 0, alive: true, respawnMs: 0 });
-      core.__test__.addBullet(h, { owner: 'enemy', x: 4, y: 12, dir: 'down', interval: core.ENEMY_BULLET_MS });
+      core.__test__.addBullet(h, { owner: 'enemy', x: core.PLAYER_SPAWN.x, y: core.PLAYER_SPAWN.y - 2, dir: 'down', interval: core.ENEMY_BULLET_MS });
       core.step(h, 150, { dir: null, fire: false });
       hits.push({ lives: h.lives, alive: h.player.alive, status: h.status });
       core.__test__.clearField(h);
@@ -353,8 +353,8 @@ try {
   const visibleKeys = init.keys.filter((k) => k.visible);
   const fireKey = init.keys.find((k) => k.id === 'mod-tank-fire');
   const roundKeys = visibleKeys.filter((k) => ['up', 'left', 'right', 'down'].includes(k.id));
-  check('实体按键：恰好 9 枚（ON/OFF · S/P · SOUND · RESET + 十字键 ↑←→↓ + FIRE），全为真 <button> 且热区 ≥44×44',
-    init.keys.length === 9 && visibleKeys.length === 9
+  check('实体按键：恰好 8 枚（ON/OFF · S/P · SOUND + 十字键 ↑←→↓ + FIRE，无 RESET），全为真 <button> 且热区 ≥44×44',
+    init.keys.length === 8 && visibleKeys.length === 8
       && visibleKeys.every((k) => k.tag === 'BUTTON' && k.w >= 44 && k.h >= 44)
       && fireKey && fireKey.capText === 'FIRE' && fireKey.w >= 56 && fireKey.h >= 56
       && roundKeys.length === 4 && roundKeys.every((k) => k.radius.includes('50%') || parseFloat(k.radius) >= 20),
@@ -405,15 +405,15 @@ try {
       overlayView: root.querySelector('[data-mt-overlay]').dataset.mtView,
       status: root.querySelector('#mod-tank-mode-status').textContent.trim(),
       pauseDisabled: root.querySelector('#mod-tank-pause-button').disabled,
-      resetDisabled: root.querySelector('#mod-tank-reset').disabled,
+      resetAbsent: !root.querySelector('#mod-tank-reset'),
       dirDisabled: root.querySelector('[data-tank-dir="up"]').disabled,
       hp: root.querySelector('#mod-tank-best').textContent.trim(),
       lcdClass: root.querySelector('.mt-lcd').className
     };
   })()`);
-  check('开始游戏：跑进 running、弹层收起、方向键 / 暂停 / 重开解锁、状态条提示目标',
+  check('开始游戏：跑进 running、弹层收起、方向键 / 暂停解锁、机身无 RESET 键、状态条提示目标',
     running.state.ui === 'running' && running.overlayView === 'none' && running.pauseDisabled === false
-      && running.resetDisabled === false && running.dirDisabled === false
+      && running.resetAbsent === true && running.dirDisabled === false
       && /守卫基地/.test(running.status) && running.hp === '000000',
     JSON.stringify(running));
 
@@ -434,8 +434,8 @@ try {
   await sleep(110);
   await js(`document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true })); true`);
   const fired = await js(`window.__tankBattleDebug.getState().game.bullets.some((b) => b.owner === 'player')`);
-  check('键盘：按住 ← 360ms 玩家从 x=4 左移到 x≤2；按住 ↑ 260ms 朝上并上移；按空格后场上有玩家子弹',
-    moved.x <= 2 && moved.dir === 'left' && movedUp.dir === 'up' && movedUp.y < 14 && fired === true,
+  check('键盘：按住 ← 360ms 玩家从 x=4 左移到 x≤2；按住 ↑ 260ms 朝上并上移（y<22）；按空格后场上有玩家子弹',
+    moved.x <= 2 && moved.dir === 'left' && movedUp.dir === 'up' && movedUp.y < 22 && fired === true,
     JSON.stringify({ moved, movedUp, fired }));
 
   // 把玩家摆到最左两列空走廊（x=0..1 整列无砖），再测实体方向键与画布手势
@@ -542,19 +542,21 @@ try {
   await sleep(260);
   await t.shot('390-异变对局');
 
-  await js(`document.querySelector('#mod-tank-reset').click(); true`);
+  await js(`document.querySelector('#mod-tank-pause-button').click(); true`);
+  await sleep(150);
+  await js(`document.querySelector('[data-mt-action="restart"]').click(); true`);
   await sleep(180);
   const resetConfirm = await js(`({ state: window.__tankBattleDebug.getState(), text: window.__tankBattleDebug.getOverlayText() })`);
   await js(`document.querySelector('[data-mt-action="cancel-confirm"]').click(); true`);
   await sleep(180);
   const resetCancelled = await js(`window.__tankBattleDebug.getState()`);
-  check('RESET 确认层：弹出「重新开始」确认（确认重开 / 继续本局），点继续本局回到对局且不清分',
+  check('重开确认层（暂停 → 重新开始）：弹出「重新开始」确认（确认重开 / 继续本局），点继续本局回到暂停层且不清分',
     resetConfirm.state.overlayView === 'confirm' && resetConfirm.state.confirmKind === 'reset'
       && /重新开始/.test(resetConfirm.text) && /确认重开/.test(resetConfirm.text) && /继续本局/.test(resetConfirm.text)
-      && resetCancelled.ui === 'running' && resetCancelled.overlayView === 'none',
+      && resetCancelled.ui === 'paused' && resetCancelled.overlayView === 'paused' && resetCancelled.game.lives === 3,
     JSON.stringify({ confirm: resetConfirm, after: resetCancelled }));
 
-  await js(`document.querySelector('#mod-tank-reset').click(); true`);
+  await js(`document.querySelector('[data-mt-action="restart"]').click(); true`);
   await sleep(150);
   await js(`document.querySelector('[data-mt-action="reset-confirm"]').click(); true`);
   await sleep(260);
@@ -605,7 +607,7 @@ try {
     const d = window.__tankBattleDebug;
     const g = d.game();
     g.score = 1200;
-    d.core.__test__.addBullet(g, { owner: 'enemy', x: 7, y: 13, dir: 'down', interval: d.core.ENEMY_BULLET_MS });
+    d.core.__test__.addBullet(g, { owner: 'enemy', x: d.core.BASE_POS.x, y: d.core.BASE_POS.y - 1, dir: 'down', interval: d.core.ENEMY_BULLET_MS });
     return true;
   })()`);
   await waitFor(`window.__tankBattleDebug.getState().ui === 'over'`, 2500, 40);
@@ -640,7 +642,7 @@ try {
     g.lives = 1;
     g.score = 500;
     d.core.__test__.setPlayer(g, { shieldMs: 0, alive: true });
-    d.core.__test__.addBullet(g, { owner: 'enemy', x: 4, y: 12, dir: 'down', interval: d.core.ENEMY_BULLET_MS });
+    d.core.__test__.addBullet(g, { owner: 'enemy', x: d.core.PLAYER_SPAWN.x, y: d.core.PLAYER_SPAWN.y - 2, dir: 'down', interval: d.core.ENEMY_BULLET_MS });
     return true;
   })()`);
   await waitFor(`window.__tankBattleDebug.getState().ui === 'over'`, 2500, 40);
@@ -680,6 +682,7 @@ try {
   await js(`document.querySelector('[data-mt-action="start"]').click(); true`);
   await waitFor(`window.__tankBattleDebug.getState().ui === 'running'`, 2500, 30);
   await sleep(200);
+  await js(`(() => { const d = window.__tankBattleDebug; const g = d.game(); for (let y = 0; y < d.core.PLAYER_SPAWN.y; y += 1) for (const x of [d.core.PLAYER_SPAWN.x, d.core.PLAYER_SPAWN.x + 1]) d.core.__test__.setTile(g, x, y, d.core.TILE.EMPTY); return true; })()`);
   await js(`document.querySelector('#mod-tank-fire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', button: 0 })); true`);
   await sleep(120);
   await js(`document.querySelector('#mod-tank-fire').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', button: 0 })); true`);
@@ -754,9 +757,9 @@ try {
         fireBottom: Math.round(fb.bottom), small, keysVisible: keys.length
       };
     })()`);
-    check(`视口 ${vp.name}：无横向溢出；待机层在机身内、画布 ${idle.canvas}px；对局 9 键全部可见、热区 ≥44${vp.mobile ? '、画布与操作区都在一屏内' : ''}`,
+    check(`视口 ${vp.name}：无横向溢出；待机层在机身内、画布 ${idle.canvas}px；对局 8 键全部可见、热区 ≥44${vp.mobile ? '、画布与操作区都在一屏内' : ''}`,
       idle.overflowX <= 0 && (!vp.mobile || idle.rootBottom <= idle.vh + 1) && idle.inside && idle.canvas >= 110
-        && run.overflowX <= 0 && (!vp.mobile || run.rootBottom <= run.vh + 1) && run.keysVisible === 9 && run.small.length === 0
+        && run.overflowX <= 0 && (!vp.mobile || run.rootBottom <= run.vh + 1) && run.keysVisible === 8 && run.small.length === 0
         && (!vp.mobile || (run.canvasVisible && run.fireBottom <= run.vh)),
       JSON.stringify({ vp: vp.name, idle, run }));
     await t.shot(`${vp.name}-对局`);
@@ -791,8 +794,8 @@ try {
       canvas: Math.round(canvas.getBoundingClientRect().width), small, keysVisible: keys.length
     };
   })()`);
-  check('横屏 844×390：无横向溢出、9 键热区 ≥44、画布可见可玩且整机在一屏内',
-    land.overflowX <= 0 && land.keysVisible === 9 && land.small.length === 0 && land.canvas >= 100 && land.rootBottom <= land.vh + 1,
+  check('横屏 844×390：无横向溢出、8 键热区 ≥44、画布可见可玩且整机在一屏内',
+    land.overflowX <= 0 && land.keysVisible === 8 && land.small.length === 0 && land.canvas >= 100 && land.rootBottom <= land.vh + 1,
     JSON.stringify(land));
   await t.shot('844x390-对局');
 

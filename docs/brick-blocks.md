@@ -17,7 +17,7 @@
 
 - 顶部铭牌为“序号 + 英文大写名”：`12 · BRICK BLOCKS`，不再写死 `SUPER`；共享外壳只提供 `.brick-shell__brand` 插槽，后续游戏自行填 `01 · SNAKE`、`02 · 2048` 等。
 - 皮肤全部走 CSS 变量：机身 `--brick-body-hi/main/mid/low/edge/lip`、`--brick-hinge/ink/screen-slot`；纹饰用 `--brick-deco-pattern`（mask 图案）、`--brick-deco-color / opacity / size`，换色不换图；键帽默认 `--brick-key-hi/main/low/deep/edge/lip/ink/highlight/shade/shadow`，并支持按类型覆盖 `--brick-key-fn-* / round-* / big-* / hold-*`。默认黄色高光 `#FFF27A`、主黄 `#F5D21F`、暗部 `#C9A60A`、折叠缝 `#B38E00`、丝印 `#29220A`；经典 LCD `#B7C2A6` 灰绿点阵，异变深蓝黑 `#050A14` + 扫描线，模块只需覆盖变量即可换肤。
-- 真 `<button>` 圆键，热区 ≥44px，按下位移 4px；功能键 `ON/OFF / S/P / SOUND / RESET`，十字键为 `↑ UP / ← LEFT / → RIGHT / ↓ DOWN`，其中 `UP` 保留硬降到底动作，右侧大圆键 `ROTATE` 顺时针旋转；`HOLD` 只在异变模式显示，经典模式不渲染（隐藏），异变中当前块已 HOLD 时保留完整 3D 键帽轮廓，仅用低饱和明暗区分不可用态。
+- 真 `<button>` 圆键，热区 ≥44px，按下位移 4px；功能键 `ON/OFF / S/P / SOUND`（靠右排；无 RESET，重开走暂停层「重新开始」并二次确认，每次按键有按键音反馈），十字键为 `↑ UP / ← LEFT / → RIGHT / ↓ DOWN`，其中 `UP` 保留硬降到底动作，右侧大圆键 `ROTATE` 顺时针旋转；`HOLD` 只在异变模式显示，经典模式不渲染（隐藏），异变中当前块已 HOLD 时保留完整 3D 键帽轮廓，仅用低饱和明暗区分不可用态。
 - 按键标签与键帽之间预留 6px 净空、阴影扩散收窄，防止 `LEFT / RIGHT / DOWN / UP` 被键帽底部厚边阴影遮住；320×568 极窄屏额外压缩方向键行高与底部净空，保证 `DOWN` 不被机身底边裁切。
 - 竖屏一屏内完整显示；矮横屏 `844×390` 改为横向宽机身（`max-width: 560px`，屏幕在左、按键区在右）以保证棋盘可玩尺寸；`prefers-reduced-motion` 下关闭动画。
 - 棋盘可玩区明确封边：10×20 Canvas 保持 1:2 居中，左右因比例产生的余量用斜纹暗底标为不可玩死区；Canvas 内侧绘制四面墙面线（经典墨色、异变青色 + 淡紫内线），方块绘制在墙面线之上避免贴墙被切，不会再让人误以为两侧还能多走一列。

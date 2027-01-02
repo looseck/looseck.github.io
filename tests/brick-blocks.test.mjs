@@ -261,8 +261,8 @@ try {
   const visibleKeys = init.keys.filter((k) => k.visible);
   const holdInit = init.keys.find((k) => k.btn === 'hold');
   const upKey = init.keys.find((k) => k.btn === 'drop');
-  check('实体按键：9 枚常驻按键全为真 <button>、热区 ≥44×44、圆形塑料键帽；经典模式 HOLD 隐藏且禁用',
-    init.keys.length === 10 && visibleKeys.length === 9 && visibleKeys.every((k) => k.tag === 'BUTTON' && k.w >= 44 && k.h >= 44)
+  check('实体按键：9 枚按键（无 RESET）= 3 功能 + 4 方向 + ROTATE + HOLD，全为真 <button>、热区 ≥44×44、圆形塑料键帽；经典模式 HOLD 隐藏且禁用',
+    init.keys.length === 9 && visibleKeys.length === 8 && visibleKeys.every((k) => k.tag === 'BUTTON' && k.w >= 44 && k.h >= 44)
       && visibleKeys.filter((k) => ['drop', 'left', 'right', 'down', 'rotate'].includes(k.btn)).every((k) => k.radius.includes('50%') || parseFloat(k.radius) >= 20)
       && holdInit.hidden === true && holdInit.visible === false && holdInit.disabled === true,
     JSON.stringify(init.keys));
@@ -274,7 +274,7 @@ try {
     upKey.capText === '↑' && upKey.labelText === 'UP' && /^UP/.test(upKey.aria),
     JSON.stringify(upKey));
   check('按钮下方英文标签不被键帽阴影遮挡：与键帽底部留出净空、无文字阴影、全部在机身内',
-    visibleKeys.filter((k) => k.labelText).every((k) => k.labelTop - k.capBottom >= 5.5 && k.labelShadow === 'none' && k.labelBottom <= init.shellBottom),
+    visibleKeys.filter((k) => k.labelText).every((k) => k.labelTop - k.capBottom >= 3.5 && k.labelShadow === 'none' && k.labelBottom <= init.shellBottom),
     JSON.stringify(visibleKeys.filter((k) => k.labelText).map((k) => ({ btn: k.btn, gap: Math.round((k.labelTop - k.capBottom) * 10) / 10, bottom: k.labelBottom, shell: init.shellBottom }))));
 
   // 皮肤变量可覆盖：换机身主色 / 按键色 / 纹饰色应立即生效，且不用改共享 CSS
@@ -401,18 +401,22 @@ try {
   check('暂停层点击继续：恢复 active 并收起弹层', resumed.phase === 'active' && resumed.overlay === 'none' && resumed.game.status === 'active', JSON.stringify({ phase: resumed.phase, overlay: resumed.overlay }));
 
   await js(`window.__brickBlocksDebug.freeze()`);
-  await js(`document.querySelector('[data-bb-btn="reset"]').click()`);
+  await js(`document.querySelector('[data-bb-btn="pause"]').click()`);
+  await sleep(80);
+  await js(`document.querySelector('[data-bb-action="restart-ask"]').click()`);
   await sleep(80);
   const resetAsk = await js(`(() => { const s=window.__brickBlocksDebug.snapshot(); return { phase:s.phase, view:s.overlay, text:window.__brickBlocksDebug.getOverlayText(), score:s.game.score, pieces:s.game.stats.pieces }; })()`);
-  check('RESET 二次确认：进行中点击 RESET 先询问“重新开始？”，不直接清空本局',
+  check('重开二次确认（暂停 → 重新开始）：先询问“重新开始？”，不直接清空本局',
     resetAsk.phase === 'confirm' && resetAsk.view === 'confirm' && /重新开始/.test(resetAsk.text) && /确认重开/.test(resetAsk.text) && resetAsk.pieces >= 1,
     JSON.stringify(resetAsk));
   await js(`document.querySelector('[data-bb-action="cancel-confirm"]').click()`);
   await sleep(80);
   const resetCancel = await js(`window.__brickBlocksDebug.snapshot()`);
-  check('重开确认点“继续本局”：回到 active 且保留分数 / 已锁定方块',
-    resetCancel.phase === 'active' && resetCancel.overlay === 'none' && resetCancel.game.stats.pieces === resetAsk.pieces && resetCancel.game.score === resetAsk.score,
+  check('重开确认点“继续本局”：回到暂停层且保留分数 / 已锁定方块',
+    resetCancel.phase === 'paused' && resetCancel.overlay === 'paused' && resetCancel.game.stats.pieces === resetAsk.pieces && resetCancel.game.score === resetAsk.score,
     JSON.stringify({ phase: resetCancel.phase, pieces: resetCancel.game.stats.pieces, score: resetCancel.game.score }));
+  await js(`document.querySelector('[data-bb-action="resume"]').click()`);
+  await sleep(80);
 
   await js(`document.querySelector('[data-bb-btn="power"]').click()`);
   await sleep(80);

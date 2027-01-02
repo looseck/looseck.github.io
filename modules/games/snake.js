@@ -128,7 +128,6 @@ const TEMPLATE = `
           <button type="button" class="brick-key brick-key--fn" id="mod-snake-power" data-snake-btn="power" aria-label="ON/OFF 开始或结束本局"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">ON/OFF</span></button>
           <button type="button" class="brick-key brick-key--fn" id="mod-snake-pause-button" data-snake-btn="pause" aria-label="S/P 暂停" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">S/P</span></button>
           <button type="button" class="brick-key brick-key--fn" id="mod-snake-sound" data-snake-btn="sound" aria-label="SOUND 关闭按键音效" aria-pressed="true"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">SOUND</span></button>
-          <button type="button" class="brick-key brick-key--fn" id="mod-snake-reset" data-snake-btn="reset" aria-label="RESET 重开本局" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">RESET</span></button>
         </div>
         <div class="brick-shell__controls">
           <div class="brick-shell__dpad" role="group" aria-label="实体方向键">
@@ -188,7 +187,6 @@ export function mount(container) {
     powerButton: $('#mod-snake-power'),
     pauseButton: $('#mod-snake-pause-button'),
     soundButton: $('#mod-snake-sound'),
-    resetButton: $('#mod-snake-reset'),
     goButton: $('#mod-snake-go'),
     directionButtons: Array.from(container.querySelectorAll('[data-snake-dir]')),
     announcement: $('#mod-snake-announcement')
@@ -293,7 +291,6 @@ export function mount(container) {
     elements.powerButton.addEventListener('click', handlePowerClick, { signal });
     elements.pauseButton.addEventListener('click', togglePause, { signal });
     elements.soundButton.addEventListener('click', toggleSound, { signal });
-    elements.resetButton.addEventListener('click', handleResetClick, { signal });
     elements.goButton.addEventListener('click', handleGoClick, { signal });
     elements.overlay.addEventListener('click', handleOverlayClick, { signal });
     syncSoundUI();
@@ -344,16 +341,6 @@ export function mount(container) {
     }
     audio.play('key');
     openConfirm('power');
-  }
-
-  function handleResetClick() {
-    if (state === 'idle' || confirmKind) return;
-    if (state === 'over') {
-      startGame();
-      return;
-    }
-    audio.play('key');
-    openConfirm('reset');
   }
 
   function handleGoClick() {
@@ -732,7 +719,9 @@ export function mount(container) {
   }
 
   function toggleSound() {
-    soundOn = !soundOn;
+    const turningOn = !soundOn;
+    if (!turningOn) audio.play('key');
+    soundOn = turningOn;
     audio.setMuted(!soundOn);
     writeJSON(SOUND_KEY, soundOn);
     syncSoundUI();
@@ -1315,7 +1304,6 @@ export function mount(container) {
       state === 'paused' ? 'S/P 继续' : 'S/P 暂停'
     );
     elements.pauseButton.classList.toggle('is-active', state === 'paused');
-    elements.resetButton.disabled = state === 'idle' || Boolean(confirmKind);
     elements.goButton.disabled = isRunning || Boolean(confirmKind);
     elements.goButton.setAttribute(
       'aria-label',

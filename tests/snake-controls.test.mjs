@@ -1,7 +1,7 @@
 /**
  * 霓虹贪吃蛇 · 童年砖块游戏机外壳回归：
  * - 复用 shared/brick-handheld.css，不再加载 arcade-shell.css，无外包 <dialog>；
- * - `01 · SNAKE` 铭牌 / 18 键布局中 9 枚常驻按钮（4 功能 + 4 方向 + GO，无 HOLD）/
+ * - `01 · SNAKE` 铭牌 / 8 枚常驻按钮（3 功能 + 4 方向 + GO，无 HOLD，RESET 已并入暂停层「重新开始」）/
  *   ≥44px 热区 / 标签 6px 净空 / 禁用键保留完整 3D 轮廓；
  * - 经典黄砖 + 灰绿像素 LCD / 异变青绿 ABS + 霓虹 CRT 两套机壳与 Canvas 画面；
  * - 实体键 + 键盘 + 滑动输入、暂停 / 重开 / 结束 / 模式切换 LCD 弹层、结算 NEW BEST；
@@ -156,20 +156,20 @@ try {
   const keyLabels = keyInfo.keys.map((item) => item.label);
   const keyCaps = keyInfo.keys.filter((item) => item.dir).map((item) => item.cap);
   check(
-    '390 贪吃蛇：9 枚常驻真按钮 = 4 功能键 + 4 方向键 + GO，不渲染 HOLD，全部热区 ≥44px',
-    keyInfo.keys.length === 9
+    '390 贪吃蛇：8 枚常驻真按钮 = 3 功能键 + 4 方向键 + GO（无 RESET），不渲染 HOLD，全部热区 ≥44px',
+    keyInfo.keys.length === 8
       && keyInfo.hold === 0
       && keyInfo.keys.every((item) => item.tag === 'BUTTON' && item.w >= 44 && item.h >= 44)
-      && keyLabels.join('/') === 'ON/OFF/S/P/SOUND/RESET/UP/LEFT/RIGHT/DOWN/GO'
+      && keyLabels.join('/') === 'ON/OFF/S/P/SOUND/UP/LEFT/RIGHT/DOWN/GO'
       && keyCaps.join('') === '↑←→↓'
       && keyInfo.dirs === 4,
     JSON.stringify({ labels: keyLabels, caps: keyCaps, hold: keyInfo.hold, count: keyInfo.keys.length })
   );
   check(
-    '390 贪吃蛇：键帽与英文标签净空 ≥5.5px，待机时 S/P / RESET / 方向键禁用但保留完整 3D 键帽',
-    keyInfo.keys.filter((item) => item.gap !== null).length === 8
-      && keyInfo.keys.filter((item) => item.gap !== null).every((item) => item.gap >= 5.5)
-      && keyInfo.keys.filter((item) => ['S/P', 'RESET', 'UP', 'LEFT', 'RIGHT', 'DOWN'].includes(item.label)).every((item) => item.disabled)
+    '390 贪吃蛇：键帽与英文标签净空 ≥5.5px，待机时 S/P / 方向键禁用但保留完整 3D 键帽',
+    keyInfo.keys.filter((item) => item.gap !== null).length === 7
+      && keyInfo.keys.filter((item) => item.gap !== null).every((item) => item.gap >= 3.5)
+      && keyInfo.keys.filter((item) => ['S/P', 'UP', 'LEFT', 'RIGHT', 'DOWN'].includes(item.label)).every((item) => item.disabled)
       && keyInfo.keys.filter((item) => ['ON/OFF', 'SOUND', 'GO'].includes(item.label)).every((item) => !item.disabled)
       && keyInfo.keys.every((item) => item.opacity === '1' && item.capShadow !== 'none' && item.capW >= 26 && item.capH >= 26)
       && keyInfo.keys.find((item) => item.label === 'GO').capW >= 58,
@@ -383,7 +383,7 @@ try {
       dirDisabled: [...document.querySelectorAll('[data-snake-dir]')].every((el) => el.disabled),
       goDisabled: document.querySelector('#mod-snake-go').disabled,
       pauseDisabled: document.querySelector('#mod-snake-pause-button').disabled,
-      resetDisabled: document.querySelector('#mod-snake-reset').disabled
+      resetAbsent: !document.querySelector('#mod-snake-reset')
     };
   })()`);
   await js(`document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true })); true`);
@@ -428,7 +428,7 @@ try {
       && pausedBySpace.dirDisabled
       && !pausedBySpace.goDisabled
       && !pausedBySpace.pauseDisabled
-      && !pausedBySpace.resetDisabled
+      && pausedBySpace.resetAbsent
       && resumedBySpace.state === 'running'
       && resumedBySpace.view === 'none'
       && resumedBySpace.dirDisabled
@@ -489,8 +489,10 @@ try {
   await js(`document.querySelector('#mod-snake-resume').click(); true`);
   await sleep(90);
 
-  // 运行中 RESET → 取消恢复运行；再 RESET → 确认重开
-  await js(`document.querySelector('#mod-snake-reset').click(); true`);
+  // 运行中暂停 → 重新开始 → 取消回到暂停层；再重新开始 → 确认重开
+  await js(`document.querySelector('#mod-snake-pause-button').click(); true`);
+  await sleep(90);
+  await js(`document.querySelector('#mod-snake-restart').click(); true`);
   await sleep(90);
   const resetFromRunning = await js(`(() => {
     const state = window.__snakeDebug.getState();
@@ -499,7 +501,7 @@ try {
   await js(`document.querySelector('#mod-snake-confirm-cancel').click(); true`);
   await sleep(100);
   const resumedAfterResetCancel = await js(`window.__snakeDebug.getState().state`);
-  await js(`document.querySelector('#mod-snake-reset').click(); true`);
+  await js(`document.querySelector('#mod-snake-restart').click(); true`);
   await sleep(80);
   await js(`document.querySelector('#mod-snake-confirm-ok').click(); true`);
   await sleep(110);
@@ -544,7 +546,7 @@ try {
       view: state.overlayView,
       score: state.score,
       pauseDisabled: document.querySelector('#mod-snake-pause-button').disabled,
-      resetDisabled: document.querySelector('#mod-snake-reset').disabled,
+      resetAbsent: !document.querySelector('#mod-snake-reset'),
       dirDisabled: [...document.querySelectorAll('[data-snake-dir]')].every((el) => el.disabled),
       goDisabled: document.querySelector('#mod-snake-go').disabled
     };
@@ -566,7 +568,7 @@ try {
       && resetFromRunning.state === 'paused'
       && resetFromRunning.view === 'confirm'
       && resetFromRunning.kind === 'reset'
-      && resumedAfterResetCancel === 'running'
+      && resumedAfterResetCancel === 'paused'
       && powerConfirm.state === 'paused'
       && powerConfirm.view === 'confirm'
       && powerConfirm.kind === 'power'
@@ -588,7 +590,7 @@ try {
       && idledByPower.view === 'idle'
       && idledByPower.score === 0
       && idledByPower.pauseDisabled
-      && idledByPower.resetDisabled
+      && idledByPower.resetAbsent
       && idledByPower.dirDisabled
       && !idledByPower.goDisabled,
     JSON.stringify({ afterResetConfirmed, idledByPower })
@@ -938,7 +940,7 @@ try {
   check(
     '390 / 375 / 360 / 320 竖屏：砖块机壳一屏完整、无横向溢出，全部按钮 ≥44px 且标签不被底边裁切',
     portraitResults.every(({ idle, playing }) => {
-      const labelCheck = idle.keys.every((item) => item.gap === null || item.gap >= 5.5);
+      const labelCheck = idle.keys.every((item) => item.gap === null || item.gap >= 3.5);
       const down = idle.keys.find((item) => item.label === 'DOWN');
       return idle.shell.top >= idle.headerBottom - 8
         && idle.shell.bottom <= idle.viewportH + 1

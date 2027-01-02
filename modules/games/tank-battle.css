@@ -72,7 +72,7 @@
   --brick-key-big-ink: #3A0614;
 }
 
-/* ---------------- LCD 内屏：左战场 + 右状态列 + 底部状态条 ---------------- */
+/* ---------------- LCD 内屏：顶部横排 HUD + 竖版战场（16×24 铺满）+ 底部状态条 ---------------- */
 .mt-lcd {
   position: relative;
   width: 100%;
@@ -80,9 +80,9 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px;
-  grid-template-rows: minmax(0, 1fr) auto;
-  column-gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 0;
   row-gap: 3px;
   padding: 4px;
   overflow: hidden;
@@ -127,7 +127,7 @@
 .mt-lcd.has-overlay .mt-status { visibility: hidden; }
 .mt-lcd.has-overlay::after { opacity: 0.35; }
 
-/* ---------------- 左栏战场 ---------------- */
+/* ---------------- 中央竖版战场 ---------------- */
 .mt-field {
   position: relative;
   z-index: 1;
@@ -175,43 +175,47 @@
   image-rendering: crisp-edges;
 }
 
-/* ---------------- 右栏状态列 ---------------- */
+/* ---------------- 顶部横排 HUD ---------------- */
 .mt-hud {
   position: relative;
   z-index: 2;
   margin: 0;
-  padding: 2px 0 2px 5px;
+  padding: 0 1px 3px;
   min-width: 0;
-  min-height: 0;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  border-left: 2px solid currentColor;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3px;
+  border-bottom: 2px solid currentColor;
   overflow: hidden;
 }
 .mt-hud-item {
   min-width: 0;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 1px;
 }
 .mt-hud-item dt {
-  font-size: 6px;
+  font-size: 5.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   opacity: 0.72;
   white-space: nowrap;
 }
 .mt-hud-item dd {
   margin: 0;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.mt-hud-item--primary dd { font-size: 13px; }
+.mt-hud-item--primary dd { font-size: 11px; }
+.mt-hud-item--energy { flex: 0 0 auto; }
 .mt-lcd[data-mt-mode="overclock"] .mt-hud-item--primary dd {
   color: #FFCC33;
   text-shadow: 0 0 7px rgba(255, 204, 51, 0.45);
@@ -223,13 +227,13 @@
 .mt-energy {
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 11px;
+  gap: 1px;
+  height: 10px;
 }
 .mt-hud-item .mt-energy i {
   display: block;
-  width: 8px;
-  height: 11px;
+  width: 6px;
+  height: 10px;
   border: 1px solid currentColor;
   background: transparent;
 }
@@ -568,13 +572,13 @@
   .mod-tank-root .brick-shell__bezel { padding: 3px; }
   .mod-tank-root .brick-shell__bezel-inner { padding: 2px; }
   .mod-tank-root .brick-shell__hinge { height: 8px; margin-top: 3px; margin-bottom: 2px; }
-  .mt-lcd { grid-template-columns: minmax(0, 1fr) 56px; column-gap: 3px; row-gap: 2px; padding: 2px; }
-  .mt-hud { padding-left: 3px; gap: 4px; border-left-width: 1.5px; }
+  .mt-lcd { row-gap: 2px; padding: 2px; }
+  .mt-hud { padding: 0 0 2px; gap: 2px; border-bottom-width: 1.5px; }
   .mt-hud-item { gap: 1px; }
-  .mt-hud-item dt { font-size: 5.5px; }
-  .mt-hud-item dd { font-size: 11px; }
-  .mt-hud-item--primary dd { font-size: 11.5px; }
-  .mt-hud-item .mt-energy i { width: 6px; height: 9px; }
+  .mt-hud-item dt { font-size: 5px; letter-spacing: 0.02em; }
+  .mt-hud-item dd { font-size: 9px; }
+  .mt-hud-item--primary dd { font-size: 9.5px; }
+  .mt-hud-item .mt-energy i { width: 5px; height: 8px; }
   .mt-status { font-size: 6.5px; gap: 3px; min-height: 14px; }
   .mt-overlay { padding: 5px 6px; }
   .mt-overlay-inner { gap: 4px; }
@@ -589,7 +593,7 @@
 @media (max-height: 690px) {
   .mod-tank-root { min-height: 0; }
   .mt-lcd { padding: 3px; gap: 2px; }
-  .mt-hud { gap: 4px; padding-top: 1px; padding-bottom: 1px; }
+  .mt-hud { gap: 2px; padding-bottom: 2px; }
   .mt-overlay { padding: 4px 7px; }
   .mt-overlay-inner { gap: 3px; }
   .mt-overlay-title { font-size: 17px; }
@@ -610,7 +614,6 @@
     min-height: 0;
     padding: 3px 8px 6px;
   }
-  .mt-lcd { grid-template-columns: minmax(0, 1fr) 66px; }
   .mt-overlay { padding: 3px 6px; }
   .mt-overlay-inner { max-width: 280px; gap: 3px; }
   .mt-overlay-title { font-size: 16px; }
