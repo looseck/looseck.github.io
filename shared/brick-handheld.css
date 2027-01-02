@@ -1,0 +1,453 @@
+/* ==========================================================================
+   共享砖块游戏机外壳 BRICK HANDHELD SHELL
+   纯 CSS + 内联 SVG 像素砖块装饰；供 LOOSECK 经典游戏复用。
+   用法：<div class="brick-shell" data-brick-mode="classic|overclock"> ...
+   内部插槽：
+     .brick-shell__top     上半屏幕区（包含 .brick-shell__brand / .brick-shell__bezel）
+     .brick-shell__hinge   折叠铰链线
+     .brick-shell__deck    下半按键区
+   只负责黄色 ABS 机身、屏幕框、砖块装饰、按键帽和模式配色变量；
+   Canvas / HUD / 弹层由各游戏自己的样式和脚本填充。不修改 arcade-shell.css。
+   ========================================================================== */
+
+.brick-shell {
+  --brick-hi: #FFF27A;
+  --brick-main: #F5D21F;
+  --brick-shade: #C9A60A;
+  --brick-hinge: #B38E00;
+  --brick-ink: #29220A;
+  --brick-key-edge: #9E7D00;
+  --brick-lcd-bg: #B7C2A6;
+  --brick-lcd-ink: #1A241B;
+  --brick-screen-glow: rgba(41, 34, 10, 0.28);
+  --brick-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans SC", "Microsoft YaHei", monospace;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  border: 4px solid var(--brick-shade);
+  border-radius: 20px 20px 24px 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 12%, transparent 26%),
+    linear-gradient(92deg, var(--brick-hi) 0%, var(--brick-main) 18%, #F1CC15 62%, #DFBB0C 100%);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -8px 0 rgba(155, 118, 0, 0.34),
+    inset 5px 0 0 rgba(255, 255, 255, 0.16),
+    inset -5px 0 0 rgba(155, 118, 0, 0.22),
+    0 9px 0 #8B6D00,
+    0 15px 24px rgba(0, 0, 0, 0.42);
+  color: var(--brick-ink);
+  font-family: var(--brick-mono);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  isolation: isolate;
+}
+.brick-shell *,
+.brick-shell *::before,
+.brick-shell *::after { box-sizing: border-box; }
+
+.brick-shell[data-brick-mode="classic"] {
+  --brick-lcd-bg: #B7C2A6;
+  --brick-lcd-ink: #1A241B;
+  --brick-screen-glow: rgba(26, 36, 27, 0.22);
+}
+.brick-shell[data-brick-mode="overclock"] {
+  --brick-lcd-bg: #050A14;
+  --brick-lcd-ink: #E6FFFB;
+  --brick-screen-glow: rgba(168, 85, 247, 0.42);
+}
+
+/* 顶部高光条与机身底部压边 */
+.brick-shell::before {
+  content: "";
+  position: absolute;
+  left: 18px; right: 18px; top: 3px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+.brick-shell::after {
+  content: "";
+  position: absolute;
+  left: 8px; right: 8px; bottom: -4px;
+  height: 5px;
+  border-radius: 0 0 18px 18px;
+  background: #8B6D00;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---------------- 上半屏幕区 ---------------- */
+.brick-shell__top {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 28px 2px;
+}
+.brick-shell__brand {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--brick-ink);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+.brick-shell__brand::before,
+.brick-shell__brand::after {
+  content: "";
+  width: 20px;
+  height: 5px;
+  border-top: 3px solid var(--brick-ink);
+  border-bottom: 3px solid var(--brick-ink);
+  opacity: 0.8;
+}
+
+/* 两侧像素砖块装饰：内联 SVG 平铺，无外部图片 */
+.brick-shell__side {
+  position: absolute;
+  top: 28px;
+  bottom: 8px;
+  width: 22px;
+  pointer-events: none;
+  opacity: 0.9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%2329220A' stroke-width='2.2' stroke-linejoin='miter'%3E%3Crect x='2' y='2' width='7' height='7'/%3E%3Crect x='17' y='2' width='7' height='7'/%3E%3Crect x='9.5' y='9.5' width='7' height='7'/%3E%3Crect x='2' y='17' width='7' height='7'/%3E%3Crect x='17' y='17' width='7' height='7'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 22px 22px;
+  background-position: center top;
+}
+.brick-shell__side--left { left: 3px; }
+.brick-shell__side--right { right: 3px; }
+
+/* 黑线丝印屏框 + 内凹黑色屏幕槽 */
+.brick-shell__bezel {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 6px;
+  display: flex;
+  border: 3px solid var(--brick-ink);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.18),
+    0 2px 0 rgba(255, 255, 255, 0.25);
+}
+.brick-shell__bezel-inner {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px;
+  display: flex;
+  border-radius: 5px;
+  background: #0B0E0C;
+  box-shadow:
+    inset 0 5px 9px rgba(0, 0, 0, 0.92),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.08),
+    0 2px 0 rgba(255, 255, 255, 0.22);
+}
+.brick-shell__screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--brick-lcd-bg);
+  color: var(--brick-lcd-ink);
+  box-shadow: inset 0 0 18px var(--brick-screen-glow);
+}
+
+/* ---------------- 铰链折叠线 ---------------- */
+.brick-shell__hinge {
+  flex: 0 0 auto;
+  height: 14px;
+  margin: 6px -12px 4px;
+  border-top: 3px solid var(--brick-ink);
+  border-bottom: 3px solid var(--brick-ink);
+  background:
+    linear-gradient(180deg, #FBE56B 0%, #E9C516 32%, #B38E00 52%, #D9B30D 70%, #F3D028 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(120, 92, 0, 0.35);
+}
+
+/* ---------------- 下半按键区 ---------------- */
+.brick-shell__deck {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  padding-top: 2px;
+}
+.brick-shell__functions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  align-items: start;
+}
+.brick-shell__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 6px;
+}
+.brick-shell__dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 44px);
+  align-items: center;
+  justify-items: center;
+  flex: 0 0 auto;
+}
+.brick-shell__dpad > :nth-child(1) { grid-column: 2; grid-row: 1; }
+.brick-shell__dpad > :nth-child(2) { grid-column: 1; grid-row: 2; }
+.brick-shell__cross { grid-column: 2; grid-row: 2; width: 18px; height: 18px; position: relative; opacity: 0.85; }
+.brick-shell__cross::before,
+.brick-shell__cross::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  background: var(--brick-ink);
+  transform: translate(-50%, -50%);
+}
+.brick-shell__cross::before { width: 18px; height: 3px; }
+.brick-shell__cross::after { width: 3px; height: 18px; }
+.brick-shell__dpad > :nth-child(4) { grid-column: 3; grid-row: 2; }
+.brick-shell__dpad > :nth-child(5) { grid-column: 2; grid-row: 3; }
+.brick-shell__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+/* ---------------- 按键：真 <button>，塑料圆键帽，按下 4px 下沉 ---------------- */
+.brick-key {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--brick-ink);
+  font-family: var(--brick-mono);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.brick-key:focus-visible { outline: 3px solid #1B5BFF; outline-offset: 1px; }
+.brick-key__cap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--brick-key-edge);
+  background:
+    radial-gradient(circle at 36% 28%, #FFF9B0 0%, #FBE23E 34%, #F1CB12 68%, #CFA707 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -2px 0 rgba(150, 112, 0, 0.35),
+    0 4px 0 #8E6F00,
+    0 6px 7px rgba(74, 54, 0, 0.28);
+  color: var(--brick-ink);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  transition: transform 70ms ease, box-shadow 70ms ease;
+}
+.brick-key__label {
+  flex: 0 0 auto;
+  color: var(--brick-ink);
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.brick-key:active .brick-key__cap,
+.brick-key.is-pressed .brick-key__cap {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(150, 112, 0, 0.35),
+    0 0 0 #8E6F00,
+    0 2px 2px rgba(74, 54, 0, 0.22);
+}
+.brick-key:disabled,
+.brick-key[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.46;
+  filter: saturate(0.45);
+}
+.brick-key:disabled .brick-key__cap,
+.brick-key[aria-disabled="true"] .brick-key__cap { box-shadow: none; transform: none; }
+
+.brick-key--fn .brick-key__cap { width: 27px; height: 27px; }
+.brick-key--round .brick-key__cap {
+  width: 42px;
+  height: 42px;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.brick-key--big .brick-key__cap {
+  width: 64px;
+  height: 64px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  border-width: 3px;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -3px 0 rgba(150, 112, 0, 0.35),
+    0 5px 0 #8E6F00,
+    0 8px 10px rgba(74, 54, 0, 0.3);
+}
+.brick-key--big:active .brick-key__cap,
+.brick-key--big.is-pressed .brick-key__cap {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(150, 112, 0, 0.35),
+    0 1px 0 #8E6F00,
+    0 2px 3px rgba(74, 54, 0, 0.22);
+}
+.brick-key--hold .brick-key__cap { width: 36px; height: 24px; border-radius: 10px; font-size: 9px; }
+.brick-key--hold .brick-key__cap::after { content: "HOLD"; }
+.brick-key--hold .brick-key__label { display: none; }
+
+/* ---------------- 机身底部丝印 ---------------- */
+.brick-shell__print {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 1px 10px 0;
+  color: var(--brick-ink);
+  line-height: 1;
+}
+.brick-shell__print-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+}
+.brick-shell__print-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+}
+.brick-shell__print-sub {
+  align-self: flex-end;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.brick-shell__print-side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 1px;
+}
+.brick-shell__mascot { width: 28px; height: 22px; flex: 0 0 auto; display: block; }
+.brick-shell__print-code { font-size: 8px; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; }
+
+/* ---------------- 响应式：矮竖屏 / 极窄屏 / 横屏 ---------------- */
+@media (max-height: 690px) {
+  .brick-shell__print { display: none; }
+  .brick-shell__bezel { padding: 5px; }
+  .brick-shell__bezel-inner { padding: 3px; }
+  .brick-shell__hinge { height: 11px; margin-top: 4px; margin-bottom: 2px; }
+  .brick-shell__top { padding-top: 7px; }
+  .brick-shell__side { top: 25px; width: 22px; background-size: 22px 22px; }
+}
+@media (max-width: 350px) {
+  .brick-shell { padding: 8px 9px 6px; border-radius: 17px 17px 20px 20px; }
+  .brick-shell__top { padding-left: 24px; padding-right: 24px; }
+  .brick-shell__side { width: 20px; background-size: 20px 20px; left: 2px; right: 2px; }
+  .brick-shell__hinge { margin-left: -9px; margin-right: -9px; height: 10px; }
+  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .brick-key--big .brick-key__cap { width: 58px; height: 58px; }
+  .brick-key--round .brick-key__cap { width: 40px; height: 40px; }
+  .brick-key__label { font-size: 6.5px; }
+  .brick-shell__brand { font-size: 11px; margin-bottom: 2px; }
+  .brick-shell__brand::before, .brick-shell__brand::after { width: 14px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .brick-shell {
+    max-width: 560px;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px 10px 7px;
+    border-radius: 18px;
+  }
+  .brick-shell__top { flex: 1 1 58%; padding: 2px 24px 2px; }
+  .brick-shell__side { top: 22px; bottom: 2px; width: 21px; background-size: 21px 21px; }
+  .brick-shell__brand { font-size: 10px; margin-bottom: 2px; }
+  .brick-shell__bezel { padding: 4px; }
+  .brick-shell__bezel-inner { padding: 2px; }
+  .brick-shell__hinge {
+    flex: 0 0 10px;
+    width: 10px;
+    height: auto;
+    margin: 2px 0;
+  }
+  .brick-shell__deck {
+    flex: 0 0 39%;
+    justify-content: center;
+    padding-top: 0;
+  }
+  .brick-shell__controls { padding: 0; gap: 2px; }
+  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .brick-key--round .brick-key__cap { width: 38px; height: 38px; font-size: 15px; }
+  .brick-key--big .brick-key__cap { width: 56px; height: 56px; }
+  .brick-key--hold .brick-key__cap { width: 34px; height: 22px; }
+  .brick-shell__print { display: none; }
+  .brick-shell__functions { gap: 0; }
+  .brick-key--fn .brick-key__cap { width: 23px; height: 23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brick-shell *,
+  .brick-shell *::before,
+  .brick-shell *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

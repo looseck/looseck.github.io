@@ -137,6 +137,18 @@ export const GAMES = [
     cover: "assets/covers/whale-eater.svg",
     coverAlt: "鲸吞万物封面：深海终端涡心中一条发光的像素大肥鱼，正吞向像素垃圾与报错弹窗",
   },
+  {
+    id: "brick-blocks",
+    title: "砖块方块",
+    summary: "钻进童年黄色砖块游戏机，在 10×20 屏幕里旋转、消行、升级；经典模式是单色点阵 LCD，异变模式升级霓虹超频、HOLD、幽灵落点与每 8 行一次的故障行入侵。",
+    tags: ["俄罗斯方块", "经典 / 异变", "纯 CSS 外壳", "键盘 / 触屏", "本地存档"],
+    status: "available",
+    featured: true,
+    order: 12,
+    accent: "#f5d21f",
+    cover: "assets/covers/brick-blocks.svg",
+    coverAlt: "砖块方块封面：童年黄色砖块游戏机，单色点阵屏幕里堆着像素方块",
+  },
 ];
 
 export const TOOLS = [
