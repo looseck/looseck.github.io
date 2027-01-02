@@ -2,7 +2,7 @@
 
 01-01 起，霓虹系列老游戏使用一套共享的「街机机柜」骨架：整个游戏模块不是一张通用毛玻璃圆角卡片，而是一台由厚机壳板、内凹读数窗、霓虹 CRT 屏窗和立体键帽拼起来的街机。外壳本身不含任何玩法代码，只提供 CSS 原语，各游戏仍用自己的 `modules/games/<id>.css` 覆写尺寸与主题。
 
-> 当前状态：**2027-01-02 起已无游戏使用 `shared/arcade-shell.css`**（`app.js` 的 `ARCADE_CABINET_GAMES` 为空集合），本文件转为历史留档。霓虹 2048 迁到 2014 简洁网页风（[`number-merge-web-design.md`](number-merge-web-design.md)）、霓虹数独迁到报纸谜题版面风（[`sudoku-print-design.md`](sudoku-print-design.md)），霓虹贪吃蛇迁到共享砖块游戏机外壳 `shared/brick-handheld.css`（[`snake-brick-shell-design.md`](snake-brick-shell-design.md)）。空当接龙暂不套整副机壳。
+> 当前状态：**2027-01-02 起已无游戏使用 `shared/arcade-shell.css`**（`app.js` 的 `ARCADE_CABINET_GAMES` 为空集合），本文件转为历史留档。霓虹 2048 迁到 2014 简洁网页风（[`number-merge-web-design.md`](number-merge-web-design.md)）、霓虹数独迁到报纸谜题版面风（[`sudoku-print-design.md`](sudoku-print-design.md)），贪吃蛇迁到共享砖块游戏机外壳 `shared/brick-handheld.css`（[`snake-brick-shell-design.md`](snake-brick-shell-design.md)）。空当接龙暂不套整副机壳。
 
 ## 1. 文件与加载
 

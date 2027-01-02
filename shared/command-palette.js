@@ -35,7 +35,7 @@ const NAV_ITEMS = Object.freeze([
     type: 'nav',
     badge: 'NAV',
     title: '游戏大厅',
-    subtitle: '霓虹贪吃蛇与霓虹 2048',
+    subtitle: '贪吃蛇与霓虹 2048',
     hash: '#arcade',
     keywords: 'arcade game games 游戏 游戏大厅 小游戏',
     accent: '#64e7ff'

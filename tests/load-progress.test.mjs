@@ -382,7 +382,7 @@ try {
   await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '空当接龙'`, 5000);
   await sleep(240);
   await js(`location.hash = '#game/snake'; true`);
-  await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '霓虹贪吃蛇'`, 5000);
+  await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '贪吃蛇'`, 5000);
   await sleep(260);
   const switched = await js(`(() => {
     const all = [...document.querySelectorAll('.los-load-progress')];
@@ -395,7 +395,7 @@ try {
   const afterSwitch = await js(`({ loader: Boolean(document.querySelector('.los-load-progress')), busy: document.querySelector('.detail-mount')?.getAttribute('aria-busy'), snake: Boolean(document.querySelector('.mod-snake-root')), freecell: Boolean(document.querySelector('.mod-freecell-root')) })`);
   check(
     '加载中切换游戏：旧进度实例销毁、只保留新游戏一个进度条并重新起算，最终只挂载目标模块',
-    switched.count === 1 && switched.title === '霓虹贪吃蛇' && switched.pct < 72 && switched.busyHosts === 1 && switched.overflow <= 1
+    switched.count === 1 && switched.title === '贪吃蛇' && switched.pct < 72 && switched.busyHosts === 1 && switched.overflow <= 1
       && snakeMounted && afterSwitch.loader === false && afterSwitch.busy === null && afterSwitch.snake === true && afterSwitch.freecell === false,
     JSON.stringify({ switched, afterSwitch })
   );

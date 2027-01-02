@@ -2,7 +2,7 @@ import { createAudio } from './snake-audio.js';
 import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
 export const id = 'snake';
-export const title = '霓虹贪吃蛇';
+export const title = '贪吃蛇';
 export const status = 'available';
 
 const GRID_SIZE = 20;

@@ -3,6 +3,7 @@
  * 左战场 11 列 × 24 行空旷点阵区，无砖墙 / 无基地 / 无固定地图：
  * 随机刷怪 → 5 波 → BOSS → 进入下一轮循环，难度递增；战场随机掉落 6 种道具。
  * 经典 / 异变共用同一套规则，异变是高压变体（更快、同屏更多、道具更多、BOSS 半血狂暴）。
+ * 敌方基础节奏整体放缓（移动 195ms / 敌弹 70ms / 开火 1950ms / 首刷 800ms / 间隔 1350ms），首波更友好。
  */
 
 export const COLS = 11;
@@ -24,9 +25,9 @@ export const PLAYER_SPAWN = Object.freeze({ x: 4, y: 22 });
 export const MAX_WAVE = 5;
 export const WAVE_TOTALS = Object.freeze([8, 10, 12, 14, 16]);
 export const WAVE_ACTIVE = Object.freeze([3, 3, 4, 4, 4]);
-export const WAVE_SPEED_MUL = Object.freeze([1, 1.1, 1.2, 1.3, 1.4]);
+export const WAVE_SPEED_MUL = Object.freeze([1, 1.07, 1.14, 1.21, 1.28]);
 export const WAVE_FIRE_MUL = Object.freeze([1, 0.92, 0.85, 0.78, 0.7]);
-export const ROUND_SPEED_STEP = 0.08;
+export const ROUND_SPEED_STEP = 0.06;
 export const ROUND_FIRE_STEP = 0.06;
 export const BOSS_HP_BASE = Object.freeze({ classic: 24, mutant: 36 });
 export const BOSS_HP_PER_ROUND = 6;
@@ -41,18 +42,18 @@ export const PLAYER_BULLETS_CLASSIC = 2;
 export const PLAYER_BULLETS_MUTANT = 3;
 export const RESPAWN_INVULN_MS = 1500;
 
-export const ENEMY_MOVE_MS = 170;
-export const ENEMY_FIRE_BASE_MS = 1700;
-export const ENEMY_BULLET_MS = 60;
-export const ENEMY_SPAWN_INTERVAL_MS = 1250;
-export const ENEMY_SPAWN_FIRST_MS = 500;
+export const ENEMY_MOVE_MS = 195;
+export const ENEMY_FIRE_BASE_MS = 1950;
+export const ENEMY_BULLET_MS = 70;
+export const ENEMY_SPAWN_INTERVAL_MS = 1350;
+export const ENEMY_SPAWN_FIRST_MS = 800;
 
 export const BOSS_WARN_MS = 1200;
 export const WAVE_BREAK_MS = 800;
 export const ROUND_BREAK_MS = 1400;
 export const BANNER_MS = 800;
-export const BOSS_FIRE_MS = Object.freeze({ classic: 1500, mutant: 1350 });
-export const BOSS_MOVE_MS = Object.freeze({ classic: 140, mutant: 110 });
+export const BOSS_FIRE_MS = Object.freeze({ classic: 1750, mutant: 1600 });
+export const BOSS_MOVE_MS = Object.freeze({ classic: 160, mutant: 130 });
 export const BOSS_TRACK_BULLET_MS = 28;
 export const BOMB_BOSS_DAMAGE = 6;
 

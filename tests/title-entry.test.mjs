@@ -153,7 +153,7 @@ try {
     return { label: heading?.getAttribute('aria-label') || '', view: document.body.dataset.view };
   })()`);
   entryChecks('进入游戏详情（动态标题）', gameEntry, 7, -14);
-  check('详情动态标题内容正确', gameInfo.view === 'game' && gameInfo.label === '霓虹贪吃蛇', JSON.stringify(gameInfo));
+  check('详情动态标题内容正确', gameInfo.view === 'game' && gameInfo.label === '贪吃蛇', JSON.stringify(gameInfo));
 
   before = await countSamples('gallery-title');
   await js(`location.hash = '#gallery'`);

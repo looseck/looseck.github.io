@@ -48,11 +48,13 @@ try {
 
     const g2 = core.createGame({ mode: 'classic', rng: core.createRng(3) });
     core.drainEvents(g2);
-    core.step(g2, 500, {});
-    check('500ms 后刷出第一辆随机敌坦克（spawnedThisWave=1，待刷 7，从顶部随机列入场）',
-      g2.spawnedThisWave === 1 && g2.enemies.length === 1 && core.remainingToSpawn(g2) === 7
+    core.step(g2, core.ENEMY_SPAWN_FIRST_MS - 1, {});
+    const beforeFirst = g2.spawnedThisWave;
+    core.step(g2, 1, {});
+    check('开局 800ms 后刷出第一辆随机敌坦克（799ms 尚未刷怪；800ms 时 spawnedThisWave=1，待刷 7，从顶部随机列入场）',
+      beforeFirst === 0 && g2.spawnedThisWave === 1 && g2.enemies.length === 1 && core.remainingToSpawn(g2) === 7
         && g2.enemies[0].x >= 0 && g2.enemies[0].x <= core.COLS - 2 && g2.enemies[0].y >= 0 && g2.enemies[0].y <= 3 && ['A', 'B', 'C'].includes(g2.enemies[0].type),
-      j({ spawned: g2.spawnedThisWave, enemies: g2.enemies }));
+      j({ beforeFirst, spawned: g2.spawnedThisWave, enemies: g2.enemies }));
     for (let i = 0; i < 200; i += 1) core.step(g2, 16, {});
     check('经典第 1 波同屏上限 3 辆：持续刷怪不突破同屏上限，总数仍不超过 8',
       core.activeEnemyCount(g2) <= 3 && g2.spawnedThisWave <= 8 && core.getActiveMax(g2) === 3,
@@ -60,6 +62,13 @@ try {
 
     const gc = core.createGame({ mode: 'classic', rng: core.createRng(5) });
     const gm = core.createGame({ mode: 'mutant', rng: core.createRng(5) });
+    check('初始敌方节奏已放缓：经典第 1 波敌移动 195ms / 敌弹 70ms / 开火间隔 1950ms / 首刷 800ms / 刷怪间隔 1350ms；异变同比例仍更快',
+      core.ENEMY_MOVE_MS === 195 && core.ENEMY_BULLET_MS === 70 && core.ENEMY_FIRE_BASE_MS === 1950
+        && core.ENEMY_SPAWN_FIRST_MS === 800 && core.ENEMY_SPAWN_INTERVAL_MS === 1350
+        && Math.abs(core.getEnemyMoveMs(gc) - 195) < 0.001 && Math.abs(core.getEnemyFireInterval(gc) - 1950) < 0.001
+        && core.getEnemyMoveMs(gm) < core.getEnemyMoveMs(gc) && core.BOSS_MOVE_MS.classic === 160 && core.BOSS_FIRE_MS.classic === 1750,
+      j({ move: core.getEnemyMoveMs(gc), mutantMove: core.getEnemyMoveMs(gm), fire: core.getEnemyFireInterval(gc), bullet: core.getEnemyBulletMs(gc), first: core.ENEMY_SPAWN_FIRST_MS }));
+
     check('异变高压：同屏上限 4、敌速 ×1.25、敌弹更快 ×1.25、玩家子弹上限 3、得分 ×1.5',
       core.getActiveMax(gm) === 4 && core.getActiveMax(gc) === 3
         && approx(core.getEnemyMoveMs(gc) / core.getEnemyMoveMs(gm), 1.25, 0.001)

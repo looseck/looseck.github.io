@@ -48,7 +48,7 @@ shared/
   command-palette.js           全局命令面板：导航 / 游戏 / 工具 / 小工具舱与乱数游艺厅子工具 / 立绘角色搜索、键盘操作与懒加载立绘索引
 modules/
   games/
-    snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
+    snake.js / snake.css       贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
     tank-battle.js / tank-battle-core.js / tank-battle-audio.js / tank-battle.css  坦克大战（砖块游戏机第十三款：砖块机 9999 in 1 玩法，左 11×24 空战场 + 右 5 列状态面板，5 波后打 BOSS 无限循环，6 种道具，经典单色点阵 / 异变霓虹发光坦克、Web Audio 音效）
     number-merge.js / .css     2048 · 2014 简洁网页风（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
     freecell.js / .css         空当接龙（Windows 95 经典窗口风：灰立体窗口 + 海军蓝标题栏 + 绿毛毡 #008000，异变深绿黑毛毡 #00160d + 亮绿 #00ff00；8 列 + 4 空槽 + 4 回收位、点选移牌、撤销一步、换牌确认、安全自动收牌、每日同牌、手机今日牌局胶囊、异变超频搬运）

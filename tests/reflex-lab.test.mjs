@@ -779,7 +779,7 @@ try {
     primary: document.querySelector('[data-reaction-primary]').textContent.trim()
   }))()`);
   check('游戏切换确认：react-lab 通过 suspend() 暂停当前轮供确认框展示',
-    globalDialog.open && globalDialog.target === '霓虹贪吃蛇'
+    globalDialog.open && globalDialog.target === '贪吃蛇'
       && globalDialog.state === 'suspended' && globalDialog.primary === '已暂停',
     JSON.stringify(globalDialog));
   await click('#game-switch-confirm [data-game-confirm-cancel]');
@@ -792,7 +792,7 @@ try {
   await click('#game-switch-confirm [data-game-confirm-accept]');
   await waitFor(`location.hash === '#game/snake' && !document.querySelector('.mod-reflex-root')`, 2500);
   const switchedAway = await js(`(() => ({ hash: location.hash, title: document.querySelector('.detail-title')?.textContent.trim(), reflex: Boolean(document.querySelector('.mod-reflex-root')) }))()`);
-  check('确认切换游戏：离开后模块清理，导航到霓虹贪吃蛇', switchedAway.hash === '#game/snake' && Boolean(switchedAway.title) && switchedAway.title.startsWith('霓虹贪吃蛇') && switchedAway.reflex === false, JSON.stringify(switchedAway));
+  check('确认切换游戏：离开后模块清理，导航到贪吃蛇', switchedAway.hash === '#game/snake' && Boolean(switchedAway.title) && switchedAway.title.startsWith('贪吃蛇') && switchedAway.reflex === false, JSON.stringify(switchedAway));
   await t.goto('game/reflex-lab', 700);
   await mountReady();
   check('重新进入神经反应实验室可正常挂载且无残留状态', await js(`Boolean(document.querySelector('.mod-reflex-root')) && ['idle'].includes(document.querySelector('[data-stimulus]').dataset.state)`));

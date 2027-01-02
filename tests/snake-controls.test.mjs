@@ -1,5 +1,5 @@
 /**
- * 霓虹贪吃蛇 · 童年砖块游戏机外壳回归：
+ * 贪吃蛇 · 童年砖块游戏机外壳回归：
  * - 复用 shared/brick-handheld.css，不再加载 arcade-shell.css，无外包 <dialog>；
  * - `01 · SNAKE` 铭牌 / 8 枚常驻按钮（3 功能 + 4 方向 + GO，无 HOLD，RESET 已并入暂停层「重新开始」）/
  *   ≥44px 热区 / 标签 6px 净空 / 禁用键保留完整 3D 轮廓；

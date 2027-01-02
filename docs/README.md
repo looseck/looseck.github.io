@@ -13,7 +13,7 @@
 | [games.md](games.md) | 小游戏：贪吃蛇、2048、空当接龙、数独（报纸谜题版面风，经典 / 对角线数独）、神经反应实验室（反应测试 / 舒尔特方格）、吴一把、猫令如山（九夜厨房守夜）、糖豆玩具枪（像素糖果双摇杆无限肉鸽射击，8 枪随机开局 / 4 大招 / 49 张补给卡（含 7 张元素与配套卡）与 5 条羁绊 / 爆燃·脆化感电·融化元素反应与内置冷却 / 泡泡糖枪直击+范围爆炸 / 7 页签图鉴含 7 元素、19 敌 + 改造 Boss 词缀 / 天使恶魔卡上限与跳过 / 30 波后混沌暴走波 + 挑战契约 / 8bit 动态强度 BGM 与独立音量 / 手机满宽舞台、横屏安全区与放大兼容模式、震动档位与低血量红光）与坦克大战（砖块游戏机外壳第十三款：砖块机 9999 in 1 玩法，左空战场 + 右 5 列状态栏、5 波后打 BOSS 循环、6 种道具，经典单色点阵 / 异变霓虹发光坦克）与游戏切换保护 |
 | [number-merge-web-design.md](number-merge-web-design.md) | 2048 迁入 2014 简洁网页风外壳（含异变第二套墨色）的确认设计文档 |
 | [sudoku-print-design.md](sudoku-print-design.md) | 数独报纸谜题版面风改造（新闻纸版面、墨线棋盘、衬线数字、异变朱红套色）的确认设计文档 |
-| [snake-brick-shell-design.md](snake-brick-shell-design.md) | 霓虹贪吃蛇迁入童年砖块游戏机外壳（`shared/brick-handheld.css`）的确认设计文档：`01 · SNAKE` 机壳、经典黄 / 异变青绿 ABS、9 枚实体键（无 HOLD + GO）、LCD 内弹层、Canvas 像素 / 霓虹双画面、响应式预算与验收清单 |
+| [snake-brick-shell-design.md](snake-brick-shell-design.md) | 贪吃蛇迁入童年砖块游戏机外壳（`shared/brick-handheld.css`）的确认设计文档：`01 · SNAKE` 机壳、经典黄 / 异变青绿 ABS、9 枚实体键（无 HOLD + GO）、LCD 内弹层、Canvas 像素 / 霓虹双画面、响应式预算与验收清单 |
 | [brick-blocks.md](brick-blocks.md) | 砖块方块（`#game/brick-blocks`）：童年黄色砖块游戏机外壳（共享 `shared/brick-handheld.css`）、经典 / 异变双模式俄罗斯方块、OVERCLOCK 超频与故障行、按键与键盘、存档与回归说明 |
 | [tank-battle-design.md](tank-battle-design.md) | 坦克大战（`#game/tank-battle`，`13 · TANK`）：砖块游戏机外壳第十三款 v3.0 重制（左 11×24 空战场 + 右 5 列状态面板、随机刷怪 5 波后打 BOSS 无限循环、6 种道具、经典单色点阵 / 异变高压场 + 霓虹发光坦克）、按键与键盘、存档与落地验收 |
 | [whale-eater.md](whale-eater.md) | 鲸吞万物（`#game/whale-eater`）：赛博深海吞噬终端，四阶段像素主角与四段进化条（门槛 30 / 96 / 192，进化后进度锁至吞掉当前 BOSS）、四只守门 BOSS（阶段解锁吞噬 / 预警入场 / 专属动作）、小垃圾 + BOSS 图鉴（悬浮详情浮层）、OVERLOAD 叠层、第四阶段吞四边像素崩坏遮罩后破防最终 BOSS、S/A/B 评级结算、单指拖动与粒子 / 震动开关、手机竖屏一屏适配、回归说明 |

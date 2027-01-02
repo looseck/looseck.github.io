@@ -1,7 +1,7 @@
 # 贪吃蛇 · 童年砖块游戏机外壳改造设计文档
 
 > 状态：已按本设计实施（2027-01-02）：`modules/games/snake.js` / `snake.css` / `app.js` / `tests/snake-controls.test.mjs` / `tests/game-modes.test.mjs` 已同步，`snake-controls` 24 项全过。
-> 目标模块：`#game/snake`（`霓虹贪吃蛇`，`GAME_01`）。
+> 目标模块：`#game/snake`（`贪吃蛇`，`GAME_01`）。
 > 复用基础：`shared/brick-handheld.css`（与《砖块方块》同一套黄色 ABS 砖块游戏机外壳）。
 
 ## 1. 改造目标
@@ -18,7 +18,7 @@
 - 不修改 20×20 网格、初始 140ms / 最低 70ms 速度、每 3 个核心升一级、每核心 10 分、最高 ×2.0 速度。
 - 不修改异变规则：每 3 个普通核心出特殊核心（6 秒）、脉冲 +30 分并缓速 2 秒、风险 +50 分并过载 5 秒、5 秒连击窗口、连击最高 ×2.0、最低有效间隔 55ms。
 - 不修改存档键：`mod-snake-best`、`mod-snake-best-mutant`、`mod-snake-mode-v1`、`mod-snake-sound-v1`。
-- 不修改站点 `id: "snake"`、标题「霓虹贪吃蛇」、卡片顺序与封面；「01 · SNAKE」只作为机壳顶部铭牌。
+- 不修改站点 `id: "snake"`、标题「贪吃蛇」、卡片顺序与封面；「01 · SNAKE」只作为机壳顶部铭牌。
 - 不影响《砖块方块》和 2048 / 数独 / 空当接龙等仍使用霓虹街机外壳的游戏。
 
 ## 3. 整体结构

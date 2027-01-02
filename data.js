@@ -7,7 +7,7 @@
 export const GAMES = [
   {
     id: "snake",
-    title: "霓虹贪吃蛇",
+    title: "贪吃蛇",
     summary: "童年黄色砖块游戏机里吞噬核心变长，避开边界和自己；经典像素 LCD，异变霓虹蛇、连击与过载。",
     tags: ["Canvas", "原生 JS", "触屏"],
     status: "available",
@@ -15,7 +15,7 @@ export const GAMES = [
     order: 1,
     accent: "#64e7ff",
     cover: "assets/covers/snake.svg",
-    coverAlt: "霓虹贪吃蛇封面：童年黄色砖块游戏机屏幕里一条黑色像素贪吃蛇正靠近像素食物，右侧是异变模式霓虹小屏",
+    coverAlt: "贪吃蛇封面：童年黄色砖块游戏机屏幕里一条黑色像素贪吃蛇正靠近像素食物，右侧是异变模式霓虹小屏",
   },
   {
     id: "number-merge",
