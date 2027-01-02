@@ -4732,18 +4732,16 @@ html.is-command-open {
   display: none;
 }
 
-/* 横屏窄宽下标签行也需要完整收进切换条：隐藏装饰性 eyebrow，把宽度留给标签与滑块 */
-@media (max-width: 900px) {
-  .detail-game-switch > .detail-game-switch__label {
-    display: none;
-  }
+/* 多款游戏（01-02 第十四款小蜜蜂上线后共 14 款）：隐藏装饰性 eyebrow，把宽度留给标签与滑块，1280 桌面 14 枚标签可完整放进 1120px 切换条 */
+.detail-game-switch > .detail-game-switch__label {
+  display: none;
 }
 
 .detail-game-switch__list {
   position: relative;
   display: flex;
   flex: 1 1 auto;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
   padding: 2px;

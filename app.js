@@ -595,7 +595,7 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
 }
 
 const GAME_SWITCH_COMPACT_LIMIT = 4;
-const GAME_SWITCH_WIDE_LIMIT = 13;
+const GAME_SWITCH_WIDE_LIMIT = 14;
 
 function renderGameSwitcher(activeId) {
   const games = sortItems(GAMES).filter((item) => item && item.status === 'available');
