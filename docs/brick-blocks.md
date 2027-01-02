@@ -11,7 +11,7 @@
 | `modules/games/brick-blocks.css` | LCD 屏内布局、经典点阵与异变扫描线、超频 / 故障预警、弹层、响应式与减弱动效 |
 | `shared/brick-handheld.css` | 共享黄色砖块游戏机外壳（纯 CSS + 内联 SVG 像素砖块平铺）：机身、屏框、折叠缝、功能键 / 方向键 / 旋转硬降键、丝印。模块只需加 `.brick-shell` 等 class，后续经典游戏可直接复用 |
 | `assets/covers/brick-blocks.svg` | 400×225 手写 SVG 封面（黄色砖块游戏机 + LCD 像素块 + BRICK BLOCKS.EXE） |
-| `tests/brick-blocks.test.mjs` | 57 项回归：核心规则、双模式、按键与键盘、确认弹层、存档、共享外壳加载、多视口布局与离场清理 |
+| `tests/brick-blocks.test.mjs` | 59 项回归：核心规则、双模式、按键与键盘、确认弹层、存档、共享外壳加载、多视口布局与离场清理 |
 
 ## 美术与外壳
 
@@ -19,7 +19,8 @@
 - 皮肤全部走 CSS 变量：机身 `--brick-body-hi/main/mid/low/edge/lip`、`--brick-hinge/ink/screen-slot`；纹饰用 `--brick-deco-pattern`（mask 图案）、`--brick-deco-color / opacity / size`，换色不换图；键帽默认 `--brick-key-hi/main/low/deep/edge/lip/ink/highlight/shade/shadow`，并支持按类型覆盖 `--brick-key-fn-* / round-* / big-* / hold-*`。默认黄色高光 `#FFF27A`、主黄 `#F5D21F`、暗部 `#C9A60A`、折叠缝 `#B38E00`、丝印 `#29220A`；经典 LCD `#B7C2A6` 灰绿点阵，异变深蓝黑 `#050A14` + 扫描线，模块只需覆盖变量即可换肤。
 - 真 `<button>` 圆键，热区 ≥44px，按下位移 4px；功能键 `ON/OFF / S/P / SOUND / RESET`，十字键为 `↑ UP / ← LEFT / → RIGHT / ↓ DOWN`，其中 `UP` 保留硬降到底动作，右侧大圆键 `ROTATE` 顺时针旋转；`HOLD` 只在异变模式显示，经典模式不渲染（隐藏），异变中当前块已 HOLD 时保留完整 3D 键帽轮廓，仅用低饱和明暗区分不可用态。
 - 按键标签与键帽之间预留 6px 净空、阴影扩散收窄，防止 `LEFT / RIGHT / DOWN / UP` 被键帽底部厚边阴影遮住；320×568 极窄屏额外压缩方向键行高与底部净空，保证 `DOWN` 不被机身底边裁切。
-- 竖屏一屏内完整显示；矮横屏 `844×390` 改为横向宽机身（`max-width: 560px`，屏幕在左、以按键区在右）以保证棋盘可玩尺寸；`prefers-reduced-motion` 下关闭动画。
+- 竖屏一屏内完整显示；矮横屏 `844×390` 改为横向宽机身（`max-width: 560px`，屏幕在左、按键区在右）以保证棋盘可玩尺寸；`prefers-reduced-motion` 下关闭动画。
+- 棋盘可玩区明确封边：10×20 Canvas 保持 1:2 居中，左右因比例产生的余量用斜纹暗底标为不可玩死区；Canvas 内侧绘制四面墙面线（经典墨色、异变青色 + 淡紫内线），方块绘制在墙面线之上避免贴墙被切，不会再让人误以为两侧还能多走一列。
 - 共享外壳与霓虹游戏用的 `shared/arcade-shell.css` 互不影响；只有打开 `brick-blocks` 时 `app.js` 才预加载 `shared/brick-handheld.css`。
 
 ## 玩法

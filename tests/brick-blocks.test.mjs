@@ -330,7 +330,15 @@ try {
       holdBtnVisible: !holdBtn.hidden && getComputedStyle(holdBtn).display !== 'none',
       scan,
       inProgress: window.__brickBlocksDebug.isInProgress(),
-      lcdClass: root.querySelector('.bb-lcd').className
+      lcdClass: root.querySelector('.bb-lcd').className,
+      gutterBg: getComputedStyle(root.querySelector('.bb-playfield')).backgroundImage,
+      boardBg: getComputedStyle(root.querySelector('.bb-board')).backgroundImage,
+      wallAlpha: (() => {
+        const c = root.querySelector('.bb-board');
+        const ctx = c.getContext('2d');
+        const dpr = c._bbDpr || 1;
+        return ctx.getImageData(Math.round(dpr * 1.9), Math.round(c.height * 0.45), 1, 1).data[3];
+      })()
     };
   })()`);
   check('经典模式开局长相：只显示 1 个 NEXT，无 HOLD / COMBO / 能量槽，无扫描线，HOLD 实体键隐藏',
@@ -339,6 +347,11 @@ try {
       && classicReady.holdDisabled === true && classicReady.holdHidden === true && classicReady.holdBtnVisible === false
       && classicReady.scan === 'none' && !classicReady.lcdClass.includes('is-overdrive'),
     JSON.stringify(classicReady));
+  check('经典棋盘边界：外侧死区为斜纹暗底、棋盘本体为实底点阵，四边墙面线已绘制',
+    /repeating-linear-gradient/.test(classicReady.gutterBg) && /radial-gradient/.test(classicReady.boardBg)
+      && classicReady.gutterBg !== classicReady.boardBg && classicReady.wallAlpha > 30,
+    JSON.stringify({ gutterBg: classicReady.gutterBg, boardBg: classicReady.boardBg, wallAlpha: classicReady.wallAlpha }));
+  await t.shot('390-对局-经典');
 
   // 真实按钮点击：左移、旋转、软降、硬降（T 方块便于验证旋转）
   await js(`window.__brickBlocksDebug.setActive('T', { x: 3, y: 0, rot: 0 })`);
@@ -448,7 +461,15 @@ try {
     return {
       extra, holdDisplay: getComputedStyle(holdBlock).display, energyDisplay: getComputedStyle(energy).display, comboDisplay: getComputedStyle(combo).display, scan,
       holdDisabled: holdBtn.disabled, holdHidden: holdBtn.hidden, holdVisible: !holdBtn.hidden && getComputedStyle(holdBtn).display !== 'none',
-      holdW: hb.width, holdH: hb.height, holdCapKey: holdBtn.className, active: s.game.active, ghostY: s.game.ghostY
+      holdW: hb.width, holdH: hb.height, holdCapKey: holdBtn.className, active: s.game.active, ghostY: s.game.ghostY,
+      gutterBg: getComputedStyle(root.querySelector('.bb-playfield')).backgroundImage,
+      boardBg: getComputedStyle(root.querySelector('.bb-board')).backgroundImage,
+      wallAlpha: (() => {
+        const c = root.querySelector('.bb-board');
+        const ctx = c.getContext('2d');
+        const dpr = c._bbDpr || 1;
+        return ctx.getImageData(Math.round(dpr * 1.9), Math.round(c.height * 0.55), 1, 1).data[3];
+      })()
     };
   })()`);
   check('异变模式开局长相：3 个 NEXT、HOLD 槽与 HOLD 实体键显示且可用、COMBO 与 OVERCLOCK 能量条可见、扫描线开启',
@@ -456,6 +477,10 @@ try {
       && variantReady.comboDisplay !== 'none' && variantReady.scan !== 'none' && variantReady.holdDisabled === false
       && variantReady.holdHidden === false && variantReady.holdVisible === true && variantReady.holdW >= 30 && variantReady.holdH >= 20 && /brick-key--hold/.test(variantReady.holdCapKey),
     JSON.stringify(variantReady));
+  check('异变棋盘边界：右侧信息栏外的左右余量是紫色斜纹死区，10×20 棋盘本体实底并带青色墙面线',
+    /repeating-linear-gradient/.test(variantReady.gutterBg) && /radial-gradient/.test(variantReady.boardBg)
+      && variantReady.gutterBg !== variantReady.boardBg && variantReady.wallAlpha > 30,
+    JSON.stringify({ gutterBg: variantReady.gutterBg, boardBg: variantReady.boardBg, wallAlpha: variantReady.wallAlpha }));
   await t.shot('390-异变-开局');
 
   // HOLD 真点击 + 落地后重置可再用；不可用时保留完整 3D 键帽，只压暗
@@ -637,7 +662,7 @@ try {
     await t.setViewport(vp.w, vp.h, { mobile: vp.mobile, touch: vp.mobile, dpr: 1 });
     await t.goto('game/brick-blocks', 180);
     await waitFor(`Boolean(window.__brickBlocksDebug)`, 8000);
-    await sleep(220);
+    await sleep(340);
     const fitIdle = await js(`(() => {
       const root = document.querySelector('.mod-brick-blocks');
       const shell = root.querySelector('.brick-shell');

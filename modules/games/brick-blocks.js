@@ -1088,6 +1088,27 @@ export function mount(container) {
     ctx.restore();
   }
 
+  function drawPlayfieldWall(ctx, w, h, cellW, variant) {
+    const lw = Math.max(1.6, Math.min(2.8, cellW * 0.11));
+    const inset = lw / 2 + 0.5;
+    ctx.save();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = variant ? 'rgba(0, 245, 212, 0.82)' : 'rgba(26, 36, 27, 0.82)';
+    if (variant) {
+      ctx.shadowColor = 'rgba(0, 245, 212, 0.55)';
+      ctx.shadowBlur = Math.max(4, cellW * 0.32);
+    }
+    ctx.strokeRect(inset, inset, Math.max(0, w - lw - 1), Math.max(0, h - lw - 1));
+    ctx.shadowBlur = 0;
+    if (variant) {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.5)';
+      const i2 = inset + 2.5;
+      ctx.strokeRect(i2, i2, Math.max(0, w - lw - 6), Math.max(0, h - lw - 6));
+    }
+    ctx.restore();
+  }
+
   function drawBoard(now) {
     const { w, h, cellW, cellH } = getBoardMetrics();
     if (!w || !h) return;
@@ -1129,6 +1150,9 @@ export function mount(container) {
       }
       ctx.restore();
     }
+
+    // 10×20 可玩区封闭墙面先画在方块下方，避免遮切贴墙方块；外侧余量由 CSS 斜纹标成不可玩暗区
+    drawPlayfieldWall(ctx, w, h, cellW, variant);
 
     // 已锁定方块
     for (let y = 0; y < core.ROWS; y++) {
@@ -1253,6 +1277,7 @@ export function mount(container) {
       ctx.fillRect(w * 0.2, h * 0.56, w * 0.7, Math.max(2, cellH * 0.34));
       ctx.restore();
     }
+
   }
 
   function drawMini(canvas, type) {

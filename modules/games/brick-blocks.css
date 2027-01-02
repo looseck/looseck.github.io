@@ -79,14 +79,38 @@
   overflow: hidden;
   z-index: 1;
 }
+/* 棋盘为了保持 10×20 的 1:2 比例居中摆放，左右余量是明确不可玩的暗区：
+   用暗纹/斜纹标出死区，棋盘本体用实底 + Canvas 墙面线封边，避免被误认成多一列 */
+.bb-lcd[data-bb-mode="classic"] .bb-playfield {
+  background:
+    repeating-linear-gradient(135deg, rgba(26, 36, 27, 0.075) 0 2px, transparent 2px 7px),
+    #AAB69A;
+}
+.bb-lcd[data-bb-mode="overclock"] .bb-playfield {
+  background:
+    repeating-linear-gradient(135deg, rgba(168, 85, 247, 0.11) 0 2px, transparent 2px 8px),
+    #02060C;
+}
 .bb-board {
   display: block;
   flex: 0 0 auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   touch-action: none;
+  border-radius: 1px;
+}
+.bb-lcd[data-bb-mode="classic"] .bb-board {
+  background-color: #B7C2A6;
+  background-image: radial-gradient(rgba(26, 36, 27, 0.12) 1px, transparent 1.1px);
+  background-size: 4px 4px;
+  box-shadow: 0 0 0 1px rgba(26, 36, 27, 0.55), 0 0 10px rgba(26, 36, 27, 0.18);
 }
 .bb-lcd[data-bb-mode="overclock"] .bb-board {
+  background:
+    radial-gradient(120% 75% at 50% 0%, rgba(74, 36, 120, 0.42) 0%, transparent 56%),
+    radial-gradient(100% 70% at 50% 100%, rgba(0, 245, 212, 0.14) 0%, transparent 60%),
+    #050A14;
+  box-shadow: 0 0 0 1px rgba(0, 245, 212, 0.28), 0 0 12px rgba(0, 245, 212, 0.14);
   filter: drop-shadow(0 0 5px rgba(0, 245, 212, 0.12));
 }
 
