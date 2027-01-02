@@ -2,14 +2,14 @@
 
 01-01 起，霓虹系列老游戏使用一套共享的「街机机柜」骨架：整个游戏模块不是一张通用毛玻璃圆角卡片，而是一台由厚机壳板、内凹读数窗、霓虹 CRT 屏窗和立体键帽拼起来的街机。外壳本身不含任何玩法代码，只提供 CSS 原语，各游戏仍用自己的 `modules/games/<id>.css` 覆写尺寸与主题。
 
-> 当前状态：**霓虹 2048（`#game/number-merge`）、霓虹数独（`#game/sudoku`）使用 `shared/arcade-shell.css`**。霓虹贪吃蛇已于 2027-01-02 迁到共享砖块游戏机外壳 `shared/brick-handheld.css`，不再加载本外壳，详见 [`snake-brick-shell-design.md`](snake-brick-shell-design.md)。空当接龙暂不套整副机壳（只在后续统一键帽 + 4px 按压）。
+> 当前状态：**仅霓虹数独（`#game/sudoku`）使用 `shared/arcade-shell.css`**。霓虹 2048 已于 2027-01-02 迁到 2014 简洁网页风（不再加载本外壳，详见 [`number-merge-web-design.md`](number-merge-web-design.md)），第 3 节与 §3 系列装配说明转为历史记录。霓虹贪吃蛇已于 2027-01-02 迁到共享砖块游戏机外壳 `shared/brick-handheld.css`，不再加载本外壳，详见 [`snake-brick-shell-design.md`](snake-brick-shell-design.md)。空当接龙暂不套整副机壳（只在后续统一键帽 + 4px 按压）。
 
 ## 1. 文件与加载
 
 | 文件 | 作用 |
 | --- | --- |
 | `shared/arcade-shell.css` | 外壳原语：tokens、机柜底、切角机壳板、内凹窗、键帽、方形状态灯 |
-| `app.js` → `ARCADE_CABINET_STYLE` / `ARCADE_CABINET_GAMES` | 进入已接入外壳的游戏时，先注入 `shared/arcade-shell.css` 再注入模块 CSS（`Promise.all([loadStyleHref(shell), loadStyleHref(moduleStyle)])`），链接顺序保证共享层在下、模块覆写在上。首页不加载；当前集合为 `number-merge` / `sudoku` |
+| `app.js` → `ARCADE_CABINET_STYLE` / `ARCADE_CABINET_GAMES` | 进入已接入外壳的游戏时，先注入 `shared/arcade-shell.css` 再注入模块 CSS（`Promise.all([loadStyleHref(shell), loadStyleHref(moduleStyle)])`），链接顺序保证共享层在下、模块覆写在上。首页不加载；当前集合仅 `sudoku` |
 | `modules/games/number-merge.css` 末尾「ARCADE CABINET SKIN (number-merge)」 | 霓虹 2048 把原语装配成数据核心机柜：芯片铭牌、四格 HUD、4×4 矩阵屏窗、键帽控制台 |
 | `modules/games/sudoku.css` 末尾机柜段 | 霓虹数独把原语装配成训练终端：锁徽章铭牌、HUD、棋盘屏窗、数字 / 动作键帽 |
 
@@ -41,7 +41,7 @@
 
 约束：纯 CSS（渐变 + `clip-path` + 一条内联 SVG），不引图片 / 字体 / 框架；不用 `backdrop-filter`、不常驻 rAF、不加大范围模糊；`prefers-reduced-motion` 下关闭灯脉冲与键帽过渡。
 
-## 3. 霓虹 2048 装配（`MERGE_2048.EXE`）
+## 3. 霓虹 2048 装配（`MERGE_2048.EXE`，01-02 已下线，留档）
 
 1. **铭牌** `.mod-number-merge-board-head.arc-plate--window.arc-marquee`：切角芯片徽章 + `MERGE_2048.EXE` + `CORE_002 // 4x4_GRID`；右侧方形状态盒（只保留方形 LED，视觉隐藏 `.mod-number-merge-status-label`，保留节点与 `aria-label`）。
 2. **HUD** `.mod-number-merge-scores…arc-hud`：四格双线分隔（SCORE / BEST 金 / MOVES / TIME）。

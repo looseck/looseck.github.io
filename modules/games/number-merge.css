@@ -1,318 +1,311 @@
 /* ==========================================================================
-   Module: number-merge (霓虹 2048)
-   Every selector and custom property in this file is scoped to .mod-number-merge-*.
+   Module: number-merge (2048 · 2014 web edition)
+   Flat warm paper web page: no cabinet, no CRT, no neon chrome.
    ========================================================================== */
 
 .mod-number-merge-root {
-  --mod-number-merge-cyan: #64e7ff;
-  --mod-number-merge-violet: #b08cff;
-  --mod-number-merge-magenta: #ff72cd;
-  --mod-number-merge-mint: #74ffd0;
-  --mod-number-merge-gold: #ffd166;
-  --mod-number-merge-text: #eef6ff;
-  --mod-number-merge-soft: #b4c2d8;
-  --mod-number-merge-muted: #8493aa;
-  --mod-number-merge-line: rgba(154, 199, 255, 0.13);
-  --mod-number-merge-panel: rgba(9, 14, 25, 0.72);
-  --mod-number-merge-font-ui: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mod-number-merge-font-mono: "Cascadia Code", "SFMono-Regular", "Consolas",
-    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace;
-  --mod-number-merge-gap: 10px;
-  --mod-number-merge-stage-pad: 10px;
-  color: var(--mod-number-merge-text);
-  font-family: var(--mod-number-merge-font-ui);
+  --nm-paper: #faf8ef;
+  --nm-ink: #776e65;
+  --nm-soft: #8f857b;
+  --nm-muted: #a69a8e;
+  --nm-board: #bbada0;
+  --nm-cell: rgba(238, 228, 218, 0.35);
+  --nm-cream: #f9f6f2;
+  --nm-btn: #8f7a66;
+  --nm-btn-hover: #7c6957;
+  --nm-btn-top: #97826d;
+  --nm-line: #e8e0d3;
+  --nm-track: #e9e0d2;
+  --nm-ghost: #e9e0d2;
+  --nm-ghost-hover: #dfd4c4;
+  --nm-veil: rgba(250, 248, 239, 0.94);
+  --nm-glow: 243, 215, 116;
+  --nm-mark-top: #f6a878;
+  --nm-mark: #f59563;
+  --nm-score-ink: #fff;
+  --nm-wild: #f59563;
+  --nm-tile-ink: #776e65;
+  --nm-t2: #eee4da;
+  --nm-t4: #ede0c8;
+  --nm-t8: #f2b179;
+  --nm-t16: #f59563;
+  --nm-t32: #f67c5f;
+  --nm-t64: #f65e3b;
+  --nm-t128: #edcf72;
+  --nm-t256: #edcc61;
+  --nm-t512: #edc850;
+  --nm-t1024: #edc53f;
+  --nm-t2048: #edc22e;
+  --nm-super: #3c3a32;
+  --nm-gap: 12px;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  color: var(--nm-ink);
+  font-family: "Clear Sans", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mutant mode = same paper sheet, second ink (warm amber). Palette only: no layout change. */
+.mod-number-merge-root[data-mode="mutant"] {
+  --nm-paper: #fbf3e6;
+  --nm-ink: #6b5b4a;
+  --nm-soft: #8a7461;
+  --nm-muted: #a08a76;
+  --nm-board: #c6a288;
+  --nm-cell: rgba(250, 242, 230, 0.36);
+  --nm-cream: #fdf7ee;
+  --nm-btn: #e08a3c;
+  --nm-btn-hover: #c9762d;
+  --nm-btn-top: #f2a35c;
+  --nm-line: #ebdcc6;
+  --nm-track: #eadfc9;
+  --nm-ghost: #eadcc4;
+  --nm-ghost-hover: #ded0b6;
+  --nm-veil: rgba(251, 243, 230, 0.94);
+  --nm-glow: 226, 83, 47;
+  --nm-mark-top: #f0834a;
+  --nm-mark: #e2532f;
+  --nm-score-ink: #fff3e2;
+  --nm-wild: #e2532f;
+  --nm-tile-ink: #6b5b4a;
+  --nm-t2: #f3e7d3;
+  --nm-t4: #eedcc0;
+  --nm-t8: #eba05f;
+  --nm-t16: #e97f45;
+  --nm-t32: #e96a3c;
+  --nm-t64: #e2532f;
+  --nm-t128: #d9452b;
+  --nm-t256: #ce3a25;
+  --nm-t512: #c23221;
+  --nm-t1024: #b82a1d;
+  --nm-t2048: #ac2419;
+  --nm-super: #4a3128;
+}
+
+.mod-number-merge-root *,
+.mod-number-merge-root *::before,
+.mod-number-merge-root *::after {
+  box-sizing: border-box;
+}
+
+.mod-number-merge-root button {
+  font: inherit;
 }
 
 .mod-number-merge-layout {
-  display: grid;
-  grid-template-columns: minmax(0, var(--mod-number-merge-board-width, 528px)) 304px;
-  gap: 16px;
-  justify-content: center;
-  align-items: start;
+  display: flex;
+  width: min(100%, var(--mod-number-merge-board-width, 520px));
+  margin: 0 auto;
+  flex-direction: column;
+  border-radius: 10px;
+  background: var(--nm-paper);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
 }
 
 .mod-number-merge-board {
-  position: relative;
   width: 100%;
   min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--mod-number-merge-line);
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(176, 140, 255, 0.11), transparent 42%),
-    radial-gradient(circle at 0% 100%, rgba(100, 231, 255, 0.07), transparent 46%),
-    linear-gradient(155deg, rgba(13, 20, 35, 0.94), rgba(5, 9, 17, 0.95));
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 16px 16px 14px;
 }
 
 .mod-number-merge-board-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 2px 2px 14px;
+  gap: 12px;
+  margin-bottom: 6px;
 }
 
 .mod-number-merge-ident {
   display: flex;
-  align-items: center;
-  gap: 12px;
   min-width: 0;
-}
-
-.mod-number-merge-ident-icon {
-  display: grid;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid rgba(176, 140, 255, 0.28);
-  border-radius: 12px;
-  color: var(--mod-number-merge-violet);
-  background:
-    radial-gradient(circle at 30% 20%, rgba(176, 140, 255, 0.18), transparent 60%),
-    rgba(6, 12, 23, 0.78);
-  box-shadow: inset 0 0 18px rgba(100, 231, 255, 0.08);
-}
-
-.mod-number-merge-ident-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.mod-number-merge-ident-copy {
-  min-width: 0;
-}
-
-.mod-number-merge-code {
-  margin: 0 0 3px;
-  overflow: hidden;
-  color: var(--mod-number-merge-muted);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  line-height: 1.55;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
+  flex-direction: column;
 }
 
 .mod-number-merge-name {
   margin: 0;
-  color: #f1f8ff;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.45;
-  white-space: nowrap;
-}
-
-.mod-number-merge-status {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-  min-height: 28px;
-  padding: 4px 10px;
-  border: 1px solid rgba(154, 199, 255, 0.16);
-  border-radius: 999px;
-  color: var(--mod-number-merge-soft);
-  background: rgba(5, 10, 19, 0.72);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.68rem;
+  color: var(--nm-ink);
+  font-size: 58px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
   line-height: 1;
-  white-space: nowrap;
 }
 
-.mod-number-merge-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mod-number-merge-cyan);
-  box-shadow: 0 0 10px rgba(100, 231, 255, 0.8);
+.mod-number-merge-intro {
+  margin: 7px 0 0;
+  color: var(--nm-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.mod-number-merge-status[data-state="idle"] {
-  color: var(--mod-number-merge-muted);
-}
-
-.mod-number-merge-status[data-state="idle"] .mod-number-merge-status-dot {
-  background: var(--mod-number-merge-muted);
-  box-shadow: none;
-}
-
-.mod-number-merge-status[data-state="active"] {
-  color: var(--mod-number-merge-cyan);
-  border-color: rgba(100, 231, 255, 0.24);
-}
-
-.mod-number-merge-status[data-state="active"] .mod-number-merge-status-dot {
-  animation: mod-number-merge-pulse 1.6s ease-in-out infinite;
-}
-
-.mod-number-merge-status[data-state="won"] {
-  color: var(--mod-number-merge-gold);
-  border-color: rgba(255, 209, 102, 0.34);
-}
-
-.mod-number-merge-status[data-state="won"] .mod-number-merge-status-dot {
-  background: var(--mod-number-merge-gold);
-  box-shadow: 0 0 12px rgba(255, 209, 102, 0.8);
-}
-
-.mod-number-merge-status[data-state="over"] {
-  color: var(--mod-number-merge-magenta);
-  border-color: rgba(255, 114, 205, 0.3);
-}
-
-.mod-number-merge-status[data-state="over"] .mod-number-merge-status-dot {
-  background: var(--mod-number-merge-magenta);
-  box-shadow: 0 0 12px rgba(255, 114, 205, 0.7);
+.mod-number-merge-intro strong {
+  color: var(--nm-ink);
+  font-weight: 800;
 }
 
 .mod-number-merge-scores {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 12px;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--mod-number-merge-line);
-  border-radius: 14px;
-  background: rgba(4, 9, 17, 0.58);
-  backdrop-filter: blur(10px);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin: 4px 0 0;
 }
 
 .mod-number-merge-score {
-  min-width: 0;
-  padding: 0.58rem 0.75rem;
-  border-right: 1px solid rgba(154, 199, 255, 0.09);
-}
-
-.mod-number-merge-score:last-child {
-  border-right: 0;
+  min-width: 78px;
+  padding: 7px 10px 8px;
+  border-radius: 6px;
+  background: var(--nm-board);
+  color: var(--nm-cream);
+  text-align: center;
 }
 
 .mod-number-merge-score-label {
   margin: 0;
-  color: var(--mod-number-merge-muted);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.13em;
-  line-height: 1.4;
+  color: #eee4da;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
 }
 
 .mod-number-merge-score-cell {
-  display: flex;
-  align-items: center;
-  min-height: 1.7rem;
-  margin: 2px 0 0;
+  margin: 3px 0 0;
 }
 
 .mod-number-merge-score-value {
   display: block;
-  width: 100%;
-  overflow: hidden;
-  color: var(--mod-number-merge-text);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: clamp(1rem, 2vw, 1.36rem);
+  color: var(--nm-score-ink);
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mod-number-merge-score--primary .mod-number-merge-score-value {
-  color: var(--mod-number-merge-cyan);
-  text-shadow: 0 0 18px rgba(100, 231, 255, 0.28);
-}
-
-.mod-number-merge-score--best .mod-number-merge-score-value {
-  color: #ffe3a1;
-}
-
-.mod-number-merge-score-value[data-digits="5"] {
-  font-size: 0.86em;
-  letter-spacing: -0.02em;
-}
-
-.mod-number-merge-score-value[data-digits="6"],
-.mod-number-merge-score-value[data-digits="7"] {
-  font-size: 0.74em;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .mod-number-merge-score-pulse {
-  animation: mod-number-merge-score-pop 220ms ease-out;
+  animation: nm-web-score-pop 160ms ease-out;
+}
+
+.mod-number-merge-score-value {
+  transition: color 160ms ease;
+}
+
+.mod-number-merge-root[data-mode="mutant"] .mod-number-merge-score-pulse .mod-number-merge-score-value {
+  color: #ffd9a8;
+}
+
+/* Mode identity badge: pure CSS, keeps the header height untouched. */
+.mod-number-merge-root[data-mode="mutant"] .mod-number-merge-name::after {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #c9762d;
+  background: #f3e2c9;
+  content: "MUTANT";
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  vertical-align: 3.1em;
+}
+
+.mod-number-merge-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 10px;
+  color: var(--nm-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.mod-number-merge-meta strong {
+  margin-left: 2px;
+  color: var(--nm-ink);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-number-merge-status {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mod-number-merge-status-dot {
+  display: none;
+}
+
+/* Toolbar: mode tabs + flat buttons, all inside the page sheet. */
+.mod-number-merge-panel--controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.mod-number-merge-panel--controls > .mod-number-merge-panel-title {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 
 .mod-number-merge-modebar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 36px;
-  padding: 4px 5px;
-  margin: 0 0 10px;
-  border: 1px solid rgba(154, 199, 255, 0.11);
-  border-radius: 12px;
-  background: rgba(4, 9, 17, 0.5);
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .mod-number-merge-mode-switch {
   position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 3px;
-  padding: 2px;
-  border: 1px solid rgba(154, 199, 255, 0.1);
-  border-radius: 9px;
-  background: rgba(3, 7, 14, 0.72);
+  display: grid;
+  width: 128px;
+  height: 44px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  border-radius: 6px;
+  background: var(--nm-track);
 }
 
 .mod-number-merge-mode-indicator {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 0;
   width: var(--mode-indicator-w, 0px);
   height: var(--mode-indicator-h, 0px);
-  overflow: hidden;
-  border: 1px solid rgba(100, 231, 255, 0.5);
-  border-radius: 7px;
-  background: linear-gradient(135deg, #d9fcff, var(--mod-number-merge-cyan));
-  box-shadow: 0 0 14px rgba(100, 231, 255, 0.17);
-  opacity: 0;
-  pointer-events: none;
+  border-radius: 5px;
+  background-color: var(--nm-btn);
+  background-image: linear-gradient(180deg, var(--nm-btn-top), var(--nm-btn));
   transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
-  transition: transform var(--motion-indicator) var(--ease-standard), width var(--motion-indicator) var(--ease-standard), height var(--motion-indicator) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard), opacity var(--motion-standard) var(--ease-standard);
-  will-change: transform;
-}
-
-.mod-number-merge-mode-indicator::before {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, #ffd6f7, #ff72cd 56%, #ffd166);
-  content: "";
-  opacity: 0;
-  transition: opacity var(--motion-standard) var(--ease-standard);
-}
-
-.mod-number-merge-mode-indicator.is-ready {
-  opacity: 1;
+  transition: transform 420ms cubic-bezier(0.22, 0.8, 0.2, 1), width 420ms cubic-bezier(0.22, 0.8, 0.2, 1), height 420ms cubic-bezier(0.22, 0.8, 0.2, 1);
+  pointer-events: none;
 }
 
 .mod-number-merge-mode-indicator.is-instant {
   transition: none;
 }
 
-.mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-indicator {
-  border-color: rgba(255, 114, 205, 0.55);
-  box-shadow: 0 0 16px rgba(255, 114, 205, 0.2);
+.mod-number-merge-mode-indicator::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--nm-mark);
+  background-image: linear-gradient(180deg, var(--nm-mark-top), var(--nm-mark));
+  content: "";
+  opacity: 0;
+  transition: opacity 240ms ease;
 }
 
 .mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-indicator::before {
@@ -322,94 +315,107 @@
 .mod-number-merge-mode-button {
   position: relative;
   z-index: 1;
-  min-height: 26px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  appearance: none;
-  color: #7f8fa5;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--nm-ink);
   background: transparent;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+  transition: color 180ms ease;
 }
 
 .mod-number-merge-mode-button[aria-pressed="true"] {
-  color: #04131c;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
+  color: var(--nm-cream);
 }
 
-.mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #1d0a1a;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.mod-number-merge-mode-button:focus-visible {
-  outline: 2px solid var(--mod-number-merge-cyan);
+.mod-number-merge-mode-button:focus-visible,
+.mod-number-merge-button:focus-visible {
+  outline: 2px solid var(--nm-ink);
   outline-offset: 2px;
 }
 
 .mod-number-merge-mode-status {
-  min-width: 0;
   overflow: hidden;
-  color: #8ea0b6;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  text-align: right;
+  color: var(--nm-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mod-number-merge-root[data-mode="mutant"] .mod-number-merge-mode-status {
-  color: #ffc4ec;
+  color: #b87447;
 }
 
-.mod-number-merge-root[data-mode="classic"] .mod-number-merge-rule--mutant {
+.mod-number-merge-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.mod-number-merge-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--nm-cream);
+  background: var(--nm-btn);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease, opacity 140ms ease;
+}
+
+.mod-number-merge-button:hover {
+  background: var(--nm-btn-hover);
+}
+
+.mod-number-merge-button:active {
+  transform: translateY(1px);
+}
+
+.mod-number-merge-button--ghost {
+  color: var(--nm-ink);
+  background: var(--nm-ghost);
+}
+
+.mod-number-merge-button--ghost:hover {
+  background: var(--nm-ghost-hover);
+}
+
+.mod-number-merge-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.mod-number-merge-button-icon {
   display: none;
 }
 
-.mod-number-merge-rule--mutant .mod-number-merge-rule-index {
-  color: #ff8ed7;
-  background: rgba(255, 114, 205, 0.06);
-  border: 1px solid rgba(255, 114, 205, 0.2);
-  border-radius: 5px;
-  padding: 1px 3px;
-}
-
+/* Board */
 .mod-number-merge-stage {
   position: relative;
-  padding: var(--mod-number-merge-stage-pad);
-  overflow: hidden;
-  border: 1px solid rgba(100, 231, 255, 0.17);
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 16% 0%, rgba(100, 231, 255, 0.1), transparent 42%),
-    radial-gradient(circle at 100% 92%, rgba(176, 140, 255, 0.12), transparent 46%),
-    linear-gradient(160deg, rgba(6, 11, 20, 0.96), rgba(2, 5, 11, 0.98));
-  box-shadow:
-    inset 0 0 0 1px rgba(100, 231, 255, 0.05),
-    inset 0 0 44px rgba(0, 0, 0, 0.34);
+  padding: 12px;
+  border-radius: 7px;
+  background: var(--nm-board);
 }
 
-.mod-number-merge-stage::before {
-  position: absolute;
-  top: 0;
-  left: 22px;
-  width: 90px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(100, 231, 255, 0.85), transparent);
-  content: "";
-  pointer-events: none;
+.mod-number-merge-stage.is-merge-pulse {
+  animation: none;
 }
 
 .mod-number-merge-grid {
@@ -428,15 +434,12 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(0, 1fr));
-  gap: var(--mod-number-merge-gap);
+  gap: var(--nm-gap);
 }
 
 .mod-number-merge-cell {
-  border: 1px solid rgba(154, 199, 255, 0.075);
-  border-radius: 12px;
-  background:
-    linear-gradient(160deg, rgba(100, 231, 255, 0.035), rgba(5, 10, 18, 0.36));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  border-radius: 4px;
+  background: var(--nm-cell);
 }
 
 .mod-number-merge-tile-layer {
@@ -449,8 +452,12 @@
   position: absolute;
   top: 0;
   left: 0;
-  transition: transform var(--motion-press) var(--ease-fast);
+  transition: transform 120ms ease-in-out;
   will-change: transform;
+}
+
+.mod-number-merge-tile--leaving {
+  opacity: 0;
 }
 
 .mod-number-merge-tile-inner {
@@ -458,224 +465,85 @@
   display: grid;
   width: 100%;
   height: 100%;
-  overflow: hidden;
   place-items: center;
-  border: 1px solid rgba(154, 199, 255, 0.24);
-  border-radius: 12px;
-  color: var(--mod-number-merge-text);
-  background: linear-gradient(155deg, rgba(19, 31, 51, 0.96), rgba(7, 12, 22, 0.98));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 6px 14px rgba(0, 0, 0, 0.24);
+  border-radius: 4px;
+  color: var(--nm-ink);
+  background: #eee4da;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.mod-number-merge-tile-inner::before {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.2), transparent 42%);
-  content: "";
-  opacity: 0.42;
-  pointer-events: none;
+.mod-number-merge-tile-inner--spawn {
+  animation: nm-web-spawn 160ms ease-out;
+}
+
+.mod-number-merge-tile-inner--merged {
+  animation: nm-web-pop 160ms ease-out;
 }
 
 .mod-number-merge-tile-value {
   position: relative;
-  z-index: 1;
   display: block;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.142);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.118);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   line-height: 1;
-  text-shadow: 0 0 14px currentColor;
 }
 
 .mod-number-merge-tile[data-digits="2"] .mod-number-merge-tile-value {
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.125);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.098);
 }
 
 .mod-number-merge-tile[data-digits="3"] .mod-number-merge-tile-value {
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.103);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.08);
 }
 
 .mod-number-merge-tile[data-digits="4"] .mod-number-merge-tile-value {
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.084);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.064);
 }
 
 .mod-number-merge-tile[data-digits="5"] .mod-number-merge-tile-value {
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.068);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.052);
 }
 
 .mod-number-merge-tile[data-digits="6"] .mod-number-merge-tile-value,
 .mod-number-merge-tile[data-digits="7"] .mod-number-merge-tile-value {
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.056);
+  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.043);
 }
 
-.mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-inner {
-  border-color: rgba(100, 231, 255, 0.26);
-  color: #a9efff;
-  background: linear-gradient(155deg, rgba(22, 53, 72, 0.94), rgba(7, 17, 29, 0.98));
-}
-
-.mod-number-merge-tile[data-value="4"] .mod-number-merge-tile-inner {
-  border-color: rgba(93, 175, 255, 0.36);
-  color: #b9e0ff;
-  background: linear-gradient(155deg, rgba(24, 61, 102, 0.95), rgba(7, 17, 35, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 20px rgba(93, 175, 255, 0.12);
-}
-
-.mod-number-merge-tile[data-value="8"] .mod-number-merge-tile-inner {
-  border-color: rgba(93, 141, 255, 0.46);
-  color: #d3e4ff;
-  background: linear-gradient(155deg, rgba(38, 61, 125, 0.96), rgba(10, 18, 46, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 22px rgba(93, 141, 255, 0.16);
-}
-
-.mod-number-merge-tile[data-value="16"] .mod-number-merge-tile-inner {
-  border-color: rgba(167, 139, 250, 0.5);
-  color: #ece2ff;
-  background: linear-gradient(155deg, rgba(66, 49, 121, 0.96), rgba(19, 13, 43, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 22px rgba(167, 139, 250, 0.18);
-}
-
-.mod-number-merge-tile[data-value="32"] .mod-number-merge-tile-inner {
-  border-color: rgba(192, 132, 252, 0.54);
-  color: #f5e3ff;
-  background: linear-gradient(155deg, rgba(88, 47, 139, 0.96), rgba(29, 13, 50, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 24px rgba(192, 132, 252, 0.2);
-}
-
-.mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 114, 205, 0.5);
-  color: #ffe2f7;
-  background: linear-gradient(155deg, rgba(112, 44, 102, 0.96), rgba(38, 14, 42, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 0 24px rgba(255, 114, 205, 0.2);
-}
-
-.mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 102, 143, 0.58);
-  color: #ffd9e4;
-  background: linear-gradient(155deg, rgba(125, 43, 76, 0.96), rgba(44, 14, 28, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 26px rgba(255, 102, 143, 0.24);
-}
-
-.mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 181, 94, 0.56);
-  color: #ffe7c2;
-  background: linear-gradient(155deg, rgba(127, 72, 26, 0.96), rgba(43, 22, 9, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 0 26px rgba(255, 181, 94, 0.24);
-}
-
-.mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 209, 102, 0.62);
-  color: #fff1b8;
-  background: linear-gradient(155deg, rgba(135, 95, 20, 0.98), rgba(46, 29, 7, 0.98));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 30px rgba(255, 209, 102, 0.28);
-}
-
-.mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-inner {
-  border-color: rgba(116, 255, 208, 0.64);
-  color: #c8fff2;
-  background: linear-gradient(155deg, rgba(13, 95, 82, 0.98), rgba(5, 38, 34, 0.98));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    0 0 32px rgba(116, 255, 208, 0.3);
-}
-
-.mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 255, 255, 0.74);
-  color: #04131c;
-  background: linear-gradient(135deg, #fff4c4 0%, #ffd166 44%, #64e7ff 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 0 28px rgba(255, 209, 102, 0.42),
-    0 0 48px rgba(100, 231, 255, 0.22);
-}
-
-.mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-value {
-  text-shadow: none;
-}
-
-.mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 255, 255, 0.66);
-  color: #1a0624;
-  background: linear-gradient(135deg, #ffd6f7 0%, #ff72cd 45%, #b08cff 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 0 30px rgba(255, 114, 205, 0.4),
-    0 0 50px rgba(176, 140, 255, 0.24);
-}
-
-.mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-value {
-  text-shadow: none;
-}
-
+.mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-inner { background: var(--nm-t2); color: var(--nm-tile-ink); }
+.mod-number-merge-tile[data-value="4"] .mod-number-merge-tile-inner { background: var(--nm-t4); color: var(--nm-tile-ink); }
+.mod-number-merge-tile[data-value="8"] .mod-number-merge-tile-inner { background: var(--nm-t8); color: var(--nm-cream); }
+.mod-number-merge-tile[data-value="16"] .mod-number-merge-tile-inner { background: var(--nm-t16); color: var(--nm-cream); }
+.mod-number-merge-tile[data-value="32"] .mod-number-merge-tile-inner { background: var(--nm-t32); color: var(--nm-cream); }
+.mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-inner { background: var(--nm-t64); color: var(--nm-cream); }
+.mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-inner { background: var(--nm-t128); color: var(--nm-cream); box-shadow: 0 0 22px 8px rgba(var(--nm-glow), 0.24); }
+.mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-inner { background: var(--nm-t256); color: var(--nm-cream); box-shadow: 0 0 24px 10px rgba(var(--nm-glow), 0.28); }
+.mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-inner { background: var(--nm-t512); color: var(--nm-cream); box-shadow: 0 0 26px 12px rgba(var(--nm-glow), 0.32); }
+.mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-inner { background: var(--nm-t1024); color: var(--nm-cream); box-shadow: 0 0 28px 14px rgba(var(--nm-glow), 0.36); }
+.mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-inner { background: var(--nm-t2048); color: var(--nm-cream); box-shadow: 0 0 30px 15px rgba(var(--nm-glow), 0.4); }
+.mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-inner { background: var(--nm-super); color: var(--nm-cream); }
 .mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-inner {
-  border-color: rgba(255, 255, 255, 0.58);
-  color: #1b0728;
-  background:
-    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.5), transparent 40%),
-    linear-gradient(135deg, #b8fbff 0%, #a8c8ff 28%, #d9a8ff 56%, #ff9bd9 80%, #ffd166 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 0 24px rgba(255, 114, 205, 0.34),
-    0 0 42px rgba(100, 231, 255, 0.2);
+  background: var(--nm-wild);
+  color: var(--nm-cream);
+  box-shadow: inset 0 0 0 2px rgba(249, 246, 242, 0.36);
 }
 
-.mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-value {
-  font-family: var(--mod-number-merge-font-ui);
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.17);
-  letter-spacing: 0;
-  text-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
-  transform: translateY(-0.08em);
-}
-
-.mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-inner::after {
-  position: absolute;
-  right: 0;
-  bottom: 8%;
-  left: 0;
-  z-index: 2;
-  color: rgba(30, 8, 38, 0.72);
-  content: "WILD";
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: calc(var(--mod-number-merge-grid-size, 420px) * 0.036);
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  text-align: center;
-}
-
-.mod-number-merge-tile-inner--spawn {
-  animation: mod-number-merge-spawn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.mod-number-merge-tile-inner--merged {
-  animation: mod-number-merge-pop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.mod-number-merge-tile--leaving .mod-number-merge-tile-inner {
-  animation: mod-number-merge-leave 120ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-/* Overlays ----------------------------------------------------------------- */
-
+/* Overlays */
 .mod-number-merge-overlay {
   position: absolute;
-  inset: var(--mod-number-merge-stage-pad);
-  z-index: 5;
+  inset: 12px;
+  z-index: 10;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  border-radius: 12px;
+  padding: 20px;
+  border-radius: 5px;
+  background: var(--nm-veil);
+  flex-direction: column;
   text-align: center;
-  background:
-    radial-gradient(ellipse 68% 60% at center, rgba(4, 10, 20, 0.92) 0%, rgba(4, 10, 20, 0.74) 64%, rgba(3, 6, 12, 0.58) 100%);
-  backdrop-filter: blur(4px);
-  animation: mod-number-merge-overlay-in 240ms ease both;
+  animation: nm-web-overlay-in 180ms ease-out;
 }
 
 .mod-number-merge-overlay[hidden] {
@@ -683,53 +551,75 @@
 }
 
 .mod-number-merge-overlay-code {
-  margin: 0 0 10px;
-  color: var(--mod-number-merge-cyan);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  line-height: 1.5;
+  margin: 0 0 2px;
+  color: var(--nm-muted);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .mod-number-merge-overlay-title {
-  margin: 0 0 8px;
-  color: #f6fbff;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: clamp(1.28rem, 3.2vw, 1.62rem);
+  margin: 0;
+  color: var(--nm-ink);
+  font-size: 2.7rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1.25;
-  text-shadow: 0 0 24px rgba(100, 231, 255, 0.24);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 }
 
 .mod-number-merge-overlay-title span {
-  color: var(--mod-number-merge-cyan);
+  color: var(--nm-btn);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
-.mod-number-merge-overlay--win .mod-number-merge-overlay-title span {
-  color: var(--mod-number-merge-gold);
-  text-shadow: 0 0 22px rgba(255, 209, 102, 0.38);
-}
-
-.mod-number-merge-overlay--win .mod-number-merge-overlay-code {
-  color: var(--mod-number-merge-gold);
-}
-
-.mod-number-merge-overlay--over .mod-number-merge-overlay-title span {
-  color: var(--mod-number-merge-magenta);
-  text-shadow: 0 0 22px rgba(255, 114, 205, 0.34);
-}
-
-.mod-number-merge-overlay--over .mod-number-merge-overlay-code {
-  color: var(--mod-number-merge-magenta);
+.mod-number-merge-overlay-mode {
+  margin: 5px 0 10px;
+  color: var(--nm-btn);
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 
 .mod-number-merge-overlay-copy {
-  max-width: 30ch;
-  margin: 0 0 18px;
-  color: var(--mod-number-merge-soft);
-  font-size: 0.88rem;
-  line-height: 1.72;
+  max-width: 280px;
+  margin: 8px 0 16px;
+  color: var(--nm-soft);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.mod-number-merge-overlay-rules {
+  display: flex;
+  max-width: 330px;
+  margin: 0 0 14px;
+  padding: 0;
+  flex-direction: column;
+  gap: 5px;
+  list-style: none;
+  color: var(--nm-soft);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.mod-number-merge-rule {
+  display: flex;
+  gap: 6px;
+}
+
+.mod-number-merge-rule-index {
+  display: none;
+}
+
+.mod-number-merge-strong {
+  color: var(--nm-ink);
+  font-weight: 800;
+}
+
+.mod-number-merge-root[data-mode="classic"] .mod-number-merge-rule--mutant {
+  display: none;
 }
 
 .mod-number-merge-overlay-actions {
@@ -739,2161 +629,408 @@
   gap: 8px;
 }
 
-.mod-number-merge-overlay .mod-number-merge-button {
-  min-height: 42px;
-  padding: 0 16px;
-  font-size: 0.84rem;
-}
-
-/* Buttons ------------------------------------------------------------------ */
-
-.mod-number-merge-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  appearance: none;
-  color: var(--mod-number-merge-text);
-  font-family: var(--mod-number-merge-font-ui);
-  font-size: 0.9rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
-}
-
-.mod-number-merge-button--primary {
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #04131c;
-  background: linear-gradient(120deg, #64e7ff, #9ff3ff 54%, #b08cff);
-  box-shadow:
-    0 0 22px rgba(100, 231, 255, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-.mod-number-merge-button--ghost {
-  border-color: rgba(154, 199, 255, 0.17);
-  color: var(--mod-number-merge-text);
-  background: rgba(8, 13, 24, 0.78);
-}
-
-.mod-number-merge-button--compact {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 0.86rem;
-}
-
-.mod-number-merge-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.mod-number-merge-button--primary:hover:not(:disabled) {
-  box-shadow:
-    0 0 28px rgba(100, 231, 255, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-.mod-number-merge-button--ghost:hover:not(:disabled) {
-  border-color: rgba(100, 231, 255, 0.32);
-  background: rgba(13, 22, 38, 0.88);
-}
-
-.mod-number-merge-button:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.mod-number-merge-button:focus-visible {
-  outline: 2px solid var(--mod-number-merge-cyan);
-  outline-offset: 3px;
-}
-
-.mod-number-merge-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.42;
-}
-
-.mod-number-merge-button-icon {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-}
-
-/* Side panels -------------------------------------------------------------- */
-
+/* How to play sheet under the board */
 .mod-number-merge-aside {
-  display: grid;
-  gap: 14px;
+  padding: 0 16px 16px;
 }
 
-.mod-number-merge-panel {
-  padding: 16px;
-  border: 1px solid var(--mod-number-merge-line);
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(100, 231, 255, 0.06), transparent 48%),
-    var(--mod-number-merge-panel);
-  backdrop-filter: blur(12px);
-}
-
-.mod-number-merge-panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+.mod-number-merge-panel--help {
+  padding-top: 12px;
+  border-top: 1px solid var(--nm-line);
 }
 
 .mod-number-merge-panel-title {
-  margin: 0;
-  color: var(--mod-number-merge-cyan);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-}
-
-.mod-number-merge-panel-note {
-  color: var(--mod-number-merge-muted);
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-
-.mod-number-merge-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mod-number-merge-panel-copy {
-  margin: 12px 0 0;
-  padding-top: 11px;
-  border-top: 1px solid rgba(154, 199, 255, 0.08);
-  color: var(--mod-number-merge-soft);
-  font-size: 0.8rem;
-  line-height: 1.75;
+  margin: 0 0 6px;
+  color: var(--nm-btn);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
 .mod-number-merge-rules-list {
-  display: grid;
-  gap: 10px;
+  display: flex;
   margin: 0;
   padding: 0;
+  flex-direction: column;
+  gap: 4px;
   list-style: none;
+  color: var(--nm-soft);
+  font-size: 0.74rem;
+  line-height: 1.55;
 }
 
-.mod-number-merge-rule {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: var(--mod-number-merge-soft);
-  font-size: 0.8rem;
-  line-height: 1.72;
+.mod-number-merge-rules-list .mod-number-merge-rule {
+  display: block;
 }
 
-.mod-number-merge-rule-index {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--mod-number-merge-violet);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
+.mod-number-merge-rules-list .mod-number-merge-rule--mutant {
+  color: #a96d44;
 }
 
-.mod-number-merge-strong {
-  color: var(--mod-number-merge-gold);
-  font-family: var(--mod-number-merge-font-mono);
-  font-weight: 700;
+.mod-number-merge-panel-copy {
+  margin: 8px 0 0;
+  color: var(--nm-muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
 }
 
-.mod-number-merge-target {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 209, 102, 0.16);
-  border-radius: 12px;
-  background: linear-gradient(120deg, rgba(255, 209, 102, 0.06), transparent 70%);
-}
-
-.mod-number-merge-target-label {
-  color: #9e8d68;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.1em;
-}
-
-.mod-number-merge-target-chip {
-  display: inline-grid;
-  min-width: 64px;
-  height: 34px;
-  padding: 0 10px;
-  place-items: center;
-  border-radius: 9px;
-  color: #04131c;
-  background: linear-gradient(135deg, #fff4c4 0%, #ffd166 44%, #64e7ff 100%);
-  box-shadow: 0 0 20px rgba(255, 209, 102, 0.22);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.mod-number-merge-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.mod-number-merge-load-error {
-  margin: 0;
-  padding: 18px;
-  border: 1px solid rgba(255, 114, 205, 0.3);
-  border-radius: 16px;
-  color: #ffc4ec;
-  background: rgba(40, 10, 28, 0.6);
-}
-
-/* Mode switch confirm dialog ---------------------------------------------- */
-
+/* Confirmation dialogs: clean web modal, original kicker kept for tests / screen readers */
 .mod-number-merge-dialog {
-  width: min(calc(100% - 32px), 420px);
-  max-width: none;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  width: min(360px, calc(100vw - 32px));
+  max-width: 360px;
   padding: 0;
-  margin: auto;
-  overflow-x: hidden;
-  overflow-y: auto;
-  color: var(--mod-number-merge-text);
-  background: transparent;
   border: 0;
-  border-radius: 22px;
-  overscroll-behavior: contain;
-}
-
-.mod-number-merge-dialog[open] {
-  animation: mod-number-merge-modal-pop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: 8px;
+  color: var(--nm-ink);
+  background: var(--nm-paper);
+  box-shadow: 0 18px 50px rgba(45, 37, 29, 0.32);
 }
 
 .mod-number-merge-dialog::backdrop {
-  background: rgba(1, 3, 8, 0.86);
-  animation: mod-number-merge-backdrop-in 220ms ease both;
+  background: rgba(52, 44, 36, 0.45);
 }
 
 .mod-number-merge-dialog-shell {
-  position: relative;
-  padding: clamp(22px, 5vw, 28px);
-  overflow: hidden;
-  border: 1px solid rgba(100, 231, 255, 0.26);
-  border-radius: 22px;
-  background:
-    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(100, 231, 255, 0.14), transparent 62%),
-    linear-gradient(155deg, rgba(22, 31, 49, 0.97), rgba(7, 11, 20, 0.98));
-  box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.55),
-    0 0 54px rgba(100, 231, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.055);
-}
-
-.mod-number-merge-dialog-shell::before {
-  position: absolute;
-  top: 0;
-  right: 18%;
-  left: 18%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #64e7ff, transparent);
-  content: "";
-  opacity: 0.75;
+  padding: 20px 20px 18px;
+  text-align: center;
 }
 
 .mod-number-merge-dialog-kicker {
-  margin: 0 0 10px;
-  color: var(--mod-number-merge-cyan);
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
-  line-height: 1.5;
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .mod-number-merge-dialog-title {
   margin: 0 0 8px;
-  color: #f4fbff;
-  font-family: var(--mod-number-merge-font-mono);
-  font-size: clamp(1.12rem, 3.2vw, 1.36rem);
+  color: var(--nm-ink);
+  font-size: 1.3rem;
   font-weight: 800;
-  line-height: 1.3;
 }
 
 .mod-number-merge-dialog-copy {
   margin: 0 0 16px;
-  color: var(--mod-number-merge-soft);
+  color: var(--nm-soft);
   font-size: 0.82rem;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .mod-number-merge-dialog-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 
-.mod-number-merge-dialog-actions .mod-number-merge-button {
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 0.82rem;
+.mod-number-merge-dialog[open] {
+  animation: nm-web-overlay-in 160ms ease-out;
 }
 
-/* Tight HUD for short mobile viewports ------------------------------------ */
-
-.mod-number-merge-root--tight .mod-number-merge-board-head {
-  padding-bottom: 5px;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-ident-icon,
-.mod-number-merge-root--tight .mod-number-merge-code {
-  display: none;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-name {
+.mod-number-merge-sr-only {
+  position: absolute;
   overflow: hidden;
-  font-size: 0.68rem;
-  letter-spacing: 0.05em;
-  text-overflow: ellipsis;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.mod-number-merge-root--tight .mod-number-merge-status {
-  gap: 5px;
-  min-height: 20px;
-  padding: 2px 7px;
-  font-size: 0.64rem;
+.mod-number-merge-load-error {
+  padding: 24px;
+  color: #776e65;
+  background: #faf8ef;
+  border-radius: 8px;
+  text-align: center;
 }
 
-.mod-number-merge-root--tight .mod-number-merge-score {
-  padding: 0.28rem 0.24rem;
+@keyframes nm-web-spawn {
+  0% { opacity: 0; transform: scale(0.5); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
-.mod-number-merge-root--tight .mod-number-merge-score-label {
-  font-size: 0.45rem;
-  letter-spacing: 0.03em;
+@keyframes nm-web-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
-.mod-number-merge-root--tight .mod-number-merge-score-cell {
-  min-height: 1.35rem;
-  margin-top: 1px;
+@keyframes nm-web-score-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
-.mod-number-merge-root--tight .mod-number-merge-score-value {
-  font-size: 0.82rem;
+@keyframes nm-web-overlay-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
-.mod-number-merge-root--tight .mod-number-merge-overlay {
-  padding: 12px;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-overlay-code {
-  margin-bottom: 5px;
-  font-size: 0.52rem;
-  letter-spacing: 0.09em;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-overlay-title {
-  margin-bottom: 5px;
-  font-size: 1.14rem;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-overlay-copy {
-  margin-bottom: 10px;
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
-.mod-number-merge-root--tight .mod-number-merge-overlay .mod-number-merge-button {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 0.78rem;
-}
-
-/* Mobile ------------------------------------------------------------------ */
-
+/* Mobile */
 @media (max-width: 680px) {
   .mod-number-merge-root {
-    --mod-number-merge-gap: 7px;
-    --mod-number-merge-stage-pad: 8px;
+    --nm-gap: 10px;
   }
 
   .mod-number-merge-layout {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-    gap: 8px;
+    border-radius: 8px;
   }
 
   .mod-number-merge-board {
-    width: var(--mod-number-merge-board-width, 100%);
-    max-width: 100%;
-    margin-inline: auto;
-    padding: 0.65rem;
-    border-radius: 19px;
+    padding: 14px 12px 12px;
   }
 
   .mod-number-merge-board-head {
-    align-items: center;
-    gap: 8px;
-    padding: 2px 2px 8px;
-  }
-
-  .mod-number-merge-ident {
-    gap: 9px;
-  }
-
-  .mod-number-merge-ident-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-
-  .mod-number-merge-ident-icon svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mod-number-merge-code {
-    display: none;
+    margin-bottom: 5px;
   }
 
   .mod-number-merge-name {
-    overflow: hidden;
-    font-size: 0.76rem;
-    letter-spacing: 0.05em;
-    text-overflow: ellipsis;
+    font-size: 48px;
   }
 
-  .mod-number-merge-status {
-    gap: 5px;
-    min-height: 24px;
-    padding: 3px 8px;
-    font-size: 0.7rem;
+  .mod-number-merge-intro {
+    margin-top: 4px;
+    font-size: 0.72rem;
   }
 
   .mod-number-merge-scores {
-    margin-bottom: 6px;
-    border-radius: 11px;
-  }
-
-  .mod-number-merge-modebar {
-    min-height: 44px;
-    padding: 0;
-    margin-bottom: 6px;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-  }
-
-  .mod-number-merge-mode-switch {
-    align-self: stretch;
-    gap: 3px;
-    padding: 0;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-  }
-
-  .mod-number-merge-mode-indicator {
-    border-radius: 11px;
-  }
-
-  .mod-number-merge-mode-button {
-    min-height: 44px;
-    padding: 0 15px;
-    border: 1px solid rgba(154, 199, 255, 0.22);
-    border-radius: 11px;
-    background: rgba(3, 8, 16, 0.84);
-    font-size: 0.74rem;
-    font-weight: 700;
-  }
-
-  .mod-number-merge-mode-button[aria-pressed="false"] {
-    color: #8fa1b7;
-  }
-
-  .mod-number-merge-mode-status {
-    font-size: 0.6rem;
+    gap: 6px;
+    margin-top: 2px;
   }
 
   .mod-number-merge-score {
-    padding: 0.34rem 0.3rem;
+    min-width: 66px;
+    padding: 6px 8px 7px;
   }
 
   .mod-number-merge-score-label {
-    font-size: 0.5rem;
-    letter-spacing: 0.07em;
-  }
-
-  .mod-number-merge-score-cell {
-    min-height: 1.35rem;
-    margin-top: 1px;
-  }
-
-  .mod-number-merge-score-value {
-    font-size: clamp(0.88rem, 4.1vw, 1.08rem);
-  }
-
-  .mod-number-merge-stage {
-    border-radius: 14px;
-  }
-
-  .mod-number-merge-stage::before {
-    left: 16px;
-    width: 64px;
-  }
-
-  .mod-number-merge-cell {
-    border-radius: 9px;
-  }
-
-  .mod-number-merge-tile-inner {
-    border-radius: 9px;
-  }
-
-  .mod-number-merge-overlay {
-    padding: 16px;
-    border-radius: 9px;
-  }
-
-  .mod-number-merge-overlay-code {
-    margin-bottom: 8px;
-    font-size: 0.56rem;
-    letter-spacing: 0.1em;
-  }
-
-  .mod-number-merge-overlay-title {
-    margin-bottom: 6px;
-    font-size: 1.26rem;
-  }
-
-  .mod-number-merge-overlay-copy {
-    margin-bottom: 14px;
-    font-size: 0.78rem;
-    line-height: 1.62;
-  }
-
-  .mod-number-merge-overlay .mod-number-merge-button {
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 0.8rem;
-  }
-
-  .mod-number-merge-aside {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .mod-number-merge-panel--controls {
-    padding: 8px 10px;
-    border-radius: 16px;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-panel-head,
-  .mod-number-merge-panel--controls .mod-number-merge-panel-copy {
-    display: none;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-actions {
-    gap: 8px;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-button {
-    min-height: 52px;
-    border-radius: 13px;
-    font-size: 0.9rem;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-button-icon {
-    width: 17px;
-    height: 17px;
-  }
-
-  .mod-number-merge-panel:not(.mod-number-merge-panel--controls) {
-    padding: 14px;
-  }
-}
-
-@media (max-width: 350px) {
-  .mod-number-merge-panel--controls .mod-number-merge-button {
-    padding: 0 6px;
-    font-size: 0.84rem;
-  }
-}
-
-/* Short landscape phones: board beside compact controls so both fit the viewport. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .mod-number-merge-layout {
-    grid-template-columns: minmax(0, var(--mod-number-merge-board-width, 300px)) minmax(210px, 250px);
-    justify-content: center;
-    align-items: start;
-    gap: 10px;
-  }
-
-  .mod-number-merge-board {
-    width: 100%;
-    max-width: 100%;
-    padding: 10px;
-    border-radius: 16px;
-  }
-
-  .mod-number-merge-board-head {
-    display: none;
-  }
-
-  .mod-number-merge-scores {
-    margin-bottom: 6px;
-  }
-
-  .mod-number-merge-modebar {
-    min-height: 44px;
-    padding: 0;
-    margin-bottom: 6px;
-    border: 0;
-    background: transparent;
-  }
-
-  .mod-number-merge-mode-switch {
-    align-self: stretch;
-    gap: 3px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .mod-number-merge-mode-indicator {
-    border-radius: 10px;
-  }
-
-  .mod-number-merge-mode-button {
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid rgba(154, 199, 255, 0.22);
-    border-radius: 10px;
-    background: rgba(3, 8, 16, 0.84);
-    font-size: 0.7rem;
-  }
-
-  .mod-number-merge-mode-button[aria-pressed="false"] {
-    color: #8fa1b7;
-  }
-
-  .mod-number-merge-mode-status {
-    overflow: hidden;
-    font-size: 0.54rem;
-    line-height: 1.15;
-    text-overflow: clip;
-    white-space: normal;
-    word-break: keep-all;
-  }
-
-  .mod-number-merge-score {
-    padding: 0.22rem 0.3rem;
-  }
-
-  .mod-number-merge-aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .mod-number-merge-panel:not(.mod-number-merge-panel--controls) {
-    display: none;
-  }
-
-  .mod-number-merge-panel--controls {
-    padding: 8px;
-    border-radius: 14px;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-panel-head,
-  .mod-number-merge-panel--controls .mod-number-merge-panel-copy {
-    display: none;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-actions {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-button {
-    min-height: 44px;
-    padding: 0 0.6rem;
-    border-radius: 11px;
-    font-size: 0.84rem;
-  }
-
-  .mod-number-merge-panel--controls .mod-number-merge-button-icon {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .mod-number-merge-tile,
-  .mod-number-merge-button,
-  .mod-number-merge-mode-button,
-  .mod-number-merge-mode-indicator,
-  .mod-number-merge-tile-inner,
-  .mod-number-merge-overlay,
-  .mod-number-merge-dialog,
-  .mod-number-merge-dialog[open],
-  .mod-number-merge-dialog::backdrop,
-  .mod-number-merge-dialog[open]::backdrop {
-    animation: none;
-    transition: none;
-  }
-}
-
-@keyframes mod-number-merge-modal-pop {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes mod-number-merge-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes mod-number-merge-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.82);
-  }
-}
-
-@keyframes mod-number-merge-spawn {
-  from {
-    opacity: 0;
-    transform: scale(0.55);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes mod-number-merge-pop {
-  0% {
-    transform: scale(1);
-  }
-  48% {
-    transform: scale(1.11);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes mod-number-merge-leave {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.72);
-  }
-}
-
-@keyframes mod-number-merge-overlay-in {
-  from {
-    opacity: 0;
-    transform: scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes mod-number-merge-score-pop {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.14);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* ==========================================================================
-   ARCADE CABINET SKIN (number-merge / MERGE_2048.EXE)
-   --------------------------------------------------------------------------
-   Same physical chassis as NEON_SNAKE.EXE, assembled from shared/arcade-shell.css:
-     marquee  -> .mod-number-merge-board-head  (chip badge + status lamp)
-     HUD      -> .mod-number-merge-scores      (recessed readout window)
-     screen   -> .mod-number-merge-stage       (thick bezel) + 4x4 data core
-     deck     -> .mod-number-merge-panel--controls (keycap buttons)
-     segment  -> .mod-number-merge-modebar     (recessed mode track)
-   Layout metrics are measured live by fitBoardToViewport()/fitMobileBoard()
-   (hChrome / vChrome from offset sizes), so the heavier chrome is absorbed.
-   ========================================================================== */
-
-.mod-number-merge-root.arc-cabinet {
-  --cab-accent: #b08cff;
-  --cab-accent-rgb: 176, 140, 255;
-  --nm-glow: var(--cab-accent);
-  --nm-glow-rgb: var(--cab-accent-rgb);
-  padding: 0;
-}
-
-html[data-accent="violet"] .mod-number-merge-root.arc-cabinet,
-html[data-accent="mint"] .mod-number-merge-root.arc-cabinet,
-html[data-accent="amber"] .mod-number-merge-root.arc-cabinet,
-html[data-accent="pink"] .mod-number-merge-root.arc-cabinet {
-  --cab-accent: var(--cyan, #64e7ff);
-  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
-}
-
-/* --- board = stack of cabinet modules ------------------------------------ */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-board {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: var(--mod-number-merge-board-width, 100%);
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 4px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* --- marquee: chip badge + name plate + status lamp --------------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  margin: 0;
-  padding: 5px 8px 5px 9px;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-ident {
-  gap: 9px;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 0;
-  color: var(--nm-glow);
-  background:
-    radial-gradient(circle at 34% 26%, rgba(var(--nm-glow-rgb), 0.35), transparent 62%),
-    linear-gradient(180deg, #1b1330, #0a0716);
-  box-shadow:
-    inset 0 0 0 1px rgba(var(--nm-glow-rgb), 0.55),
-    inset 0 0 12px rgba(var(--nm-glow-rgb), 0.22);
-  clip-path: polygon(
-    6px 0,
-    calc(100% - 6px) 0,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    0 calc(100% - 6px),
-    0 6px
-  );
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon svg {
-  width: 19px;
-  height: 19px;
-  filter: drop-shadow(0 0 5px rgba(var(--nm-glow-rgb), 0.55));
-  border-radius: 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-ident-copy {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 1px;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-name {
-  margin: 0;
-  color: #f6f0ff;
-  font-family: var(--cab-mono);
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  line-height: 1.15;
-  text-shadow: 0 0 16px rgba(var(--nm-glow-rgb), 0.42);
-  white-space: nowrap;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-code {
-  display: block;
-  margin: 0;
-  overflow: visible;
-  color: #a493c6;
-  font-family: var(--cab-mono);
-  font-size: 0.48rem;
-  letter-spacing: 0.1em;
-  line-height: 1.3;
-  text-overflow: clip;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status {
-  display: inline-flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 0;
-  min-width: 44px;
-  padding: 4px 6px;
-  color: #8f84a8;
-  background: linear-gradient(180deg, #140d24, #0a0614);
-  border: 2px solid #241a3c;
-  border-top-color: #3a2b5e;
-  border-bottom-color: #07040e;
-  border-radius: 0;
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.6),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
-    0 1px 0 rgba(0, 0, 0, 0.7);
-  font-family: var(--cab-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  padding: 0;
-  gap: 0;
-}
-
-/* 铭牌右上只留方块状态灯，文字只给读屏与状态语义（aria-label 同步） */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status-label {
-  display: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 0;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="idle"] .mod-number-merge-status-dot {
-  background: #5d5473;
-  box-shadow: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] {
-  color: var(--nm-glow);
-  border-color: rgba(var(--nm-glow-rgb), 0.42);
-  background: rgba(var(--nm-glow-rgb), 0.1);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] .mod-number-merge-status-dot {
-  border-radius: 0;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  animation: nm-lamp-pulse 1.4s steps(2, end) infinite;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="won"] {
-  color: var(--cab-gold);
-  border-color: rgba(255, 204, 61, 0.45);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="won"] .mod-number-merge-status-dot {
-  background: currentColor;
-  border-radius: 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="over"] {
-  color: #ff72cd;
-  border-color: rgba(255, 114, 205, 0.45);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="over"] .mod-number-merge-status-dot {
-  background: currentColor;
-  border-radius: 0;
-}
-
-@keyframes nm-lamp-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
-/* --- HUD readout window --------------------------------------------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  padding: 5px 2px 6px;
-  overflow: visible;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  backdrop-filter: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score {
-  min-width: 0;
-  padding: 2px 7px;
-  border-right: 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score + .mod-number-merge-score {
-  border-left: 1px solid #040c13;
-  box-shadow: inset 1px 0 0 rgba(186, 160, 255, 0.18);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
-  margin: 0;
-  color: #c0a8f0;
-  font-family: var(--cab-mono);
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  line-height: 1.25;
-  text-shadow: 0 0 10px rgba(var(--nm-glow-rgb), 0.22);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score--best .mod-number-merge-score-label {
-  color: var(--cab-gold);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score-cell {
-  min-height: 0;
-  margin: 1px 0 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  color: #f1eaff;
-  font-family: var(--cab-mono);
-  font-size: clamp(1.1rem, 4.7vw, 1.34rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  line-height: 1.16;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score--primary .mod-number-merge-score-value {
-  color: #fbf7ff;
-  text-shadow: 0 0 16px rgba(var(--nm-glow-rgb), 0.5);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-score--best .mod-number-merge-score-value {
-  color: var(--cab-gold);
-  text-shadow: 0 0 14px rgba(255, 204, 61, 0.34);
-}
-
-/* --- mode lamp keys (1P / 2P) ------------------------------------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-modebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 0;
-  margin: 0;
-  padding: 3px 6px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
-  position: relative;
-  align-self: auto;
-  gap: 7px;
-  padding: 4px 5px;
-  background: linear-gradient(180deg, #243c4e 0%, #142631 46%, #081119 100%);
-  border: 2px solid #061019;
-  border-top-color: #3d5e74;
-  border-bottom-color: #030a10;
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 rgba(190, 230, 245, 0.3),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
-    0 2px 0 #010407,
-    0 4px 8px rgba(0, 0, 0, 0.5);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 62px;
-  min-height: 46px;
-  padding: 9px 0 0;
-  color: #6d8899;
-  background:
-    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
-    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
-  border: 2px solid #1b3241;
-  border-radius: 9px;
-  box-shadow:
-    inset 0 1px 0 rgba(170, 220, 235, 0.16),
-    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
-    0 1px 0 rgba(0, 0, 0, 0.9);
-  font-family: var(--cab-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-shadow: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button::before {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 0;
-  right: 0;
-  font-size: 0.4rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-align: center;
-  color: #44606f;
-  text-shadow: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[data-mode="classic"]::before { content: "1P"; }
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[data-mode="mutant"]::before { content: "2P"; }
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="false"]:hover {
-  color: #cfe9f0;
-  border-color: #2c5068;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="true"] {
-  color: #022322;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  font-weight: 800;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button[aria-pressed="true"]::before {
-  color: rgba(0, 38, 36, 0.66);
-}
-
-.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #2a0620;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator {
-  border: 2px solid #dcfffa;
-  border-radius: 9px;
-  background:
-    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #b08cff) 56%, #2f6f9c 100%);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.65),
-    0 0 15px rgba(var(--cab-accent-rgb), 0.7),
-    0 0 28px rgba(var(--cab-accent-rgb), 0.32),
-    inset 0 -5px 8px rgba(0, 35, 55, 0.45);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-indicator::before {
-  border-radius: 9px;
-  background:
-    radial-gradient(120% 95% at 50% 20%, #fff2fb 0%, #ffa8e6 24%, #ff62c8 56%, #95197c 100%);
-}
-
-.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-indicator {
-  border-color: #ffe6f7;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-mode-status {
-  color: #9fc0cd;
-  font-family: var(--cab-mono);
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-mode-status {
-  color: #ffb0e6;
-}
-
-/* 待机：模式条不显示说明文字（说明已搬进启动浮层），托板拉满整条 */
-.mod-number-merge-root.arc-cabinet[data-state="idle"] .mod-number-merge-mode-status {
-  display: none;
-}
-
-.mod-number-merge-root.arc-cabinet[data-state="idle"] .mod-number-merge-mode-switch {
-  flex: 1 1 auto;
-}
-
-/* --- CRT screen: thick bezel around the 4x4 data core -------------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-stage {
-  padding: 5px;
-  overflow: hidden;
-  border: 4px solid #2a2344;
-  border-top-color: #5a4d86;
-  border-bottom-color: #07040f;
-  border-radius: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #241c3d 0%, #140f26 42%, #0a0716 100%);
-  box-shadow:
-    0 2px 0 #010508,
-    0 5px 0 #010508,
-    0 16px 30px rgba(0, 0, 0, 0.55),
-    inset 0 0 24px #000,
-    inset 0 2px 0 rgba(190, 160, 255, 0.26);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-stage::before {
-  content: none;
-  display: none;
-}
-
-/* stage pulse = short, tiny shake + brightness tick when tiles merge */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-stage.is-merge-pulse {
-  animation: nm-stage-pulse 240ms ease-out;
-}
-
-@keyframes nm-stage-pulse {
-  0% {
-    transform: translate3d(0, 0, 0);
-    filter: brightness(1);
-  }
-  25% {
-    transform: translate3d(-1.5px, 1px, 0);
-    filter: brightness(1.06);
-  }
-  55% {
-    transform: translate3d(1.5px, -1px, 0);
-  }
-  80% {
-    transform: translate3d(-1px, 0, 0);
-  }
-  100% {
-    transform: none;
-    filter: brightness(1);
-  }
-}
-
-/* the 4x4 matrix itself: dark glass with corner brackets + CRT scanlines */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-grid {
-  background:
-    radial-gradient(circle at 50% 40%, rgba(var(--nm-glow-rgb), 0.1), transparent 74%),
-    #04070f;
-  box-shadow:
-    inset 0 0 0 2px rgba(var(--nm-glow-rgb), 0.55),
-    inset 0 0 26px rgba(var(--nm-glow-rgb), 0.12),
-    0 0 14px rgba(var(--nm-glow-rgb), 0.22);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-grid::before {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  --arc-l: 18px;
-  --arc-t: 3px;
-  background:
-    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px top 4px / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px top 4px / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px top 4px / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px top 4px / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px bottom 4px / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) left 4px bottom 4px / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px bottom 4px / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--nm-glow), var(--nm-glow)) right 4px bottom 4px / var(--arc-t) var(--arc-l) no-repeat;
-  content: "";
-  filter: drop-shadow(0 0 4px var(--nm-glow));
-  pointer-events: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-grid::after {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 58%, rgba(0, 2, 8, 0.5) 100%);
-  content: "";
-  pointer-events: none;
-}
-
-/* slots: circuit-trace recessed sockets */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-cell {
-  border: 1px solid rgba(var(--nm-glow-rgb), 0.16);
-  border-radius: 0;
-  background:
-    linear-gradient(rgba(var(--nm-glow-rgb), 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--nm-glow-rgb), 0.08) 1px, transparent 1px),
-    linear-gradient(160deg, #0b1524 0%, #050b15 60%, #03070d 100%);
-  background-size: 8px 8px, 8px 8px, auto;
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.78),
-    inset 0 -1px 0 rgba(var(--nm-glow-rgb), 0.1);
-}
-
-/* --- data tiles: chamfered keycaps with layered neon faces --------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner {
-  --nm-ink: #f4f8ff;
-  --nm-edge: rgba(255, 255, 255, 0.62);
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  color: var(--nm-ink);
-  clip-path: polygon(
-    9px 0,
-    calc(100% - 9px) 0,
-    100% 9px,
-    100% calc(100% - 9px),
-    calc(100% - 9px) 100%,
-    9px 100%,
-    0 calc(100% - 9px),
-    0 9px
-  );
-  background: linear-gradient(165deg, #3b4a66 0%, #1b2434 55%, #0d1320 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -5px 0 rgba(0, 0, 0, 0.3),
-    inset 0 0 0 2px rgba(8, 12, 22, 0.5);
-}
-
-/* inner corner bracket marks (replace the old soft sheen) */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner::before {
-  position: absolute;
-  inset: 4px;
-  z-index: 0;
-  background:
-    linear-gradient(var(--nm-edge), var(--nm-edge)) left top / 9px 2px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) left top / 2px 9px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) right top / 9px 2px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) right top / 2px 9px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) left bottom / 9px 2px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) left bottom / 2px 9px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) right bottom / 9px 2px no-repeat,
-    linear-gradient(var(--nm-edge), var(--nm-edge)) right bottom / 2px 9px no-repeat;
-  border-radius: 0;
-  content: "";
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-value {
-  color: inherit;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.32);
-}
-
-/* 2 青 → 4 蓝 → 8 紫 → 16 品红 → 32 橙 → 64 金 → 128+ 全息白 */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-inner {
-  --nm-ink: #03242e;
-  --nm-edge: rgba(255, 255, 255, 0.85);
-  background: linear-gradient(165deg, #b0f9ff 0%, #2ad3ee 44%, #0c8fb6 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -5px 0 rgba(3, 62, 82, 0.55),
-    inset 0 0 0 2px rgba(3, 42, 54, 0.35),
-    0 0 14px rgba(42, 211, 238, 0.34);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2"] .mod-number-merge-tile-value {
-  text-shadow: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="4"] .mod-number-merge-tile-inner {
-  --nm-ink: #f2f8ff;
-  --nm-edge: rgba(214, 236, 255, 0.8);
-  background: linear-gradient(165deg, #86bcff 0%, #3a80f2 46%, #1a48ad 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -5px 0 rgba(5, 22, 74, 0.6),
-    inset 0 0 0 2px rgba(6, 20, 62, 0.4),
-    0 0 14px rgba(58, 128, 242, 0.4);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="8"] .mod-number-merge-tile-inner {
-  --nm-ink: #f7f0ff;
-  --nm-edge: rgba(232, 216, 255, 0.82);
-  background: linear-gradient(165deg, #c4a4ff 0%, #8a5cf0 46%, #5024a8 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -5px 0 rgba(26, 8, 74, 0.62),
-    inset 0 0 0 2px rgba(22, 8, 60, 0.4),
-    0 0 16px rgba(138, 92, 240, 0.44);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="16"] .mod-number-merge-tile-inner {
-  --nm-ink: #fff4fa;
-  --nm-edge: rgba(255, 214, 240, 0.82);
-  background: linear-gradient(165deg, #ff9ccd 0%, #f13c98 46%, #a5125f 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -5px 0 rgba(74, 4, 40, 0.6),
-    inset 0 0 0 2px rgba(60, 4, 34, 0.42),
-    0 0 16px rgba(241, 60, 152, 0.44);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="32"] .mod-number-merge-tile-inner {
-  --nm-ink: #fff6ec;
-  --nm-edge: rgba(255, 226, 196, 0.82);
-  background: linear-gradient(165deg, #ffbd78 0%, #ff7a2b 46%, #b84005 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -5px 0 rgba(74, 24, 0, 0.58),
-    inset 0 0 0 2px rgba(60, 20, 2, 0.42),
-    0 0 16px rgba(255, 122, 43, 0.44);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-inner {
-  --nm-ink: #2b1a00;
-  --nm-edge: rgba(255, 246, 206, 0.9);
-  background: linear-gradient(165deg, #fff0b3 0%, #ffc63c 46%, #c88a08 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -5px 0 rgba(96, 56, 0, 0.5),
-    inset 0 0 0 2px rgba(74, 44, 0, 0.35),
-    0 0 18px rgba(255, 198, 60, 0.46);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="64"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-value,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-value {
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-/* 128+ → holographic whites: each tier adds a stronger spectral sheen */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="128"] .mod-number-merge-tile-inner {
-  --nm-ink: #0f2438;
-  --nm-edge: rgba(255, 255, 255, 0.95);
-  background: linear-gradient(150deg, #ffffff 0%, #e6ecf8 40%, #d2dcf0 72%, #ece6ff 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -5px 0 rgba(108, 124, 168, 0.42),
-    inset 0 0 0 2px rgba(120, 140, 190, 0.35),
-    0 0 16px rgba(214, 226, 255, 0.42);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="256"] .mod-number-merge-tile-inner {
-  --nm-ink: #0e2136;
-  --nm-edge: rgba(255, 255, 255, 0.95);
-  background:
-    linear-gradient(125deg, rgba(96, 226, 255, 0.42) 0%, rgba(176, 140, 255, 0.36) 42%, rgba(255, 122, 205, 0.34) 72%, rgba(255, 209, 102, 0.4) 100%),
-    linear-gradient(150deg, #ffffff 0%, #e9eefb 46%, #dfe6f8 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -5px 0 rgba(96, 112, 160, 0.42),
-    inset 0 0 0 2px rgba(120, 140, 190, 0.35),
-    0 0 18px rgba(190, 210, 255, 0.48);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="512"] .mod-number-merge-tile-inner {
-  --nm-ink: #0c1c30;
-  --nm-edge: rgba(255, 255, 255, 0.96);
-  background:
-    linear-gradient(118deg, rgba(80, 220, 255, 0.55) 0%, rgba(150, 130, 255, 0.48) 34%, rgba(255, 110, 200, 0.46) 62%, rgba(255, 206, 96, 0.5) 86%, rgba(120, 255, 220, 0.46) 100%),
-    linear-gradient(150deg, #ffffff 0%, #e9eefb 46%, #dfe6f8 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -5px 0 rgba(88, 104, 154, 0.45),
-    inset 0 0 0 2px rgba(110, 130, 180, 0.35),
-    0 0 20px rgba(190, 200, 255, 0.55);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="1024"] .mod-number-merge-tile-inner {
-  --nm-ink: #08182c;
-  --nm-edge: rgba(255, 255, 255, 1);
-  background:
-    linear-gradient(108deg, rgba(70, 214, 255, 0.68) 0%, rgba(140, 118, 255, 0.6) 30%, rgba(255, 94, 196, 0.56) 58%, rgba(255, 200, 86, 0.6) 82%, rgba(112, 255, 214, 0.58) 100%),
-    linear-gradient(150deg, #ffffff 0%, #edf2fd 48%, #e2e9fa 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 1),
-    inset 0 -5px 0 rgba(72, 88, 140, 0.48),
-    inset 0 0 0 2px rgba(96, 116, 168, 0.38),
-    0 0 24px rgba(200, 210, 255, 0.62);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-value="2048"] .mod-number-merge-tile-inner {
-  --nm-ink: #251500;
-  --nm-edge: rgba(255, 255, 255, 1);
-  background:
-    linear-gradient(112deg, rgba(255, 224, 138, 0.7) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(150, 226, 255, 0.55) 58%, rgba(255, 160, 220, 0.5) 80%, rgba(255, 224, 138, 0.72) 100%),
-    linear-gradient(150deg, #fffdf5 0%, #fff4d2 46%, #ffeec0 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 1),
-    inset 0 -5px 0 rgba(150, 110, 20, 0.42),
-    inset 0 0 0 2px rgba(140, 100, 16, 0.36),
-    0 0 26px rgba(255, 214, 130, 0.6),
-    0 0 44px rgba(190, 220, 255, 0.34);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-tier="super"] .mod-number-merge-tile-inner {
-  --nm-ink: #1b0624;
-  --nm-edge: rgba(255, 255, 255, 1);
-  background:
-    linear-gradient(110deg, rgba(255, 214, 247, 0.72) 0%, rgba(255, 114, 205, 0.56) 36%, rgba(176, 140, 255, 0.56) 66%, rgba(255, 214, 102, 0.6) 100%),
-    linear-gradient(150deg, #ffffff 0%, #f6ecff 50%, #efe4ff 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 1),
-    inset 0 -5px 0 rgba(84, 40, 120, 0.45),
-    inset 0 0 0 2px rgba(70, 30, 100, 0.36),
-    0 0 28px rgba(255, 130, 214, 0.58),
-    0 0 46px rgba(176, 140, 255, 0.32);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-inner {
-  --nm-ink: #1b0728;
-  --nm-edge: rgba(255, 255, 255, 0.95);
-  background:
-    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.5), transparent 42%),
-    linear-gradient(135deg, #b8fbff 0%, #a8c8ff 26%, #d9a8ff 54%, #ff9bd9 78%, #ffd166 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -5px 0 rgba(40, 10, 60, 0.4),
-    inset 0 0 0 2px rgba(40, 16, 60, 0.3),
-    0 0 24px rgba(255, 114, 205, 0.36);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile[data-wild="true"] .mod-number-merge-tile-value {
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-/* merge feedback: flash + six pixel sparks bursting outward inside the tile */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged {
-  animation: nm-tile-merge 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes nm-tile-merge {
-  0% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-  38% {
-    transform: scale(1.12);
-    filter: brightness(1.6) saturate(1.15);
-  }
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  width: 5px;
-  height: 5px;
-  margin: -2.5px 0 0 -2.5px;
-  background: #fff;
-  box-shadow:
-    0 -18px 0 -1px #fff,
-    15px -10px 0 -1px #fff,
-    16px 9px 0 -1px #fff,
-    0 18px 0 -1px #fff,
-    -15px 10px 0 -1px #fff,
-    -16px -9px 0 -1px #fff;
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  animation: nm-merge-burst 260ms ease-out both;
-}
-
-@keyframes nm-merge-burst {
-  0% {
-    opacity: 0.95;
-    transform: scale(0.3);
-  }
-  70% {
-    opacity: 0.75;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.65);
-  }
-}
-
-/* --- overlay prompts ------------------------------------------------------ */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay {
-  inset: 5px;
-  padding: 16px;
-  border-radius: 0;
-  background:
-    radial-gradient(ellipse 66% 58% at center, rgba(6, 4, 16, 0.93) 0%, rgba(5, 4, 14, 0.74) 62%, rgba(3, 2, 10, 0.5) 100%);
-  backdrop-filter: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-code {
-  color: var(--nm-glow);
-  font-size: 0.56rem;
-  letter-spacing: 0.16em;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-title {
-  color: #f8f4ff;
-  font-family: var(--cab-mono);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-shadow: 0 0 20px rgba(var(--nm-glow-rgb), 0.4);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-title span {
-  color: var(--nm-glow);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready {
-  justify-content: center;
-  gap: 0;
-  padding: 12px 14px;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready > * {
-  flex: 0 0 auto;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-mode {
-  margin: 6px 0 6px;
-  padding: 2px 10px;
-  color: var(--cab-accent, #b08cff);
-  background: rgba(var(--cab-accent-rgb), 0.1);
-  border: 1px solid rgba(var(--cab-accent-rgb), 0.38);
-  font-family: var(--cab-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-}
-
-.mod-number-merge-root.arc-cabinet[data-mode="mutant"] .mod-number-merge-overlay-mode {
-  color: #ff9fe0;
-  background: rgba(255, 114, 205, 0.1);
-  border-color: rgba(255, 114, 205, 0.42);
-}
-
-/* 规则清单：空间够就完整显示，矮屏 / 小棋盘在清单内部滚动，启动键始终钉在底部可见 */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rules {
-  display: grid;
-  flex: 0 1 auto;
-  gap: 4px;
-  width: 100%;
-  max-width: 33ch;
-  min-height: 0;
-  margin: 0 0 10px;
-  padding: 0 2px 0 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-  text-align: left;
-  scrollbar-width: thin;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  color: #a9c6d3;
-  font-family: var(--mod-number-merge-font-ui);
-  font-size: 0.66rem;
-  line-height: 1.5;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule .mod-number-merge-rule-index {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--cab-accent, #b08cff);
-  font-family: var(--cab-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay-rule.mod-number-merge-rule--mutant .mod-number-merge-rule-index {
-  color: #ff8ed7;
-}
-
-.mod-number-merge-root.arc-cabinet[data-mode="classic"] .mod-number-merge-overlay-rule.mod-number-merge-rule--mutant {
-  display: none;
-}
-
-/* 手机竖屏：压紧标题、隐藏 SYSTEM_READY 小标，把高度都给规则 */
-@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready {
-    padding: 8px 10px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-code {
-    display: none;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-title {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.25;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-mode {
-    margin: 4px 0 5px;
-    padding: 2px 8px;
-    font-size: 0.56rem;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-rules {
-    gap: 3px;
-    margin-bottom: 8px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-overlay-rule {
-    gap: 5px;
-    font-size: 0.6rem;
-    line-height: 1.45;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--ready .mod-number-merge-button {
-    min-height: 38px;
-    padding: 0 14px;
-    font-size: 0.78rem;
-  }
-}
-
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-title span,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--win .mod-number-merge-overlay-code {
-  color: var(--cab-gold);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--over .mod-number-merge-overlay-title span,
-.mod-number-merge-root.arc-cabinet .mod-number-merge-overlay--over .mod-number-merge-overlay-code {
-  color: #ff72cd;
-}
-
-/* --- keycap buttons (primary accent face / dark outline ghost) ----------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button {
-  border: 2px solid #0a0e18;
-  border-radius: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 44%),
-    linear-gradient(180deg, #2b3a56 0%, #1a2740 52%, #111a2c 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(200, 218, 250, 0.26),
-    inset 0 -5px 0 rgba(2, 6, 10, 0.62),
-    inset 0 0 0 1px rgba(6, 10, 18, 0.55),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 9px 14px rgba(0, 0, 0, 0.45);
-  color: #dce6fb;
-  font-family: var(--cab-mono);
-  font-size: 0.84rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button--primary {
-  border-color: rgba(var(--cab-accent-rgb), 0.68);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #dccbff 0%, var(--cab-accent) 52%, #6a3fc8 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -5px 0 rgba(30, 8, 60, 0.5),
-    inset 0 0 0 1px rgba(20, 0, 40, 0.35),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 10px 18px rgba(var(--cab-accent-rgb), 0.24);
-  color: #150829;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button:hover:not(:disabled) {
-  transform: none;
-  filter: brightness(1.08);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button:active:not(:disabled),
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button--primary:active:not(:disabled) {
-  transform: translateY(4px);
-  filter: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 3px 6px rgba(0, 0, 0, 0.6),
-    0 1px 0 #010407;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button:focus-visible {
-  outline: 2px solid var(--nm-glow);
-  outline-offset: 2px;
-}
-
-/* Disabled = sunken, desaturated key sitting flush on its plate. */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button:disabled {
-  opacity: 1;
-  transform: translateY(4px);
-  color: #5f7288;
-  filter: saturate(0.25);
-  background: linear-gradient(180deg, #182232 0%, #101928 60%, #0a121e 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(160, 190, 230, 0.08),
-    inset 0 3px 6px rgba(0, 0, 0, 0.65),
-    0 1px 0 #010407;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-button-icon {
-  width: 16px;
-  height: 16px;
-}
-
-/* --- side decks ----------------------------------------------------------- */
-.mod-number-merge-root.arc-cabinet .mod-number-merge-aside {
-  margin: 4px 4px 4px 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-panel {
-  padding: 14px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  backdrop-filter: none;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
-  padding: 10px 10px 9px;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-title {
-  color: var(--nm-glow);
-  font-family: var(--cab-mono);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-note {
-  color: #9a8cba;
-  font-family: var(--cab-mono);
-  font-size: 0.62rem;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-panel-copy {
-  border-top-color: rgba(var(--nm-glow-rgb), 0.16);
-  color: #b0a6c8;
-  font-size: 0.74rem;
-  line-height: 1.7;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-rule {
-  color: #b6adcc;
-  font-size: 0.78rem;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-rule-index {
-  color: var(--nm-glow);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-rule--mutant .mod-number-merge-rule-index {
-  color: #ff8ed7;
-  background: rgba(255, 114, 205, 0.08);
-  border: 1px solid rgba(255, 114, 205, 0.28);
-  border-radius: 0;
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-strong {
-  color: var(--cab-gold);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-target {
-  border: 1px solid rgba(255, 204, 61, 0.26);
-  border-radius: 0;
-  background: linear-gradient(120deg, rgba(255, 204, 61, 0.08), transparent 70%);
-}
-
-.mod-number-merge-root.arc-cabinet .mod-number-merge-target-chip {
-  border-radius: 0;
-  color: #251500;
-  background: linear-gradient(135deg, #fff6cf 0%, #ffd166 46%, #ffe9b0 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -4px 0 rgba(140, 96, 10, 0.4);
-}
-
-/* --- mode switch dialog ---------------------------------------------------- */
-.mod-number-merge-root .mod-number-merge-dialog-shell {
-  border: 2px solid rgba(var(--nm-glow-rgb, 176, 140, 255), 0.45);
-  border-radius: 0;
-  background:
-    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(var(--nm-glow-rgb, 176, 140, 255), 0.16), transparent 62%),
-    linear-gradient(160deg, #1c1530 0%, #0b0818 100%);
-  box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.6),
-    inset 0 2px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.6);
-}
-
-.mod-number-merge-root .mod-number-merge-dialog-kicker {
-  color: #c9b6ff;
-  font-family: var(--cab-mono, monospace);
-}
-
-/* --- tight HUD for short phones ------------------------------------------- */
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-board-head {
-  min-height: 40px;
-  padding: 4px 7px 4px 8px;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-ident-icon,
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-code {
-  display: none;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-name {
-  font-size: 0.7rem;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-scores {
-  padding: 3px 2px 4px;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score {
-  padding: 1px 4px;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score-label {
-  font-size: 0.44rem;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-score-value {
-  font-size: 0.86rem;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-mode-button {
-  min-height: 44px;
-  padding: 0 10px;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay {
-  padding: 12px;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-code {
-  margin-bottom: 5px;
-  font-size: 0.5rem;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-title {
-  margin-bottom: 5px;
-  font-size: 1.1rem;
-}
-
-.mod-number-merge-root.arc-cabinet.mod-number-merge-root--tight .mod-number-merge-overlay-copy {
-  margin-bottom: 10px;
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
-/* --- portrait phones ------------------------------------------------------ */
-@media (max-width: 680px) {
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-board {
-    gap: 4px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
-    min-height: 44px;
-    padding: 5px 8px 5px 9px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-ident-icon {
-    width: 30px;
-    height: 30px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-name {
-    font-size: 0.86rem;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
-    padding: 4px 2px 5px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score {
-    padding: 2px 6px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
-    font-size: 0.5rem;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
-    font-size: clamp(0.94rem, 4.2vw, 1.1rem);
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-modebar {
-    padding: 3px 6px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-switch {
-    padding: 4px 5px;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
-    min-height: 44px;
-    padding: 9px 0 0;
-    font-size: 0.68rem;
-  }
-
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-status {
     font-size: 0.52rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner {
-    clip-path: polygon(
-      6px 0,
-      calc(100% - 6px) 0,
-      100% 6px,
-      100% calc(100% - 6px),
-      calc(100% - 6px) 100%,
-      6px 100%,
-      0 calc(100% - 6px),
-      0 6px
-    );
+  .mod-number-merge-score-value {
+    font-size: 1.12rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner::before {
-    inset: 3px;
-    background-size: 6px 2px, 2px 6px, 6px 2px, 2px 6px, 6px 2px, 2px 6px, 6px 2px, 2px 6px;
+  .mod-number-merge-meta {
+    margin-bottom: 8px;
+    gap: 10px;
+    font-size: 0.66rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-overlay {
+  .mod-number-merge-panel--controls {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .mod-number-merge-mode-switch {
+    width: 116px;
+  }
+
+  .mod-number-merge-mode-button {
+    font-size: 0.74rem;
+  }
+
+  .mod-number-merge-mode-status {
+    font-size: 0.56rem;
+  }
+
+  .mod-number-merge-actions {
+    gap: 6px;
+  }
+
+  .mod-number-merge-button {
+    padding: 0 11px;
+    font-size: 0.76rem;
+  }
+
+  .mod-number-merge-stage {
+    padding: 10px;
+  }
+
+  .mod-number-merge-overlay {
+    inset: 10px;
     padding: 14px;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
-    padding: 7px 8px;
+  .mod-number-merge-overlay-title {
+    font-size: 2.25rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-actions {
-    gap: 8px;
+  .mod-number-merge-overlay-mode {
+    margin-bottom: 8px;
+    font-size: 0.7rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
-    min-height: 50px;
-    font-size: 0.86rem;
+  .mod-number-merge-overlay-rules {
+    margin-bottom: 10px;
+    font-size: 0.68rem;
+    line-height: 1.45;
+  }
+
+  .mod-number-merge-aside {
+    padding: 0 12px 13px;
+  }
+
+  .mod-number-merge-panel--help {
+    padding-top: 10px;
   }
 }
 
 @media (max-width: 350px) {
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-name {
-    font-size: 0.8rem;
+  .mod-number-merge-board {
+    padding: 12px 10px 10px;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
-    font-size: 0.8rem;
+  .mod-number-merge-name {
+    font-size: 42px;
   }
-}
 
-/* --- short landscape phones: keep head hidden, slim the chrome ------------ */
-@media (orientation: landscape) and (max-height: 520px) {
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-board-head {
+  .mod-number-merge-score {
+    min-width: 60px;
+    padding: 5px 6px 6px;
+  }
+
+  .mod-number-merge-score-value {
+    font-size: 1rem;
+  }
+
+  .mod-number-merge-mode-switch {
+    width: 106px;
+  }
+
+  .mod-number-merge-mode-button {
+    font-size: 0.7rem;
+  }
+
+  .mod-number-merge-mode-status {
     display: none;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-scores {
-    padding: 3px 2px 4px;
+  .mod-number-merge-button {
+    padding: 0 7px;
+    font-size: 0.7rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score {
-    padding: 1px 4px;
+  .mod-number-merge-overlay {
+    padding: 10px;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-label {
-    font-size: 0.46rem;
+  .mod-number-merge-overlay-code {
+    display: none;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-score-value {
-    font-size: 0.94rem;
+  .mod-number-merge-overlay-title {
+    font-size: 1.9rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-mode-button {
-    min-height: 44px;
-    padding: 8px 0 0;
+  .mod-number-merge-overlay-rules {
+    font-size: 0.64rem;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls {
+  .mod-number-merge-aside {
+    padding: 0 10px 11px;
+  }
+}
+
+/* Short landscape: board and controls side by side, no title block */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mod-number-merge-root {
+    max-width: 640px;
+  }
+
+  .mod-number-merge-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 172px;
+    grid-template-areas: "stage controls";
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .mod-number-merge-board-head,
+  .mod-number-merge-meta,
+  .mod-number-merge-aside {
+    display: none;
+  }
+
+  .mod-number-merge-stage {
+    grid-area: stage;
     padding: 8px;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-panel--controls .mod-number-merge-button {
-    min-height: 44px;
-    border-radius: 0;
-    font-size: 0.82rem;
+  .mod-number-merge-panel--controls {
+    grid-area: controls;
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mod-number-merge-modebar {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .mod-number-merge-mode-switch {
+    width: 100%;
+  }
+
+  .mod-number-merge-actions {
+    width: 100%;
+    margin-left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .mod-number-merge-button {
+    width: 100%;
+    padding: 0 8px;
+  }
+
+  .mod-number-merge-overlay {
+    inset: 8px;
+    padding: 8px;
+  }
+
+  .mod-number-merge-overlay-code {
+    display: none;
+  }
+
+  .mod-number-merge-overlay-title {
+    font-size: 1.55rem;
+  }
+
+  .mod-number-merge-overlay-mode {
+    margin: 2px 0 4px;
+    font-size: 0.62rem;
+  }
+
+  .mod-number-merge-overlay-rules {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-stage.is-merge-pulse,
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged,
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-tile-inner--merged::after {
-    animation: none;
+  .mod-number-merge-root *,
+  .mod-number-merge-root *::before,
+  .mod-number-merge-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-status[data-state="active"] .mod-number-merge-status-dot {
-    animation: none;
+  .mod-number-merge-dialog[open],
+  .mod-number-merge-overlay,
+  .mod-number-merge-score-pulse,
+  .mod-number-merge-tile-inner--spawn,
+  .mod-number-merge-tile-inner--merged {
+    animation: none !important;
   }
 
-  .mod-number-merge-root.arc-cabinet .mod-number-merge-button {
+  .mod-number-merge-tile {
     transition: none;
   }
 }

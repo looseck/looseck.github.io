@@ -49,7 +49,7 @@ shared/
 modules/
   games/
     snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
-    number-merge.js / .css     霓虹 2048（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
+    number-merge.js / .css     2048 · 2014 简洁网页风（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
     freecell.js / .css         霓虹空当接龙（8 列 + 4 空槽 + 4 回收位、点选移牌、撤销一步、换牌确认、安全自动收牌、每日同牌、手机今日牌局胶囊、异变超频搬运）
     reflex-lab.js / .css       神经反应实验室（反应测试 5 轮 + 舒尔特方格经典 / 异变、本地最佳纪录、轻提示音与静音、手机一屏适配）
     wuyiba.js / .css           吴一把（六猫读招拆招、完美拆招、走位冷却、炸毛能量大招、贴脸三连、异变事件、结算称号与本地记录）
@@ -70,7 +70,7 @@ shared/weather.js              共享天气层：按访客 IP 自动定位（失
     gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移、双击 100%↔200% 切换、角色收藏、随机漫游与 PNG / MP4 壁纸导出
     video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.svg        贪吃蛇封面图（黄色砖块游戏机 + 灰绿点阵像素蛇 + 异变霓虹小屏）
-assets/covers/number-merge.svg 2048 封面图
+assets/covers/number-merge.svg 2048 网页风封面图
 assets/covers/freecell.svg     空当接龙封面图
 assets/covers/reflex-lab.svg   神经反应实验室封面图
 assets/covers/wuyiba.png       吴一把封面图（assets/wuyiba/arenas 4 张场景图、fight-*.webp 六猫战斗立绘、audio 15 段真实猫叫 WAV（Freesound 预览裁剪））
