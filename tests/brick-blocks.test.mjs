@@ -218,10 +218,14 @@ try {
       const visible = !el.hidden && getComputedStyle(el).display !== 'none';
       const capRect = cap.getBoundingClientRect();
       const labelRect = label ? label.getBoundingClientRect() : null;
+      const labelAbove = Boolean(labelRect && labelRect.bottom <= capRect.top + 0.5);
       return {
         btn: el.dataset.bbBtn, tag: el.tagName, visible, w: r.width, h: r.height, radius: cs.borderRadius, disabled: el.disabled,
         hidden: el.hidden, capText: cap.textContent.trim(), labelText: label ? label.textContent.trim() : '',
-        aria: el.getAttribute('aria-label') || '', capBottom: capRect.bottom, labelTop: labelRect ? labelRect.top : 0, labelBottom: labelRect ? labelRect.bottom : 0,
+        aria: el.getAttribute('aria-label') || '',
+        gap: labelRect ? (labelAbove ? capRect.top - labelRect.bottom : labelRect.top - capRect.bottom) : null,
+        labelAbove,
+        bottom: Math.max(capRect.bottom, labelRect ? labelRect.bottom : 0),
         labelShadow: label ? getComputedStyle(label).textShadow : 'none'
       };
     });
@@ -274,8 +278,8 @@ try {
     upKey.capText === '↑' && upKey.labelText === 'UP' && /^UP/.test(upKey.aria),
     JSON.stringify(upKey));
   check('按钮下方英文标签不被键帽阴影遮挡：与键帽底部留出净空、无文字阴影、全部在机身内',
-    visibleKeys.filter((k) => k.labelText).every((k) => k.labelTop - k.capBottom >= 3.5 && k.labelShadow === 'none' && k.labelBottom <= init.shellBottom),
-    JSON.stringify(visibleKeys.filter((k) => k.labelText).map((k) => ({ btn: k.btn, gap: Math.round((k.labelTop - k.capBottom) * 10) / 10, bottom: k.labelBottom, shell: init.shellBottom }))));
+    visibleKeys.filter((k) => k.labelText).every((k) => k.gap >= 3.5 && k.labelShadow === 'none' && k.bottom <= init.shellBottom),
+    JSON.stringify(visibleKeys.filter((k) => k.labelText).map((k) => ({ btn: k.btn, gap: Math.round(k.gap * 10) / 10, bottom: k.bottom, shell: init.shellBottom }))));
 
   // 皮肤变量可覆盖：换机身主色 / 按键色 / 纹饰色应立即生效，且不用改共享 CSS
   const skinned = await js(`(() => {
@@ -676,7 +680,8 @@ try {
         const b = el.getBoundingClientRect();
         const label = el.querySelector('.brick-key__label');
         const lr = label && getComputedStyle(label).display !== 'none' ? label.getBoundingClientRect() : null;
-        return { n: el.dataset.bbBtn, visible: !el.hidden && getComputedStyle(el).display !== 'none', w: b.width, h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom, labelBottom: lr ? lr.bottom : 0, labelTop: lr ? lr.top : 0, capBottom: el.querySelector('.brick-key__cap').getBoundingClientRect().bottom };
+        const cr = el.querySelector('.brick-key__cap').getBoundingClientRect();
+        return { n: el.dataset.bbBtn, visible: !el.hidden && getComputedStyle(el).display !== 'none', w: b.width, h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom, labelBottom: Math.max(lr ? lr.bottom : 0, cr.bottom), labelTop: lr ? lr.top : 0, capBottom: cr.bottom };
       });
       const ov = root.querySelector('[data-bb-overlay]');
       const board = root.querySelector('.bb-board').getBoundingClientRect();
@@ -686,7 +691,7 @@ try {
         shellLeft: s.left, shellRight: s.right, shellTop: s.top, shellBottom: s.bottom,
         minKeyW: Math.min(...keys.filter((k) => k.visible).map((k) => k.w)), minKeyH: Math.min(...keys.filter((k) => k.visible).map((k) => k.h)),
         keysOutside: keys.filter((k) => k.visible && (k.left < s.left - 1 || k.right > s.right + 1 || k.top < s.top - 1 || k.bottom > s.bottom + 1)).map((k) => k.n),
-        labelsOutside: keys.filter((k) => k.visible && k.labelBottom > s.bottom - 3).map((k) => ({ n: k.n, labelBottom: Math.round(k.labelBottom), shellBottom: Math.round(s.bottom), gap: Math.round(k.labelTop - k.capBottom) })),
+        labelsOutside: keys.filter((k) => k.visible && k.labelBottom > s.bottom - 3).map((k) => ({ n: k.n, labelBottom: Math.round(k.labelBottom), shellBottom: Math.round(s.bottom) })),
         overlayFit: ov.scrollWidth <= ov.clientWidth + 1 && ov.scrollHeight <= ov.clientHeight + 1,
         boardRatio: board.height > 0 ? board.width / board.height : 0,
         boardVisible: board.width > 40 && board.height > 80,

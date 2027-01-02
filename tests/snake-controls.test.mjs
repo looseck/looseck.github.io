@@ -127,6 +127,7 @@ try {
       const label = el.querySelector('.brick-key__label');
       const capRect = cap ? cap.getBoundingClientRect() : null;
       const labelRect = label ? label.getBoundingClientRect() : null;
+      const labelAbove = Boolean(labelRect && capRect && labelRect.bottom <= capRect.top + 0.5);
       const cs = getComputedStyle(el);
       const capStyle = cap ? getComputedStyle(cap) : null;
       return {
@@ -136,7 +137,8 @@ try {
         cap: cap ? cap.textContent.trim() : '',
         w: b.width,
         h: b.height,
-        gap: labelRect && capRect ? labelRect.top - capRect.bottom : null,
+        gap: labelRect && capRect ? (labelAbove ? capRect.top - labelRect.bottom : labelRect.top - capRect.bottom) : null,
+        labelAbove,
         disabled: el.disabled,
         opacity: cs.opacity,
         capShadow: capStyle ? capStyle.boxShadow : '',
@@ -900,11 +902,13 @@ try {
         const b = el.getBoundingClientRect();
         const cap = el.querySelector('.brick-key__cap')?.getBoundingClientRect();
         const label = el.querySelector('.brick-key__label')?.getBoundingClientRect();
+        const labelAbove = Boolean(label && cap && label.bottom <= cap.top + 0.5);
         return {
           label: el.querySelector('.brick-key__label')?.textContent.trim() || 'GO',
           w: b.width, h: b.height,
-          gap: label && cap ? label.top - cap.bottom : null,
-          labelBottom: label ? label.bottom : b.bottom
+          gap: label && cap ? (labelAbove ? cap.top - label.bottom : label.top - cap.bottom) : null,
+          // 视觉最下沿：DOWN 标签在键帽上方时取键帽底边，其余取标签底边
+          labelBottom: Math.max(label ? label.bottom : b.bottom, cap ? cap.bottom : b.bottom)
         };
       });
       const print = getComputedStyle(document.querySelector('.brick-shell__print'));
@@ -987,7 +991,8 @@ try {
       const b = el.getBoundingClientRect();
       const cap = el.querySelector('.brick-key__cap')?.getBoundingClientRect();
       const label = el.querySelector('.brick-key__label')?.getBoundingClientRect();
-      return { w: b.width, h: b.height, gap: label && cap ? label.top - cap.bottom : null };
+      const labelAbove = Boolean(label && cap && label.bottom <= cap.top + 0.5);
+      return { w: b.width, h: b.height, gap: label && cap ? (labelAbove ? cap.top - label.bottom : label.top - cap.bottom) : null };
     });
     return {
       shell, top, deck,

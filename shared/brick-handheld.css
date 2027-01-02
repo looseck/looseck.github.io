@@ -270,6 +270,8 @@
   justify-self: start;
   flex: 0 0 auto;
   margin-top: -4px;
+  position: relative;
+  top: 8px;
 }
 .brick-shell__dpad > :nth-child(1) { grid-column: 2; grid-row: 1; }
 .brick-shell__dpad > :nth-child(2) { grid-column: 1; grid-row: 2; }
@@ -285,7 +287,7 @@
 .brick-shell__cross::before { width: 18px; height: 3px; }
 .brick-shell__cross::after { width: 3px; height: 18px; }
 .brick-shell__dpad > :nth-child(4) { grid-column: 3; grid-row: 2; }
-.brick-shell__dpad > :nth-child(5) { grid-column: 2; grid-row: 3; }
+.brick-shell__dpad > :nth-child(5) { grid-column: 2; grid-row: 3; flex-direction: column-reverse; }
 .brick-shell__actions {
   grid-area: actions;
   display: flex;
@@ -296,6 +298,12 @@
   align-self: end;
   justify-self: end;
   padding: 0 12px 2px 0;
+}
+/* 右下大圆键（GO / FIRE / ROTATE）相对原位再往左上去一点，HOLD 胶囊与功能键不动，避免异变模式挤到 SOUND */
+.brick-shell__actions > .brick-key--big {
+  position: relative;
+  top: -10px;
+  left: -10px;
 }
 
 /* ---------------- 按键：真 <button>，塑料圆键帽，按下 4px 下沉 ---------------- */
@@ -521,6 +529,7 @@
 /* ---------------- 响应式：矮竖屏 / 极窄屏 / 横屏 ---------------- */
 @media (max-height: 690px) {
   .brick-shell__print { display: none; }
+  .brick-shell__dpad { top: 4px; }
   .brick-shell__bezel { padding: 5px; }
   .brick-shell__bezel-inner { padding: 3px; }
   .brick-shell__hinge { height: 11px; margin-top: 4px; margin-bottom: 2px; }
@@ -533,7 +542,7 @@
   .brick-shell__top { padding-left: 24px; padding-right: 24px; }
   .brick-shell__side { width: 20px; --brick-deco-size: 20px 20px; left: 2px; right: 2px; }
   .brick-shell__hinge { margin-left: -9px; margin-right: -9px; height: 10px; }
-  .brick-shell__dpad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 54px); }
+  .brick-shell__dpad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 54px); top: 3px; }
   .brick-key--big .brick-key__cap { width: 60px; height: 60px; }
   .brick-key--round .brick-key__cap { width: 44px; height: 44px; font-size: 17px; }
   .brick-key__label { font-size: 6.5px; }
@@ -588,6 +597,7 @@
   .brick-shell__print { display: none; }
   .brick-key--fn .brick-key__cap { width: 23px; height: 23px; }
   .brick-shell__actions { padding: 0; }
+  .brick-shell__actions > .brick-key--big { top: 0; left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
