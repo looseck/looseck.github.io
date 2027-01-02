@@ -51,7 +51,7 @@ try {
       board: `#mod-snake-canvas-wrap`
     },
     {
-      route: 'game/number-merge', name: '霓虹 2048',
+      route: 'game/number-merge', name: '2048',
       ready: `.mod-number-merge-root`,
       start: `#mod-number-merge-start`,
       board: `.mod-number-merge-board`

@@ -125,10 +125,10 @@ try {
   const startLeft = desktopSamples.find((s) => s.color === 'rgb(100, 231, 255)' && !s.instant)?.left ?? null;
   const endLeft = desktopAfter.indicator?.left ?? null;
   const between = desktopSamples.filter((s) => s.t > 20 && s.left > startLeft + 8 && s.left < endLeft - 8 && !s.instant).length;
-  const colorBetween = desktopSamples.some((s) => s.t > 20 && s.color !== 'rgb(100, 231, 255)' && s.color !== 'rgb(176, 140, 255)');
-  checkBar('1280 桌面：点击切换后落到霓虹 2048，指示块对齐且强调色变紫', desktopAfter, { mode: 'tabs', currentId: 'number-merge' });
-  t.check('1280 桌面：指示块从青色按钮滑到紫色按钮（存在中间位移帧与颜色过渡）',
-    between >= 2 && colorBetween && desktopAfter.accent === 'rgb(176, 140, 255)',
+  const colorBetween = desktopSamples.some((s) => s.t > 20 && s.color !== 'rgb(100, 231, 255)' && s.color !== 'rgb(242, 177, 121)');
+  checkBar('1280 桌面：点击切换后落到2048，指示块对齐且强调色变橙', desktopAfter, { mode: 'tabs', currentId: 'number-merge' });
+  t.check('1280 桌面：指示块从青色按钮滑到橙色按钮（存在中间位移帧与颜色过渡）',
+    between >= 2 && colorBetween && desktopAfter.accent === 'rgb(242, 177, 121)',
     JSON.stringify({ startLeft, endLeft, between, colorBetween, accent: desktopAfter.accent, sampleCount: desktopSamples.length }));
   t.check('1280 桌面：选中态预留等宽占位，切换时两个标签宽度不抖动',
     Object.keys(desktopWidths).every((id) => Math.abs(desktopWidths[id] - desktopWidthsAfter[id]) <= 0.2),
@@ -149,7 +149,7 @@ try {
     hash: location.hash
   }))()`);
   t.check('1280 桌面：对局中点击切换标签先弹出确认框，不提前改路由',
-    guardOpen.open && guardOpen.target === '霓虹 2048' && guardOpen.hash === '#game/snake',
+    guardOpen.open && guardOpen.target === '2048' && guardOpen.hash === '#game/snake',
     JSON.stringify(guardOpen));
   await t.js(`document.querySelector('[data-game-confirm-cancel]').click(); true`);
   await sleep(220);
@@ -168,7 +168,7 @@ try {
   await t.waitFor(`location.hash === '#game/number-merge' && ${READY}`, 8000);
   await t.waitFor(`(() => { const i = document.querySelector('.detail-game-switch__indicator'); return Boolean(i) && i.classList.contains('is-ready') && !i.classList.contains('is-instant'); })()`, 6000);
   await sleep(650);
-  checkBar('1280 桌面：确认放弃后切到霓虹 2048 且指示块对齐', await barInfo(), { mode: 'tabs', currentId: 'number-merge' });
+  checkBar('1280 桌面：确认放弃后切到2048 且指示块对齐', await barInfo(), { mode: 'tabs', currentId: 'number-merge' });
 
   /* ---------------------------------------------------------------------
      3. 减弱动效 + 高对比
@@ -255,7 +255,7 @@ try {
   const mStart = movingSamples.length ? Math.min(...movingSamples.map((s) => s.left)) : null;
   const mEnd = mobileAfter.indicator?.left ?? null;
   const mBetween = mStart === null ? 0 : movingSamples.filter((s) => s.left > mStart + 6 && s.left < mEnd - 6).length;
-  checkBar('844×390 手机横屏：切换后指示块对齐霓虹 2048 且无溢出', mobileAfter, { mode: 'tabs', currentId: 'number-merge' });
+  checkBar('844×390 手机横屏：切换后指示块对齐2048 且无溢出', mobileAfter, { mode: 'tabs', currentId: 'number-merge' });
   t.check('844×390 手机横屏：标签切换同样有中间滑动帧', mStart !== null && mBetween >= 2, JSON.stringify({ mStart, mEnd, mBetween }));
 
   /* ---------------------------------------------------------------------
@@ -282,7 +282,7 @@ try {
   })()`);
   t.check('360 紧凑模式：底部面板承载全部游戏、标题 GAME_SWITCH、选项 54px、无溢出',
     !sheet.hidden && sheet.mode === 'sheet' && sheet.eyebrow === 'GAME_SWITCH // 切换游戏' && sheet.title === '切换游戏'
-    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 霓虹 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 霓虹数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪', 'GAME_09 · 霓虹钓手', 'GAME_10 · 赛博垃圾桶', 'GAME_11 · 鲸吞万物', 'GAME_12 · 砖块方块'])
+    && JSON.stringify(sheet.texts) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇', 'GAME_02 · 2048', 'GAME_03 · 霓虹空当接龙', 'GAME_04 · 数独', 'GAME_05 · 神经反应实验室', 'GAME_06 · 吴一把', 'GAME_07 · 猫令如山', 'GAME_08 · 糖豆玩具枪', 'GAME_09 · 霓虹钓手', 'GAME_10 · 赛博垃圾桶', 'GAME_11 · 鲸吞万物', 'GAME_12 · 砖块方块'])
     && JSON.stringify(sheet.selected) === JSON.stringify(['GAME_01 · 霓虹贪吃蛇'])
     && sheet.heights.every((x) => x >= 54)
     && sheet.left >= -0.5 && sheet.right <= sheet.vw + 0.5 && sheet.bottom <= sheet.vh + 0.5
@@ -293,9 +293,9 @@ try {
   await t.waitFor(`location.hash === '#game/number-merge' && ${READY}`, 8000);
   await sleep(160);
   const compactAfter = await barInfo();
-  checkBar('360 紧凑模式：点选霓虹 2048 后路由与触发器文案同步、无溢出', compactAfter, { mode: 'compact', currentId: 'number-merge' });
-  t.check('360 紧凑模式：触发器显示 GAME_02 · 霓虹 2048，面板已关闭',
-    compactAfter.triggerText === 'GAME_02 · 霓虹 2048'
+  checkBar('360 紧凑模式：点选2048 后路由与触发器文案同步、无溢出', compactAfter, { mode: 'compact', currentId: 'number-merge' });
+  t.check('360 紧凑模式：触发器显示 GAME_02 · 2048，面板已关闭',
+    compactAfter.triggerText === 'GAME_02 · 2048'
     && await t.js(`document.getElementById('detail-game-switch-select-panel').hidden && document.querySelector('.ui-select__backdrop').hidden`),
     JSON.stringify({ text: compactAfter.triggerText }));
 

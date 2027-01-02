@@ -1,5 +1,5 @@
 /**
- * 霓虹数独（Sudoku）回归：
+ * 数独（Sudoku · 报纸谜题版面风）回归：
  * - 纯规则：唯一解生成器（经典 / 对角线）、求解器计数、对角线校验、存档校验；
  * - 桌面交互：双栏布局、键盘方向键 / 数字 / N / Z、七款游戏切换条；
  * - 手机端：390×844 与 380×682 一屏、320×568 无横向溢出，5×2 键盘 + 4 操作；
@@ -56,22 +56,22 @@ try {
   check(
     'sudoku 元数据完整：标题、可玩状态、第 4 位、封面与标签与当前实现一致',
     Boolean(game)
-      && game.title === '霓虹数独'
+      && game.title === '数独'
       && game.status === 'available'
       && game.featured === true
       && game.order === 4
-      && game.accent === '#64e7ff'
+      && game.accent === '#b23a2b'
       && typeof game.summary === 'string' && game.summary.includes('对角线') && game.summary.includes('唯一解')
       && Array.isArray(game.tags) && game.tags.includes('逻辑解谜') && game.tags.includes('对角线数独')
       && game.cover === 'assets/covers/sudoku.svg'
-      && game.coverAlt.includes('霓虹数独'),
+      && game.coverAlt.includes('数独'),
     JSON.stringify(game)
   );
   const moduleSource = fs.readFileSync(path.join(ROOT, 'modules/games/sudoku.js'), 'utf8');
   check(
     'sudoku 模块导出 id/title/status 与 data.js 一致，JS/CSS/封面文件齐全',
     moduleSource.includes("export const id = 'sudoku'")
-      && moduleSource.includes("export const title = '霓虹数独'")
+      && moduleSource.includes("export const title = '数独'")
       && moduleSource.includes("export const status = 'available'")
       && fs.existsSync(path.join(ROOT, 'modules/games/sudoku.js'))
       && fs.existsSync(path.join(ROOT, 'modules/games/sudoku.css'))
@@ -675,9 +675,9 @@ try {
       && !desktop.overflowX && !desktop.docOverflowX,
     JSON.stringify(desktop)
   );
-  check('桌面游戏切换条完整收录全部游戏并包含霓虹数独当前项',
+  check('桌面游戏切换条完整收录全部游戏并包含数独当前项',
     desktop.switchCount === GAMES.length
-      && desktop.switchLabels.some((label) => label.includes('霓虹数独') && label.includes('当前'))
+      && desktop.switchLabels.some((label) => label.includes('数独') && label.includes('当前'))
       && desktop.switchLabels.some((label) => label.includes('神经反应实验室')),
     JSON.stringify({ count: desktop.switchCount, labels: desktop.switchLabels })
   );

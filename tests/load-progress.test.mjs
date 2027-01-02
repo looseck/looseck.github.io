@@ -244,7 +244,7 @@ try {
   await checkDetailSlow({ label: '390×844 手机竖屏', route: 'game/cyber-fishing', selector: '.mod-cf', title: '霓虹钓手', width: 390, height: 844, mobile: true, shot: 'lp-detail-390.png' });
   await checkDetailSlow({ label: '375×667 手机竖屏', route: 'game/wuyiba', selector: '.mod-wuyiba-mount', title: '吴一把', width: 375, height: 667, mobile: true });
   await checkDetailSlow({ label: '320×568 窄屏', route: 'game/cat-command', selector: '.mod-catcmd-root', title: '猫令如山', width: 320, height: 568, mobile: true, shot: 'lp-detail-320.png' });
-  await checkDetailSlow({ label: '844×390 手机横屏', route: 'game/sudoku', selector: '.mod-sudoku-root', title: '霓虹数独', width: 844, height: 390, mobile: true, shot: 'lp-detail-land.png' });
+  await checkDetailSlow({ label: '844×390 手机横屏', route: 'game/sudoku', selector: '.mod-sudoku-root', title: '数独', width: 844, height: 390, mobile: true, shot: 'lp-detail-land.png' });
 
   /* =====================================================================
      三、工具详情 / 立绘馆也复用同一组件

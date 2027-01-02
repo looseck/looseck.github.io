@@ -117,7 +117,8 @@ function loadStyleHref(href) {
 // that is injected ahead of the module stylesheet, only when that game opens.
 const ARCADE_CABINET_STYLE = 'shared/arcade-shell.css';
 // 2048 已改为 2014 简洁网页风，不再注入机柜外壳；数独仍走机柜。
-const ARCADE_CABINET_GAMES = new Set(['sudoku']);
+// 数独已改为报纸谜题版面风，不再注入机柜外壳；当前没有游戏使用街机机柜。
+const ARCADE_CABINET_GAMES = new Set([]);
 // 童年黄色砖块游戏机外壳：供后续经典小游戏复用的独立共享样式，不改霓虹街机机柜。
 const BRICK_HANDHELD_STYLE = 'shared/brick-handheld.css';
 const BRICK_HANDHELD_GAMES = new Set(['brick-blocks', 'snake']);

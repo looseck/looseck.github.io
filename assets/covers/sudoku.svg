@@ -1,124 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="霓虹数独封面：青蓝霓虹 9×9 数独棋盘与对角线异变光轨">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0a1830"/>
-      <stop offset=".52" stop-color="#060d1c"/>
-      <stop offset="1" stop-color="#02050b"/>
-    </linearGradient>
-    <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#64e7ff" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#64e7ff" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowViolet" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#b08cff" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#b08cff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="boardFill" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#10253f"/>
-      <stop offset="1" stop-color="#050b15"/>
-    </linearGradient>
-    <linearGradient id="cellHot" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#64e7ff" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#6c8dff" stop-opacity=".18"/>
-    </linearGradient>
-    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f0fdff"/>
-      <stop offset=".45" stop-color="#78eaff"/>
-      <stop offset=".8" stop-color="#9a9dff"/>
-      <stop offset="1" stop-color="#ff80d5"/>
-    </linearGradient>
-    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
-      <path d="M18 0H0V18" fill="none" stroke="#64e7ff" stroke-opacity=".07" stroke-width="1"/>
-    </pattern>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="数独报纸风封面：米黄纸面上印着数独刊头与 9×9 墨线棋盘">
+  <rect width="400" height="225" fill="#f1ebdc"/>
+  <rect x="0.5" y="0.5" width="399" height="224" fill="none" stroke="#d5cab3"/>
 
-  <rect width="400" height="225" fill="url(#bg)"/>
-  <rect width="400" height="225" fill="url(#grid)"/>
-  <circle cx="100" cy="112" r="120" fill="url(#glowCyan)"/>
-  <circle cx="320" cy="90" r="104" fill="url(#glowViolet)"/>
+  <text x="28" y="52" fill="#8c2214" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="8" font-weight="600" letter-spacing="2.2">THE DAILY PUZZLE</text>
+  <text x="27" y="100" fill="#1d1a15" font-family="Georgia,'Songti SC','SimSun',serif" font-size="46" font-weight="800">数独</text>
+  <line x1="28" y1="112" x2="152" y2="112" stroke="#1d1a15" stroke-width="2"/>
+  <line x1="28" y1="116" x2="152" y2="116" stroke="#1d1a15" stroke-width="1"/>
+  <text x="28" y="136" fill="#4d4538" font-family="Georgia,'Songti SC','SimSun',serif" font-size="10">经典数独 · 对角数独</text>
+  <text x="28" y="152" fill="#7c7260" font-family="Georgia,'Songti SC','SimSun',serif" font-size="9">入门 / 进阶 / 困难 / 专家</text>
+  <text x="28" y="186" fill="#1d1a15" font-family="Georgia,'Songti SC','SimSun',serif" font-size="10" font-weight="700">No. 04</text>
 
-  <!-- frame corners -->
-  <g opacity=".46" stroke="#64e7ff" stroke-width="1">
-    <path d="M16 24h30M16 24v30M384 24h-30M384 24v30M16 201h30M16 201v-30M384 201h-30M384 201v-30"/>
+  <rect x="200" y="32" width="170" height="170" fill="#fbf7ec" stroke="#1d1a15" stroke-width="2"/>
+  <g stroke="#c6bba5" stroke-width="0.8">
+    <path d="M219 32v170M238 32v170M257 32v170M276 32v170M295 32v170M314 32v170M333 32v170M352 32v170"/>
+    <path d="M200 51h170M200 70h170M200 89h170M200 108h170M200 127h170M200 146h170M200 165h170M200 184h170"/>
   </g>
-
-  <!-- diagonal mutation beams -->
-  <g opacity=".5">
-    <path d="M28 36 180 188" stroke="#64e7ff" stroke-opacity=".32" stroke-width="1.2"/>
-    <path d="M180 36 28 188" stroke="#b08cff" stroke-opacity=".42" stroke-width="1.2"/>
+  <g stroke="#1d1a15" stroke-width="2">
+    <path d="M257 32v170M314 32v170"/>
+    <path d="M200 89h170M200 146h170"/>
   </g>
-
-  <!-- 9x9 sudoku board -->
-  <g transform="translate(28 36)">
-    <rect width="152" height="152" rx="14" fill="url(#boardFill)" stroke="#64e7ff" stroke-opacity=".62" stroke-width="1.5"/>
-    <rect x="5" y="5" width="142" height="142" rx="10" fill="#050b15" stroke="#64e7ff" stroke-opacity=".22"/>
-    <!-- highlighted cells -->
-    <rect x="53" y="53" width="46" height="46" rx="2" fill="url(#cellHot)"/>
-    <rect x="53" y="53" width="46" height="46" rx="2" fill="none" stroke="#64e7ff" stroke-opacity=".42"/>
-    <rect x="99" y="99" width="46" height="46" rx="2" fill="#b08cff" fill-opacity=".10"/>
-    <!-- thin 9x9 grid -->
-    <g stroke="#9ac7ff" stroke-opacity=".15" stroke-width=".8">
-      <path d="M21 5v142M37 5v142M53 5v142M69 5v142M85 5v142M101 5v142M117 5v142M133 5v142"/>
-      <path d="M5 21h142M5 37h142M5 53h142M5 69h142M5 85h142M5 101h142M5 117h142M5 133h142"/>
-    </g>
-    <!-- 3x3 box lines -->
-    <g stroke="#64e7ff" stroke-opacity=".55" stroke-width="1.5">
-      <path d="M5 53h142M5 101h142M53 5v142M101 5v142"/>
-    </g>
-    <!-- selected cell -->
-    <rect x="69" y="69" width="14" height="14" rx="1.5" fill="#64e7ff" fill-opacity=".24" stroke="#64e7ff" stroke-width="1.5"/>
-    <!-- entry numbers -->
-    <g font-family="'Bahnschrift','Arial Narrow','Microsoft YaHei',sans-serif" font-weight="800" font-size="13" text-anchor="middle">
-      <text x="13" y="19" fill="#e9f5ff">5</text>
-      <text x="77" y="19" fill="#e9f5ff">7</text>
-      <text x="141" y="19" fill="#e9f5ff">2</text>
-      <text x="45" y="35" fill="#e9f5ff">3</text>
-      <text x="109" y="35" fill="#e9f5ff">9</text>
-      <text x="29" y="51" fill="#e9f5ff">8</text>
-      <text x="93" y="51" fill="#64e7ff">4</text>
-      <text x="125" y="51" fill="#e9f5ff">1</text>
-      <text x="13" y="67" fill="#e9f5ff">6</text>
-      <text x="61" y="67" fill="#64e7ff">2</text>
-      <text x="141" y="67" fill="#e9f5ff">8</text>
-      <text x="77" y="83" fill="#e9f5ff">4</text>
-      <text x="110" y="83" fill="#ffd479">5</text>
-      <text x="29" y="99" fill="#e9f5ff">9</text>
-      <text x="61" y="99" fill="#e9f5ff">1</text>
-      <text x="125" y="99" fill="#b08cff">7</text>
-      <text x="13" y="115" fill="#e9f5ff">3</text>
-      <text x="93" y="115" fill="#e9f5ff">6</text>
-      <text x="141" y="115" fill="#64e7ff">4</text>
-      <text x="45" y="131" fill="#e9f5ff">8</text>
-      <text x="109" y="131" fill="#e9f5ff">2</text>
-      <text x="29" y="147" fill="#e9f5ff">1</text>
-      <text x="93" y="147" fill="#93a5bb">12</text>
-      <text x="125" y="147" fill="#e9f5ff">6</text>
-    </g>
+  <g fill="#1d1a15" font-family="Georgia,serif" font-size="12" font-weight="700" text-anchor="middle">
+    <text x="209.5" y="48">5</text>
+    <text x="286.5" y="48">3</text>
+    <text x="248" y="66.5">9</text>
+    <text x="324" y="66.5">1</text>
+    <text x="209.5" y="86">4</text>
+    <text x="305.5" y="86">6</text>
+    <text x="267" y="105">2</text>
+    <text x="343" y="105">8</text>
+    <text x="229" y="124">7</text>
+    <text x="286.5" y="124">5</text>
+    <text x="324" y="143">4</text>
+    <text x="248" y="162">1</text>
+    <text x="305.5" y="162">9</text>
+    <text x="209.5" y="181">8</text>
+    <text x="343" y="181">2</text>
   </g>
-
-  <!-- right-side title block -->
-  <g transform="translate(206 42)">
-    <g transform="translate(0 0)">
-      <rect x="0" y="0" width="4" height="20" rx="2" fill="#64e7ff"/>
-      <text x="11" y="13" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5" font-weight="700" letter-spacing="1.8" fill="#8ed6ff">LOGIC_CORE // 06</text>
-    </g>
-    <text x="0" y="62" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="43" font-weight="900" letter-spacing="1" fill="url(#titleGrad)">霓虹数独</text>
-    <text x="2" y="84" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="11.5" letter-spacing="1.5" fill="#9db3ca">唯一解 · 对角线异变 · 9×9</text>
-
-    <!-- mode pills -->
-    <g transform="translate(0 105)">
-      <rect x="0" y="0" width="84" height="25" rx="8" fill="#64e7ff" fill-opacity=".13" stroke="#64e7ff" stroke-opacity=".55"/>
-      <text x="42" y="16.5" text-anchor="middle" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="10" font-weight="700" fill="#7eeeff">经典数独</text>
-      <rect x="92" y="0" width="84" height="25" rx="8" fill="#b08cff" fill-opacity=".12" stroke="#b08cff" stroke-opacity=".50"/>
-      <text x="134" y="16.5" text-anchor="middle" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="10" font-weight="700" fill="#d3beff">异变 · 对角</text>
-    </g>
-
-    <!-- small progress line -->
-    <g transform="translate(0 146)">
-      <rect x="0" y="0" width="168" height="4" rx="2" fill="#ffffff" fill-opacity=".08"/>
-      <rect x="0" y="0" width="108" height="4" rx="2" fill="#64e7ff"/>
-      <text x="0" y="21" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8" letter-spacing="1" fill="#7f93aa">NINE ROWS // NINE COLUMNS</text>
-      <text x="168" y="21" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#64e7ff">53%</text>
-    </g>
+  <g fill="#1f4f8f" font-family="Georgia,serif" font-size="12" font-weight="700" text-anchor="middle">
+    <text x="267" y="66.5">6</text>
+    <text x="324" y="86">2</text>
+    <text x="209.5" y="143">3</text>
+    <text x="267" y="181">4</text>
   </g>
 </svg>
