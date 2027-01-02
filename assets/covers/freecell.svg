@@ -1,78 +1,129 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="霓虹空当接龙">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1424"/>
-      <stop offset="1" stop-color="#04070e"/>
-    </linearGradient>
-    <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffd479" stop-opacity=".36"/>
-      <stop offset="1" stop-color="#ffd479" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowPink" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ff72cd" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#ff72cd" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#64e7ff" stop-opacity=".22"/>
-      <stop offset="1" stop-color="#64e7ff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="cardBack" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22385f"/>
-      <stop offset="1" stop-color="#0a1323"/>
-    </linearGradient>
-    <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffd479" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#ffd479"/>
-      <stop offset="1" stop-color="#ffd479" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <rect width="400" height="225" fill="url(#bg)"/>
-  <circle cx="318" cy="46" r="125" fill="url(#glowGold)"/>
-  <circle cx="86" cy="188" r="112" fill="url(#glowPink)"/>
-  <circle cx="210" cy="120" r="150" fill="url(#glowCyan)"/>
-
-  <g opacity=".3" stroke="#8fb7ff" stroke-width=".6">
-    <path d="M0 45h400M0 90h400M0 135h400M0 180h400"/>
-    <path d="M50 0v225M100 0v225M150 0v225M200 0v225M250 0v225M300 0v225M350 0v225"/>
-  </g>
-
-  <!-- Four foundation slots -->
-  <g transform="translate(34 26)">
-    <rect width="44" height="56" rx="8" fill="#050b15" stroke="#ffd479" stroke-opacity=".38" stroke-dasharray="4 4"/>
-    <rect x="52" y="0" width="44" height="56" rx="8" fill="#050b15" stroke="#ffd479" stroke-opacity=".38" stroke-dasharray="4 4"/>
-    <rect x="104" y="0" width="44" height="56" rx="8" fill="#050b15" stroke="#ffd479" stroke-opacity=".38" stroke-dasharray="4 4"/>
-    <rect x="156" y="0" width="44" height="56" rx="8" fill="#050b15" stroke="#ffd479" stroke-opacity=".38" stroke-dasharray="4 4"/>
-    <path d="M16 28h12M22 22v12M68 28h12M74 22v12M120 28h12M126 22v12M172 28h12M178 22v12" stroke="#ffd479" stroke-width="1.6" stroke-linecap="round" opacity=".62"/>
-  </g>
-
-  <!-- Fanned tableau cards -->
-  <g transform="translate(40 100)">
-    <g transform="rotate(-10 48 58)">
-      <rect width="64" height="84" rx="9" fill="url(#cardBack)" stroke="#9fd9ff" stroke-opacity=".38"/>
-      <text x="10" y="27" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#f0f9ff">A</text>
-      <text x="10" y="47" font-family="sans-serif" font-size="18" fill="#9fe9ff">♠</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-label="空当接龙 Windows 95 窗口风封面">
+  <rect width="400" height="225" fill="#008080"/>
+  <g shape-rendering="crispEdges">
+    <rect x="30" y="28" width="344" height="176" fill="#000000" opacity=".3"/>
+    <rect x="26" y="24" width="344" height="176" fill="#c0c0c0"/>
+    <rect x="26" y="24" width="344" height="2" fill="#ffffff"/>
+    <rect x="26" y="24" width="2" height="176" fill="#ffffff"/>
+    <rect x="368" y="24" width="2" height="176" fill="#808080"/>
+    <rect x="26" y="198" width="344" height="2" fill="#808080"/>
+    <rect x="29" y="27" width="338" height="21" fill="#000080"/>
+    <rect x="29" y="27" width="338" height="21" fill="#1084d0" opacity=".6"/>
+    <rect x="33" y="31" width="13" height="13" fill="#c0c0c0"/>
+    <rect x="35" y="33" width="6" height="9" fill="#ffffff" transform="rotate(-12 38 37)"/>
+    <rect x="38" y="33" width="6" height="9" fill="#ffffff" transform="rotate(12 41 37)"/>
+    <text x="52" y="42" fill="#ffffff" font-family="Tahoma, 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700">空当接龙</text>
+    <g fill="#c0c0c0">
+      <rect x="306" y="30" width="15" height="13"/>
+      <rect x="323" y="30" width="15" height="13"/>
+      <rect x="340" y="30" width="15" height="13"/>
     </g>
-    <g transform="translate(42 4) rotate(-2 48 58)">
-      <rect width="64" height="84" rx="9" fill="url(#cardBack)" stroke="#ffd479" stroke-opacity=".72"/>
-      <text x="10" y="27" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#fff3d4">K</text>
-      <text x="10" y="47" font-family="sans-serif" font-size="18" fill="#ffd479">♦</text>
+    <g fill="#000000">
+      <rect x="310" y="39" width="6" height="1"/>
+      <rect x="327" y="33" width="7" height="7" fill="none" stroke="#000000" stroke-width="1"/>
+      <rect x="330" y="31" width="7" height="7" fill="none" stroke="#000000" stroke-width="1"/>
+      <rect x="346" y="34" width="1.5" height="7" transform="rotate(45 346.75 37.5)"/>
+      <rect x="346" y="34" width="1.5" height="7" transform="rotate(-45 346.75 37.5)"/>
     </g>
-    <g transform="translate(86 10) rotate(7 48 58)">
-      <rect width="64" height="84" rx="9" fill="url(#cardBack)" stroke="#ffb0df" stroke-opacity=".55"/>
-      <text x="10" y="27" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#ffe6ec">Q</text>
-      <text x="10" y="47" font-family="sans-serif" font-size="18" fill="#ff7c9f">♥</text>
+    <rect x="29" y="50" width="338" height="146" fill="#c0c0c0"/>
+    <rect x="29" y="50" width="338" height="2" fill="#808080"/>
+    <rect x="34" y="56" width="52" height="16" fill="#ffffff"/>
+    <rect x="34" y="56" width="52" height="1" fill="#808080"/>
+    <rect x="34" y="56" width="1" height="16" fill="#808080"/>
+    <text x="39" y="68" fill="#000000" font-family="Tahoma, sans-serif" font-size="9">#20260102</text>
+    <rect x="90" y="63" width="5" height="5" fill="#008000"/>
+    <text x="99" y="68" fill="#000000" font-family="Tahoma, sans-serif" font-size="9">进行中</text>
+    <g fill="#ffffff">
+      <rect x="286" y="56" width="36" height="16"/>
+      <rect x="324" y="56" width="40" height="16"/>
+    </g>
+    <g fill="#808080">
+      <rect x="286" y="56" width="36" height="1"/><rect x="286" y="56" width="1" height="16"/>
+      <rect x="324" y="56" width="40" height="1"/><rect x="324" y="56" width="1" height="16"/>
+    </g>
+    <text x="291" y="68" fill="#404040" font-family="Tahoma, sans-serif" font-size="9">步数</text>
+    <text x="314" y="68" fill="#000000" font-family="Tahoma, sans-serif" font-size="10" font-weight="700">0</text>
+    <text x="329" y="68" fill="#404040" font-family="Tahoma, sans-serif" font-size="9">归位</text>
+    <text x="348" y="68" fill="#000000" font-family="Tahoma, sans-serif" font-size="10" font-weight="700">12</text>
+    <rect x="34" y="79" width="328" height="113" fill="#008000"/>
+    <rect x="34" y="79" width="328" height="1" fill="#808080"/>
+    <rect x="34" y="79" width="1" height="113" fill="#808080"/>
+    <rect x="362" y="79" width="1" height="113" fill="#ffffff"/>
+    <g fill="#004d00">
+      <rect x="42" y="84" width="30" height="30"/><rect x="76" y="84" width="30" height="30"/>
+      <rect x="110" y="84" width="30" height="30"/><rect x="144" y="84" width="30" height="30"/>
+    </g>
+    <g fill="#00a000">
+      <rect x="42" y="84" width="30" height="1"/><rect x="76" y="84" width="30" height="1"/>
+      <rect x="110" y="84" width="30" height="1"/><rect x="144" y="84" width="30" height="1"/>
+      <rect x="42" y="113" width="30" height="1"/><rect x="76" y="113" width="30" height="1"/>
+      <rect x="110" y="113" width="30" height="1"/><rect x="144" y="113" width="30" height="1"/>
+    </g>
+    <g fill="#004d00">
+      <rect x="226" y="84" width="30" height="30"/><rect x="260" y="84" width="30" height="30"/>
+      <rect x="294" y="84" width="30" height="30"/><rect x="328" y="84" width="30" height="30"/>
+    </g>
+    <g fill="#00a000">
+      <rect x="226" y="84" width="30" height="1"/><rect x="260" y="84" width="30" height="1"/>
+      <rect x="294" y="84" width="30" height="1"/><rect x="328" y="84" width="30" height="1"/>
+      <rect x="226" y="113" width="30" height="1"/><rect x="260" y="113" width="30" height="1"/>
+      <rect x="294" y="113" width="30" height="1"/><rect x="328" y="113" width="30" height="1"/>
+    </g>
+    <g fill="#ffffff" opacity=".85" font-family="Georgia, serif" font-size="20">
+      <text x="264" y="106">♥</text><text x="298" y="106">♦</text><text x="332" y="106">♣</text>
+    </g>
+    <rect x="226" y="84" width="30" height="30" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="229" y="97" fill="#000000" font-family="Georgia, serif" font-size="12" font-weight="700">A</text>
+    <text x="237" y="97" fill="#000000" font-family="Georgia, serif" font-size="11">♠</text>
+    <g stroke="#000000" stroke-width="1" fill="#ffffff" font-family="Georgia, serif">
+      <rect x="46" y="124" width="34" height="46"/>
+      <text x="49" y="137" fill="#c00000" font-size="12" font-weight="700">9</text>
+      <text x="57" y="137" fill="#c00000" font-size="11">♥</text>
+      <rect x="46" y="142" width="34" height="46"/>
+      <text x="49" y="155" fill="#000000" font-size="12" font-weight="700">8</text>
+      <text x="57" y="155" fill="#000000" font-size="11">♣</text>
+      <rect x="84" y="124" width="34" height="46"/>
+      <text x="87" y="137" fill="#000000" font-size="12" font-weight="700">K</text>
+      <text x="95" y="137" fill="#000000" font-size="11">♠</text>
+      <rect x="84" y="142" width="34" height="46"/>
+      <text x="87" y="155" fill="#c00000" font-size="12" font-weight="700">Q</text>
+      <text x="95" y="155" fill="#c00000" font-size="11">♦</text>
+      <rect x="122" y="124" width="34" height="46"/>
+      <text x="125" y="137" fill="#c00000" font-size="12" font-weight="700">A</text>
+      <text x="133" y="137" fill="#c00000" font-size="11">♦</text>
+      <rect x="122" y="142" width="34" height="46"/>
+      <text x="125" y="155" fill="#000000" font-size="12" font-weight="700">J</text>
+      <text x="133" y="155" fill="#000000" font-size="11">♠</text>
+      <rect x="160" y="124" width="34" height="46"/>
+      <text x="163" y="137" fill="#000000" font-size="12" font-weight="700">10</text>
+      <text x="179" y="137" fill="#000000" font-size="11">♣</text>
+      <rect x="160" y="142" width="34" height="46"/>
+      <text x="163" y="155" fill="#c00000" font-size="12" font-weight="700">7</text>
+      <text x="171" y="155" fill="#c00000" font-size="11">♥</text>
+      <rect x="198" y="124" width="34" height="46"/>
+      <text x="201" y="137" fill="#000000" font-size="12" font-weight="700">6</text>
+      <text x="209" y="137" fill="#000000" font-size="11">♠</text>
+      <rect x="198" y="142" width="34" height="46"/>
+      <text x="201" y="155" fill="#c00000" font-size="12" font-weight="700">5</text>
+      <text x="209" y="155" fill="#c00000" font-size="11">♦</text>
+      <rect x="236" y="124" width="34" height="46"/>
+      <text x="239" y="137" fill="#000000" font-size="12" font-weight="700">Q</text>
+      <text x="247" y="137" fill="#000000" font-size="11">♣</text>
+      <rect x="236" y="142" width="34" height="46"/>
+      <text x="239" y="155" fill="#c00000" font-size="12" font-weight="700">J</text>
+      <text x="247" y="155" fill="#c00000" font-size="11">♥</text>
+      <rect x="274" y="124" width="34" height="46"/>
+      <text x="277" y="137" fill="#000000" font-size="12" font-weight="700">4</text>
+      <text x="285" y="137" fill="#000000" font-size="11">♠</text>
+      <rect x="274" y="142" width="34" height="46"/>
+      <text x="277" y="155" fill="#c00000" font-size="12" font-weight="700">3</text>
+      <text x="285" y="155" fill="#c00000" font-size="11">♦</text>
+      <rect x="312" y="124" width="34" height="46"/>
+      <text x="315" y="137" fill="#000000" font-size="12" font-weight="700">2</text>
+      <text x="323" y="137" fill="#000000" font-size="11">♣</text>
+      <rect x="312" y="142" width="34" height="46"/>
+      <text x="315" y="155" fill="#c00000" font-size="12" font-weight="700">A</text>
+      <text x="323" y="155" fill="#c00000" font-size="11">♥</text>
     </g>
   </g>
-
-  <!-- Right side empty-column hint -->
-  <g transform="translate(266 104)">
-    <rect width="52" height="84" rx="8" fill="#050b15" stroke="#ffd479" stroke-opacity=".34" stroke-dasharray="5 5"/>
-    <text x="26" y="47" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#ffd479" opacity=".72">FREE</text>
-    <path d="M26 27v8M22 31h8" stroke="#ffd479" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
-  </g>
-
-  <rect x="34" y="188" width="332" height="1" fill="url(#goldLine)" opacity=".55"/>
-  <text x="34" y="207" font-family="Consolas, monospace" font-size="9.5" letter-spacing="2.4" fill="#ffd479">NEON_FREECELL.EXE</text>
-  <text x="366" y="207" text-anchor="end" font-family="Consolas, monospace" font-size="8.5" letter-spacing="1.6" fill="#8fb7d8">PUZZLE_003 // 8x4</text>
 </svg>

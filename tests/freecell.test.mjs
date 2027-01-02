@@ -1,5 +1,5 @@
 /**
- * 霓虹空当接龙（FreeCell）回归：
+ * 空当接龙（FreeCell）回归：
  * - 纯规则：52 张确定性洗牌、红黑交替叠放、合法序列、超频容量判定、安全自动收牌规则；
  * - 桌面交互：今日牌局确定性、移牌 / 撤销、空槽、自动收牌、回收位、异变超频充能、换牌确认；
  * - 存储：模式持久化、重开本牌保留牌局、每日牌局换日/刷新后仍一致；
@@ -344,7 +344,7 @@ try {
   t.check(
     '1280 桌面：路由加载 8 列 / 52 张 / 4 空槽 / 4 回收位，牌桌与 304 侧栏并排且无溢出',
     initialUi.hasRoot && initialUi.columns === 8 && initialUi.cards === 52 && initialUi.freeSlots === 4
-      && initialUi.foundations === 4 && initialUi.title.includes('霓虹空当接龙')
+      && initialUi.foundations === 4 && initialUi.title.includes('空当接龙')
       && initialUi.boardW >= 700 && Math.abs(initialUi.asideW - 304) <= 1 && initialUi.sideBySide && !initialUi.overflow,
     JSON.stringify(initialUi)
   );

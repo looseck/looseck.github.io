@@ -1,47 +1,58 @@
 /* ==========================================================================
-   Module: freecell (霓虹空当接龙)
+   Module: freecell (空当接龙 · Windows 95 经典窗口风)
    --------------------------------------------------------------------------
    Layout map (base -> responsive):
-   - Desktop baseline: board minmax(0,1fr) + 304px aside; 8 equal columns,
-     76px cards with 29px stack step, 66x84px top slots.
+   - Window shell: raised grey frame, navy gradient title bar with icon / title
+     / three caption buttons, then a recessed status strip + four read-outs.
+   - Desktop: board minmax(0,1fr) + 304px aside; 8 equal columns, 76px cards
+     with 29px stack step, 88x76px top slots on classic felt green.
    - <= 900px: single column, aside becomes a two-column panel grid.
-   - <= 680px: phone layout matching the approved mockup (full-width card,
-     8 columns ~38px at 390, 56px cards with 23px step, 34x44px slots,
-     daily/rules panels hidden; controls below the board in one screen).
+   - <= 680px: phone layout, 8 columns ~38px at 390, 56px cards with 23px
+     step, 34x44px slots with single-line rank+suit corners, daily/rules
+     panels hidden, controls in one screen.
    - <= 350px: 320-class compact baseline (26x35 slots, 45px cards, 19px step).
-   - Short landscape (<= 900px wide, <= 520px tall, landscape): board and
-     compact control panel side-by-side, rules/daily hidden.
-   - Motion: shared --motion-* / --ease-* tokens; deal stagger 30ms; FLIP /
-     move feedback 160ms; mode indicator driven by shared/mode-indicator.js.
-   - Accessibility: reduced motion disables CSS animations/transitions;
-     high contrast uses solid dark surfaces, white borders and no shadows.
+   - Short landscape (<= 520px tall, landscape): board and compact control
+     panel side-by-side, rules / daily hidden.
+   - Motion: shared --motion-* / --ease-* tokens; deal stagger 30ms; button
+     press flips its bevel; mode indicator driven by shared/mode-indicator.js.
+   - Accessibility: reduced motion disables CSS animations / transitions;
+     high-contrast theme must not change this module (no data-contrast rules).
    ========================================================================== */
 
 .mod-freecell-root {
-  --mod-freecell-gold: #ffd479;
-  --mod-freecell-gold-deep: #ffb94a;
-  --mod-freecell-cyan: #64e7ff;
-  --mod-freecell-pink: #ff72cd;
-  --mod-freecell-red: #ff7c9f;
-  --mod-freecell-violet: #b08cff;
-  --mod-freecell-text: #eef6ff;
-  --mod-freecell-soft: #b4c2d8;
-  --mod-freecell-muted: #7f8fa5;
-  --mod-freecell-line: rgba(154, 199, 255, 0.13);
-  --mod-freecell-ui: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mod-freecell-mono: "Cascadia Code", "SFMono-Regular", "Consolas", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace;
+  --fc-face: #c0c0c0;
+  --fc-face-light: #dfdfdf;
+  --fc-white: #ffffff;
+  --fc-shadow: #808080;
+  --fc-dark: #000000;
+  --fc-navy: #000080;
+  --fc-navy-light: #1084d0;
+  --fc-felt: #008000;
+  --fc-felt-dither: rgba(0, 0, 0, 0.05);
+  --fc-slot-ink: rgba(255, 255, 255, 0.8);
+  --fc-accent: #000080;
+  --fc-accent-ink: #ffffff;
+  --fc-red: #c00000;
+  --fc-text: #000000;
+  --fc-text-soft: #404040;
+  --fc-text-muted: #6b6b6b;
+  --fc-hint-yellow: #ffff00;
+
+  --mod-freecell-ui: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "SimSun", "宋体", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --mod-freecell-serif: Georgia, "Times New Roman", "Songti SC", serif;
 
   /* Read by JS before each stage render for tall-pile step compression. */
   --fc-card-h: 76px;
   --fc-step: 29px;
   --fc-tableau-h: 292px;
-  --fc-slot-w: 66px;
-  --fc-slot-h: 84px;
+  --fc-slot-w: 88px;
+  --fc-slot-h: 76px;
 
   display: block;
   min-width: 0;
-  color: var(--mod-freecell-text);
+  color: var(--fc-text);
   font-family: var(--mod-freecell-ui);
+  font-size: 12px;
 }
 
 .mod-freecell-root *,
@@ -54,6 +65,11 @@
   display: none !important;
 }
 
+.mod-freecell-root button {
+  font-family: var(--mod-freecell-ui);
+  cursor: pointer;
+}
+
 .mod-freecell-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 304px;
@@ -63,442 +79,373 @@
   min-width: 0;
 }
 
-/* ------------------------------- board card ------------------------------- */
+/* ------------------------------- window shell ------------------------------ */
 
 .mod-freecell-board {
   position: relative;
   min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--mod-freecell-line);
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(255, 212, 121, 0.11), transparent 42%),
-    radial-gradient(circle at 0% 100%, rgba(100, 231, 255, 0.065), transparent 46%),
-    linear-gradient(155deg, rgba(13, 20, 35, 0.96), rgba(5, 9, 17, 0.97));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  padding: 3px;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-face-light),
+    inset 2px 2px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-shadow);
 }
+
+.mod-freecell-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 3px 0 4px;
+  color: var(--fc-white);
+  background: linear-gradient(90deg, var(--fc-navy), var(--fc-navy-light));
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mod-freecell-titlebar-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.mod-freecell-titlebar-icon svg {
+  display: block;
+}
+
+.mod-freecell-titlebar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-freecell-titlebar-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.mod-freecell-titlebar-btn {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 14px;
+  color: var(--fc-dark);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark);
+}
+
+/* --------------------------- status strip + scores ------------------------- */
 
 .mod-freecell-board-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 2px 2px 12px;
+  gap: 10px;
+  padding: 5px 4px 4px;
 }
 
-.mod-freecell-brand {
+.mod-freecell-status-strip {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   min-width: 0;
-}
-
-.mod-freecell-brand-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(255, 212, 121, 0.4);
-  border-radius: 12px;
-  color: var(--mod-freecell-gold);
-  background: radial-gradient(circle at 30% 20%, rgba(255, 212, 121, 0.2), transparent 62%), rgba(6, 12, 23, 0.82);
-  box-shadow: inset 0 0 18px rgba(255, 212, 121, 0.09);
-}
-
-.mod-freecell-brand-copy {
-  min-width: 0;
-}
-
-.mod-freecell-brand-kicker {
-  margin: 0 0 2px;
-  color: var(--mod-freecell-muted);
-  font-family: var(--mod-freecell-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.mod-freecell-brand-name {
-  margin: 0;
-  color: #f4f8ff;
-  font-family: var(--mod-freecell-mono);
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.075em;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.mod-freecell-head-right {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: 0 0 auto;
 }
 
 .mod-freecell-deal-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid rgba(100, 231, 255, 0.2);
-  border-radius: 999px;
-  color: var(--mod-freecell-cyan);
-  background: rgba(5, 10, 19, 0.72);
-  font-family: var(--mod-freecell-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.03em;
+  padding: 3px 6px 2px;
+  color: var(--fc-text);
+  background: var(--fc-white);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .mod-freecell-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 212, 121, 0.26);
-  border-radius: 999px;
-  color: var(--mod-freecell-gold);
-  background: rgba(5, 10, 19, 0.72);
-  font-family: var(--mod-freecell-mono);
+  gap: 5px;
+  height: 18px;
+  color: var(--fc-text);
   font-size: 10.5px;
+  line-height: 1;
   white-space: nowrap;
-  transition: border-color var(--motion-fast) var(--ease-fast), color var(--motion-fast) var(--ease-fast);
 }
 
-.mod-freecell-status > i {
+.mod-freecell-status i {
+  display: block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 10px rgba(255, 212, 121, 0.8);
-  transition: background var(--motion-fast) var(--ease-fast);
+  background: #008000;
+  box-shadow: inset 0 0 0 1px #004d00;
 }
 
-.mod-freecell-status.is-won {
-  border-color: rgba(100, 231, 255, 0.34);
-  color: var(--mod-freecell-cyan);
+.mod-freecell-status.is-won i {
+  background: var(--fc-red);
+  box-shadow: inset 0 0 0 1px #5a0000;
 }
-
-/* -------------------------------- scores -------------------------------- */
 
 .mod-freecell-scores {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 9px;
-  border: 1px solid rgba(154, 199, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(4, 9, 17, 0.65);
-  overflow: hidden;
+  flex: 0 0 auto;
+  grid-auto-columns: minmax(54px, auto);
+  grid-auto-flow: column;
+  gap: 3px;
 }
 
 .mod-freecell-score {
-  min-width: 0;
-  padding: 9px 12px 10px;
-  border-left: 1px solid rgba(154, 199, 255, 0.09);
-}
-
-.mod-freecell-score:first-child {
-  border-left: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+  padding: 3px 6px;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white);
 }
 
 .mod-freecell-score > span {
-  display: block;
-  margin: 0 0 3px;
-  color: var(--mod-freecell-muted);
-  font-family: var(--mod-freecell-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.09em;
-  line-height: 1.2;
+  color: var(--fc-text-soft);
+  font-size: 10px;
+  line-height: 1;
 }
 
 .mod-freecell-score > strong {
-  display: block;
-  color: #f3f8ff;
-  font-family: var(--mod-freecell-mono);
-  font-size: 17px;
+  color: var(--fc-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1;
 }
 
-.mod-freecell-score:nth-child(2) > strong {
-  color: var(--mod-freecell-cyan);
-}
-
-.mod-freecell-score:nth-child(3) > strong {
-  color: var(--mod-freecell-gold);
-}
-
-.mod-freecell-score:nth-child(4) > strong {
-  color: #d7c4ff;
-}
-
-/* -------------------------------- mode bar -------------------------------- */
+/* --------------------------------- mode bar -------------------------------- */
 
 .mod-freecell-modebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 38px;
-  padding: 4px 6px;
-  margin-bottom: 9px;
-  border: 1px solid rgba(154, 199, 255, 0.1);
-  border-radius: 12px;
-  background: rgba(4, 9, 17, 0.55);
+  gap: 8px;
+  padding: 2px 4px 6px;
 }
 
 .mod-freecell-mode-left {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-/* Mobile-only daily shortcut; active state stays lit while the current deal
-   is the daily deal (including restart / mode switch of that same deal). */
-.mod-freecell-mode-daily {
-  display: none;
-}
-
-.mod-freecell-mode-daily.is-active {
-  color: var(--mod-freecell-gold);
-  border-color: rgba(255, 212, 121, 0.58);
-  background: rgba(255, 212, 121, 0.085);
-  box-shadow: 0 0 16px rgba(255, 212, 121, 0.12), inset 0 0 14px rgba(255, 212, 121, 0.06);
-}
-
 .mod-freecell-mode-switch {
   position: relative;
   display: inline-flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid rgba(154, 199, 255, 0.1);
-  border-radius: 9px;
-  background: rgba(3, 7, 14, 0.74);
+  gap: 0;
+  padding: 0;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-shadow);
 }
 
 .mod-freecell-mode-indicator {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 0;
   width: var(--mode-indicator-w, 0px);
   height: var(--mode-indicator-h, 0px);
-  overflow: hidden;
-  border: 1px solid rgba(255, 212, 121, 0.5);
-  border-radius: 7px;
-  background: linear-gradient(135deg, #fff0cb, var(--mod-freecell-gold) 58%, #f4b14b);
-  box-shadow: 0 0 14px rgba(255, 212, 121, 0.17);
-  opacity: 0;
-  pointer-events: none;
+  background: var(--fc-navy);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.2),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.5);
   transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
   transition:
-    transform var(--motion-indicator) var(--ease-standard),
-    width var(--motion-indicator) var(--ease-standard),
-    height var(--motion-indicator) var(--ease-standard),
-    border-color var(--motion-standard) var(--ease-standard),
-    box-shadow var(--motion-standard) var(--ease-standard),
-    opacity var(--motion-standard) var(--ease-standard);
-  will-change: transform;
-}
-
-.mod-freecell-mode-indicator::before {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, #ffe0bd, #ffb8ea 46%, #ff8bd8);
-  content: "";
-  opacity: 0;
-  transition: opacity var(--motion-standard) var(--ease-standard);
-}
-
-.mod-freecell-mode-indicator.is-ready {
-  opacity: 1;
+    transform 200ms ease,
+    width 200ms ease,
+    height 200ms ease;
+  pointer-events: none;
 }
 
 .mod-freecell-mode-indicator.is-instant {
   transition: none;
 }
 
-.mod-freecell-root[data-mode="mutant"] .mod-freecell-mode-indicator {
-  border-color: rgba(255, 114, 205, 0.55);
-  box-shadow: 0 0 16px rgba(255, 114, 205, 0.22);
-}
-
-.mod-freecell-root[data-mode="mutant"] .mod-freecell-mode-indicator::before {
-  opacity: 1;
-}
-
 .mod-freecell-mode-button {
   position: relative;
   z-index: 1;
-  min-height: 27px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  appearance: none;
-  color: #8292a8;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  color: var(--fc-text);
   background: transparent;
-  font-family: var(--mod-freecell-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-family: var(--mod-freecell-ui);
+  font-size: 11.5px;
   line-height: 1;
-  cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
-}
-
-.mod-freecell-mode-button[aria-pressed="true"] {
-  color: #1f1020;
-  font-weight: 800;
-}
-
-.mod-freecell-root[data-mode="classic"] .mod-freecell-mode-button[data-mode-button="classic"][aria-pressed="true"] {
-  color: #1c1306;
-}
-
-.mod-freecell-mode-button:focus-visible {
-  outline: 2px solid var(--mod-freecell-gold);
-  outline-offset: 2px;
-}
-
-.mod-freecell-charge {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  color: #ffc4ec;
-  font-family: var(--mod-freecell-mono);
-  font-size: 9.5px;
   white-space: nowrap;
 }
 
-.mod-freecell-root[data-mode="classic"] .mod-freecell-charge {
-  visibility: hidden;
+.mod-freecell-mode-button[aria-pressed="true"] {
+  color: var(--fc-accent-ink);
+  font-weight: 700;
+}
+
+.mod-freecell-mode-button:focus-visible {
+  outline: 1px dotted var(--fc-dark);
+  outline-offset: -4px;
+}
+
+.mod-freecell-mode-button[aria-pressed="true"]:focus-visible {
+  outline: 1px dotted var(--fc-white);
+  outline-offset: -4px;
+}
+
+.mod-freecell-mode-daily {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+  color: var(--fc-text);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset 2px 2px 0 var(--fc-face-light),
+    inset -2px -2px 0 var(--fc-shadow);
+  font-family: var(--mod-freecell-ui);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mod-freecell-mode-daily[aria-current="true"] {
+  color: var(--fc-navy);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white),
+    inset 2px 2px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-face-light);
+  font-weight: 700;
+}
+
+.mod-freecell-mode-daily svg {
+  flex: 0 0 auto;
+}
+
+.mod-freecell-charge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fc-text-soft);
+  font-size: 10.5px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .mod-freecell-charge-pips {
   display: inline-flex;
-  flex: 0 0 auto;
-  gap: 3px;
+  gap: 2px;
 }
 
 .mod-freecell-charge-pips i {
   display: block;
-  width: 12px;
-  height: 6px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  transition: background var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
+  width: 10px;
+  height: 12px;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white);
 }
 
 .mod-freecell-charge-pips i.is-on {
-  background: linear-gradient(90deg, var(--mod-freecell-gold), var(--mod-freecell-pink));
-  box-shadow: 0 0 8px rgba(255, 114, 205, 0.4);
+  background: var(--fc-accent);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.2);
 }
-
-.mod-freecell-charge-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* --------------------------------- hint --------------------------------- */
 
 .mod-freecell-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 21px;
-  margin: 7px 0 0;
-  overflow: hidden;
-  color: #b9c7db;
-  font-family: var(--mod-freecell-mono);
-  font-size: 9px;
-  letter-spacing: 0.015em;
-  line-height: 21px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0;
+  padding: 0 5px 5px;
+  color: var(--fc-text-soft);
+  font-size: 10.5px;
+  line-height: 1.35;
 }
 
-.mod-freecell-hint::before {
-  flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--mod-freecell-gold);
-  box-shadow: 0 0 8px rgba(255, 212, 121, 0.8);
-  content: "";
-}
-
-/* --------------------------------- stage --------------------------------- */
+/* ---------------------------------- stage ---------------------------------- */
 
 .mod-freecell-stage {
   position: relative;
-  padding: 11px 12px 9px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 212, 121, 0.18);
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 10% 0%, rgba(255, 212, 121, 0.085), transparent 36%),
-    radial-gradient(circle at 96% 88%, rgba(176, 140, 255, 0.11), transparent 42%),
-    linear-gradient(160deg, rgba(6, 11, 20, 0.97), rgba(2, 5, 11, 0.985));
-  box-shadow: inset 0 0 0 1px rgba(255, 212, 121, 0.045), inset 0 0 40px rgba(0, 0, 0, 0.32);
-}
-
-.mod-freecell-stage::before {
-  position: absolute;
-  top: 0;
-  left: 22px;
-  width: 96px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 212, 121, 0.9), transparent);
-  content: "";
+  padding: 8px;
+  background-color: var(--fc-felt);
+  background-image:
+    linear-gradient(45deg, var(--fc-felt-dither) 25%, transparent 25%, transparent 75%, var(--fc-felt-dither) 75%),
+    linear-gradient(45deg, var(--fc-felt-dither) 25%, transparent 25%, transparent 75%, var(--fc-felt-dither) 75%);
+  background-position: 0 0, 2px 2px;
+  background-size: 4px 4px;
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white);
 }
 
 .mod-freecell-top {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 10px;
+  gap: 14px;
+  margin-bottom: 8px;
 }
 
 .mod-freecell-slot-group {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
+}
+
+.mod-freecell-slot-group--foundation {
+  justify-items: end;
 }
 
 .mod-freecell-slot-label {
   display: flex;
   align-items: baseline;
   gap: 5px;
-  color: #8797ad;
-  font-family: var(--mod-freecell-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.09em;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
   line-height: 1;
 }
 
 .mod-freecell-slot-label b {
-  color: var(--mod-freecell-gold);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  color: var(--fc-white);
+  font-weight: 700;
 }
 
-.mod-freecell-slot-label em {
-  font-style: normal;
+.mod-freecell-slot-label span {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 9.5px;
 }
 
 .mod-freecell-slots,
 .mod-freecell-foundations {
   display: flex;
-  gap: 7px;
+  gap: 6px;
 }
 
 .mod-freecell-slot {
@@ -509,32 +456,32 @@
   width: var(--fc-slot-w);
   height: var(--fc-slot-h);
   padding: 0;
-  border: 1px dashed rgba(100, 231, 255, 0.24);
-  border-radius: 9px;
-  color: rgba(100, 231, 255, 0.55);
-  background: rgba(3, 8, 16, 0.55);
-  font-family: var(--mod-freecell-mono);
-  font-size: 8px;
-  letter-spacing: 0.08em;
+  border: 0;
+  color: var(--fc-slot-ink);
+  background: rgba(0, 0, 0, 0.17);
+  box-shadow:
+    inset 2px 2px 0 #004d00,
+    inset -2px -2px 0 #0aa00a;
+  font-family: var(--mod-freecell-ui);
+  font-size: 13px;
+  line-height: 1;
   cursor: pointer;
-  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-freecell-slot--foundation {
-  border-color: rgba(255, 212, 121, 0.26);
-  color: rgba(255, 212, 121, 0.55);
-  font-size: 18px;
-  letter-spacing: 0;
-}
-
-.mod-freecell-slot.is-filled {
-  border-color: transparent;
-  background: transparent;
+  font-family: var(--mod-freecell-serif);
+  font-size: 21px;
+  line-height: 1;
 }
 
 .mod-freecell-slot-mark {
-  opacity: 0.6;
+  opacity: 0.9;
   pointer-events: none;
+}
+
+.mod-freecell-slot.is-filled {
+  background: transparent;
+  box-shadow: none;
 }
 
 .mod-freecell-slot.is-filled .mod-freecell-slot-mark {
@@ -542,153 +489,40 @@
 }
 
 .mod-freecell-slot.is-selected {
-  border-color: rgba(255, 212, 121, 0.86);
-  box-shadow: 0 0 0 1px rgba(255, 212, 121, 0.3), 0 0 18px rgba(255, 212, 121, 0.22);
+  box-shadow:
+    inset 2px 2px 0 #004d00,
+    inset -2px -2px 0 #0aa00a,
+    0 0 0 2px var(--fc-accent);
 }
 
 .mod-freecell-slot.is-valid-target {
-  border-color: rgba(255, 212, 121, 0.9);
-  border-style: solid;
-  background: rgba(255, 212, 121, 0.08);
-  box-shadow: 0 0 14px rgba(255, 212, 121, 0.14);
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow:
+    inset 2px 2px 0 #004d00,
+    inset -2px -2px 0 #0aa00a;
+  outline: 2px dashed var(--fc-hint-yellow);
+  outline-offset: -3px;
 }
 
 .mod-freecell-slot.is-overclock-target {
-  border-color: rgba(255, 114, 205, 0.86);
-  box-shadow: 0 0 14px rgba(255, 114, 205, 0.2);
+  box-shadow:
+    inset 0 0 0 2px #ff0000,
+    inset 2px 2px 0 #004d00;
 }
 
 .mod-freecell-slot:focus-visible,
 .mod-freecell-column:focus-visible {
-  outline: 2px solid var(--mod-freecell-gold);
-  outline-offset: 2px;
+  outline: 1px dotted var(--fc-white);
+  outline-offset: -3px;
 }
 
-/* --------------------------------- cards --------------------------------- */
-
-.mod-freecell-card {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 7px 8px 0;
-  overflow: hidden;
-  border: 1px solid rgba(190, 222, 255, 0.2);
-  border-radius: 10px;
-  color: var(--mod-freecell-text);
-  background: linear-gradient(160deg, rgba(30, 46, 74, 0.95), rgba(11, 19, 35, 0.97));
-  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  font-family: var(--mod-freecell-mono);
-  text-align: left;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
-}
-
-.mod-freecell-card-corner {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.mod-freecell-card-corner b {
-  display: block;
-  font-family: var(--mod-freecell-mono);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.mod-freecell-card-corner i {
-  display: block;
-  margin-top: 0;
-  font-size: 14px;
-  font-style: normal;
-  line-height: 1;
-}
-
-.mod-freecell-card.is-red .mod-freecell-card-corner b {
-  color: #ffe6ec;
-}
-
-.mod-freecell-card.is-black .mod-freecell-card-corner b {
-  color: #f0f9ff;
-}
-
-.mod-freecell-card.is-red .mod-freecell-card-corner i {
-  color: var(--mod-freecell-red);
-}
-
-.mod-freecell-card.is-black .mod-freecell-card-corner i {
-  color: #9fe9ff;
-}
-
-.mod-freecell-card-suit {
-  position: absolute;
-  right: 9px;
-  bottom: 1px;
-  font-size: 32px;
-  line-height: 1;
-  opacity: 0.11;
-  pointer-events: none;
-}
-
-.mod-freecell-card.is-red .mod-freecell-card-suit {
-  color: var(--mod-freecell-red);
-}
-
-.mod-freecell-card.is-black .mod-freecell-card-suit {
-  color: var(--mod-freecell-cyan);
-}
-
-.mod-freecell-card--slot {
-  padding: 6px 6px 0;
-  border-radius: 9px;
-}
-
-.mod-freecell-card--slot .mod-freecell-card-corner b {
-  font-size: 15px;
-}
-
-.mod-freecell-card--slot .mod-freecell-card-corner i {
-  margin-top: 2px;
-  font-size: 13px;
-}
-
-.mod-freecell-card--slot .mod-freecell-card-suit {
-  display: none;
-}
-
-.mod-freecell-card.is-selected {
-  border-color: rgba(255, 212, 121, 0.86);
-  background: linear-gradient(160deg, rgba(46, 57, 76, 0.97), rgba(17, 24, 38, 0.98));
-  box-shadow: 0 0 0 1px rgba(255, 212, 121, 0.32), 0 0 22px rgba(255, 212, 121, 0.24), 0 10px 20px rgba(0, 0, 0, 0.4);
-  z-index: 20;
-}
-
-.mod-freecell-column .mod-freecell-card.is-valid-target {
-  border-color: rgba(255, 212, 121, 0.9);
-  background: linear-gradient(160deg, rgba(47, 55, 65, 0.97), rgba(18, 24, 34, 0.98));
-  box-shadow: 0 0 0 2px rgba(255, 212, 121, 0.22), 0 0 20px rgba(255, 212, 121, 0.2), inset 0 0 0 1px rgba(255, 212, 121, 0.18);
-}
-
-.mod-freecell-card:focus-visible {
-  outline: 2px solid var(--mod-freecell-gold);
-  outline-offset: -1px;
-  z-index: 30;
-}
-
-/* -------------------------------- tableau -------------------------------- */
+/* ---------------------------------- cards ---------------------------------- */
 
 .mod-freecell-tableau {
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   height: var(--fc-tableau-h);
 }
 
@@ -696,53 +530,54 @@
   position: relative;
   min-width: 0;
   height: 100%;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(154, 199, 255, 0.035), rgba(154, 199, 255, 0.012));
-  box-shadow: inset 0 0 0 1px rgba(154, 199, 255, 0.055);
-  transition: border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast);
 }
 
 .mod-freecell-column.is-empty {
-  display: grid;
-  place-items: center;
-  border: 1px dashed rgba(255, 212, 121, 0.42);
-  background: rgba(255, 212, 121, 0.035);
-  box-shadow: inset 0 0 0 1px rgba(255, 212, 121, 0.08), 0 0 18px rgba(255, 212, 121, 0.06);
+  background: rgba(0, 0, 0, 0.1);
+  box-shadow:
+    inset 2px 2px 0 #004d00,
+    inset -2px -2px 0 #0aa00a;
   cursor: pointer;
 }
 
 .mod-freecell-column.is-empty::after {
   position: absolute;
-  top: 6px;
-  right: 7px;
-  font-family: var(--mod-freecell-mono);
-  font-size: 12px;
-  opacity: 0.65;
+  top: 4px;
+  right: 5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--mod-freecell-ui);
+  font-size: 11px;
+  line-height: 1;
   content: "+";
 }
 
 .mod-freecell-col-empty {
-  color: rgba(255, 212, 121, 0.72);
-  font-family: var(--mod-freecell-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 9.5px;
+  line-height: 1;
   pointer-events: none;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
 }
 
 .mod-freecell-column.is-valid-target {
-  background: linear-gradient(180deg, rgba(255, 212, 121, 0.08), rgba(255, 212, 121, 0.025));
-  box-shadow: inset 0 0 0 1px rgba(255, 212, 121, 0.36), 0 0 22px rgba(255, 212, 121, 0.1);
+  outline: 2px dashed var(--fc-hint-yellow);
+  outline-offset: -3px;
 }
 
 .mod-freecell-column.is-empty.is-valid-target {
-  border-style: solid;
-  border-color: rgba(255, 212, 121, 0.9);
-  background: rgba(255, 212, 121, 0.08);
-  box-shadow: 0 0 18px rgba(255, 212, 121, 0.16);
+  box-shadow:
+    inset 2px 2px 0 #004d00,
+    inset -2px -2px 0 #0aa00a;
+  outline: 2px dashed var(--fc-hint-yellow);
+  outline-offset: -3px;
 }
 
 .mod-freecell-column.is-overclock-target {
-  box-shadow: inset 0 0 0 1px rgba(255, 114, 205, 0.55), 0 0 22px rgba(255, 114, 205, 0.16);
+  box-shadow: inset 0 0 0 2px #ff0000;
 }
 
 .mod-freecell-column .mod-freecell-card {
@@ -757,6 +592,114 @@
 .mod-freecell-column .mod-freecell-card.is-selected,
 .mod-freecell-column .mod-freecell-card.is-valid-target {
   z-index: 20;
+}
+
+.mod-freecell-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3px 4px 0;
+  overflow: hidden;
+  border: 1px solid var(--fc-dark);
+  border-radius: 0;
+  color: var(--fc-text);
+  background: var(--fc-white);
+  font-family: var(--mod-freecell-serif);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mod-freecell-card-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.mod-freecell-card-corner b {
+  display: block;
+  font-family: var(--mod-freecell-serif);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.mod-freecell-card-corner i {
+  display: block;
+  margin-top: -4px;
+  font-family: var(--mod-freecell-serif);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mod-freecell-card.is-red .mod-freecell-card-corner b,
+.mod-freecell-card.is-red .mod-freecell-card-corner i {
+  color: var(--fc-red);
+}
+
+.mod-freecell-card.is-black .mod-freecell-card-corner b,
+.mod-freecell-card.is-black .mod-freecell-card-corner i {
+  color: var(--fc-dark);
+}
+
+.mod-freecell-card-suit {
+  position: absolute;
+  right: 5px;
+  bottom: 2px;
+  font-size: 26px;
+  line-height: 1;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.mod-freecell-card.is-red .mod-freecell-card-suit {
+  color: var(--fc-red);
+}
+
+.mod-freecell-card.is-black .mod-freecell-card-suit {
+  color: var(--fc-dark);
+}
+
+.mod-freecell-card--slot {
+  padding: 2px 3px 0;
+}
+
+.mod-freecell-card--slot .mod-freecell-card-corner b {
+  font-size: 13px;
+}
+
+.mod-freecell-card--slot .mod-freecell-card-corner i {
+  font-size: 10px;
+}
+
+.mod-freecell-card--slot .mod-freecell-card-suit {
+  display: none;
+}
+
+.mod-freecell-card.is-selected {
+  box-shadow: 0 0 0 2px var(--fc-accent);
+  transform: translateY(-2px);
+  z-index: 20;
+}
+
+.mod-freecell-column .mod-freecell-card.is-valid-target {
+  outline: 2px dashed var(--fc-hint-yellow);
+  outline-offset: -3px;
+}
+
+.mod-freecell-card:focus-visible {
+  outline: 1px dotted var(--fc-dark);
+  outline-offset: -3px;
+  z-index: 30;
 }
 
 /* Deal stagger: 8 columns, 30ms apart, 220ms fade + 8px rise. */
@@ -780,133 +723,160 @@
 
 .mod-freecell-win {
   position: absolute;
-  inset: 8px;
-  z-index: 40;
+  inset: 0;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid rgba(255, 212, 121, 0.34);
-  border-radius: 14px;
-  background: rgba(3, 8, 16, 0.93);
-  text-align: center;
+  place-items: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.35);
   animation: mod-freecell-win-in var(--motion-standard) var(--ease-standard) both;
+  z-index: 40;
 }
 
 @keyframes mod-freecell-win-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
+.mod-freecell-win-card {
+  width: min(300px, 100%);
+  padding: 3px;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-face-light),
+    inset 2px 2px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-shadow),
+    2px 2px 0 rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
 .mod-freecell-win-kicker {
-  margin: 0;
-  color: var(--mod-freecell-gold);
-  font-family: var(--mod-freecell-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  margin: 8px 8px 0;
+  padding: 3px 0;
+  color: var(--fc-white);
+  background: var(--fc-navy);
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 .mod-freecell-win-title {
-  margin: 0;
-  color: #fff6df;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  margin: 8px 8px 4px;
+  color: var(--fc-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .mod-freecell-win-copy {
-  margin: 0;
-  color: var(--mod-freecell-soft);
-  font-size: 12px;
-  line-height: 1.6;
+  margin: 0 10px 8px;
+  color: var(--fc-text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .mod-freecell-win-copy strong {
-  color: var(--mod-freecell-gold);
-  font-family: var(--mod-freecell-mono);
+  color: var(--fc-navy);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .mod-freecell-win-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  padding: 0 8px 8px;
 }
 
-/* --------------------------------- aside --------------------------------- */
+/* --------------------------------- aside ---------------------------------- */
 
 .mod-freecell-aside {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+  padding-top: 8px;
 }
 
 .mod-freecell-panel {
   position: relative;
-  padding: 14px;
-  border: 1px solid var(--mod-freecell-line);
-  border-radius: 19px;
-  background: radial-gradient(circle at 100% 0%, rgba(255, 212, 121, 0.075), transparent 50%), rgba(9, 14, 25, 0.74);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+  padding: 14px 9px 9px;
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-shadow);
 }
 
 .mod-freecell-panel-head {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  background: var(--fc-face);
+  transform: translate(7px, -50%);
 }
 
 .mod-freecell-panel-head h4 {
   margin: 0;
-  color: var(--mod-freecell-gold);
-  font-family: var(--mod-freecell-mono);
-  font-size: 10px;
+  color: var(--fc-text);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .mod-freecell-panel-head span {
-  color: var(--mod-freecell-muted);
+  color: var(--fc-text-muted);
   font-size: 10px;
-  white-space: nowrap;
+  line-height: 1;
 }
 
 .mod-freecell-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: 5px;
 }
 
 .mod-freecell-button {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 39px;
-  padding: 0 9px;
-  border: 1px solid rgba(154, 199, 255, 0.17);
-  border-radius: 11px;
-  appearance: none;
-  color: var(--mod-freecell-text);
-  background: rgba(9, 16, 30, 0.85);
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--fc-text);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset 2px 2px 0 var(--fc-face-light),
+    inset -2px -2px 0 var(--fc-shadow);
   font-family: var(--mod-freecell-ui);
   font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast), opacity var(--motion-fast) var(--ease-fast);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.mod-freecell-button:hover {
+  background: var(--fc-face-light);
+}
+
+.mod-freecell-button:active,
+.mod-freecell-button[aria-pressed="true"] {
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white),
+    inset 2px 2px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-face-light);
+  transform: translateY(1px);
+}
+
+.mod-freecell-button:focus-visible {
+  outline: 1px dotted var(--fc-dark);
+  outline-offset: -4px;
 }
 
 .mod-freecell-button svg {
@@ -915,253 +885,278 @@
   height: 14px;
 }
 
-.mod-freecell-button:hover:not(:disabled) {
-  border-color: rgba(255, 212, 121, 0.42);
-  background: rgba(16, 25, 42, 0.92);
-}
-
-.mod-freecell-button:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.mod-freecell-button:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-
-.mod-freecell-button:focus-visible {
-  outline: 2px solid var(--mod-freecell-gold);
-  outline-offset: 2px;
-}
-
 .mod-freecell-button--primary {
-  border-color: rgba(255, 212, 121, 0.58);
-  color: #1c1306;
-  background: linear-gradient(135deg, #fff0cb, var(--mod-freecell-gold) 55%, #f4b14b);
-  font-weight: 800;
-  box-shadow: 0 0 18px rgba(255, 212, 121, 0.13);
-}
-
-.mod-freecell-button--primary:hover:not(:disabled) {
-  border-color: rgba(255, 240, 203, 0.9);
-  background: linear-gradient(135deg, #fff6df, #ffdc8d 55%, #f6bc58);
+  font-weight: 700;
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset 2px 2px 0 var(--fc-face-light),
+    inset -2px -2px 0 var(--fc-shadow),
+    0 0 0 1px var(--fc-dark);
 }
 
 .mod-freecell-button--restart {
-  border-color: rgba(255, 212, 121, 0.22);
+  justify-content: flex-start;
+}
+
+.mod-freecell-button--daily {
+  justify-content: space-between;
+  width: 100%;
 }
 
 .mod-freecell-button--overclock {
-  grid-column: 1 / -1;
-  justify-content: center;
-  min-height: 44px;
-  margin-top: 1px;
-  border-color: rgba(255, 170, 223, 0.6);
-  color: #230f1d;
-  background: linear-gradient(135deg, #ffe4bd 0%, #ffb7ea 52%, #ff82d5 100%);
-  font-weight: 800;
-  box-shadow: 0 0 20px rgba(255, 114, 205, 0.16);
+  gap: 7px;
+  justify-content: flex-start;
+  text-align: left;
 }
 
-.mod-freecell-button--overclock:hover:not(:disabled) {
-  border-color: rgba(255, 220, 244, 0.9);
-  background: linear-gradient(135deg, #fff0dc 0%, #ffc8ef 52%, #ff96dd 100%);
+.mod-freecell-button--overclock[aria-pressed="true"] {
+  color: var(--fc-accent);
 }
 
-.mod-freecell-button--overclock:disabled {
-  opacity: 0.55;
-}
-
-.mod-freecell-button--overclock.is-armed {
-  border-color: rgba(255, 240, 203, 0.95);
-  box-shadow: 0 0 0 2px rgba(255, 114, 205, 0.2), 0 0 24px rgba(255, 114, 205, 0.3);
+.mod-freecell-button:disabled {
+  color: var(--fc-text-muted);
+  text-shadow: 1px 1px 0 var(--fc-white);
+  cursor: default;
 }
 
 .mod-freecell-overclock-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  gap: 1px;
   min-width: 0;
 }
 
 .mod-freecell-overclock-copy strong {
-  font-weight: 800;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .mod-freecell-overclock-copy small {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 5px;
-  color: #ffd9f4;
-  background: rgba(32, 8, 27, 0.72);
-  font-family: var(--mod-freecell-mono);
-  font-size: 8.5px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
+  color: var(--fc-text-muted);
+  font-size: 10px;
+  line-height: 1.1;
 }
 
 .mod-freecell-copy {
-  margin: 10px 0 0;
-  padding-top: 9px;
-  border-top: 1px solid rgba(154, 199, 255, 0.08);
-  color: #97a8bf;
+  margin: 8px 0 0;
+  padding-top: 7px;
+  color: var(--fc-text-soft);
+  box-shadow:
+    inset 0 1px 0 var(--fc-shadow),
+    inset 0 2px 0 var(--fc-white);
   font-size: 10.5px;
-  line-height: 1.65;
+  line-height: 1.45;
 }
 
 .mod-freecell-daily-code {
-  display: flex;
-  align-items: baseline;
-  margin: 0;
-  color: #f3f8ff;
-  font-family: var(--mod-freecell-mono);
-  font-size: 21px;
+  margin: 0 0 2px;
+  color: var(--fc-navy);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .mod-freecell-daily-meta {
-  margin: 6px 0 10px;
-  color: #97a8bf;
+  margin: 0 0 8px;
+  color: var(--fc-text-soft);
   font-size: 10.5px;
-  line-height: 1.5;
-}
-
-.mod-freecell-button--daily {
-  width: 100%;
-  justify-content: space-between;
-  padding: 0 12px;
-  color: var(--mod-freecell-gold);
-  border-color: rgba(255, 212, 121, 0.26);
-  background: rgba(255, 212, 121, 0.055);
-}
-
-.mod-freecell-button--daily:hover:not(:disabled) {
-  border-color: rgba(255, 212, 121, 0.58);
-  background: rgba(255, 212, 121, 0.11);
+  line-height: 1.3;
 }
 
 .mod-freecell-rules-list {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .mod-freecell-rules-list li {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-  color: #aebdd1;
-  font-size: 10.5px;
-  line-height: 1.55;
+  gap: 1px;
+  padding-left: 9px;
+}
+
+.mod-freecell-rules-list li::before {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  background: var(--fc-navy);
+  content: "";
 }
 
 .mod-freecell-rules-list b {
-  color: #e8f1ff;
-  font-weight: 600;
-  white-space: nowrap;
+  color: var(--fc-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.mod-freecell-rules-list li:last-child b {
-  color: var(--mod-freecell-pink);
+.mod-freecell-rules-list span {
+  color: var(--fc-text-soft);
+  font-size: 10.5px;
+  line-height: 1.45;
 }
 
-.mod-freecell-rules-list li:last-child span {
-  grid-column: 1 / -1;
-  color: #b6a6bf;
-}
-
-/* --------------------------------- dialog -------------------------------- */
+/* --------------------------------- dialog --------------------------------- */
 
 .mod-freecell-dialog {
-  width: min(420px, calc(100vw - 32px));
+  width: min(340px, calc(100vw - 32px));
+  max-width: none;
   padding: 0;
   border: 0;
-  border-radius: 18px;
-  color: var(--mod-freecell-text);
-  background: transparent;
+  color: var(--fc-text);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-face-light),
+    inset 2px 2px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-shadow),
+    3px 3px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--mod-freecell-ui);
 }
 
 .mod-freecell-dialog::backdrop {
-  background: rgba(2, 6, 13, 0.72);
+  background: rgba(0, 0, 0, 0.42);
 }
 
 .mod-freecell-dialog-card {
-  padding: 20px;
-  border: 1px solid rgba(255, 212, 121, 0.28);
-  border-radius: 18px;
-  background: radial-gradient(circle at 100% 0%, rgba(255, 212, 121, 0.12), transparent 48%), linear-gradient(155deg, rgba(13, 20, 35, 0.98), rgba(5, 9, 17, 0.99));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  margin: 0;
+  padding: 3px;
+}
+
+.mod-freecell-dialog-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 20px;
+  padding: 0 2px 0 4px;
+  color: var(--fc-white);
+  background: linear-gradient(90deg, var(--fc-navy), var(--fc-navy-light));
+}
+
+.mod-freecell-dialog-titlebar-text {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mod-freecell-dialog-titlebar-close {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 13px;
+  color: var(--fc-dark);
+  background: var(--fc-face);
+  box-shadow:
+    inset 1px 1px 0 var(--fc-white),
+    inset -1px -1px 0 var(--fc-dark);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.mod-freecell-dialog-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 12px 10px;
+}
+
+.mod-freecell-dialog-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--fc-dark);
+  background: var(--fc-hint-yellow);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 var(--fc-dark);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mod-freecell-dialog-text {
+  min-width: 0;
 }
 
 .mod-freecell-dialog-kicker {
-  margin: 0 0 8px;
-  color: var(--mod-freecell-gold);
-  font-family: var(--mod-freecell-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .mod-freecell-dialog-title {
-  margin: 0 0 8px;
-  color: #fff6df;
-  font-size: 18px;
-  font-weight: 800;
+  margin: 0 0 6px;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.35;
 }
 
 .mod-freecell-dialog-copy {
-  margin: 0 0 16px;
-  color: var(--mod-freecell-soft);
-  font-size: 12px;
-  line-height: 1.7;
+  margin: 0;
+  color: var(--fc-text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .mod-freecell-dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
+  padding: 0 12px 12px;
 }
 
 .mod-freecell-dialog-actions .mod-freecell-button {
-  flex: 1 1 0;
-  min-height: 42px;
+  min-width: 84px;
 }
 
-/* ============================== responsive ============================== */
-/* Breakpoint map: 900 single-column; 680 phone; 350 compact phone;
-   520px short landscape override (kept last so it wins over 900/680). */
+.mod-freecell-dialog button:focus-visible {
+  outline: 1px dotted var(--fc-dark);
+  outline-offset: -4px;
+}
+
+/* ------------------------------- <= 900px ---------------------------------- */
 
 @media (max-width: 900px) {
   .mod-freecell-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    max-width: 720px;
-    margin: 0 auto;
+    display: block;
   }
 
   .mod-freecell-aside {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    gap: 12px;
+    margin-top: 12px;
   }
 
-  .mod-freecell-panel--control {
+  .mod-freecell-panel--rules {
     grid-column: 1 / -1;
   }
 }
+
+/* ------------------------------- <= 680px ---------------------------------- */
 
 @media (max-width: 680px) {
   .mod-freecell-root {
     --fc-card-h: 56px;
     --fc-step: 23px;
-    --fc-tableau-h: 200px;
+    --fc-tableau-h: 190px;
     --fc-slot-w: 34px;
     --fc-slot-h: 44px;
   }
@@ -1172,717 +1167,337 @@
     margin: 0 auto;
   }
 
-  .mod-freecell-board {
-    padding: 10px;
-    border-radius: 19px;
+  .mod-freecell-titlebar {
+    height: 22px;
+  }
+
+  .mod-freecell-titlebar-text {
+    font-size: 11px;
   }
 
   .mod-freecell-board-head {
-    gap: 8px;
-    padding: 1px 1px 8px;
+    padding: 3px 4px 2px;
   }
 
-  .mod-freecell-brand {
-    gap: 8px;
+  .mod-freecell-scores {
+    gap: 2px;
+    grid-auto-columns: minmax(44px, auto);
   }
 
-  .mod-freecell-brand-icon {
-    width: 31px;
-    height: 31px;
-    border-radius: 10px;
+  .mod-freecell-score {
+    min-height: 18px;
+    padding: 2px 5px;
   }
 
-  .mod-freecell-brand-icon svg {
-    width: 18px;
-    height: 18px;
+  .mod-freecell-score > span {
+    font-size: 9px;
   }
 
-  .mod-freecell-brand-kicker {
+  .mod-freecell-score > strong {
+    font-size: 11px;
+  }
+
+  .mod-freecell-modebar {
+    padding: 1px 4px 5px;
+  }
+
+  .mod-freecell-mode-button {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 11.5px;
+  }
+
+  .mod-freecell-mode-daily {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .mod-freecell-charge {
+    font-size: 9.5px;
+  }
+
+  .mod-freecell-hint {
+    padding: 0 5px 4px;
+    font-size: 9.5px;
+  }
+
+  .mod-freecell-stage {
+    padding: 5px;
+  }
+
+  .mod-freecell-slot {
+    font-size: 11.5px;
+  }
+
+  .mod-freecell-slot--foundation {
+    font-size: 15px;
+  }
+
+  .mod-freecell-slot-label {
+    font-size: 9px;
+  }
+
+  .mod-freecell-slots,
+  .mod-freecell-foundations {
+    gap: 4px;
+  }
+
+  .mod-freecell-slot {
+    font-size: 9px;
+  }
+
+  .mod-freecell-slot--foundation {
+    font-size: 16px;
+  }
+
+  .mod-freecell-tableau {
+    gap: 4px;
+  }
+
+  .mod-freecell-card {
+    padding: 2px 3px 0;
+  }
+
+  .mod-freecell-card-corner {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1px;
+  }
+
+  .mod-freecell-card-corner b {
+    font-size: 12.5px;
+  }
+
+  .mod-freecell-card-corner i {
+    margin-top: 0;
+    font-size: 8.5px;
+  }
+
+  .mod-freecell-card-suit {
+    font-size: 22px;
+  }
+
+  .mod-freecell-card--slot .mod-freecell-card-corner b {
+    font-size: 12.5px;
+  }
+
+  .mod-freecell-card--slot .mod-freecell-card-corner i {
+    font-size: 9px;
+  }
+
+  .mod-freecell-aside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .mod-freecell-panel--daily,
+  .mod-freecell-panel--rules {
     display: none;
   }
 
-  .mod-freecell-brand-name {
-    font-size: 12px;
-    letter-spacing: 0.045em;
+  .mod-freecell-panel {
+    padding: 12px 8px 8px;
+  }
+
+  .mod-freecell-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mod-freecell-actions .mod-freecell-button {
+    min-height: 44px;
+    padding: 4px 3px;
+    gap: 3px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .mod-freecell-actions .mod-freecell-button svg {
+    display: none;
+  }
+
+  .mod-freecell-actions .mod-freecell-button--overclock {
+    grid-column: 1 / -1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .mod-freecell-overclock-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .mod-freecell-copy {
+    margin-top: 7px;
+    padding-top: 6px;
+    font-size: 10px;
+  }
+
+  .mod-freecell-win-card {
+    width: min(268px, 100%);
+  }
+}
+
+/* ------------------------------- <= 350px ---------------------------------- */
+
+@media (max-width: 350px) {
+  .mod-freecell-root {
+    --fc-card-h: 45px;
+    --fc-step: 19px;
+    --fc-tableau-h: 162px;
+    --fc-slot-w: 26px;
+    --fc-slot-h: 35px;
   }
 
   .mod-freecell-deal-chip {
     display: none;
   }
 
-  .mod-freecell-status {
-    height: 23px;
-    padding: 0 8px;
-    font-size: 10px;
-  }
-
   .mod-freecell-scores {
-    margin-bottom: 6px;
-    border-radius: 11px;
-  }
-
-  .mod-freecell-score {
-    padding: 6px 8px 7px;
-  }
-
-  .mod-freecell-score > span {
-    margin-bottom: 2px;
-    font-size: 7.5px;
-    letter-spacing: 0.06em;
+    grid-auto-columns: minmax(38px, auto);
   }
 
   .mod-freecell-score > strong {
-    font-size: 14px;
-  }
-
-  .mod-freecell-modebar {
-    min-height: 44px;
-    padding: 0;
-    margin-bottom: 6px;
-    border: 0;
-    background: transparent;
-  }
-
-  .mod-freecell-mode-switch {
-    gap: 3px;
-    padding: 0;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
+    font-size: 10.5px;
   }
 
   .mod-freecell-mode-button {
     min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid rgba(154, 199, 255, 0.2);
-    border-radius: 11px;
-    background: rgba(3, 8, 16, 0.84);
-    font-size: 0.72rem;
-  }
-
-  .mod-freecell-mode-button[aria-pressed="true"] {
-    border-color: transparent;
-    background: transparent;
-  }
-
-  .mod-freecell-mode-indicator {
-    border-radius: 11px;
-  }
-
-  .mod-freecell-mode-left {
-    gap: 5px;
+    padding: 0 9px;
+    font-size: 11px;
   }
 
   .mod-freecell-mode-daily {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    gap: 5px;
     min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid rgba(154, 199, 255, 0.2);
-    border-radius: 11px;
-    appearance: none;
-    color: #b9c7db;
-    background: rgba(3, 8, 16, 0.84);
-    font-family: var(--mod-freecell-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      color var(--motion-fast) var(--ease-fast),
-      border-color var(--motion-fast) var(--ease-fast),
-      background var(--motion-fast) var(--ease-fast),
-      box-shadow var(--motion-fast) var(--ease-fast),
-      transform var(--motion-press) var(--ease-fast);
-  }
-
-  .mod-freecell-mode-daily svg {
-    width: 12px;
-    height: 12px;
-    flex: 0 0 auto;
-  }
-
-  .mod-freecell-mode-daily:not(.is-active):hover {
-    color: var(--mod-freecell-gold);
-    border-color: rgba(255, 212, 121, 0.46);
-  }
-
-  .mod-freecell-mode-daily:active {
-    transform: scale(0.97);
-  }
-
-  .mod-freecell-mode-daily:focus-visible {
-    outline: 2px solid var(--mod-freecell-gold);
-    outline-offset: 2px;
-  }
-
-  .mod-freecell-charge {
-    gap: 5px;
-    font-size: 9px;
-  }
-
-  .mod-freecell-charge-pips {
-    gap: 2px;
-  }
-
-  .mod-freecell-charge-pips i {
-    width: 9px;
-    height: 5px;
-  }
-
-  .mod-freecell-hint {
-    height: 17px;
-    margin-top: 5px;
-    gap: 4px;
-    font-size: 8px;
-    line-height: 17px;
-  }
-
-  .mod-freecell-stage {
-    padding: 8px 8px 7px;
-    border-radius: 14px;
-  }
-
-  .mod-freecell-stage::before {
-    left: 16px;
-    width: 64px;
-  }
-
-  .mod-freecell-top {
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .mod-freecell-slot-label {
-    gap: 3px;
-    font-size: 7.5px;
-  }
-
-  .mod-freecell-slot-label span {
-    display: none;
-  }
-
-  .mod-freecell-slots,
-  .mod-freecell-foundations {
-    gap: 4px;
-  }
-
-  .mod-freecell-slot {
-    border-radius: 7px;
-    font-size: 6.5px;
-  }
-
-  .mod-freecell-slot--foundation {
-    font-size: 14px;
-  }
-
-  .mod-freecell-card {
-    padding: 4px 5px 0;
-    border-radius: 7px;
+    padding: 0 6px;
+    font-size: 10px;
   }
 
   .mod-freecell-card-corner b {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .mod-freecell-card-corner i {
     margin-top: 0;
-    font-size: 9px;
-    line-height: 1.05;
+    font-size: 8px;
   }
 
   .mod-freecell-card-suit {
-    display: none;
-  }
-
-  .mod-freecell-card--slot {
-    padding: 4px 4px 0;
-    border-radius: 7px;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner b {
-    font-size: 12px;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner i {
-    margin-top: 1px;
-    font-size: 10px;
-  }
-
-  .mod-freecell-tableau {
-    gap: 3px;
-  }
-
-  .mod-freecell-column {
-    border-radius: 8px;
-  }
-
-  .mod-freecell-column.is-empty::after {
-    top: 4px;
-    right: 4px;
-    font-size: 10px;
-  }
-
-  .mod-freecell-col-empty {
-    font-size: 7.5px;
-  }
-
-  .mod-freecell-win {
-    inset: 6px;
-    gap: 6px;
-    padding: 12px;
-    border-radius: 11px;
-  }
-
-  .mod-freecell-win-title {
     font-size: 18px;
   }
 
-  .mod-freecell-win-copy {
-    font-size: 11px;
+  .mod-freecell-actions .mod-freecell-button {
+    min-height: 44px;
+    padding: 3px 2px;
+    font-size: 9.5px;
   }
+}
 
-  .mod-freecell-aside {
-    display: block;
-    margin-top: 8px;
-  }
+/* --------------------------- short-phone tweaks ---------------------------- */
 
-  .mod-freecell-panel {
-    padding: 8px 9px;
-    border-radius: 16px;
-    box-shadow: none;
-  }
-
-  .mod-freecell-panel--daily,
-  .mod-freecell-panel--rules,
-  .mod-freecell-panel--control .mod-freecell-panel-head,
-  .mod-freecell-panel--control .mod-freecell-copy {
+@media (max-width: 680px) and (max-height: 760px) {
+  .mod-freecell-hint {
     display: none;
   }
 
-  .mod-freecell-actions {
-    gap: 6px;
+  .mod-freecell-copy {
+    display: none;
   }
-
-  .mod-freecell-button {
-    min-height: 44px;
-    gap: 4px;
-    padding: 0 6px;
-    border-radius: 11px;
-    font-size: 11.5px;
-  }
-
-  .mod-freecell-button svg {
-    width: 13px;
-    height: 13px;
-  }
-
-  .mod-freecell-button--overclock {
-    min-height: 44px;
-    font-size: 12px;
-  }
-
 }
 
-@media (max-width: 350px) {
+@media (min-width: 351px) and (max-width: 680px) and (max-height: 670px) {
   .mod-freecell-root {
-    --fc-card-h: 40px;
-    --fc-step: 16px;
-    --fc-tableau-h: 138px;
-    --fc-slot-w: 26px;
-    --fc-slot-h: 32px;
+    --fc-tableau-h: 176px;
   }
 
-  .mod-freecell-board {
-    padding: 8px;
-    border-radius: 17px;
-  }
-
-  .mod-freecell-brand-icon {
-    width: 27px;
-    height: 27px;
-  }
-
-  .mod-freecell-brand-name {
-    font-size: 10.5px;
-    letter-spacing: 0.025em;
-  }
-
-  .mod-freecell-status {
-    height: 21px;
-    padding: 0 6px;
-    font-size: 9px;
-  }
-
-  .mod-freecell-scores {
-    margin-bottom: 5px;
-  }
-
-  .mod-freecell-score {
-    padding: 5px 6px 6px;
-  }
-
-  .mod-freecell-score > span {
-    font-size: 6.5px;
-  }
-
-  .mod-freecell-score > strong {
-    font-size: 12px;
-  }
-
-  .mod-freecell-modebar {
-    min-height: 42px;
-    margin-bottom: 5px;
-  }
-
-  .mod-freecell-mode-button {
-    min-height: 42px;
-    padding: 0 10px;
-    font-size: 11px;
-  }
-
-  .mod-freecell-mode-daily {
-    min-height: 42px;
-    padding: 0 7px;
-    gap: 4px;
-    font-size: 9.5px;
-  }
-
-  .mod-freecell-mode-daily svg {
-    width: 10px;
-    height: 10px;
-  }
-
-  .mod-freecell-charge {
-    font-size: 8px;
-  }
-
-  .mod-freecell-stage {
-    padding: 7px 6px 6px;
-  }
-
-  .mod-freecell-top {
-    gap: 4px;
-    margin-bottom: 6px;
-  }
-
-  .mod-freecell-slot-label {
-    font-size: 6.5px;
-  }
-
-  .mod-freecell-slots,
-  .mod-freecell-foundations {
-    gap: 3px;
-  }
-
-  .mod-freecell-slot {
-    border-radius: 6px;
-    font-size: 5.5px;
-  }
-
-  .mod-freecell-slot--foundation {
-    font-size: 11px;
-  }
-
-  .mod-freecell-card {
-    padding: 3px 4px 0;
-    border-radius: 6px;
-  }
-
-  .mod-freecell-card-corner b {
-    font-size: 9.5px;
-  }
-
-  .mod-freecell-card-corner i {
-    font-size: 8px;
-  }
-
-  .mod-freecell-card--slot {
-    padding: 3px 3px 0;
-    border-radius: 6px;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner b {
-    font-size: 10px;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner i {
-    font-size: 8px;
-  }
-
-  .mod-freecell-tableau {
-    gap: 2px;
-  }
-
-  .mod-freecell-col-empty {
-    font-size: 6.5px;
-  }
-
-  .mod-freecell-hint {
-    height: 15px;
-    margin-top: 4px;
-    font-size: 7px;
-    line-height: 15px;
-  }
-
-  .mod-freecell-aside {
-    margin-top: 6px;
+  .mod-freecell-titlebar {
+    height: 22px;
   }
 
   .mod-freecell-panel {
-    padding: 6px 8px;
-    border-radius: 15px;
-  }
-
-  /* 320-class phones: four actions share one row so the overclock button
-     still fits above the fold; touch height stays 44px. */
-  .mod-freecell-actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  .mod-freecell-actions .mod-freecell-button:not(.mod-freecell-button--overclock) {
-    min-height: 44px;
-    gap: 2px;
-    padding: 0 2px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .mod-freecell-button svg {
-    width: 11px;
-    height: 11px;
-  }
-
-  .mod-freecell-button--overclock {
-    min-height: 42px;
-    font-size: 10.5px;
-  }
-
-  .mod-freecell-overclock-copy {
-    gap: 4px;
-  }
-
-  .mod-freecell-overclock-copy small {
-    height: 17px;
-    padding: 0 4px;
-    font-size: 8px;
-  }
-
-}
-
-/* Short portrait phones (e.g. 380x682 Xiaomi 17 browser viewport, 390x722):
-   keep the approved 2x2 control deck for tall phones, but collapse the four
-   actions into one row and the overclock button into a single bar so the
-   board and controls still share one screen with the sticky header. */
-@media (max-width: 680px) and (max-height: 760px) {
-  .mod-freecell-actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  .mod-freecell-actions .mod-freecell-button:not(.mod-freecell-button--overclock) {
-    min-height: 44px;
-    gap: 3px;
-    padding: 0 2px;
-    font-size: 10.5px;
-    white-space: nowrap;
-  }
-
-  .mod-freecell-button--overclock {
-    min-height: 42px;
-    margin-top: 0;
-    font-size: 11px;
-  }
-
-}
-
-/* Very short portrait phones (e.g. 375x667, 360x640): trim only the
-   tableau height/step so the board + one-row controls still clear the
-   sticky header. 320-class phones keep their own compact variables above. */
-@media (min-width: 351px) and (max-width: 680px) and (max-height: 670px) {
-  .mod-freecell-root {
-    --fc-card-h: 56px;
-    --fc-step: 20px;
-    --fc-tableau-h: 176px;
+    padding-top: 10px;
   }
 }
 
 @media (min-width: 351px) and (max-width: 680px) and (max-height: 650px) {
   .mod-freecell-root {
     --fc-card-h: 52px;
-    --fc-step: 18px;
-    --fc-tableau-h: 164px;
+    --fc-step: 21px;
+    --fc-tableau-h: 168px;
   }
 }
 
-/* Short landscape (e.g. 844x390): keep board and controls side by side and
-   compress vertical rhythm so the whole play surface fits the viewport. */
+/* ------------------------------ short landscape ---------------------------- */
+
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 960px) {
   .mod-freecell-root {
-    --fc-card-h: 34px;
-    --fc-step: 14px;
-    --fc-tableau-h: 120px;
-    --fc-slot-w: 28px;
-    --fc-slot-h: 32px;
+    --fc-card-h: 48px;
+    --fc-step: 17px;
+    --fc-tableau-h: 150px;
+    --fc-slot-w: 32px;
+    --fc-slot-h: 42px;
   }
 
   .mod-freecell-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 234px;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    gap: 8px;
     max-width: none;
-    align-items: start;
   }
 
-  .mod-freecell-board {
-    padding: 8px;
-    border-radius: 16px;
+  .mod-freecell-titlebar {
+    height: 22px;
+  }
+
+  .mod-freecell-titlebar-text {
+    font-size: 10.5px;
   }
 
   .mod-freecell-board-head {
-    padding: 0 1px 5px;
-    gap: 8px;
-  }
-
-  .mod-freecell-brand-icon {
-    width: 25px;
-    height: 25px;
-    border-radius: 8px;
-  }
-
-  .mod-freecell-brand-icon svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .mod-freecell-brand-kicker {
-    display: none;
-  }
-
-  .mod-freecell-brand-name {
-    font-size: 11px;
-  }
-
-  .mod-freecell-deal-chip {
-    display: none;
-  }
-
-  .mod-freecell-status {
-    height: 20px;
-    padding: 0 7px;
-    font-size: 9px;
-  }
-
-  .mod-freecell-scores {
-    margin-bottom: 4px;
-  }
-
-  .mod-freecell-score {
-    padding: 3px 6px 4px;
+    padding: 3px 4px 2px;
   }
 
   .mod-freecell-score > span {
-    margin-bottom: 1px;
-    font-size: 6.5px;
+    font-size: 9px;
   }
 
   .mod-freecell-score > strong {
     font-size: 11px;
   }
 
-  .mod-freecell-modebar {
-    min-height: 28px;
-    margin-bottom: 4px;
-    padding: 2px 4px;
-  }
-
-  .mod-freecell-mode-left {
-    gap: 5px;
-  }
-
-  .mod-freecell-mode-button {
-    min-height: 22px;
-    padding: 0 9px;
-    font-size: 0.58rem;
-  }
-
-  .mod-freecell-mode-daily {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    gap: 4px;
-    min-height: 22px;
-    padding: 0 8px;
-    border: 1px solid rgba(154, 199, 255, 0.2);
-    border-radius: 7px;
-    appearance: none;
-    color: #b9c7db;
-    background: rgba(3, 8, 16, 0.84);
-    font-family: var(--mod-freecell-mono);
-    font-size: 0.58rem;
-    font-weight: 700;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
-  }
-
-  .mod-freecell-mode-daily svg {
-    width: 10px;
-    height: 10px;
-    flex: 0 0 auto;
-  }
-
-  .mod-freecell-mode-daily:not(.is-active):hover {
-    color: var(--mod-freecell-gold);
-    border-color: rgba(255, 212, 121, 0.46);
-  }
-
-  .mod-freecell-mode-daily:focus-visible {
-    outline: 2px solid var(--mod-freecell-gold);
-    outline-offset: 2px;
-  }
-
   .mod-freecell-hint {
-    height: 13px;
-    margin-top: 3px;
-    font-size: 7px;
-    line-height: 13px;
-  }
-
-  .mod-freecell-stage {
-    padding: 6px 7px 5px;
-    border-radius: 12px;
-  }
-
-  .mod-freecell-top {
-    gap: 8px;
-    margin-bottom: 5px;
-  }
-
-  .mod-freecell-slot-label {
     display: none;
   }
 
-  .mod-freecell-slots,
-  .mod-freecell-foundations {
-    gap: 3px;
+  .mod-freecell-modebar {
+    padding: 1px 4px 4px;
   }
 
-  .mod-freecell-slot {
-    border-radius: 6px;
-    font-size: 6px;
+  .mod-freecell-mode-button {
+    min-height: 24px;
+    padding: 0 9px;
+    font-size: 10.5px;
   }
 
-  .mod-freecell-slot--foundation {
-    font-size: 12px;
+  .mod-freecell-mode-daily {
+    min-height: 22px;
+    padding: 0 6px;
+    font-size: 9.5px;
+  }
+
+  .mod-freecell-mode-daily svg {
+    display: none;
+  }
+
+  .mod-freecell-stage {
+    padding: 5px;
+  }
+
+  .mod-freecell-slot-label {
+    font-size: 8.5px;
   }
 
   .mod-freecell-tableau {
@@ -1890,112 +1505,144 @@
   }
 
   .mod-freecell-card {
-    padding: 2px 4px 0;
-    border-radius: 5px;
+    padding: 1px 2px 0;
+  }
+
+  .mod-freecell-card-corner {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1px;
   }
 
   .mod-freecell-card-corner b {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .mod-freecell-card-corner i {
     margin-top: 0;
-    font-size: 7.5px;
+    font-size: 11px;
   }
 
   .mod-freecell-card-suit {
     display: none;
   }
 
-  .mod-freecell-card--slot {
-    padding: 2px 4px 0;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner b {
-    font-size: 9.5px;
-  }
-
-  .mod-freecell-card--slot .mod-freecell-card-corner i {
-    font-size: 7.5px;
-  }
-
-  .mod-freecell-col-empty {
-    font-size: 6px;
-  }
-
   .mod-freecell-aside {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
     margin-top: 0;
-    max-height: none;
-    overflow: visible;
-  }
-
-  .mod-freecell-panel {
-    padding: 8px;
-    border-radius: 14px;
-    box-shadow: none;
-  }
-
-  .mod-freecell-panel + .mod-freecell-panel {
-    margin-top: 8px;
   }
 
   .mod-freecell-panel--daily,
-  .mod-freecell-panel--rules,
-  .mod-freecell-panel--control .mod-freecell-panel-head,
-  .mod-freecell-panel--control .mod-freecell-copy {
+  .mod-freecell-panel--rules {
     display: none;
   }
 
+  .mod-freecell-panel {
+    padding: 10px 7px 7px;
+  }
+
   .mod-freecell-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .mod-freecell-actions .mod-freecell-button {
+    min-height: 26px;
+    padding: 2px 4px;
+    gap: 3px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .mod-freecell-actions .mod-freecell-button svg {
+    display: none;
+  }
+
+  .mod-freecell-actions .mod-freecell-button--overclock {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .mod-freecell-overclock-copy {
+    display: flex;
+    align-items: baseline;
     gap: 5px;
   }
 
-  .mod-freecell-button {
-    min-height: 34px;
-    gap: 4px;
-    padding: 0 5px;
-    border-radius: 9px;
-    font-size: 10px;
-  }
-
-  .mod-freecell-button svg {
-    width: 12px;
-    height: 12px;
-  }
-
-  .mod-freecell-button--overclock {
-    min-height: 36px;
-    font-size: 10px;
-  }
-
-  .mod-freecell-win-title {
-    font-size: 17px;
-  }
-
-  .mod-freecell-win-copy {
-    font-size: 10.5px;
+  .mod-freecell-copy {
+    display: none;
   }
 }
 
-/* ================================ a11y ================================= */
+/* ----------------------------- reduced motion ------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
   .mod-freecell-root *,
   .mod-freecell-root *::before,
   .mod-freecell-root *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
 
-  .mod-freecell-stage.is-dealing .mod-freecell-column {
-    animation: none;
+  .mod-freecell-card.is-selected {
+    transform: none;
   }
 
-  .mod-freecell-win {
-    animation: none;
+  .mod-freecell-button:active,
+  .mod-freecell-button[aria-pressed="true"] {
+    transform: none;
   }
+}
+
+/* -------------------------- mutant: high-contrast -------------------------- */
+
+.mod-freecell-root[data-mode="mutant"] {
+  --fc-felt: #00160d;
+  --fc-felt-dither: rgba(0, 255, 0, 0.05);
+  --fc-accent: #00ff00;
+  --fc-accent-ink: #ffffff;
+  --fc-slot-ink: rgba(0, 255, 0, 0.78);
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-slot {
+  box-shadow:
+    inset 2px 2px 0 #001900,
+    inset -2px -2px 0 #00a000;
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-column.is-empty {
+  background: rgba(0, 255, 0, 0.05);
+  box-shadow:
+    inset 2px 2px 0 #001900,
+    inset -2px -2px 0 #00a000;
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-mode-indicator {
+  background: #003300;
+  box-shadow:
+    inset 1px 1px 0 #00ff00,
+    inset -1px -1px 0 #001900;
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-charge-pips i.is-on {
+  background: #00ff00;
+  box-shadow:
+    inset 1px 1px 0 #b6ffb6,
+    inset -1px -1px 0 #008000;
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-button--overclock[aria-pressed="true"] {
+  color: #000000;
+  box-shadow:
+    inset 1px 1px 0 var(--fc-shadow),
+    inset -1px -1px 0 var(--fc-white),
+    inset 2px 2px 0 var(--fc-dark),
+    inset -2px -2px 0 var(--fc-face-light),
+    0 0 0 1px #00ff00;
+}
+
+.mod-freecell-root[data-mode="mutant"] .mod-freecell-card.is-selected {
+  box-shadow: 0 0 0 2px #00ff00;
 }

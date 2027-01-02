@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Module: freecell (霓虹空当接龙)
+   Module: freecell (空当接龙 · Windows 95 经典窗口风)
    --------------------------------------------------------------------------
    Classic FreeCell with a mutant "overclock" rule. All 52 cards are face up
    in 8 tableau columns, with 4 single-card free cells and 4 foundations.
@@ -17,7 +17,7 @@ import { prefersReducedMotion } from '../../shared/dom.js';
 import { readJSON, writeJSON } from '../../shared/storage.js';
 
 export const id = 'freecell';
-export const title = '霓虹空当接龙';
+export const title = '空当接龙';
 export const status = 'available';
 
 /* Suit order matches the four foundation slots: ♠ ♥ ♣ ♦. */
@@ -163,42 +163,48 @@ export function localDateKey(date = new Date()) {
 function buildTemplate() {
   const freeSlots = Array.from({ length: FREE_COUNT }, (_, index) => `
     <div class="mod-freecell-slot" data-free-slot="${index}" role="button" tabindex="0" aria-label="临时空槽 ${index + 1}">
-      <span class="mod-freecell-slot-mark" aria-hidden="true">FREE</span>
+      <span class="mod-freecell-slot-mark" aria-hidden="true">空</span>
     </div>`).join('');
   const foundationSlots = Array.from({ length: FOUNDATION_COUNT }, (_, suit) => `
     <div class="mod-freecell-slot mod-freecell-slot--foundation" data-foundation-suit="${suit}" role="button" tabindex="0" aria-label="${SUITS[suit].symbol} 回收位">
       <span class="mod-freecell-slot-mark" aria-hidden="true">${SUITS[suit].symbol}</span>
     </div>`).join('');
   const chargePips = Array.from({ length: OVERCLOCK_MAX }, () => '<i aria-hidden="true"></i>').join('');
+  const glyph = (path, extra = '') => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" shape-rendering="crispEdges" aria-hidden="true">${path}${extra}</svg>`;
 
   return `
     <div class="mod-freecell-layout">
-      <section class="mod-freecell-board" aria-label="霓虹空当接龙牌桌">
+      <section class="mod-freecell-board" aria-label="空当接龙牌桌">
+        <div class="mod-freecell-titlebar">
+          <span class="mod-freecell-titlebar-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="0.5" y="0.5" width="15" height="15" fill="#c0c0c0" stroke="#000"></rect>
+              <rect x="2" y="3" width="7" height="9" fill="#fff" stroke="#000"></rect>
+              <rect x="5" y="4.5" width="8" height="9.5" fill="#fff" stroke="#000"></rect>
+              <path d="M6.7 7.9h1.8M6.7 9.5h1.3" stroke="#c00000"></path>
+              <path d="M9.4 8.6 10.6 10l-1.2 1.4-1.2-1.4Z" fill="#c00000" stroke="#c00000"></path>
+            </svg>
+          </span>
+          <span class="mod-freecell-titlebar-text">空当接龙</span>
+          <span class="mod-freecell-titlebar-buttons" aria-hidden="true">
+            <span class="mod-freecell-titlebar-btn">${glyph('<path d="M3.5 12.5h9" stroke-width="1.4"></path>')}</span>
+            <span class="mod-freecell-titlebar-btn">${glyph('<rect x="3.5" y="3.5" width="9" height="9"></rect><path d="M3.5 5.5h9"></path>')}</span>
+            <span class="mod-freecell-titlebar-btn">${glyph('<path d="M4 4l8 8M12 4l-8 8" stroke-width="1.4"></path>')}</span>
+          </span>
+        </div>
+
         <header class="mod-freecell-board-head">
-          <div class="mod-freecell-brand">
-            <span class="mod-freecell-brand-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="3.5" width="11" height="15" rx="2"></rect>
-                <path d="M8.5 8.2h2.2M8.5 11.2h2.2M9.6 6.2v8.4M15 8h3.2a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H9.5"></path>
-              </svg>
-            </span>
-            <div class="mod-freecell-brand-copy">
-              <p class="mod-freecell-brand-kicker">PUZZLE_003 // FREECELL_8x4</p>
-              <h3 class="mod-freecell-brand-name">NEON_FREECELL.EXE</h3>
-            </div>
-          </div>
-          <div class="mod-freecell-head-right">
+          <div class="mod-freecell-status-strip">
             <span class="mod-freecell-deal-chip" data-deal-chip>#000000</span>
             <span class="mod-freecell-status" data-status><i aria-hidden="true"></i><span data-status-text>进行中</span></span>
           </div>
+          <div class="mod-freecell-scores" role="group" aria-label="牌局数据">
+            <div class="mod-freecell-score"><span>步数</span><strong data-moves>0</strong></div>
+            <div class="mod-freecell-score"><span>归位</span><strong data-home>0/52</strong></div>
+            <div class="mod-freecell-score"><span>超频</span><strong data-charge>—</strong></div>
+            <div class="mod-freecell-score"><span>最佳</span><strong data-best data-best-moves>—</strong></div>
+          </div>
         </header>
-
-        <div class="mod-freecell-scores" role="group" aria-label="牌局数据">
-          <div class="mod-freecell-score"><span>MOVES</span><strong data-moves>0</strong></div>
-          <div class="mod-freecell-score"><span>HOME</span><strong data-home>0/52</strong></div>
-          <div class="mod-freecell-score"><span>CHARGE</span><strong data-charge>—</strong></div>
-          <div class="mod-freecell-score"><span>BEST</span><strong data-best data-best-moves>—</strong></div>
-        </div>
 
         <div class="mod-freecell-modebar" data-modebar>
           <div class="mod-freecell-mode-left">
@@ -223,22 +229,24 @@ function buildTemplate() {
         <div class="mod-freecell-stage" data-stage>
           <div class="mod-freecell-top">
             <div class="mod-freecell-slot-group">
-              <div class="mod-freecell-slot-label"><b>BUFFER</b><span>_SLOTS // 04</span><em>空槽</em></div>
+              <div class="mod-freecell-slot-label"><b>临时空槽</b><span>×4</span></div>
               <div class="mod-freecell-slots" role="group" aria-label="临时空槽">${freeSlots}</div>
             </div>
             <div class="mod-freecell-slot-group mod-freecell-slot-group--foundation">
-              <div class="mod-freecell-slot-label"><b>FOUNDATION</b><span> // 04</span><em>回收位</em></div>
+              <div class="mod-freecell-slot-label"><b>回收位</b><span>×4</span></div>
               <div class="mod-freecell-foundations" role="group" aria-label="回收位">${foundationSlots}</div>
             </div>
           </div>
           <div class="mod-freecell-tableau" data-tableau></div>
           <div class="mod-freecell-win" data-win hidden>
-            <p class="mod-freecell-win-kicker">SIGNAL_LOCKED // DEAL_CLEARED</p>
-            <h4 class="mod-freecell-win-title">牌局完成</h4>
-            <p class="mod-freecell-win-copy">全部 52 张牌已归位，共用 <strong data-win-moves>0</strong> 步。</p>
-            <div class="mod-freecell-win-actions">
-              <button class="mod-freecell-button mod-freecell-button--primary" type="button" data-action="new">再来一局</button>
-              <button class="mod-freecell-button" type="button" data-action="restart">重开本牌</button>
+            <div class="mod-freecell-win-card">
+              <p class="mod-freecell-win-kicker">DEAL_CLEARED</p>
+              <h4 class="mod-freecell-win-title">恭喜！你赢了</h4>
+              <p class="mod-freecell-win-copy">全部 52 张牌已归位，共用 <strong data-win-moves>0</strong> 步。</p>
+              <div class="mod-freecell-win-actions">
+                <button class="mod-freecell-button mod-freecell-button--primary" type="button" data-action="new">再来一局</button>
+                <button class="mod-freecell-button" type="button" data-action="restart">重开本牌</button>
+              </div>
             </div>
           </div>
         </div>
@@ -247,7 +255,7 @@ function buildTemplate() {
       <aside class="mod-freecell-aside">
         <section class="mod-freecell-panel mod-freecell-panel--control">
           <header class="mod-freecell-panel-head">
-            <h4>CONTROL_DECK</h4>
+            <h4>控制面板</h4>
             <span>操作台</span>
           </header>
           <div class="mod-freecell-actions">
@@ -277,8 +285,8 @@ function buildTemplate() {
 
         <section class="mod-freecell-panel mod-freecell-panel--daily">
           <header class="mod-freecell-panel-head">
-            <h4>DAILY_DEAL</h4>
-            <span>今日同牌</span>
+            <h4>今日牌局</h4>
+            <span>每日同牌</span>
           </header>
           <p class="mod-freecell-daily-code">#<span data-daily-date>2026-12-28</span></p>
           <p class="mod-freecell-daily-meta" data-daily-best>今日最佳 —</p>
@@ -290,8 +298,8 @@ function buildTemplate() {
 
         <section class="mod-freecell-panel mod-freecell-panel--rules">
           <header class="mod-freecell-panel-head">
-            <h4>MISSION_BRIEF</h4>
-            <span>规则速览</span>
+            <h4>规则</h4>
+            <span>速览</span>
           </header>
           <ul class="mod-freecell-rules-list">
             <li><b>8 列全明牌</b><span>红黑交替、点数递减叠放</span></li>
@@ -305,9 +313,18 @@ function buildTemplate() {
 
     <dialog class="mod-freecell-dialog" data-confirm-dialog aria-labelledby="mod-freecell-dialog-title">
       <form method="dialog" class="mod-freecell-dialog-card">
-        <p class="mod-freecell-dialog-kicker" data-dialog-kicker>MODE_SWITCH // CONFIRM</p>
-        <h4 class="mod-freecell-dialog-title" id="mod-freecell-dialog-title" data-dialog-title>切换模式会重开本副牌</h4>
-        <p class="mod-freecell-dialog-copy" data-dialog-copy>当前进度与撤销记录会清空，本副牌会按新模式重新发牌。</p>
+        <div class="mod-freecell-dialog-titlebar">
+          <span class="mod-freecell-dialog-titlebar-text">空当接龙</span>
+          <span class="mod-freecell-dialog-titlebar-close" aria-hidden="true">×</span>
+        </div>
+        <div class="mod-freecell-dialog-body">
+          <span class="mod-freecell-dialog-icon" aria-hidden="true">!</span>
+          <div class="mod-freecell-dialog-text">
+            <p class="mod-freecell-dialog-kicker" data-dialog-kicker>MODE_SWITCH // CONFIRM</p>
+            <h4 class="mod-freecell-dialog-title" id="mod-freecell-dialog-title" data-dialog-title>切换模式会重开本副牌</h4>
+            <p class="mod-freecell-dialog-copy" data-dialog-copy>当前进度与撤销记录会清空，本副牌会按新模式重新发牌。</p>
+          </div>
+        </div>
         <div class="mod-freecell-dialog-actions">
           <button class="mod-freecell-button" type="submit" value="cancel" data-dialog-cancel>继续本局</button>
           <button class="mod-freecell-button mod-freecell-button--primary" type="submit" value="confirm" data-dialog-confirm>重开并切换</button>
@@ -703,7 +720,7 @@ export function mount(container) {
       slot.setAttribute('aria-label', card ? `临时空槽 ${index + 1}，${cardLabel(card)}` : `临时空槽 ${index + 1}，空`);
       slot.innerHTML = card
         ? cardMarkup(card, { variant: 'slot', selected: isSelected })
-        : '<span class="mod-freecell-slot-mark" aria-hidden="true">FREE</span>';
+        : '<span class="mod-freecell-slot-mark" aria-hidden="true">空</span>';
     });
 
     elements.foundations.forEach((slot, suit) => {

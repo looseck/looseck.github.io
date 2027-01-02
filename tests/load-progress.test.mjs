@@ -379,7 +379,7 @@ try {
   await t.goto('portals', 650);
   await slowNetwork();
   await js(`location.hash = '#game/freecell'; true`);
-  await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '霓虹空当接龙'`, 5000);
+  await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '空当接龙'`, 5000);
   await sleep(240);
   await js(`location.hash = '#game/snake'; true`);
   await waitFor(`Boolean(document.querySelector('.los-load-progress')) && document.querySelector('.los-load-progress__title')?.textContent === '霓虹贪吃蛇'`, 5000);
