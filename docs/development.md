@@ -49,6 +49,7 @@ shared/
 modules/
   games/
     snake.js / snake.css       霓虹贪吃蛇（经典 / 异变双模式、脉冲 / 风险核心、连击、独立最高分）
+    tank-battle.js / tank-battle-core.js / tank-battle-audio.js / tank-battle.css  坦克大战（砖块游戏机第十三款：经典 LCD 守基地 / 异变「超频战场」OVERCLOCK 与 OVERDRIVE 双发穿甲、补给、Web Audio 音效）
     number-merge.js / .css     2048 · 2014 简洁网页风（双模式、方向键 / WASD / 滑动、单步撤销、百搭块与连锁加成、独立最高分）
     freecell.js / .css         空当接龙（Windows 95 经典窗口风：灰立体窗口 + 海军蓝标题栏 + 绿毛毡 #008000，异变深绿黑毛毡 #00160d + 亮绿 #00ff00；8 列 + 4 空槽 + 4 回收位、点选移牌、撤销一步、换牌确认、安全自动收牌、每日同牌、手机今日牌局胶囊、异变超频搬运）
     sudoku.js / .css           数独 · 报纸谜题版面风（经典 / 对角线双模式、唯一解生成、四档难度、笔记 / 撤销 / 3 次提示、暂停与呼吸音效）
@@ -71,6 +72,7 @@ shared/weather.js              共享天气层：按访客 IP 自动定位（失
     gallery.js / gallery.css   立绘馆列表 + 详情、Spine 3.8 WebGL 舞台、双指/滚轮缩放、拖动平移、双击 100%↔200% 切换、角色收藏、随机漫游与 PNG / MP4 壁纸导出
     video-export.js            WebCodecs H.264 能力探测（按宏块数匹配 level）与回压式 MP4 编码控制器
 assets/covers/snake.svg        贪吃蛇封面图（黄色砖块游戏机 + 灰绿点阵像素蛇 + 异变霓虹小屏）
+assets/covers/tank-battle.svg  坦克大战封面图（黄色砖块游戏机 + 16×16 点阵战场 + 异变青绿超频小屏）
 assets/covers/number-merge.svg 2048 网页风封面图
 assets/covers/freecell.svg     空当接龙封面图
 assets/covers/sudoku.svg       数独报纸风封面图（米黄纸面 + 朱红刊头 + 9×9 墨线棋盘）

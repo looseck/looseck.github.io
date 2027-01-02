@@ -35,7 +35,8 @@ const GAME_MODULES = Object.freeze({
   'cyber-fishing': () => import('./modules/games/cyber-fishing.js'),
   'void-gacha': () => import('./modules/games/void-gacha.js'),
   'whale-eater': () => import('./modules/games/whale-eater.js'),
-  'brick-blocks': () => import('./modules/games/brick-blocks.js')
+  'brick-blocks': () => import('./modules/games/brick-blocks.js'),
+  'tank-battle': () => import('./modules/games/tank-battle.js')
 });
 
 const TOOL_MODULES = Object.freeze({
@@ -67,7 +68,8 @@ const MODULE_STYLES = Object.freeze({
     'cyber-fishing': 'modules/games/cyber-fishing.css',
     'void-gacha': 'modules/games/void-gacha.css',
     'whale-eater': 'modules/games/whale-eater.css',
-    'brick-blocks': 'modules/games/brick-blocks.css'
+    'brick-blocks': 'modules/games/brick-blocks.css',
+    'tank-battle': 'modules/games/tank-battle.css'
   },
   tool: {
     electricity: 'modules/tools/electricity.css',
@@ -121,7 +123,7 @@ const ARCADE_CABINET_STYLE = 'shared/arcade-shell.css';
 const ARCADE_CABINET_GAMES = new Set([]);
 // 童年黄色砖块游戏机外壳：供后续经典小游戏复用的独立共享样式，不改霓虹街机机柜。
 const BRICK_HANDHELD_STYLE = 'shared/brick-handheld.css';
-const BRICK_HANDHELD_GAMES = new Set(['brick-blocks', 'snake']);
+const BRICK_HANDHELD_GAMES = new Set(['brick-blocks', 'snake', 'tank-battle']);
 
 function loadModuleStyle(kind, id) {
   const moduleStyle = MODULE_STYLES[kind]?.[id];
@@ -591,7 +593,7 @@ function renderDetailShell({ listRoute, listLabel, kicker, title, summary, statu
 }
 
 const GAME_SWITCH_COMPACT_LIMIT = 4;
-const GAME_SWITCH_WIDE_LIMIT = 12;
+const GAME_SWITCH_WIDE_LIMIT = 13;
 
 function renderGameSwitcher(activeId) {
   const games = sortItems(GAMES).filter((item) => item && item.status === 'available');

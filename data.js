@@ -149,6 +149,18 @@ export const GAMES = [
     cover: "assets/covers/brick-blocks.svg",
     coverAlt: "砖块方块封面：童年黄色砖块游戏机，单色点阵屏幕里堆着像素方块",
   },
+  {
+    id: "tank-battle",
+    title: "坦克大战",
+    summary: "钻进童年砖块游戏机开坦克：16×16 点阵战场，守老鹰基地、打砖墙、清敌军；经典单色 LCD，异变「超频战场」击毁充能触发 OVERDRIVE 双发穿甲、脉冲坦克掉补给。",
+    tags: ["坦克射击", "经典 / 异变", "砖块游戏机外壳", "键盘 / 触屏", "本地存档"],
+    status: "available",
+    featured: true,
+    order: 13,
+    accent: "#f5d21f",
+    cover: "assets/covers/tank-battle.svg",
+    coverAlt: "坦克大战封面：童年黄色砖块游戏机，单色点阵屏幕里一辆像素坦克守着老鹰基地，上方是砖墙与敌方坦克",
+  },
 ];
 
 export const TOOLS = [

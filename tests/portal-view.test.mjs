@@ -12,7 +12,7 @@ try {
 
   await t.setViewport(390, 844, { mobile: true });
   await t.goto('arcade', 400);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
 
   const readState = (sectionView, listId) => js(`(() => {
     const section = document.querySelector('section[data-view="${sectionView}"]');
@@ -116,7 +116,7 @@ try {
   check(
     '390 默认卡片布局保持原样：单列大卡、封面 + 两行摘要 + 标签 + 状态，无横向溢出',
     card390.gridDisplay === 'grid'
-      && card390.rows.length === 12
+      && card390.rows.length === 13
       && card390.rows[0].h > 300
       && card390.rows[1].top > card390.rows[0].bottom
       && card390.rows.every((r) => r.summary.display !== 'none' && r.summary.clamp === '2' && r.tagsDisplay !== 'none' && r.media.display !== 'none')
@@ -151,7 +151,7 @@ try {
   const switching = await readState('arcade', 'game-list');
   check(
     '切换瞬间：列表根节点进入 160ms 轻量入场，不重排为第二份 DOM',
-    switching.mode === 'list' && switching.switching === true && switching.rows.length === 12
+    switching.mode === 'list' && switching.switching === true && switching.rows.length === 13
       && switching.rows.some((r) => r.animationName.includes('module-view-row-in')),
     JSON.stringify({ mode: switching.mode, switching: switching.switching, anim: switching.rows.map((r) => r.animationName) })
   );
@@ -173,13 +173,13 @@ try {
   const listLinks = list390.rows.map((r) => r.href);
   const listCardHeight = card390.root.h;
   check(
-    '390 列表视图：同一批 12 个条目改为统一紧凑列表，整组摘要与链接完整保留',
+    '390 列表视图：同一批 13 个条目改为统一紧凑列表，整组摘要与链接完整保留',
     list390.mode === 'list'
       && list390.sectionMode === 'list'
       && list390.gridDisplay === 'flex'
-      && list390.rows.length === 12
+      && list390.rows.length === 13
       && list390.rows.every((r) => r.h >= 76 && r.h <= 92 && r.media.w >= 70 && r.media.h >= 39 && r.media.display !== 'none')
-      && listLinks.join(',') === '#game/snake,#game/number-merge,#game/freecell,#game/sudoku,#game/reflex-lab,#game/wuyiba,#game/cat-command,#game/toybox-blaster,#game/cyber-fishing,#game/void-gacha,#game/whale-eater,#game/brick-blocks'
+      && listLinks.join(',') === '#game/snake,#game/number-merge,#game/freecell,#game/sudoku,#game/reflex-lab,#game/wuyiba,#game/cat-command,#game/toybox-blaster,#game/cyber-fishing,#game/void-gacha,#game/whale-eater,#game/brick-blocks,#game/tank-battle'
       && list390.switching === false,
     JSON.stringify({ mode: list390.mode, grid: list390.gridDisplay, rows: list390.rows.map((r) => ({ h: r.h, media: r.media, href: r.href })), links: listLinks })
   );
@@ -257,7 +257,7 @@ try {
 
   // ---------- 重新进入 / 刷新后记忆生效 ----------
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   const arcadeAgain = await readState('arcade', 'game-list');
   await t.goto('tools', 350);
   await waitFor(`document.querySelectorAll('#tool-list .module-card').length === 7`, 6000);
@@ -275,7 +275,7 @@ try {
 
   // ---------- 再切回卡片：连续采样验证无二次入场闪烁 ----------
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   await sleep(280);
   const arcadeBeforeReturn = await readState('arcade', 'game-list');
   const returnListCx = arcadeBeforeReturn.buttons[1].left + arcadeBeforeReturn.buttons[1].w / 2;
@@ -429,7 +429,7 @@ try {
 
   // ---------- 重新进入路由：落定态由路由重置，首次卡片入场恢复 ----------
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   const backCard = await readState('arcade', 'game-list');
   check(
     '从列表切回卡片：恢复原单列卡片与标签，记忆更新为 game=card 且工具仍是 list；重新进入路由清除落定态',
@@ -448,7 +448,7 @@ try {
   // 380 × 682
   await t.setViewport(380, 682, { mobile: true });
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   const list380 = await readState('arcade', 'game-list');
   check(
     '380×682 小米 17 视口：列表 8 个游戏保留双行摘要，首屏可见 5 条并自然滚动到最后 1 条，无横向溢出',
@@ -463,7 +463,7 @@ try {
   // 320 × 568
   await t.setViewport(320, 568, { mobile: true });
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   const list320 = await readState('arcade', 'game-list');
   check(
     '320×568 窄屏：切换器与副标题不重叠，按钮仍 ≥44px 高，列表条目缩窄后摘要仍保留且不溢出',
@@ -479,7 +479,7 @@ try {
   // 844 × 390 横屏：不套用手机列表
   await t.setViewport(844, 390, { mobile: true });
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   await sleep(420);
   const landscape = await readState('arcade', 'game-list');
   check(
@@ -495,17 +495,17 @@ try {
   // 1280 桌面：即使本地记的是 list，视觉上仍保持卡片网格
   await t.setViewport(1280, 900, { mobile: false });
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   await sleep(820);
   await waitFor(`document.getAnimations().every((a) => a.playState !== 'running')`, 4000);
   await sleep(120);
   const desktop = await readState('arcade', 'game-list');
   check(
-    '1280 桌面端完全不受影响：切换器隐藏，持久化的 list 偏好不改变桌面卡片网格（12 张按 4 列排布）',
+    '1280 桌面端完全不受影响：切换器隐藏，持久化的 list 偏好不改变桌面卡片网格（13 张按 4 列排布）',
     desktop.switchDisplay === 'none'
       && desktop.gridDisplay === 'grid'
       && desktop.mode === 'list'
-      && desktop.rows.length === 12
+      && desktop.rows.length === 13
       && desktop.rows[0].h > 300 && desktop.rows[0].h < 520
       && desktop.rows.slice(0, 4).every((r) => Math.abs(r.top - desktop.rows[0].top) <= 1.2)
       && desktop.rows.slice(4, 8).every((r) => r.top > desktop.rows[0].bottom && Math.abs(r.top - desktop.rows[4].top) <= 1.2)
@@ -518,7 +518,7 @@ try {
   await t.setViewport(390, 844, { mobile: true });
   await t.setReducedMotion(true);
   await t.goto('arcade', 350);
-  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 12`, 6000);
+  await waitFor(`document.querySelectorAll('#game-list .module-card').length === 13`, 6000);
   await js(`document.querySelector('.module-view-switch__btn[data-module-view-kind="game"][data-module-view="card"]').click(); true`);
   await sleep(35);
   const reduced = await readState('arcade', 'game-list');
