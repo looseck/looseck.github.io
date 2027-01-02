@@ -176,7 +176,7 @@ export function mount(container) {
       <div class="brick-shell__top">
         <span class="brick-shell__side brick-shell__side--left" aria-hidden="true"></span>
         <span class="brick-shell__side brick-shell__side--right" aria-hidden="true"></span>
-        <div class="brick-shell__brand">SUPER</div>
+        <div class="brick-shell__brand" aria-label="12 · BRICK BLOCKS"><span class="brick-shell__brand-no">12</span> <span class="brick-shell__brand-sep" aria-hidden="true">·</span> <span class="brick-shell__brand-name">BRICK BLOCKS</span></div>
         <div class="brick-shell__bezel">
           <div class="brick-shell__bezel-inner">
             <div class="brick-shell__screen">
@@ -227,14 +227,14 @@ export function mount(container) {
         </div>
         <div class="brick-shell__controls">
           <div class="brick-shell__dpad" role="group" aria-label="方向与硬降">
-            <button type="button" class="brick-key brick-key--round" data-bb-btn="drop" aria-label="硬降到底"><span class="brick-key__cap" aria-hidden="true">↓</span><span class="brick-key__label">DROP</span></button>
+            <button type="button" class="brick-key brick-key--round" data-bb-btn="drop" aria-label="UP 硬降到底"><span class="brick-key__cap" aria-hidden="true">↑</span><span class="brick-key__label">UP</span></button>
             <button type="button" class="brick-key brick-key--round" data-bb-btn="left" aria-label="向左移动"><span class="brick-key__cap" aria-hidden="true">←</span><span class="brick-key__label">LEFT</span></button>
             <span class="brick-shell__cross" aria-hidden="true"></span>
             <button type="button" class="brick-key brick-key--round" data-bb-btn="right" aria-label="向右移动"><span class="brick-key__cap" aria-hidden="true">→</span><span class="brick-key__label">RIGHT</span></button>
             <button type="button" class="brick-key brick-key--round" data-bb-btn="down" aria-label="软降一格"><span class="brick-key__cap" aria-hidden="true">↓</span><span class="brick-key__label">DOWN</span></button>
           </div>
           <div class="brick-shell__actions">
-            <button type="button" class="brick-key brick-key--hold brick-key--fn" data-bb-btn="hold" aria-label="HOLD 暂存或交换方块" disabled><span class="brick-key__cap" aria-hidden="true"></span></button>
+            <button type="button" class="brick-key brick-key--hold brick-key--fn" data-bb-btn="hold" aria-label="HOLD 暂存或交换方块" disabled hidden><span class="brick-key__cap" aria-hidden="true"></span></button>
             <button type="button" class="brick-key brick-key--big" data-bb-btn="rotate" aria-label="ROTATE 顺时针旋转"><span class="brick-key__cap" aria-hidden="true">ROTATE</span></button>
           </div>
         </div>
@@ -450,6 +450,7 @@ export function mount(container) {
     els.shell.dataset.brickMode = mode;
     els.lcd.dataset.bbMode = mode;
     const variant = mode === 'overclock';
+    els.holdBtn.hidden = !variant;
     els.holdBtn.disabled = !variant || phase !== 'active' || Boolean(game && game.holdUsed);
     els.holdBtn.setAttribute('aria-disabled', String(els.holdBtn.disabled));
     els.soundBtn.setAttribute('aria-pressed', String(store.sound));
@@ -943,7 +944,9 @@ export function mount(container) {
       const bannerOn = Boolean(g && g.overdriveActive && (phase === 'active' || phase === 'paused'));
       if (els.banner.hidden === bannerOn) els.banner.hidden = !bannerOn;
     }
-    // 切换模式下 HOLD 启用状态
+    // 经典模式不显示 HOLD 键；异变模式按本块是否已使用切换可用 / 不可用外观
+    const holdVisible = mode === 'overclock';
+    if (els.holdBtn.hidden === holdVisible) els.holdBtn.hidden = !holdVisible;
     els.holdBtn.disabled = mode !== 'overclock' || phase !== 'active' || Boolean(g && g.holdUsed);
     els.holdBtn.setAttribute('aria-disabled', String(els.holdBtn.disabled));
     updatePreviews();
@@ -1329,6 +1332,8 @@ export function mount(container) {
       const bannerOn = Boolean(g && g.overdriveActive && (phase === 'active' || phase === 'paused'));
       if (els.banner.hidden === bannerOn) els.banner.hidden = !bannerOn;
     }
+    const holdVisible = mode === 'overclock';
+    if (els.holdBtn.hidden === holdVisible) els.holdBtn.hidden = !holdVisible;
     const holdDisabled = mode !== 'overclock' || phase !== 'active' || Boolean(g && g.holdUsed);
     if (els.holdBtn.disabled !== holdDisabled) els.holdBtn.disabled = holdDisabled;
     els.holdBtn.setAttribute('aria-disabled', String(holdDisabled));

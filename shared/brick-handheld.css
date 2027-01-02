@@ -1,26 +1,59 @@
 /* ==========================================================================
    共享砖块游戏机外壳 BRICK HANDHELD SHELL
    纯 CSS + 内联 SVG 像素砖块装饰；供 LOOSECK 经典游戏复用。
-   用法：<div class="brick-shell" data-brick-mode="classic|overclock"> ...
+   用法：<div class="brick-shell" data-brick-mode="classic|overclock" data-brick-theme="yellow"> ...
    内部插槽：
      .brick-shell__top     上半屏幕区（包含 .brick-shell__brand / .brick-shell__bezel）
+     .brick-shell__brand   顶部铭牌（序号 + 英文名，文本由模块提供）
      .brick-shell__hinge   折叠铰链线
      .brick-shell__deck    下半按键区
-   只负责黄色 ABS 机身、屏幕框、砖块装饰、按键帽和模式配色变量；
+     .brick-shell__print   底部丝印（可由模块替换）
+   皮肤变量（可在具体游戏根节点覆盖，默认黄色）：
+     --brick-body-hi / main / mid / low / edge / lip：机身渐变、边框与底部厚边
+     --brick-hinge / ink / screen-slot：折叠缝、丝印与屏幕槽
+     --brick-deco-color / opacity / pattern / size：两侧纹饰颜色与 SVG 图案（mask）
+     --brick-key-hi / main / low / deep / edge / lip / ink / highlight / shade / shadow：默认键帽
+     --brick-key-fn-* / round-* / big-* / hold-*：按按键类型单独覆盖（缺省回退默认键帽）
+   只负责 ABS 机身、屏幕框、装饰、按键帽和模式配色变量；
    Canvas / HUD / 弹层由各游戏自己的样式和脚本填充。不修改 arcade-shell.css。
    ========================================================================== */
 
 .brick-shell {
-  --brick-hi: #FFF27A;
-  --brick-main: #F5D21F;
-  --brick-shade: #C9A60A;
+  /* 机身色板 */
+  --brick-body-hi: #FFF27A;
+  --brick-body-main: #F5D21F;
+  --brick-body-mid: #F1CC15;
+  --brick-body-low: #DFBB0C;
+  --brick-body-edge: #C9A60A;
+  --brick-body-lip: #8B6D00;
   --brick-hinge: #B38E00;
   --brick-ink: #29220A;
+  --brick-screen-slot: #0B0E0C;
+
+  /* 纹饰：用 mask + 背景色，图案与颜色都可被各游戏覆盖 */
+  --brick-deco-color: var(--brick-ink);
+  --brick-deco-opacity: 0.9;
+  --brick-deco-size: 22px 22px;
+  --brick-deco-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='miter'%3E%3Crect x='2' y='2' width='7' height='7'/%3E%3Crect x='17' y='2' width='7' height='7'/%3E%3Crect x='9.5' y='9.5' width='7' height='7'/%3E%3Crect x='2' y='17' width='7' height='7'/%3E%3Crect x='17' y='17' width='7' height='7'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* 默认键帽色板 */
+  --brick-key-hi: #FFF9B0;
+  --brick-key-main: #FBE23E;
+  --brick-key-low: #F1CB12;
+  --brick-key-deep: #CFA707;
   --brick-key-edge: #9E7D00;
+  --brick-key-lip: #8E6F00;
+  --brick-key-ink: var(--brick-ink);
+  --brick-key-highlight: rgba(255, 255, 255, 0.62);
+  --brick-key-shade: rgba(150, 112, 0, 0.35);
+  --brick-key-shadow: rgba(74, 54, 0, 0.28);
+
+  /* LCD */
   --brick-lcd-bg: #B7C2A6;
   --brick-lcd-ink: #1A241B;
   --brick-screen-glow: rgba(41, 34, 10, 0.28);
   --brick-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans SC", "Microsoft YaHei", monospace;
+
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -30,17 +63,17 @@
   padding: 10px 12px 8px;
   display: flex;
   flex-direction: column;
-  border: 4px solid var(--brick-shade);
+  border: 4px solid var(--brick-body-edge);
   border-radius: 20px 20px 24px 24px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 12%, transparent 26%),
-    linear-gradient(92deg, var(--brick-hi) 0%, var(--brick-main) 18%, #F1CC15 62%, #DFBB0C 100%);
+    linear-gradient(92deg, var(--brick-body-hi) 0%, var(--brick-body-main) 18%, var(--brick-body-mid) 62%, var(--brick-body-low) 100%);
   box-shadow:
     inset 0 4px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -8px 0 rgba(155, 118, 0, 0.34),
+    inset 0 -8px 0 color-mix(in srgb, var(--brick-body-edge) 78%, #000),
     inset 5px 0 0 rgba(255, 255, 255, 0.16),
-    inset -5px 0 0 rgba(155, 118, 0, 0.22),
-    0 9px 0 #8B6D00,
+    inset -5px 0 0 color-mix(in srgb, var(--brick-body-edge) 72%, #000),
+    0 9px 0 var(--brick-body-lip),
     0 15px 24px rgba(0, 0, 0, 0.42);
   color: var(--brick-ink);
   font-family: var(--brick-mono);
@@ -80,7 +113,7 @@
   left: 8px; right: 8px; bottom: -4px;
   height: 5px;
   border-radius: 0 0 18px 18px;
-  background: #8B6D00;
+  background: var(--brick-body-lip);
   pointer-events: none;
   z-index: -1;
 }
@@ -99,13 +132,13 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-bottom: 4px;
   color: var(--brick-ink);
   font-size: 12px;
   font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   white-space: nowrap;
 }
 .brick-shell__brand::before,
@@ -117,19 +150,27 @@
   border-bottom: 3px solid var(--brick-ink);
   opacity: 0.8;
 }
+.brick-shell__brand-no { letter-spacing: 0.04em; }
+.brick-shell__brand-sep { opacity: 0.55; letter-spacing: 0; }
+.brick-shell__brand-name { letter-spacing: 0.12em; }
 
-/* 两侧像素砖块装饰：内联 SVG 平铺，无外部图片 */
+/* 两侧像素纹饰：mask 只保留形状，颜色由 --brick-deco-color 决定，图案可由 --brick-deco-pattern 替换 */
 .brick-shell__side {
   position: absolute;
   top: 28px;
   bottom: 8px;
   width: 22px;
   pointer-events: none;
-  opacity: 0.9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%2329220A' stroke-width='2.2' stroke-linejoin='miter'%3E%3Crect x='2' y='2' width='7' height='7'/%3E%3Crect x='17' y='2' width='7' height='7'/%3E%3Crect x='9.5' y='9.5' width='7' height='7'/%3E%3Crect x='2' y='17' width='7' height='7'/%3E%3Crect x='17' y='17' width='7' height='7'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: repeat-y;
-  background-size: 22px 22px;
-  background-position: center top;
+  opacity: var(--brick-deco-opacity);
+  background-color: var(--brick-deco-color);
+  -webkit-mask-image: var(--brick-deco-pattern);
+  mask-image: var(--brick-deco-pattern);
+  -webkit-mask-repeat: repeat-y;
+  mask-repeat: repeat-y;
+  -webkit-mask-size: var(--brick-deco-size);
+  mask-size: var(--brick-deco-size);
+  -webkit-mask-position: center top;
+  mask-position: center top;
 }
 .brick-shell__side--left { left: 3px; }
 .brick-shell__side--right { right: 3px; }
@@ -155,7 +196,7 @@
   padding: 3px;
   display: flex;
   border-radius: 5px;
-  background: #0B0E0C;
+  background: var(--brick-screen-slot);
   box-shadow:
     inset 0 5px 9px rgba(0, 0, 0, 0.92),
     inset 0 -2px 0 rgba(255, 255, 255, 0.08),
@@ -181,7 +222,12 @@
   border-top: 3px solid var(--brick-ink);
   border-bottom: 3px solid var(--brick-ink);
   background:
-    linear-gradient(180deg, #FBE56B 0%, #E9C516 32%, #B38E00 52%, #D9B30D 70%, #F3D028 100%);
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--brick-body-hi) 78%, #fff) 0%,
+      var(--brick-body-main) 32%,
+      var(--brick-hinge) 52%,
+      var(--brick-body-low) 70%,
+      var(--brick-body-main) 100%);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.35),
     inset 0 -2px 0 rgba(120, 92, 0, 0.35);
@@ -212,7 +258,7 @@
 .brick-shell__dpad {
   display: grid;
   grid-template-columns: repeat(3, 46px);
-  grid-template-rows: repeat(3, 44px);
+  grid-template-rows: repeat(3, 50px);
   align-items: center;
   justify-items: center;
   flex: 0 0 auto;
@@ -243,6 +289,23 @@
 
 /* ---------------- 按键：真 <button>，塑料圆键帽，按下 4px 下沉 ---------------- */
 .brick-key {
+  --base-hi: var(--brick-key-hi);
+  --base-main: var(--brick-key-main);
+  --base-low: var(--brick-key-low);
+  --base-deep: var(--brick-key-deep);
+  --base-edge: var(--brick-key-edge);
+  --base-lip: var(--brick-key-lip);
+  --base-ink: var(--brick-key-ink);
+  --key-hi: var(--base-hi);
+  --key-main: var(--base-main);
+  --key-low: var(--base-low);
+  --key-deep: var(--base-deep);
+  --key-edge: var(--base-edge);
+  --key-lip: var(--base-lip);
+  --key-ink: var(--base-ink);
+  --key-highlight: var(--brick-key-highlight);
+  --key-shade: var(--brick-key-shade);
+  --key-shadow: var(--brick-key-shadow);
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -250,14 +313,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 2px;
+  gap: 6px;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--brick-ink);
+  color: var(--brick-key-label, var(--brick-ink));
   font-family: var(--brick-mono);
   cursor: pointer;
   touch-action: manipulation;
@@ -272,47 +335,102 @@
   height: 27px;
   flex: 0 0 auto;
   border-radius: 50%;
-  border: 2px solid var(--brick-key-edge);
+  border: 2px solid var(--key-edge);
   background:
-    radial-gradient(circle at 36% 28%, #FFF9B0 0%, #FBE23E 34%, #F1CB12 68%, #CFA707 100%);
+    radial-gradient(circle at 36% 28%, var(--key-hi) 0%, var(--key-main) 34%, var(--key-low) 68%, var(--key-deep) 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -2px 0 rgba(150, 112, 0, 0.35),
-    0 4px 0 #8E6F00,
-    0 6px 7px rgba(74, 54, 0, 0.28);
-  color: var(--brick-ink);
+    inset 0 2px 0 var(--key-highlight),
+    inset 0 -2px 0 var(--key-shade),
+    0 4px 0 var(--key-lip),
+    0 2px 4px var(--key-shadow);
+  color: var(--key-ink);
   font-size: 15px;
   font-weight: 900;
   line-height: 1;
   transition: transform 70ms ease, box-shadow 70ms ease;
 }
 .brick-key__label {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
-  color: var(--brick-ink);
+  color: var(--brick-key-label, var(--brick-ink));
   font-size: 7px;
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .brick-key:active .brick-key__cap,
 .brick-key.is-pressed .brick-key__cap {
   transform: translateY(4px);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(150, 112, 0, 0.35),
-    0 0 0 #8E6F00,
-    0 2px 2px rgba(74, 54, 0, 0.22);
+    inset 0 2px 0 var(--key-highlight),
+    inset 0 -1px 0 var(--key-shade),
+    0 0 0 var(--key-lip),
+    0 1px 2px var(--key-shadow);
 }
+
+/* 按键类型级色板：未单独定义时回退默认键帽，模块可只覆盖某个类型 */
+.brick-key--fn {
+  --base-hi: var(--brick-key-fn-hi, var(--brick-key-hi));
+  --base-main: var(--brick-key-fn-main, var(--brick-key-main));
+  --base-low: var(--brick-key-fn-low, var(--brick-key-low));
+  --base-deep: var(--brick-key-fn-deep, var(--brick-key-deep));
+  --base-edge: var(--brick-key-fn-edge, var(--brick-key-edge));
+  --base-lip: var(--brick-key-fn-lip, var(--brick-key-lip));
+  --base-ink: var(--brick-key-fn-ink, var(--brick-key-ink));
+}
+.brick-key--round {
+  --base-hi: var(--brick-key-round-hi, var(--brick-key-hi));
+  --base-main: var(--brick-key-round-main, var(--brick-key-main));
+  --base-low: var(--brick-key-round-low, var(--brick-key-low));
+  --base-deep: var(--brick-key-round-deep, var(--brick-key-deep));
+  --base-edge: var(--brick-key-round-edge, var(--brick-key-edge));
+  --base-lip: var(--brick-key-round-lip, var(--brick-key-lip));
+  --base-ink: var(--brick-key-round-ink, var(--brick-key-ink));
+}
+.brick-key--big {
+  --base-hi: var(--brick-key-big-hi, var(--brick-key-hi));
+  --base-main: var(--brick-key-big-main, var(--brick-key-main));
+  --base-low: var(--brick-key-big-low, var(--brick-key-low));
+  --base-deep: var(--brick-key-big-deep, var(--brick-key-deep));
+  --base-edge: var(--brick-key-big-edge, var(--brick-key-edge));
+  --base-lip: var(--brick-key-big-lip, var(--brick-key-lip));
+  --base-ink: var(--brick-key-big-ink, var(--brick-key-ink));
+}
+.brick-key--hold {
+  --base-hi: var(--brick-key-hold-hi, var(--brick-key-hi));
+  --base-main: var(--brick-key-hold-main, var(--brick-key-main));
+  --base-low: var(--brick-key-hold-low, var(--brick-key-low));
+  --base-deep: var(--brick-key-hold-deep, var(--brick-key-deep));
+  --base-edge: var(--brick-key-hold-edge, var(--brick-key-edge));
+  --base-lip: var(--brick-key-hold-lip, var(--brick-key-lip));
+  --base-ink: var(--brick-key-hold-ink, var(--brick-key-ink));
+}
+
+/* 不可用 / 已用完：保留完整 3D 键帽轮廓，只用低饱和与明暗区分，不再整颗透明或抽掉阴影 */
 .brick-key:disabled,
 .brick-key[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.46;
-  filter: saturate(0.45);
+  opacity: 1;
+  --key-hi: color-mix(in srgb, var(--base-hi) 42%, var(--brick-body-low));
+  --key-main: color-mix(in srgb, var(--base-main) 34%, var(--brick-body-low));
+  --key-low: color-mix(in srgb, var(--base-low) 30%, var(--brick-body-mid));
+  --key-deep: color-mix(in srgb, var(--base-deep) 26%, var(--brick-body-mid));
+  --key-edge: color-mix(in srgb, var(--base-edge) 55%, var(--brick-body-edge));
+  --key-lip: color-mix(in srgb, var(--base-lip) 58%, var(--brick-body-low));
+  --key-ink: color-mix(in srgb, var(--base-ink) 52%, var(--brick-body-low));
+  --key-highlight: rgba(255, 255, 255, 0.24);
+  --key-shade: rgba(0, 0, 0, 0.2);
+  --key-shadow: rgba(74, 54, 0, 0.18);
+  color: var(--brick-key-label, var(--key-ink));
 }
 .brick-key:disabled .brick-key__cap,
-.brick-key[aria-disabled="true"] .brick-key__cap { box-shadow: none; transform: none; }
+.brick-key[aria-disabled="true"] .brick-key__cap,
+.brick-key:disabled:active .brick-key__cap,
+.brick-key[aria-disabled="true"]:active .brick-key__cap {
+  transform: none;
+}
 
 .brick-key--fn .brick-key__cap { width: 27px; height: 27px; }
 .brick-key--round .brick-key__cap {
@@ -329,19 +447,19 @@
   letter-spacing: 0.03em;
   border-width: 3px;
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -3px 0 rgba(150, 112, 0, 0.35),
-    0 5px 0 #8E6F00,
-    0 8px 10px rgba(74, 54, 0, 0.3);
+    inset 0 3px 0 var(--key-highlight),
+    inset 0 -3px 0 var(--key-shade),
+    0 5px 0 var(--key-lip),
+    0 6px 5px var(--key-shadow);
 }
 .brick-key--big:active .brick-key__cap,
 .brick-key--big.is-pressed .brick-key__cap {
   transform: translateY(4px);
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -2px 0 rgba(150, 112, 0, 0.35),
-    0 1px 0 #8E6F00,
-    0 2px 3px rgba(74, 54, 0, 0.22);
+    inset 0 3px 0 var(--key-highlight),
+    inset 0 -2px 0 var(--key-shade),
+    0 1px 0 var(--key-lip),
+    0 2px 3px var(--key-shadow);
 }
 .brick-key--hold .brick-key__cap { width: 36px; height: 24px; border-radius: 10px; font-size: 9px; }
 .brick-key--hold .brick-key__cap::after { content: "HOLD"; }
@@ -393,14 +511,15 @@
   .brick-shell__bezel-inner { padding: 3px; }
   .brick-shell__hinge { height: 11px; margin-top: 4px; margin-bottom: 2px; }
   .brick-shell__top { padding-top: 7px; }
-  .brick-shell__side { top: 25px; width: 22px; background-size: 22px 22px; }
+  .brick-shell__side { top: 25px; width: 22px; }
 }
 @media (max-width: 350px) {
   .brick-shell { padding: 8px 9px 6px; border-radius: 17px 17px 20px 20px; }
+  .brick-shell__deck { padding-bottom: 8px; }
   .brick-shell__top { padding-left: 24px; padding-right: 24px; }
-  .brick-shell__side { width: 20px; background-size: 20px 20px; left: 2px; right: 2px; }
+  .brick-shell__side { width: 20px; --brick-deco-size: 20px 20px; left: 2px; right: 2px; }
   .brick-shell__hinge { margin-left: -9px; margin-right: -9px; height: 10px; }
-  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 46px); }
   .brick-key--big .brick-key__cap { width: 58px; height: 58px; }
   .brick-key--round .brick-key__cap { width: 40px; height: 40px; }
   .brick-key__label { font-size: 6.5px; }
@@ -417,7 +536,7 @@
     border-radius: 18px;
   }
   .brick-shell__top { flex: 1 1 58%; padding: 2px 24px 2px; }
-  .brick-shell__side { top: 22px; bottom: 2px; width: 21px; background-size: 21px 21px; }
+  .brick-shell__side { top: 22px; bottom: 2px; width: 21px; --brick-deco-size: 21px 21px; }
   .brick-shell__brand { font-size: 10px; margin-bottom: 2px; }
   .brick-shell__bezel { padding: 4px; }
   .brick-shell__bezel-inner { padding: 2px; }
@@ -433,10 +552,11 @@
     padding-top: 0;
   }
   .brick-shell__controls { padding: 0; gap: 2px; }
-  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .brick-shell__dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 46px); }
   .brick-key--round .brick-key__cap { width: 38px; height: 38px; font-size: 15px; }
   .brick-key--big .brick-key__cap { width: 56px; height: 56px; }
   .brick-key--hold .brick-key__cap { width: 34px; height: 22px; }
+  .brick-key { gap: 5px; }
   .brick-shell__print { display: none; }
   .brick-shell__functions { gap: 0; }
   .brick-key--fn .brick-key__cap { width: 23px; height: 23px; }

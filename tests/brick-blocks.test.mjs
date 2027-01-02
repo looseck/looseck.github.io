@@ -212,9 +212,21 @@ try {
     const lcd = root.querySelector('.bb-lcd');
     const keys = [...root.querySelectorAll('.brick-key')].map((el) => {
       const r = el.getBoundingClientRect();
-      const cs = getComputedStyle(el.querySelector('.brick-key__cap'));
-      return { btn: el.dataset.bbBtn, tag: el.tagName, w: r.width, h: r.height, radius: cs.borderRadius, disabled: el.disabled };
+      const cap = el.querySelector('.brick-key__cap');
+      const label = el.querySelector('.brick-key__label');
+      const cs = getComputedStyle(cap);
+      const visible = !el.hidden && getComputedStyle(el).display !== 'none';
+      const capRect = cap.getBoundingClientRect();
+      const labelRect = label ? label.getBoundingClientRect() : null;
+      return {
+        btn: el.dataset.bbBtn, tag: el.tagName, visible, w: r.width, h: r.height, radius: cs.borderRadius, disabled: el.disabled,
+        hidden: el.hidden, capText: cap.textContent.trim(), labelText: label ? label.textContent.trim() : '',
+        aria: el.getAttribute('aria-label') || '', capBottom: capRect.bottom, labelTop: labelRect ? labelRect.top : 0, labelBottom: labelRect ? labelRect.bottom : 0,
+        labelShadow: label ? getComputedStyle(label).textShadow : 'none'
+      };
     });
+    const brand = root.querySelector('.brick-shell__brand');
+    const side = root.querySelector('.brick-shell__side');
     const styleLinks = [...document.querySelectorAll('link[data-module-style]')].map((l) => l.getAttribute('href'));
     return {
       rootClass: root.className,
@@ -225,6 +237,11 @@ try {
       moduleStyle: styleLinks.some((h) => h.includes('modules/games/brick-blocks.css')),
       arcadeLoaded: styleLinks.some((h) => h.includes('shared/arcade-shell.css')),
       shellTag: shell.tagName,
+      brandText: brand.textContent.replace(/\s+/g, ' ').trim(),
+      brandLabel: brand.getAttribute('aria-label'),
+      decoMask: getComputedStyle(side).maskImage || getComputedStyle(side).webkitMaskImage,
+      decoColor: getComputedStyle(side).backgroundColor,
+      shellBottom: shell.getBoundingClientRect().bottom,
       keys,
       overlayView: root.querySelector('[data-bb-overlay]').dataset.bbView,
       overlayText: window.__brickBlocksDebug.getOverlayText(),
@@ -241,11 +258,44 @@ try {
     JSON.stringify(init));
   check('纯 CSS + 内联 SVG：模块内 0 张 <img>，无外部 http 背景图',
     init.images === 0 && init.externalCss === false, JSON.stringify({ images: init.images, externalCss: init.externalCss }));
-  check('实体按键：10 枚按键全为真 <button>、热区 ≥44×44、圆形塑料键帽、经典模式 HOLD 置灰',
-    init.keys.length === 10 && init.keys.every((k) => k.tag === 'BUTTON' && k.w >= 44 && k.h >= 44)
-      && init.keys.filter((k) => ['drop', 'left', 'right', 'down', 'rotate'].includes(k.btn)).every((k) => k.radius.includes('50%') || parseFloat(k.radius) >= 20)
-      && init.keys.find((k) => k.btn === 'hold').disabled === true,
+  const visibleKeys = init.keys.filter((k) => k.visible);
+  const holdInit = init.keys.find((k) => k.btn === 'hold');
+  const upKey = init.keys.find((k) => k.btn === 'drop');
+  check('实体按键：9 枚常驻按键全为真 <button>、热区 ≥44×44、圆形塑料键帽；经典模式 HOLD 隐藏且禁用',
+    init.keys.length === 10 && visibleKeys.length === 9 && visibleKeys.every((k) => k.tag === 'BUTTON' && k.w >= 44 && k.h >= 44)
+      && visibleKeys.filter((k) => ['drop', 'left', 'right', 'down', 'rotate'].includes(k.btn)).every((k) => k.radius.includes('50%') || parseFloat(k.radius) >= 20)
+      && holdInit.hidden === true && holdInit.visible === false && holdInit.disabled === true,
     JSON.stringify(init.keys));
+  check('顶部铭牌：序号 + 英文名 12 · BRICK BLOCKS，不再出现 SUPER；两侧像素纹饰走 mask 且颜色来自变量',
+    init.brandText === '12 · BRICK BLOCKS' && init.brandLabel === '12 · BRICK BLOCKS' && !/SUPER/i.test(init.brandText)
+      && /url\(/.test(init.decoMask || '') && init.decoColor === 'rgb(41, 34, 10)',
+    JSON.stringify({ brandText: init.brandText, brandLabel: init.brandLabel, decoMask: init.decoMask, decoColor: init.decoColor }));
+  check('十字键上方为 ↑ / UP：标准上键外观，保留硬降动作并更新无障碍名称',
+    upKey.capText === '↑' && upKey.labelText === 'UP' && /^UP/.test(upKey.aria),
+    JSON.stringify(upKey));
+  check('按钮下方英文标签不被键帽阴影遮挡：与键帽底部留出净空、无文字阴影、全部在机身内',
+    visibleKeys.filter((k) => k.labelText).every((k) => k.labelTop - k.capBottom >= 5.5 && k.labelShadow === 'none' && k.labelBottom <= init.shellBottom),
+    JSON.stringify(visibleKeys.filter((k) => k.labelText).map((k) => ({ btn: k.btn, gap: Math.round((k.labelTop - k.capBottom) * 10) / 10, bottom: k.labelBottom, shell: init.shellBottom }))));
+
+  // 皮肤变量可覆盖：换机身主色 / 按键色 / 纹饰色应立即生效，且不用改共享 CSS
+  const skinned = await js(`(() => {
+    const shell = document.querySelector('.brick-shell');
+    const cap = document.querySelector('[data-bb-btn="rotate"] .brick-key__cap');
+    const side = document.querySelector('.brick-shell__side');
+    const before = { body: getComputedStyle(shell).backgroundImage, key: getComputedStyle(cap).backgroundImage, deco: getComputedStyle(side).backgroundColor };
+    shell.style.setProperty('--brick-body-main', '#336699');
+    shell.style.setProperty('--brick-key-big-main', '#ff6600');
+    shell.style.setProperty('--brick-deco-color', '#cc3366');
+    const after = { body: getComputedStyle(shell).backgroundImage, key: getComputedStyle(cap).backgroundImage, deco: getComputedStyle(side).backgroundColor };
+    shell.style.removeProperty('--brick-body-main');
+    shell.style.removeProperty('--brick-key-big-main');
+    shell.style.removeProperty('--brick-deco-color');
+    return { before, after };
+  })()`);
+  check('外壳可换肤：覆盖机身 / 旋转大键 / 纹饰颜色变量后三处立即变化，默认黄色不受影响',
+    skinned.before.body !== skinned.after.body && skinned.before.key !== skinned.after.key && skinned.before.deco !== skinned.after.deco
+      && skinned.after.body.includes('rgb(51, 102, 153)') && skinned.after.key.includes('rgb(255, 102, 0)') && skinned.after.deco === 'rgb(204, 51, 102)',
+    JSON.stringify(skinned));
   check('待机屏：默认经典模式、LCD 灰绿点阵底、弹层在屏幕内部、无横向溢出且一屏内',
     init.phase === 'idle' && init.mode === 'classic' && init.lcdBg === 'rgb(183, 194, 166)'
       && init.overlayView === 'idle' && /经典/.test(init.overlayText) && /异变/.test(init.overlayText) && /开始游戏/.test(init.overlayText)
@@ -276,15 +326,18 @@ try {
       energyDisplay: getComputedStyle(energy).display,
       holdDisplay: getComputedStyle(hold).display,
       holdDisabled: holdBtn.disabled,
+      holdHidden: holdBtn.hidden,
+      holdBtnVisible: !holdBtn.hidden && getComputedStyle(holdBtn).display !== 'none',
       scan,
       inProgress: window.__brickBlocksDebug.isInProgress(),
       lcdClass: root.querySelector('.bb-lcd').className
     };
   })()`);
-  check('经典模式开局长相：只显示 1 个 NEXT，无 HOLD / COMBO / 能量槽，无扫描线，HOLD 键置灰',
+  check('经典模式开局长相：只显示 1 个 NEXT，无 HOLD / COMBO / 能量槽，无扫描线，HOLD 实体键隐藏',
     classicReady.phase === 'active' && classicReady.active && classicReady.extraDisplay.every((d) => d === 'none')
       && classicReady.comboDisplay === 'none' && classicReady.energyDisplay === 'none' && classicReady.holdDisplay === 'none'
-      && classicReady.holdDisabled === true && classicReady.scan === 'none' && !classicReady.lcdClass.includes('is-overdrive'),
+      && classicReady.holdDisabled === true && classicReady.holdHidden === true && classicReady.holdBtnVisible === false
+      && classicReady.scan === 'none' && !classicReady.lcdClass.includes('is-overdrive'),
     JSON.stringify(classicReady));
 
   // 真实按钮点击：左移、旋转、软降、硬降（T 方块便于验证旋转）
@@ -302,7 +355,7 @@ try {
   await js(`document.querySelector('[data-bb-btn="drop"]').click()`);
   await sleep(50);
   const afterDrop = await js(`window.__brickBlocksDebug.snapshot()`);
-  check('真按钮操作：← 左移一格、ROTATE 顺时针旋转、↓ 软降一格 +1 分、DROP 硬降锁定并抬分',
+  check('真按钮操作：← 左移一格、ROTATE 顺时针旋转、↓ 软降一格 +1 分、UP(↑) 硬降锁定并抬分',
     afterLeft.game.active.x === beforeAct.game.active.x - 1
       && afterRotate.game.active.rot === (afterLeft.game.active.rot + 1) % 4
       && afterDown.game.active.y === afterRotate.game.active.y + 1
@@ -389,20 +442,52 @@ try {
     const combo = root.querySelector('.bb-stat.bb-var-only');
     const scan = getComputedStyle(root.querySelector('.bb-scan')).display;
     const holdBtn = root.querySelector('[data-bb-btn="hold"]');
+    const holdCap = holdBtn.querySelector('.brick-key__cap');
+    const hb = holdCap.getBoundingClientRect();
     const s = window.__brickBlocksDebug.snapshot();
-    return { extra, holdDisplay: getComputedStyle(holdBlock).display, energyDisplay: getComputedStyle(energy).display, comboDisplay: getComputedStyle(combo).display, scan, holdDisabled: holdBtn.disabled, active: s.game.active, ghostY: s.game.ghostY };
+    return {
+      extra, holdDisplay: getComputedStyle(holdBlock).display, energyDisplay: getComputedStyle(energy).display, comboDisplay: getComputedStyle(combo).display, scan,
+      holdDisabled: holdBtn.disabled, holdHidden: holdBtn.hidden, holdVisible: !holdBtn.hidden && getComputedStyle(holdBtn).display !== 'none',
+      holdW: hb.width, holdH: hb.height, holdCapKey: holdBtn.className, active: s.game.active, ghostY: s.game.ghostY
+    };
   })()`);
-  check('异变模式开局长相：3 个 NEXT、HOLD 槽启用、COMBO 与 OVERCLOCK 能量条可见、扫描线开启',
+  check('异变模式开局长相：3 个 NEXT、HOLD 槽与 HOLD 实体键显示且可用、COMBO 与 OVERCLOCK 能量条可见、扫描线开启',
     variantReady.extra.every((d) => d !== 'none') && variantReady.holdDisplay !== 'none' && variantReady.energyDisplay !== 'none'
-      && variantReady.comboDisplay !== 'none' && variantReady.scan !== 'none' && variantReady.holdDisabled === false,
+      && variantReady.comboDisplay !== 'none' && variantReady.scan !== 'none' && variantReady.holdDisabled === false
+      && variantReady.holdHidden === false && variantReady.holdVisible === true && variantReady.holdW >= 30 && variantReady.holdH >= 20 && /brick-key--hold/.test(variantReady.holdCapKey),
     JSON.stringify(variantReady));
   await t.shot('390-异变-开局');
 
-  // HOLD 真点击 + 落地后重置可再用
+  // HOLD 真点击 + 落地后重置可再用；不可用时保留完整 3D 键帽，只压暗
+  const holdStyleBefore = await js(`(() => {
+    const el = document.querySelector('[data-bb-btn="hold"]');
+    const cap = el.querySelector('.brick-key__cap');
+    const cs = getComputedStyle(el);
+    const ccs = getComputedStyle(cap);
+    const r = cap.getBoundingClientRect();
+    return { bg: ccs.backgroundImage, shadow: ccs.boxShadow, opacity: cs.opacity, filter: cs.filter, w: r.width, h: r.height };
+  })()`);
   await js(`document.querySelector('[data-bb-btn="hold"]').click()`);
   await sleep(60);
   const hold1 = await js(`window.__brickBlocksDebug.snapshot()`);
   const holdDisabled1 = await js(`document.querySelector('[data-bb-btn="hold"]').disabled`);
+  const holdStyleAfter = await js(`(() => {
+    const el = document.querySelector('[data-bb-btn="hold"]');
+    const cap = el.querySelector('.brick-key__cap');
+    const cs = getComputedStyle(el);
+    const ccs = getComputedStyle(cap);
+    const r = cap.getBoundingClientRect();
+    return { bg: ccs.backgroundImage, shadow: ccs.boxShadow, opacity: cs.opacity, filter: cs.filter, w: r.width, h: r.height };
+  })()`);
+  check('HOLD 不可用外观：不做整颗透明或去阴影，保留完整键帽尺寸，只用表面明暗与低对比区分',
+    holdStyleAfter.opacity === '1' && holdStyleAfter.filter === 'none'
+      && holdStyleAfter.bg !== holdStyleBefore.bg && holdStyleAfter.bg !== 'none' && holdStyleAfter.shadow !== 'none'
+      && holdStyleAfter.w === holdStyleBefore.w && holdStyleAfter.h === holdStyleBefore.h
+      && (holdStyleAfter.shadow.match(/rgb/g) || []).length >= 4,
+    JSON.stringify({ before: holdStyleBefore, after: holdStyleAfter }));
+  check('HOLD 不可用后仍保持实体轮廓：立体阴影保留四层，仅颜色变化不再塌陷',
+    holdStyleAfter.shadow !== holdStyleBefore.shadow && holdStyleAfter.shadow.split('px').length === holdStyleBefore.shadow.split('px').length,
+    JSON.stringify({ before: holdStyleBefore.shadow, after: holdStyleAfter.shadow }));
   await js(`document.querySelector('[data-bb-btn="drop"]').click()`);
   await sleep(80);
   const hold2 = await js(`window.__brickBlocksDebug.snapshot()`);
@@ -558,15 +643,21 @@ try {
       const shell = root.querySelector('.brick-shell');
       const r = root.getBoundingClientRect();
       const s = shell.getBoundingClientRect();
-      const keys = [...root.querySelectorAll('.brick-key')].map((el) => { const b = el.getBoundingClientRect(); return { n: el.dataset.bbBtn, w: b.width, h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom }; });
+      const keys = [...root.querySelectorAll('.brick-key')].map((el) => {
+        const b = el.getBoundingClientRect();
+        const label = el.querySelector('.brick-key__label');
+        const lr = label && getComputedStyle(label).display !== 'none' ? label.getBoundingClientRect() : null;
+        return { n: el.dataset.bbBtn, visible: !el.hidden && getComputedStyle(el).display !== 'none', w: b.width, h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom, labelBottom: lr ? lr.bottom : 0, labelTop: lr ? lr.top : 0, capBottom: el.querySelector('.brick-key__cap').getBoundingClientRect().bottom };
+      });
       const ov = root.querySelector('[data-bb-overlay]');
       const board = root.querySelector('.bb-board').getBoundingClientRect();
       return {
         vw: innerWidth, vh: innerHeight, overflowX: document.documentElement.scrollWidth - innerWidth,
         rootTop: r.top, rootBottom: r.bottom, rootLeft: r.left, rootRight: r.right,
         shellLeft: s.left, shellRight: s.right, shellTop: s.top, shellBottom: s.bottom,
-        minKeyW: Math.min(...keys.map((k) => k.w)), minKeyH: Math.min(...keys.map((k) => k.h)),
-        keysOutside: keys.filter((k) => k.left < s.left - 1 || k.right > s.right + 1 || k.top < s.top - 1 || k.bottom > s.bottom + 1).map((k) => k.n),
+        minKeyW: Math.min(...keys.filter((k) => k.visible).map((k) => k.w)), minKeyH: Math.min(...keys.filter((k) => k.visible).map((k) => k.h)),
+        keysOutside: keys.filter((k) => k.visible && (k.left < s.left - 1 || k.right > s.right + 1 || k.top < s.top - 1 || k.bottom > s.bottom + 1)).map((k) => k.n),
+        labelsOutside: keys.filter((k) => k.visible && k.labelBottom > s.bottom - 3).map((k) => ({ n: k.n, labelBottom: Math.round(k.labelBottom), shellBottom: Math.round(s.bottom), gap: Math.round(k.labelTop - k.capBottom) })),
         overlayFit: ov.scrollWidth <= ov.clientWidth + 1 && ov.scrollHeight <= ov.clientHeight + 1,
         boardRatio: board.height > 0 ? board.width / board.height : 0,
         boardVisible: board.width > 40 && board.height > 80,
@@ -576,7 +667,7 @@ try {
     check(`${vp.name} 待机：无横向溢出、外壳与 10 枚按键均在屏内且热区 ≥44、待机弹层不裁切、棋盘比例 1:2`,
       fitIdle.overflowX <= 0 && fitIdle.rootLeft >= -1 && fitIdle.rootRight <= vp.w + 1
         && (!vp.mobile || fitIdle.rootBottom <= vp.h + 1) && fitIdle.shellLeft >= -1 && fitIdle.shellRight <= vp.w + 1
-        && fitIdle.minKeyW >= 44 && fitIdle.minKeyH >= 44 && fitIdle.keysOutside.length === 0
+        && fitIdle.minKeyW >= 44 && fitIdle.minKeyH >= 44 && fitIdle.keysOutside.length === 0 && fitIdle.labelsOutside.length === 0
         && fitIdle.overlayFit && Math.abs(fitIdle.boardRatio - 0.5) < 0.03 && fitIdle.boardVisible,
       JSON.stringify(fitIdle));
     await t.shot(`${vp.name}-待机`);
