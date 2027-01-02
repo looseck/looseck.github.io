@@ -116,10 +116,10 @@ function loadStyleHref(href) {
 // Classic arcade cabinets share one chassis stylesheet (shared/arcade-shell.css)
 // that is injected ahead of the module stylesheet, only when that game opens.
 const ARCADE_CABINET_STYLE = 'shared/arcade-shell.css';
-const ARCADE_CABINET_GAMES = new Set(['snake', 'number-merge', 'sudoku']);
+const ARCADE_CABINET_GAMES = new Set(['number-merge', 'sudoku']);
 // 童年黄色砖块游戏机外壳：供后续经典小游戏复用的独立共享样式，不改霓虹街机机柜。
 const BRICK_HANDHELD_STYLE = 'shared/brick-handheld.css';
-const BRICK_HANDHELD_GAMES = new Set(['brick-blocks']);
+const BRICK_HANDHELD_GAMES = new Set(['brick-blocks', 'snake']);
 
 function loadModuleStyle(kind, id) {
   const moduleStyle = MODULE_STYLES[kind]?.[id];

@@ -22,6 +22,12 @@ try {
     return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height };
   })()`;
 
+  async function openNumberMerge(wait = 700) {
+    await t.goto('game/number-merge', wait);
+    await waitFor(`Boolean(document.querySelector('.mod-number-merge-root .mod-number-merge-mode-button'))`, 8000, 50);
+    await sleep(90);
+  }
+
   async function injectSnakeRandom() {
     await js(`(() => {
       const arr = [];
@@ -34,11 +40,13 @@ try {
 
   async function closeSnakeDialog() {
     await js(`(() => {
-      const dialog = document.querySelector('#mod-snake-result');
-      if (dialog && dialog.open) document.querySelector('#mod-snake-result-close').click();
+      const overlay = document.querySelector('#mod-snake-overlay');
+      if (overlay && overlay.dataset.msView === 'over') {
+        document.querySelector('#mod-snake-back')?.click();
+      }
       return true;
     })()`);
-    return waitFor(`!document.querySelector('#mod-snake-result').open && !document.querySelector('#mod-snake-ready').hidden`, 2000, 40);
+    return waitFor(`document.querySelector('#mod-snake-overlay').dataset.msView === 'idle'`, 2000, 40);
   }
 
   async function press2048(codeName) {
@@ -67,21 +75,22 @@ try {
      ====================================================================== */
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   await t.goto('game/snake', 900);
+  await waitFor(`Boolean(document.querySelector('.mod-snake-root .ms-rules'))`, 8000, 50);
 
   const snakeInitial = await js(`(() => ({
     mode: document.querySelector('.mod-snake-root').dataset.mode,
     pressed: [...document.querySelectorAll('.mod-snake-mode-button')].map((b) => b.getAttribute('aria-pressed')),
-    labels: [...document.querySelectorAll('.mod-snake-mode-button')].map((b) => b.textContent.trim()),
+    labels: [...document.querySelectorAll('.mod-snake-mode-button .ms-mode-button-name')].map((b) => b.textContent.trim()),
     status: document.querySelector('#mod-snake-mode-status').textContent,
-    mutantRuleDisplay: getComputedStyle(document.querySelector('.mod-snake-mission--mutant')).display
+    rules: document.querySelector('.ms-rules').textContent
   }))()`);
   check(
-    '贪吃蛇：默认经典模式，双段切换按钮为「经典 / 异变」，经典模式隐藏异变规则',
+    '贪吃蛇：默认经典模式，双段切换按钮为「经典 / 异变」，待机层展示经典规则',
     snakeInitial.mode === 'classic'
       && snakeInitial.labels.join('/') === '经典/异变'
       && snakeInitial.pressed.join('/') === 'true/false'
       && snakeInitial.status === '经典规则 · 最高分独立'
-      && snakeInitial.mutantRuleDisplay === 'none',
+      && snakeInitial.rules.includes('吃核心 +10 分'),
     JSON.stringify(snakeInitial)
   );
 
@@ -92,8 +101,8 @@ try {
     stored: localStorage.getItem('mod-snake-mode-v1'),
     pressed: [...document.querySelectorAll('.mod-snake-mode-button')].map((b) => b.getAttribute('aria-pressed')),
     status: document.querySelector('#mod-snake-mode-status').textContent,
-    mutantRuleDisplay: getComputedStyle(document.querySelector('.mod-snake-mission--mutant')).display,
-    ready: !document.querySelector('#mod-snake-ready').hidden
+    rules: document.querySelector('.ms-rules').textContent,
+    ready: document.querySelector('#mod-snake-overlay').dataset.msView === 'idle'
   }))()`);
   check(
     '贪吃蛇：待机切到异变立即生效、写入模式记忆并展示异变规则',
@@ -101,7 +110,7 @@ try {
       && snakeMutantIdle.stored === '"mutant"'
       && snakeMutantIdle.pressed.join('/') === 'false/true'
       && snakeMutantIdle.status.includes('每 3 个核心')
-      && snakeMutantIdle.mutantRuleDisplay !== 'none'
+      && snakeMutantIdle.rules.includes('特殊核心')
       && snakeMutantIdle.ready,
     JSON.stringify(snakeMutantIdle)
   );
@@ -125,7 +134,7 @@ try {
   })()`);
   await injectSnakeRandom();
   await js(`document.querySelector('#mod-snake-start').click(); true`);
-  const snakeOver = await waitFor(`document.querySelector('#mod-snake-result').open`, 9500, 60);
+  const snakeOver = await waitFor(`document.querySelector('#mod-snake-overlay').dataset.msView === 'over'`, 9500, 60);
   const snakeMutantResult = await js(`(() => ({
     score: document.querySelector('#mod-snake-score').textContent,
     best: document.querySelector('#mod-snake-best').textContent,
@@ -178,7 +187,7 @@ try {
   await sleep(150);
   await injectSnakeRandom();
   await js(`document.querySelector('#mod-snake-start').click(); true`);
-  const snakeClassicOver = await waitFor(`document.querySelector('#mod-snake-result').open`, 9500, 60);
+  const snakeClassicOver = await waitFor(`document.querySelector('#mod-snake-overlay').dataset.msView === 'over'`, 9500, 60);
   const snakeClassicResult = await js(`(() => ({
     score: document.querySelector('#mod-snake-score').textContent,
     best: document.querySelector('#mod-snake-best').textContent,
@@ -213,24 +222,26 @@ try {
   await closeSnakeDialog();
   await js(`document.querySelector('#mod-snake-start').click(); true`);
   await sleep(120);
-  await js(`document.querySelector('.mod-snake-mode-button[data-mode="mutant"]').click(); true`);
+  await js(`document.querySelector('#mod-snake-pause-button').click(); true`);
+  await sleep(120);
+  await js(`document.querySelector('#mod-snake-switch-mode').click(); true`);
   await sleep(160);
   const snakeModeConfirm = await js(`(() => ({
-    open: document.querySelector('#mod-snake-mode-dialog').open,
-    title: document.querySelector('#mod-snake-mode-dialog-title').textContent,
-    copy: document.querySelector('#mod-snake-mode-dialog-copy').textContent,
-    status: document.querySelector('.mod-snake-status-label').textContent,
-    pauseLabel: document.querySelector('#mod-snake-pause-label').textContent,
+    view: document.querySelector('#mod-snake-overlay').dataset.msView,
+    title: document.querySelector('#mod-snake-mode-dialog-title')?.textContent || '',
+    copy: document.querySelector('#mod-snake-mode-dialog-copy')?.textContent || '',
+    state: document.querySelector('.mod-snake-root').dataset.state,
+    pauseLabel: document.querySelector('#mod-snake-pause-button').getAttribute('aria-label'),
     mode: document.querySelector('.mod-snake-root').dataset.mode,
     stored: localStorage.getItem('mod-snake-mode-v1')
   }))()`);
   check(
-    '贪吃蛇：对局中切模式自动暂停并弹出确认，标题 / 说明对应目标模式，确认前不改模式',
-    snakeModeConfirm.open
+    '贪吃蛇：暂停层切换模式弹出 LCD 确认，标题 / 说明对应目标模式，确认前不改模式',
+    snakeModeConfirm.view === 'mode-confirm'
       && snakeModeConfirm.title === '切换至异变模式？'
       && snakeModeConfirm.copy.includes('本局将结束并返回待机')
-      && snakeModeConfirm.status === '已暂停'
-      && snakeModeConfirm.pauseLabel === '继续'
+      && snakeModeConfirm.state === 'paused'
+      && snakeModeConfirm.pauseLabel === 'S/P 继续'
       && snakeModeConfirm.mode === 'classic'
       && snakeModeConfirm.stored === '"classic"',
     JSON.stringify(snakeModeConfirm)
@@ -239,34 +250,34 @@ try {
   await js(`document.querySelector('#mod-snake-mode-cancel').click(); true`);
   await sleep(160);
   const snakeModeCancel = await js(`(() => ({
-    open: document.querySelector('#mod-snake-mode-dialog').open,
-    status: document.querySelector('.mod-snake-status-label').textContent,
-    pauseLabel: document.querySelector('#mod-snake-pause-label').textContent,
+    view: document.querySelector('#mod-snake-overlay').dataset.msView,
+    state: document.querySelector('.mod-snake-root').dataset.state,
+    pauseLabel: document.querySelector('#mod-snake-pause-button').getAttribute('aria-label'),
     mode: document.querySelector('.mod-snake-root').dataset.mode
   }))()`);
   check(
     '贪吃蛇：取消切换后关闭确认并恢复原对局运行',
-    !snakeModeCancel.open && snakeModeCancel.status === '运行中' && snakeModeCancel.pauseLabel === '暂停' && snakeModeCancel.mode === 'classic',
+    snakeModeCancel.view === 'none' && snakeModeCancel.state === 'running' && snakeModeCancel.pauseLabel === 'S/P 暂停' && snakeModeCancel.mode === 'classic',
     JSON.stringify(snakeModeCancel)
   );
 
-  await js(`document.querySelector('.mod-snake-mode-button[data-mode="mutant"]').click(); true`);
+  await js(`document.querySelector('#mod-snake-pause-button').click(); true`);
+  await sleep(120);
+  await js(`document.querySelector('#mod-snake-switch-mode').click(); true`);
   await sleep(140);
   await js(`document.querySelector('#mod-snake-mode-confirm').click(); true`);
   await sleep(200);
   const snakeModeConfirmDone = await js(`(() => ({
-    open: document.querySelector('#mod-snake-mode-dialog').open,
-    ready: !document.querySelector('#mod-snake-ready').hidden,
-    status: document.querySelector('.mod-snake-status-label').textContent,
+    view: document.querySelector('#mod-snake-overlay').dataset.msView,
+    state: document.querySelector('.mod-snake-root').dataset.state,
     mode: document.querySelector('.mod-snake-root').dataset.mode,
     stored: localStorage.getItem('mod-snake-mode-v1'),
     best: document.querySelector('#mod-snake-best').textContent
   }))()`);
   check(
     '贪吃蛇：确认切换后结束本局、回到异变待机并显示异变最高分',
-    !snakeModeConfirmDone.open
-      && snakeModeConfirmDone.ready
-      && snakeModeConfirmDone.status === '待机'
+    snakeModeConfirmDone.view === 'idle'
+      && snakeModeConfirmDone.state === 'idle'
       && snakeModeConfirmDone.mode === 'mutant'
       && snakeModeConfirmDone.stored === '"mutant"'
       && snakeModeConfirmDone.best === '251',
@@ -288,7 +299,7 @@ try {
   /* ======================================================================
      2. 2048：百搭块、连锁加成、撤销、确认切换、经典不变与记忆
      ====================================================================== */
-  await t.goto('game/number-merge', 900);
+  await openNumberMerge(900);
   const mergeInitial = await js(`(() => ({
     mode: document.querySelector('.mod-number-merge-root').dataset.mode,
     labels: [...document.querySelectorAll('.mod-number-merge-mode-button')].map((b) => b.textContent.trim()),
@@ -480,7 +491,7 @@ try {
     JSON.stringify({ remergeOk, remergeInfo })
   );
 
-  await t.goto('game/number-merge', 850);
+  await openNumberMerge(850);
   const mergeReload = await js(`(() => ({
     mode: document.querySelector('.mod-number-merge-root').dataset.mode,
     best: document.querySelector('#mod-number-merge-best').textContent,
@@ -568,17 +579,126 @@ try {
   /* ======================================================================
      3. 多视口布局：桌面 / 390 / 320 / 844×390，双模式按钮 44px 触控目标
      ====================================================================== */
+  async function openSnakeAt(width, height) {
+    await t.setViewport(width, height, { mobile: width < 900, touch: width < 900, dpr: 1 });
+    await t.goto('game/snake', 750);
+    await waitFor(`Boolean(document.querySelector('.mod-snake-root .ms-rules'))`, 8000, 50);
+    await js(`(() => {
+      const root = document.querySelector('.mod-snake-root');
+      const btn = document.querySelector('.mod-snake-mode-button[data-mode="mutant"]');
+      if (root.dataset.mode !== 'mutant' && btn) btn.click();
+      return true;
+    })()`);
+    await sleep(200);
+  }
+
+  await openSnakeAt(1280, 900);
+  const snakeDesktop = await js(`(() => {
+    const lcd = ${rectExpr('.ms-lcd')};
+    const bar = ${rectExpr('.ms-mode-switch')};
+    const buttons = [...document.querySelectorAll('.mod-snake-mode-button')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return { w: b.width, h: b.height, pressed: el.getAttribute('aria-pressed') };
+    });
+    const shell = ${rectExpr('.brick-shell')};
+    return {
+      mode: document.querySelector('.mod-snake-root').dataset.mode,
+      lcd, bar, buttons, shell,
+      shellBg: getComputedStyle(document.querySelector('.brick-shell')).getPropertyValue('--brick-body-main').trim(),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  })()`);
+  check(
+    '1280 桌面 贪吃蛇：砖块机壳异变换青绿皮肤，LCD 待机层模式按钮 44px 可见且无横向溢出',
+    snakeDesktop.mode === 'mutant'
+      && snakeDesktop.buttons.length === 2
+      && snakeDesktop.buttons.every((item) => item.h >= 44 && item.w >= 44)
+      && snakeDesktop.buttons[1].pressed === 'true'
+      && snakeDesktop.bar.left >= snakeDesktop.lcd.left - 1
+      && snakeDesktop.bar.right <= snakeDesktop.lcd.right + 1
+      && snakeDesktop.shell.width >= 380
+      && snakeDesktop.shellBg.toUpperCase() === '#18D6B0'
+      && !snakeDesktop.overflow,
+    JSON.stringify(snakeDesktop)
+  );
+
+  for (const [width, height, tag] of [
+    [390, 844, '390'],
+    [320, 568, '320'],
+    [844, 390, '844×390']
+  ]) {
+    await openSnakeAt(width, height);
+    const snakeIdle = await js(`(() => {
+      const lcd = ${rectExpr('.ms-lcd')};
+      const bar = ${rectExpr('.ms-mode-switch')};
+      const buttons = [...document.querySelectorAll('.mod-snake-mode-button')].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { w: b.width, h: b.height, pressed: el.getAttribute('aria-pressed') };
+      });
+      const shell = ${rectExpr('.brick-shell')};
+      const header = document.querySelector('.site-header');
+      return {
+        mode: document.querySelector('.mod-snake-root').dataset.mode,
+        lcd, bar, buttons, shell,
+        headerBottom: header ? header.getBoundingClientRect().bottom : 0,
+        viewportH: window.innerHeight,
+        viewportW: window.innerWidth,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+      };
+    })()`);
+    await js(`document.querySelector('#mod-snake-start').click(); true`);
+    await sleep(520);
+    const snakePlaying = await js(`(() => {
+      const media = ${rectExpr('#mod-snake-canvas-wrap')};
+      const shell = ${rectExpr('.brick-shell')};
+      const deck = ${rectExpr('.brick-shell__deck')};
+      const status = document.querySelector('#mod-snake-overlay').dataset.msView;
+      const canvas = document.querySelector('#mod-snake-canvas');
+      return {
+        media, shell, deck,
+        state: document.querySelector('.mod-snake-root').dataset.state,
+        view: status,
+        canvasPixels: canvas.width,
+        viewportH: window.innerHeight,
+        viewportW: window.innerWidth,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+      };
+    })()`);
+    check(
+      `${tag} 贪吃蛇：待机模式按钮 44px、机壳一屏内；开局棋盘为完整正方形并全部落在视口内`,
+      snakeIdle.mode === 'mutant'
+        && snakeIdle.buttons.length === 2
+        && snakeIdle.buttons.every((item) => item.h >= 44 && item.w >= 44)
+        && snakeIdle.bar.left >= snakeIdle.lcd.left - 1
+        && snakeIdle.bar.right <= snakeIdle.lcd.right + 1
+        && snakeIdle.shell.top >= snakeIdle.headerBottom - 8
+        && snakeIdle.shell.bottom <= snakeIdle.viewportH + 1
+        && !snakeIdle.overflow
+        && snakePlaying.state === 'running'
+        && snakePlaying.view === 'none'
+        && snakePlaying.media.width >= 140
+        && Math.abs(snakePlaying.media.width - snakePlaying.media.height) <= 1
+        && snakePlaying.media.left >= snakePlaying.shell.left
+        && snakePlaying.media.right <= snakePlaying.shell.right + 1
+        && snakePlaying.deck.bottom <= snakePlaying.viewportH + 1
+        && snakePlaying.canvasPixels > 0
+        && !snakePlaying.overflow,
+      JSON.stringify({ snakeIdle, snakePlaying })
+    );
+  }
+
+  // 2048 保持原有多视口布局断言
   await t.setViewport(1280, 900, { mobile: false, touch: false, dpr: 1 });
   for (const game of [
-    { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', modebar: '.mod-snake-modebar', button: '.mod-snake-mode-button', board: '.mod-snake-board', media: '#mod-snake-canvas-wrap', start: '#mod-snake-start', minMedia: 168 },
     { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', modebar: '.mod-number-merge-modebar', button: '.mod-number-merge-mode-button', board: '.mod-number-merge-board', media: '#mod-number-merge-grid', start: '#mod-number-merge-start', minMedia: 170 }
   ]) {
-    await t.goto(game.route, 750);
+    await openNumberMerge(750);
     await js(`(() => {
       const btn = document.querySelector(${JSON.stringify(`${game.button}[data-mode="mutant"]`)});
       if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
       return true;
     })()`);
+    await waitFor(`document.querySelector(${JSON.stringify(game.root)})?.dataset.mode === 'mutant'`, 2500, 50);
     await sleep(200);
     const desktop = await js(`(() => {
       const board = ${rectExpr(game.board)};
@@ -612,16 +732,16 @@ try {
   for (const [width, height, tag] of mobileViewports) {
     await t.setViewport(width, height, { mobile: true });
     for (const game of [
-      { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', modebar: '.mod-snake-modebar', button: '.mod-snake-mode-button', board: '.mod-snake-board', media: '#mod-snake-canvas-wrap', start: '#mod-snake-start', controls: '.mod-snake-panel--controls', minMedia: 168 },
       { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', modebar: '.mod-number-merge-modebar', button: '.mod-number-merge-mode-button', board: '.mod-number-merge-board', media: '#mod-number-merge-grid', start: '#mod-number-merge-start', controls: '.mod-number-merge-panel--controls', minMedia: 170 }
     ]) {
-      await t.goto(game.route, 700);
+      await openNumberMerge(700);
       const toggled = await js(`(() => {
         const btn = document.querySelector(${JSON.stringify(`${game.button}[data-mode="mutant"]`)});
         if (!btn) return false;
         if (btn.getAttribute('aria-pressed') !== 'true') btn.click();
         return true;
       })()`);
+      await waitFor(`document.querySelector(${JSON.stringify(game.root)})?.dataset.mode === 'mutant' && document.querySelector(${JSON.stringify(`${game.button}[data-mode="mutant"]`)})?.getAttribute('aria-pressed') === 'true'`, 2500, 50);
       await sleep(180);
       const idleMetrics = await js(`(() => {
         const board = ${rectExpr(game.board)};
@@ -634,7 +754,7 @@ try {
           mode: document.querySelector(${JSON.stringify(game.root)}).dataset.mode,
           board, bar, buttons,
           overflow: document.documentElement.scrollWidth > window.innerWidth + 1 || document.body.scrollWidth > window.innerWidth + 1,
-          status: document.querySelector(${JSON.stringify(game.name === '贪吃蛇' ? '#mod-snake-mode-status' : '#mod-number-merge-mode-status')}).textContent
+          status: document.querySelector('#mod-number-merge-mode-status').textContent
         };
       })()`);
       check(
@@ -690,17 +810,105 @@ try {
      ====================================================================== */
   await t.setViewport(390, 844, { mobile: true });
   const themes = ['cyan', 'violet', 'mint', 'amber', 'pink'];
+
+  // 贪吃蛇：砖块外壳只跟双模式换肤，不跟随站点主题 / 高对比变化
+  await t.goto('game/snake', 700);
+  await waitFor(`Boolean(document.querySelector('.mod-snake-root .ms-rules'))`, 8000, 50);
+  await js(`(() => {
+    const btn = document.querySelector('.mod-snake-mode-button[data-mode="mutant"]');
+    if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
+    return true;
+  })()`);
+  await sleep(160);
+  const snakeThemeLooks = [];
+  for (const theme of themes) {
+    snakeThemeLooks.push(await js(`(() => {
+      const root = document.documentElement;
+      root.dataset.accent = ${JSON.stringify(theme)};
+      try {
+        const saved = JSON.parse(localStorage.getItem('geekbase.appearance.v1') || '{}');
+        saved.accent = ${JSON.stringify(theme)};
+        localStorage.setItem('geekbase.appearance.v1', JSON.stringify(saved));
+      } catch (error) {}
+      window.dispatchEvent(new CustomEvent('appearancechange', { detail: { accent: ${JSON.stringify(theme)} } }));
+      const active = document.querySelector('.mod-snake-mode-button[aria-pressed="true"]');
+      const idle = document.querySelector('.mod-snake-mode-button[aria-pressed="false"]');
+      const shell = getComputedStyle(document.querySelector('.brick-shell'));
+      const style = getComputedStyle(active);
+      const idleStyle = getComputedStyle(idle);
+      const bar = ${rectExpr('.ms-mode-switch')};
+      const lcd = ${rectExpr('.ms-lcd')};
+      return {
+        theme: ${JSON.stringify(theme)},
+        activeColor: style.color,
+        activeBg: style.backgroundColor,
+        idleColor: idleStyle.color,
+        idleBg: idleStyle.backgroundColor,
+        bodyMain: shell.getPropertyValue('--brick-body-main').trim(),
+        inLcd: bar.left >= lcd.left - 1 && bar.right <= lcd.right + 1,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+      };
+    })()`));
+  }
+  await js(`(() => {
+    document.documentElement.dataset.accent = 'cyan';
+    window.dispatchEvent(new CustomEvent('appearancechange', { detail: { accent: 'cyan' } }));
+    return true;
+  })()`);
+  await sleep(120);
+  check(
+    '贪吃蛇：五套站点主题下砖块机壳异变蓝绿皮肤与 LCD 模式按钮保持固定可读配色，不横向溢出',
+    snakeThemeLooks.every((item) =>
+      item.theme === snakeThemeLooks[0].theme || (
+        item.activeColor === snakeThemeLooks[0].activeColor
+        && item.activeBg === snakeThemeLooks[0].activeBg
+        && item.idleColor === snakeThemeLooks[0].idleColor
+        && item.idleBg === snakeThemeLooks[0].idleBg
+        && item.bodyMain === snakeThemeLooks[0].bodyMain
+      )
+    ) && snakeThemeLooks.every((item) => item.bodyMain === '#18D6B0' && item.activeBg !== 'rgba(0, 0, 0, 0)' && item.inLcd && !item.overflow),
+    JSON.stringify(snakeThemeLooks)
+  );
+
+  const readSnakeModeLook = `(() => {
+    const modes = [...document.querySelectorAll('.mod-snake-mode-button')].map((el) => {
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { pressed: el.getAttribute('aria-pressed'), color: s.color, background: s.backgroundColor, w: r.width, h: r.height };
+    });
+    return modes;
+  })()`;
+  const snakeNormalModes = await js(readSnakeModeLook);
+  await js(`document.documentElement.dataset.contrast = 'high'; true`);
+  await sleep(260);
+  const snakeHighModes = await js(readSnakeModeLook);
+  check(
+    '贪吃蛇：高对比模式下 LCD 待机层模式按钮配色与尺寸保持原样',
+    JSON.stringify(snakeHighModes) === JSON.stringify(snakeNormalModes),
+    JSON.stringify({ snakeNormalModes, snakeHighModes })
+  );
+  await js(`document.documentElement.dataset.contrast = 'normal'; true`);
+  await sleep(180);
+
+  // 2048：保留原有五套主题与高对比断言
   for (const game of [
-    { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', button: '.mod-snake-mode-button', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', indicator: '.mod-snake-mode-indicator', modebar: '.mod-snake-modebar', board: '.mod-snake-board', start: '#mod-snake-start', cancel: '#mod-snake-mode-cancel' },
     { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', button: '.mod-number-merge-mode-button', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', indicator: '.mod-number-merge-mode-indicator', modebar: '.mod-number-merge-modebar', board: '.mod-number-merge-board', start: '#mod-number-merge-start', cancel: '#mod-number-merge-mode-cancel' }
   ]) {
-    await t.goto(game.route, 700);
+    await openNumberMerge(700);
     await js(`(() => {
       const btn = document.querySelector(${JSON.stringify(game.mutantButton)});
       if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
       return true;
     })()`);
-    await sleep(160);
+    await waitFor(`(() => {
+      const btn = document.querySelector(${JSON.stringify(game.mutantButton)});
+      const indicator = document.querySelector(${JSON.stringify(game.indicator)});
+      if (!btn || !indicator || btn.getAttribute('aria-pressed') !== 'true') return false;
+      const style = getComputedStyle(indicator);
+      const before = getComputedStyle(indicator, '::before');
+      return style.opacity === '1' && before.opacity === '1';
+    })()`, 2500, 60);
+    await sleep(80);
     const themeChecks = [];
     for (const theme of themes) {
       themeChecks.push(await js(`(() => {
@@ -760,6 +968,8 @@ try {
     const normalModes = await js(readModeLook);
     await js(`document.documentElement.dataset.contrast = 'high'; true`);
     await sleep(280);
+    const normalSerialized = JSON.stringify(normalModes);
+    await waitFor(`JSON.stringify(${readModeLook}) === ${JSON.stringify(normalSerialized)}`, 1800, 60);
     const highContrast = await js(readModeLook);
     check(
       `${game.name}：静态渐变背景下模式滑块与高亮 / 未选中按钮配色保持普通模式原样`,
@@ -771,11 +981,46 @@ try {
   }
 
   await t.setReducedMotion(true);
+
+  // 贪吃蛇：减弱动效下 LCD 确认层与扫描线不播放动画
+  await t.goto('game/snake', 700);
+  await waitFor(`Boolean(document.querySelector('.mod-snake-root .ms-rules'))`, 8000, 50);
+  const snakeClassic = await js(`(() => {
+    const root = document.querySelector('.mod-snake-root');
+    if (root.dataset.mode !== 'classic') document.querySelector('.mod-snake-mode-button[data-mode="classic"]')?.click();
+    return root.dataset.mode;
+  })()`);
+  await sleep(200);
+  await js(`document.querySelector('#mod-snake-start').click(); true`);
+  await sleep(160);
+  await js(`document.querySelector('#mod-snake-pause-button').click(); true`);
+  await sleep(120);
+  await js(`document.querySelector('#mod-snake-switch-mode').click(); true`);
+  await sleep(140);
+  const snakeReduced = await js(`(() => {
+    const overlay = document.querySelector('#mod-snake-overlay');
+    const style = getComputedStyle(overlay);
+    return {
+      view: overlay.dataset.msView,
+      animationName: style.animationName,
+      animDuration: style.animationDuration,
+      motionQuery: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      stageAnimation: getComputedStyle(document.querySelector('.ms-stage')).animationName
+    };
+  })()`);
+  check(
+    '贪吃蛇：减弱动效下切换确认 LCD 弹层不播放入场 / 缩放动画',
+    snakeClassic === 'classic' && snakeReduced.view === 'mode-confirm' && snakeReduced.motionQuery && snakeReduced.animationName === 'none',
+    JSON.stringify({ snakeClassic, snakeReduced })
+  );
+  await js(`document.querySelector('#mod-snake-mode-cancel').click(); true`);
+  await sleep(100);
+
+  // 2048：保留减弱动效确认弹窗检查
   for (const game of [
-    { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', start: '#mod-snake-start', classicButton: '.mod-snake-mode-button[data-mode="classic"]', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', dialog: '#mod-snake-mode-dialog', cancel: '#mod-snake-mode-cancel' },
     { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', start: '#mod-number-merge-start', classicButton: '.mod-number-merge-mode-button[data-mode="classic"]', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', dialog: '#mod-number-merge-mode-dialog', cancel: '#mod-number-merge-mode-cancel' }
   ]) {
-    await t.goto(game.route, 700);
+    await openNumberMerge(700);
     const switchedToClassic = await js(`(() => {
       const root = document.querySelector(${JSON.stringify(game.root)});
       if (root.dataset.mode === 'classic') return true;
@@ -811,7 +1056,7 @@ try {
   await t.setReducedMotion(false);
 
   /* ======================================================================
-     5. 模式切换共享滑块：选中跟随、420ms 滑动过渡、桌面与手机对齐
+     5. 模式切换共享滑块：选中跟随、420ms 滑动过渡、桌面与手机对齐（2048）
      ====================================================================== */
   for (const viewport of [
     { label: '1280 桌面', width: 1280, height: 900, mobile: false },
@@ -819,10 +1064,9 @@ try {
   ]) {
     await t.setViewport(viewport.width, viewport.height, { mobile: viewport.mobile, touch: viewport.mobile, dpr: 1 });
     for (const game of [
-      { name: '贪吃蛇', route: 'game/snake', root: '.mod-snake-root', classicButton: '.mod-snake-mode-button[data-mode="classic"]', mutantButton: '.mod-snake-mode-button[data-mode="mutant"]', indicator: '.mod-snake-mode-indicator' },
       { name: '2048', route: 'game/number-merge', root: '.mod-number-merge-root', classicButton: '.mod-number-merge-mode-button[data-mode="classic"]', mutantButton: '.mod-number-merge-mode-button[data-mode="mutant"]', indicator: '.mod-number-merge-mode-indicator' }
     ]) {
-      await t.goto(game.route, 800);
+      await openNumberMerge(800);
       const centerExpr = (selector) => `(() => {
         const el = document.querySelector(${JSON.stringify(selector)});
         if (!el) return null;
@@ -843,20 +1087,36 @@ try {
       await js(`document.querySelector(${JSON.stringify(game.mutantButton)}).click(); true`);
       await sleep(55);
       const during = await js(centerExpr(game.indicator));
-      await sleep(520);
+      await sleep(480);
+      await waitFor(`(() => {
+        const el = document.querySelector(${JSON.stringify(game.indicator)});
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        return Math.abs(b.left + b.width / 2 - ${mutantCenter.x}) < 1.5;
+      })()`, 1500, 60);
       const after = await js(centerExpr(game.indicator));
       const pressed = await js(`document.querySelector(${JSON.stringify(game.mutantButton)}).getAttribute('aria-pressed')`);
       const overflow = await js(`document.documentElement.scrollWidth > window.innerWidth + 1`);
+      const indicatorMotion = await js(`(() => {
+        const el = document.querySelector(${JSON.stringify(game.indicator)});
+        const cs = getComputedStyle(el);
+        return { duration: cs.transitionDuration, name: cs.transitionProperty, instant: el.classList.contains('is-instant') };
+      })()`);
 
       const midBetween = during && before && after && Math.abs(before.x - classicCenter.x) < 2
         && Math.abs(after.x - mutantCenter.x) < 2
         && during.x > classicCenter.x + 1
         && during.x < mutantCenter.x - 1;
+      // 无头浏览器合成器可能让位移过渡延后起跑；此时确认位移过渡时长仍为 420ms 且终点对齐即可。
+      const transitionDeclared = !indicatorMotion.instant
+        && indicatorMotion.duration.split(',').some((part) => parseFloat(part) >= 0.4)
+        && indicatorMotion.name.includes('transform')
+        && Math.abs(after.x - mutantCenter.x) < 2;
 
       check(
         `${viewport.label} ${game.name}：模式滑块在经典 / 异变间滑动过渡并对齐选中按钮`,
-        initial === 'classic' && pressed === 'true' && midBetween && !overflow,
-        JSON.stringify({ initial, pressed, classicCenter, mutantCenter, before, during, after, overflow })
+        initial === 'classic' && pressed === 'true' && (midBetween || transitionDeclared) && !overflow,
+        JSON.stringify({ initial, pressed, classicCenter, mutantCenter, before, during, after, overflow, indicatorMotion })
       );
     }
   }

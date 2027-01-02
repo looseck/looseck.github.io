@@ -1,4 +1,3 @@
-import { initModeIndicator } from '../../shared/mode-indicator.js';
 import { createAudio } from './snake-audio.js';
 import { readJSON, readNumber, writeJSON, writeNumber } from '../../shared/storage.js';
 
@@ -65,238 +64,101 @@ const STATE_LABELS = Object.freeze({
 });
 
 const TEMPLATE = `
-  <div class="mod-snake-root arc-cabinet" data-arc="snake">
-    <div class="mod-snake-layout">
-      <div class="mod-snake-board">
-        <div class="mod-snake-board-head arc-plate arc-plate--window arc-marquee">
-          <div class="mod-snake-ident">
-            <span class="mod-snake-ident-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M4.2 7.2h9.1a3 3 0 0 1 0 6H8.7a2.6 2.6 0 0 0 0 5.2h8.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                <circle cx="18.1" cy="5.6" r="1.5" fill="currentColor"/>
-                <path d="M4.2 7.2v9.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <div class="mod-snake-ident-copy">
-              <p class="mod-snake-code">ARCADE_001 // CANVAS_20x20</p>
-              <p class="mod-snake-name">NEON_SNAKE.EXE</p>
+  <div class="mod-snake-root" data-mode="classic" data-state="idle">
+    <div class="brick-shell" data-brick-mode="classic" data-brick-theme="snake-classic">
+      <div class="brick-shell__top">
+        <div class="brick-shell__side brick-shell__side--left" aria-hidden="true"></div>
+        <div class="brick-shell__side brick-shell__side--right" aria-hidden="true"></div>
+        <div class="brick-shell__brand" aria-label="01 · SNAKE"><span class="brick-shell__brand-no">01</span> <span class="brick-shell__brand-sep" aria-hidden="true">·</span> <span class="brick-shell__brand-name">SNAKE</span></div>
+        <div class="brick-shell__bezel">
+          <div class="brick-shell__bezel-inner">
+            <div class="brick-shell__screen">
+              <div class="ms-lcd" data-ms-lcd data-ms-mode="classic">
+                <dl class="ms-hud" aria-label="本局数据">
+                  <div class="ms-hud-item ms-hud-item--primary">
+                    <dt>SCORE</dt>
+                    <dd><span id="mod-snake-score">000</span></dd>
+                  </div>
+                  <div class="ms-hud-item ms-hud-item--best">
+                    <dt>BEST</dt>
+                    <dd><span id="mod-snake-best">000</span></dd>
+                  </div>
+                  <div class="ms-hud-item">
+                    <dt>LENGTH</dt>
+                    <dd><span id="mod-snake-length">03</span></dd>
+                  </div>
+                  <div class="ms-hud-item">
+                    <dt>SPEED</dt>
+                    <dd><span id="mod-snake-speed">×1.0</span></dd>
+                  </div>
+                </dl>
+
+                <div class="ms-stage" data-ms-stage>
+                  <div class="ms-canvas-wrap" id="mod-snake-canvas-wrap">
+                    <canvas
+                      class="ms-canvas"
+                      id="mod-snake-canvas"
+                      width="640"
+                      height="640"
+                      tabindex="0"
+                      role="img"
+                      aria-label="贪吃蛇游戏区域。使用方向键、WASD、实体方向键或滑动棋盘控制。"
+                    >你的浏览器不支持 Canvas。</canvas>
+                  </div>
+                </div>
+
+                <div class="ms-status" data-ms-status>
+                  <span class="ms-badge" data-ms-mode-badge>经典</span>
+                  <span class="ms-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
+                  <span class="ms-meter ms-meter--combo" data-ms-combo-meter hidden><i data-ms-combo-fill></i></span>
+                  <span class="ms-meter ms-meter--effect" data-ms-effect-meter hidden><i data-ms-effect-fill></i></span>
+                </div>
+
+                <div class="ms-overlay" id="mod-snake-overlay" data-ms-overlay data-ms-view="idle" role="dialog" aria-label="贪吃蛇菜单"></div>
+              </div>
             </div>
-          </div>
-
-          <div class="mod-snake-status" data-state="idle">
-            <span class="mod-snake-status-dot" aria-hidden="true"></span>
-            <span class="mod-snake-status-label">待机</span>
-          </div>
-        </div>
-
-        <dl class="mod-snake-scores arc-plate arc-plate--window arc-hud" aria-label="本局数据">
-          <div class="mod-snake-score mod-snake-score--primary">
-            <dt class="mod-snake-score-label">SCORE</dt>
-            <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-score">000</span></dd>
-          </div>
-          <div class="mod-snake-score mod-snake-score--best">
-            <dt class="mod-snake-score-label">BEST</dt>
-            <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-best">000</span></dd>
-          </div>
-          <div class="mod-snake-score">
-            <dt class="mod-snake-score-label">LENGTH</dt>
-            <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-length">03</span></dd>
-          </div>
-          <div class="mod-snake-score">
-            <dt class="mod-snake-score-label">SPEED</dt>
-            <dd class="mod-snake-score-cell"><span class="mod-snake-score-value" id="mod-snake-speed">×1.0</span></dd>
-          </div>
-        </dl>
-
-        <div class="mod-snake-modebar arc-plate arc-plate--window arc-segbar" role="group" aria-label="游戏模式">
-          <div class="mod-snake-mode-switch" role="group" aria-label="切换游戏模式">
-            <span class="mod-snake-mode-indicator" aria-hidden="true"></span>
-            <button class="mod-snake-mode-button" type="button" data-mode="classic" aria-pressed="true">经典</button>
-            <button class="mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="false">异变</button>
-          </div>
-          <span class="mod-snake-mode-status" id="mod-snake-mode-status">经典规则 · 最高分独立</span>
-          <button class="arc-key mod-snake-sound" id="mod-snake-sound" type="button" aria-pressed="true" aria-label="关闭按键音效" title="关闭按键音效">
-            <svg class="mod-snake-sound-icon mod-snake-sound-icon--on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-              <path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
-            <svg class="mod-snake-sound-icon mod-snake-sound-icon--off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-              <path d="m15.6 9.4 5 5.2m0-5.2-5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="mod-snake-stage arc-screen">
-          <div class="mod-snake-canvas-wrap" id="mod-snake-canvas-wrap">
-            <canvas
-              class="mod-snake-canvas"
-              id="mod-snake-canvas"
-              width="640"
-              height="640"
-              tabindex="0"
-              role="img"
-              aria-label="霓虹贪吃蛇游戏区域。使用方向键、WASD、屏幕方向键或滑动棋盘控制。"
-            >你的浏览器不支持 Canvas。</canvas>
-
-            <div class="mod-snake-overlay" id="mod-snake-ready">
-              <p class="mod-snake-overlay-code">SYSTEM_READY // GRID_20x20</p>
-              <h3 class="mod-snake-overlay-title">准备接入网格</h3>
-              <p class="mod-snake-overlay-copy">吞噬能量核心，让身体变长。撞上边界或咬到自己，本局立即结束。</p>
-              <p class="mod-snake-portrait-hint mod-snake-overlay-hint" aria-hidden="true">滑动棋盘也能转向</p>
-              <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-start" type="button">
-                启动贪吃蛇
-                <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="mod-snake-overlay" id="mod-snake-pause" hidden>
-              <div class="mod-snake-pause-glyph" aria-hidden="true"><span></span><span></span></div>
-              <p class="mod-snake-overlay-code">SIMULATION_PAUSED</p>
-              <h3 class="mod-snake-overlay-title">进程已暂停</h3>
-              <p class="mod-snake-overlay-copy">网格已冻结。继续时，霓虹蛇会从刚才的位置出发。</p>
-              <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-resume" type="button">
-                继续游戏
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="mod-snake-toolbar">
-          <div class="mod-snake-hints" aria-hidden="true">
-            <span class="mod-snake-hint">
-              <kbd class="mod-snake-key">↑</kbd><kbd class="mod-snake-key">↓</kbd><kbd class="mod-snake-key">←</kbd><kbd class="mod-snake-key">→</kbd>
-              移动
-            </span>
-            <span class="mod-snake-hint"><kbd class="mod-snake-key">SPACE</kbd>暂停</span>
-          </div>
-          <div class="mod-snake-actions">
-            <button class="arc-key mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-pause-button" type="button" disabled>
-              <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path id="mod-snake-pause-icon" d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <span id="mod-snake-pause-label">暂停</span>
-            </button>
-            <button class="arc-key mod-snake-button mod-snake-button--ghost mod-snake-button--compact" id="mod-snake-reset" type="button" aria-label="重开" disabled>
-              <svg class="mod-snake-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4.8 9.8A7.5 7.5 0 1 1 5 15.4M4.8 4.8v5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              重开
-            </button>
           </div>
         </div>
       </div>
 
-      <aside class="mod-snake-aside">
-        <section class="mod-snake-panel mod-snake-panel--controls arc-plate arc-deck" aria-labelledby="mod-snake-controls-title">
-          <div class="mod-snake-panel-head">
-            <h3 class="mod-snake-panel-title" id="mod-snake-controls-title">CONTROL_DECK</h3>
-            <span class="mod-snake-panel-note">触控方向键</span>
-          </div>
-          <div class="mod-snake-dpad" role="group" aria-label="屏幕方向键">
-            <button class="mod-snake-dpad-button mod-snake-dpad-up" type="button" data-dir="up" aria-label="向上移动" disabled>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 14 6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <button class="mod-snake-dpad-button mod-snake-dpad-left" type="button" data-dir="left" aria-label="向左移动" disabled>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <span class="mod-snake-dpad-core" aria-hidden="true"><span class="mod-snake-dpad-core-label">SWIPE</span></span>
-            <button class="mod-snake-dpad-button mod-snake-dpad-right" type="button" data-dir="right" aria-label="向右移动" disabled>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <button class="mod-snake-dpad-button mod-snake-dpad-down" type="button" data-dir="down" aria-label="向下移动" disabled>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 10 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
-          <div class="mod-snake-control-tips">
-            <p class="mod-snake-control-kicker">SWIPE_CONTROL</p>
-            <p class="mod-snake-control-title">滑动棋盘也能转向</p>
-            <p class="mod-snake-control-copy">方向键 / WASD 同样生效<br>空格键可以快速暂停</p>
-          </div>
-          <div class="mod-snake-control-actions" id="mod-snake-control-actions"></div>
-          <p class="mod-snake-panel-copy">方向键 / WASD 移动，空格暂停。<br>手机可在棋盘上滑动，最高分会保存在本机。</p>
-        </section>
+      <div class="brick-shell__hinge" aria-hidden="true"></div>
 
-        <section class="mod-snake-panel arc-plate arc-deck arc-brief" aria-labelledby="mod-snake-mission-title">
-          <div class="mod-snake-panel-head">
-            <h3 class="mod-snake-panel-title" id="mod-snake-mission-title">MISSION_BRIEF</h3>
-            <span class="mod-snake-panel-note">任务简报</span>
+      <div class="brick-shell__deck">
+        <div class="brick-shell__functions" role="group" aria-label="功能键">
+          <button type="button" class="brick-key brick-key--fn" id="mod-snake-power" data-snake-btn="power" aria-label="ON/OFF 开始或结束本局"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">ON/OFF</span></button>
+          <button type="button" class="brick-key brick-key--fn" id="mod-snake-pause-button" data-snake-btn="pause" aria-label="S/P 暂停" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">S/P</span></button>
+          <button type="button" class="brick-key brick-key--fn" id="mod-snake-sound" data-snake-btn="sound" aria-label="SOUND 关闭按键音效" aria-pressed="true"><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">SOUND</span></button>
+          <button type="button" class="brick-key brick-key--fn" id="mod-snake-reset" data-snake-btn="reset" aria-label="RESET 重开本局" disabled><span class="brick-key__cap" aria-hidden="true"></span><span class="brick-key__label">RESET</span></button>
+        </div>
+        <div class="brick-shell__controls">
+          <div class="brick-shell__dpad" role="group" aria-label="实体方向键">
+            <button type="button" class="brick-key brick-key--round" data-snake-dir="up" aria-label="向上移动" disabled><span class="brick-key__cap" aria-hidden="true">↑</span><span class="brick-key__label">UP</span></button>
+            <button type="button" class="brick-key brick-key--round" data-snake-dir="left" aria-label="向左移动" disabled><span class="brick-key__cap" aria-hidden="true">←</span><span class="brick-key__label">LEFT</span></button>
+            <span class="brick-shell__cross" aria-hidden="true"></span>
+            <button type="button" class="brick-key brick-key--round" data-snake-dir="right" aria-label="向右移动" disabled><span class="brick-key__cap" aria-hidden="true">→</span><span class="brick-key__label">RIGHT</span></button>
+            <button type="button" class="brick-key brick-key--round" data-snake-dir="down" aria-label="向下移动" disabled><span class="brick-key__cap" aria-hidden="true">↓</span><span class="brick-key__label">DOWN</span></button>
           </div>
-          <ul class="mod-snake-missions">
-            <li class="mod-snake-mission">
-              <span class="mod-snake-mission-index" aria-hidden="true">01</span>
-              <span>吞噬能量核心，每次得 <strong class="mod-snake-strong">10 分</strong>，身体增长一格。</span>
-            </li>
-            <li class="mod-snake-mission">
-              <span class="mod-snake-mission-index" aria-hidden="true">02</span>
-              <span>每吃下 3 个核心，移动速度提升一级，上限 <strong class="mod-snake-strong">×2.0</strong>。</span>
-            </li>
-            <li class="mod-snake-mission">
-              <span class="mod-snake-mission-index" aria-hidden="true">03</span>
-              <span>别撞上网格边界，也别让头部咬到身体。</span>
-            </li>
-            <li class="mod-snake-mission mod-snake-mission--mutant" data-mode-only="mutant">
-              <span class="mod-snake-mission-index" aria-hidden="true">04</span>
-              <span>异变：每吃下 3 个普通核心，下一个核心会变成限时 6 秒的特殊核心。脉冲核心 +30 分并缓速 2 秒；风险核心 +50 分并过载加速 5 秒。</span>
-            </li>
-            <li class="mod-snake-mission mod-snake-mission--mutant" data-mode-only="mutant">
-              <span class="mod-snake-mission-index" aria-hidden="true">05</span>
-              <span>异变：5 秒内连续吃到核心会累积连击，分数最高 ×2.0；断连后重新计算。异变最高分单独记录。</span>
-            </li>
-          </ul>
-        </section>
-      </aside>
+          <div class="brick-shell__actions">
+            <button type="button" class="brick-key brick-key--big" id="mod-snake-go" data-snake-btn="go" aria-label="GO 开始或继续游戏"><span class="brick-key__cap" aria-hidden="true">GO</span></button>
+          </div>
+        </div>
+        <div class="brick-shell__print" aria-hidden="true">
+          <div class="brick-shell__print-main">
+            <span class="brick-shell__print-title">BRICK GAME</span>
+            <span class="brick-shell__print-sub">9999 in 1</span>
+          </div>
+          <div class="brick-shell__print-side">
+            <svg class="brick-shell__mascot" viewBox="0 0 28 22" fill="none">
+              <path d="M4 15.5h9.5a3 3 0 0 0 0-6H9.2a2.4 2.4 0 0 1 0-4.8H20" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>
+              <rect x="19" y="2" width="5" height="5" fill="currentColor" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="22" cy="4.5" r="0.9" fill="var(--brick-body-main)"/>
+              <rect x="2.5" y="13.5" width="3.5" height="4" fill="currentColor"/>
+            </svg>
+            <span class="brick-shell__print-code">LOOSECK E-0001</span>
+          </div>
+        </div>
+      </div>
     </div>
-
-    <dialog class="mod-snake-dialog" id="mod-snake-result" aria-labelledby="mod-snake-result-title" aria-describedby="mod-snake-result-reason">
-      <div class="mod-snake-result-shell">
-        <button class="mod-snake-result-close" id="mod-snake-result-close" type="button" aria-label="关闭结算窗口">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-        </button>
-        <p class="mod-snake-result-kicker" id="mod-snake-result-kicker">SIMULATION_ENDED // SIGNAL_LOST</p>
-        <h2 class="mod-snake-result-title" id="mod-snake-result-title">GAME <span>OVER</span></h2>
-        <p class="mod-snake-result-reason" id="mod-snake-result-reason">信号中断：霓虹蛇撞上了网格边界。</p>
-        <div class="mod-snake-result-score">
-          <div>
-            <span class="mod-snake-result-label">FINAL_SCORE</span>
-            <strong class="mod-snake-result-value" id="mod-snake-result-score">000</strong>
-          </div>
-          <span class="mod-snake-result-best">
-            <span id="mod-snake-result-best-label">PERSONAL_BEST</span>
-            <strong class="mod-snake-result-best-value" id="mod-snake-result-best">000</strong>
-          </span>
-        </div>
-        <dl class="mod-snake-result-stats">
-          <div class="mod-snake-result-stat">
-            <dt class="mod-snake-result-stat-label">FINAL_LENGTH</dt>
-            <dd class="mod-snake-result-stat-value" id="mod-snake-result-length">03</dd>
-          </div>
-          <div class="mod-snake-result-stat">
-            <dt class="mod-snake-result-stat-label">RUN_SPEED</dt>
-            <dd class="mod-snake-result-stat-value" id="mod-snake-result-speed">×1.0</dd>
-          </div>
-        </dl>
-        <div class="mod-snake-result-actions">
-          <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-retry" type="button">再来一局</button>
-          <button class="arc-key mod-snake-button mod-snake-button--ghost" id="mod-snake-back" type="button">返回待机</button>
-        </div>
-      </div>
-    </dialog>
-
-    <dialog class="mod-snake-dialog mod-snake-dialog--mode" id="mod-snake-mode-dialog" aria-labelledby="mod-snake-mode-dialog-title" aria-describedby="mod-snake-mode-dialog-copy">
-      <div class="mod-snake-result-shell mod-snake-result-shell--mode">
-        <p class="mod-snake-result-kicker">MODE_SWITCH // CONFIRM</p>
-        <h2 class="mod-snake-mode-dialog-title" id="mod-snake-mode-dialog-title">切换游戏模式？</h2>
-        <p class="mod-snake-mode-dialog-copy" id="mod-snake-mode-dialog-copy">当前对局进行中，切换后本局将结束并返回待机。</p>
-        <div class="mod-snake-mode-dialog-actions">
-          <button class="arc-key mod-snake-button mod-snake-button--ghost" id="mod-snake-mode-cancel" type="button">继续本局</button>
-          <button class="arc-key arc-key--primary mod-snake-button mod-snake-button--primary" id="mod-snake-mode-confirm" type="button">结束并切换</button>
-        </div>
-      </div>
-    </dialog>
-
     <p class="mod-snake-sr-only" id="mod-snake-announcement" aria-live="polite"></p>
   </div>
 `;
@@ -307,53 +169,29 @@ export function mount(container) {
   const $ = (selector) => container.querySelector(selector);
   const elements = {
     root: $('.mod-snake-root'),
-    layout: $('.mod-snake-layout'),
-    board: $('.mod-snake-board'),
-    stage: $('.mod-snake-stage'),
+    shell: $('.brick-shell'),
+    lcd: $('.ms-lcd'),
+    stage: $('.ms-stage'),
     canvas: $('#mod-snake-canvas'),
     canvasWrap: $('#mod-snake-canvas-wrap'),
-    readyOverlay: $('#mod-snake-ready'),
-    pauseOverlay: $('#mod-snake-pause'),
-    startButton: $('#mod-snake-start'),
-    resumeButton: $('#mod-snake-resume'),
-    pauseButton: $('#mod-snake-pause-button'),
-    pauseLabel: $('#mod-snake-pause-label'),
-    pauseIcon: $('#mod-snake-pause-icon'),
-    resetButton: $('#mod-snake-reset'),
-    toolbar: $('.mod-snake-toolbar'),
-    actions: $('.mod-snake-actions'),
-    controlActions: $('#mod-snake-control-actions'),
-    controlPanel: $('.mod-snake-panel--controls'),
-    statusPill: $('.mod-snake-status'),
-    statusLabel: $('.mod-snake-status-label'),
+    overlay: $('#mod-snake-overlay'),
     score: $('#mod-snake-score'),
     best: $('#mod-snake-best'),
     length: $('#mod-snake-length'),
     speed: $('#mod-snake-speed'),
-    modeSwitch: $('.mod-snake-mode-switch'),
-    modeIndicator: $('.mod-snake-mode-indicator'),
-    modeButtons: Array.from(container.querySelectorAll('.mod-snake-mode-button')),
     modeStatus: $('#mod-snake-mode-status'),
+    modeBadge: $('[data-ms-mode-badge]'),
+    comboMeter: $('[data-ms-combo-meter]'),
+    comboFill: $('[data-ms-combo-fill]'),
+    effectMeter: $('[data-ms-effect-meter]'),
+    effectFill: $('[data-ms-effect-fill]'),
+    powerButton: $('#mod-snake-power'),
+    pauseButton: $('#mod-snake-pause-button'),
     soundButton: $('#mod-snake-sound'),
-    directionButtons: Array.from(container.querySelectorAll('.mod-snake-dpad-button')),
-    announcement: $('#mod-snake-announcement'),
-    dialog: $('#mod-snake-result'),
-    modeDialog: $('#mod-snake-mode-dialog'),
-    modeDialogTitle: $('#mod-snake-mode-dialog-title'),
-    modeDialogCopy: $('#mod-snake-mode-dialog-copy'),
-    modeDialogCancel: $('#mod-snake-mode-cancel'),
-    modeDialogConfirm: $('#mod-snake-mode-confirm'),
-    resultClose: $('#mod-snake-result-close'),
-    resultBack: $('#mod-snake-back'),
-    resultRetry: $('#mod-snake-retry'),
-    resultKicker: $('#mod-snake-result-kicker'),
-    resultTitle: $('#mod-snake-result-title'),
-    resultReason: $('#mod-snake-result-reason'),
-    resultScore: $('#mod-snake-result-score'),
-    resultBest: $('#mod-snake-result-best'),
-    resultBestLabel: $('#mod-snake-result-best-label'),
-    resultLength: $('#mod-snake-result-length'),
-    resultSpeed: $('#mod-snake-result-speed')
+    resetButton: $('#mod-snake-reset'),
+    goButton: $('#mod-snake-go'),
+    directionButtons: Array.from(container.querySelectorAll('[data-snake-dir]')),
+    announcement: $('#mod-snake-announcement')
   };
 
   const ctx = elements.canvas ? elements.canvas.getContext('2d') : null;
@@ -404,29 +242,43 @@ export function mount(container) {
   let runElapsed = 0;
   let lastMutantStatusAt = -1;
   let pendingMode = null;
-  let resumeAfterModeCancel = false;
-  const VIEWPORT_FIT_GAP = 10;
-  const MOBILE_MIN_CANVAS = 168;
-  const MOBILE_TIGHT_CANVAS = 268;
-  const mobileControlsQuery = window.matchMedia('(max-width: 680px), (orientation: landscape) and (max-height: 520px)');
-  const mobilePortraitQuery = window.matchMedia('(max-width: 680px) and (orientation: portrait)');
-  const modeIndicator = initModeIndicator({
-    container: elements.modeSwitch,
-    indicator: elements.modeIndicator,
-    buttons: elements.modeButtons,
-    signal
-  });
+  let confirmKind = null;
+  let resumeAfterConfirm = false;
+  let lastResult = null;
+  let overlayView = 'idle';
 
   resetRound();
   bindEvents();
-  syncControlLayout();
   updateModeUI();
   updateUI();
   renderHud();
-  observeCanvas();
-  fitBoardToViewport();
+  observeStage();
   resizeCanvas();
   draw(performance.now());
+
+  const debug = {
+    getState() {
+      return {
+        state,
+        mode,
+        direction: direction.name,
+        queue: directionQueue.map((item) => item.name),
+        snake: snake.map((segment) => ({ ...segment })),
+        food: food ? { ...food } : null,
+        score,
+        tick: getEffectiveTick(),
+        slowRemaining,
+        overdriveRemaining,
+        combo,
+        specialRemaining,
+        overlayView,
+        confirmKind,
+        pendingMode,
+        viewSize
+      };
+    }
+  };
+  window.__snakeDebug = debug;
 
   function later(callback, delay) {
     const timer = window.setTimeout(() => {
@@ -438,45 +290,22 @@ export function mount(container) {
   }
 
   function bindEvents() {
-    elements.startButton.addEventListener('click', startGame, { signal });
-    elements.resumeButton.addEventListener('click', resumeGame, { signal });
+    elements.powerButton.addEventListener('click', handlePowerClick, { signal });
     elements.pauseButton.addEventListener('click', togglePause, { signal });
-    elements.resetButton.addEventListener('click', startGame, { signal });
     elements.soundButton.addEventListener('click', toggleSound, { signal });
+    elements.resetButton.addEventListener('click', handleResetClick, { signal });
+    elements.goButton.addEventListener('click', handleGoClick, { signal });
+    elements.overlay.addEventListener('click', handleOverlayClick, { signal });
     syncSoundUI();
-
-    elements.modeButtons.forEach((button) => {
-      button.addEventListener(
-        'click',
-        () => {
-          audio.play('key');
-          requestModeSwitch(button.dataset.mode);
-        },
-        { signal }
-      );
-    });
-    elements.modeDialogCancel.addEventListener('click', () => {
-      audio.play('key');
-      closeModeDialog();
-    }, { signal });
-    elements.modeDialogConfirm.addEventListener('click', confirmModeSwitch, { signal });
-    elements.modeDialog.addEventListener('close', handleModeDialogClosed, { signal });
-    elements.modeDialog.addEventListener(
-      'click',
-      (event) => {
-        if (event.target === elements.modeDialog) closeModeDialog();
-      },
-      { signal }
-    );
 
     elements.directionButtons.forEach((button) => {
       button.addEventListener(
         'click',
         () => {
           if (state !== 'running') return;
-          audio.play('dir', button.dataset.dir);
-          queueDirection(button.dataset.dir);
-          flashDirectionButton(button.dataset.dir);
+          audio.play('dir', button.dataset.snakeDir);
+          queueDirection(button.dataset.snakeDir);
+          flashDirectionButton(button.dataset.snakeDir);
         },
         { signal }
       );
@@ -496,42 +325,114 @@ export function mount(container) {
       },
       { signal }
     );
-    window.addEventListener('resize', scheduleViewportFit, { signal });
+    window.addEventListener('resize', scheduleCanvasResize, { signal });
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', scheduleViewportFit, { signal });
+      window.visualViewport.addEventListener('resize', scheduleCanvasResize, { signal });
     }
-    const handleControlMediaChange = () => {
-      syncControlLayout();
-      fitBoardToViewport();
-      if (state === 'running' || state === 'paused') alignPlayfield('auto');
-    };
-    mobileControlsQuery.addEventListener('change', handleControlMediaChange, { signal });
-    mobilePortraitQuery.addEventListener('change', handleControlMediaChange, { signal });
+  }
 
-    elements.resultRetry.addEventListener(
-      'click',
-      () => {
-        closeResultDialog();
-        startGame();
-      },
-      { signal }
-    );
-    elements.resultClose.addEventListener('click', () => {
+  function handlePowerClick() {
+    if (confirmKind) return;
+    if (state === 'idle') {
+      startGame();
+      return;
+    }
+    if (state === 'over') {
       audio.play('key');
-      closeResultDialog();
-    }, { signal });
-    elements.resultBack.addEventListener('click', () => {
+      resetToIdle({ announce: true });
+      return;
+    }
+    audio.play('key');
+    openConfirm('power');
+  }
+
+  function handleResetClick() {
+    if (state === 'idle' || confirmKind) return;
+    if (state === 'over') {
+      startGame();
+      return;
+    }
+    audio.play('key');
+    openConfirm('reset');
+  }
+
+  function handleGoClick() {
+    if (state === 'idle' || state === 'over') {
+      startGame();
+      return;
+    }
+    if (state === 'paused' && !confirmKind) resumeGame();
+  }
+
+  function handleOverlayClick(event) {
+    const actionButton = event.target.closest('[data-ms-action]');
+    if (!actionButton || !elements.overlay.contains(actionButton)) {
+      const modeButton = event.target.closest('.mod-snake-mode-button');
+      if (modeButton) {
+        audio.play('key');
+        requestModeSwitch(modeButton.dataset.mode);
+      }
+      return;
+    }
+    const button = actionButton;
+    const action = button.dataset.msAction;
+
+    if (action === 'start' || action === 'retry') {
+      startGame();
+      return;
+    }
+    if (action === 'resume') {
+      resumeGame();
+      return;
+    }
+    if (action === 'reset-confirm') {
       audio.play('key');
-      closeResultDialog();
-    }, { signal });
-    elements.dialog.addEventListener('close', handleResultClosed, { signal });
-    elements.dialog.addEventListener(
-      'click',
-      (event) => {
-        if (event.target === elements.dialog) closeResultDialog();
-      },
-      { signal }
-    );
+      confirmKind = null;
+      resumeAfterConfirm = false;
+      startGame();
+      return;
+    }
+    if (action === 'power-confirm') {
+      audio.play('key');
+      confirmKind = null;
+      resumeAfterConfirm = false;
+      resetToIdle({ announce: true });
+      return;
+    }
+    if (action === 'idle') {
+      audio.play('key');
+      confirmKind = null;
+      pendingMode = null;
+      resumeAfterConfirm = false;
+      resetToIdle({ announce: true });
+      return;
+    }
+    if (action === 'cancel-confirm') {
+      audio.play('key');
+      cancelConfirm();
+      return;
+    }
+    if (action === 'restart') {
+      audio.play('key');
+      openConfirm('reset');
+      return;
+    }
+    if (action === 'switch-mode') {
+      audio.play('key');
+      requestModeSwitch(mode === 'classic' ? 'mutant' : 'classic');
+      return;
+    }
+    if (action === 'mode-cancel') {
+      audio.play('key');
+      cancelModeSwitch();
+      return;
+    }
+    if (action === 'mode-confirm') {
+      audio.play('key');
+      confirmModeSwitch();
+      return;
+    }
+
   }
 
   function createInitialSnake() {
@@ -567,17 +468,19 @@ export function mount(container) {
 
   function startGame() {
     const previousState = state;
-    const shouldReveal = previousState !== 'running' && previousState !== 'paused';
     audio.play(previousState === 'running' || previousState === 'paused' ? 'reset' : 'start');
+    confirmKind = null;
+    pendingMode = null;
+    resumeAfterConfirm = false;
+    lastResult = null;
     resetRound();
     state = 'running';
-    clearResultState();
     updateUI();
     renderHud();
     syncMutantStatus(true);
+    later(resizeCanvas, 0);
     draw(performance.now());
-    announce('游戏开始。使用方向键、WASD 或滑动棋盘控制霓虹蛇。');
-    if (shouldReveal) revealPlayfield();
+    announce('游戏开始。使用方向键、WASD、实体方向键或滑动棋盘控制贪吃蛇。');
 
     cancelAnimationFrame(animationId);
     previousFrame = performance.now();
@@ -600,6 +503,9 @@ export function mount(container) {
 
   function resumeGame() {
     if (state !== 'paused') return;
+    confirmKind = null;
+    pendingMode = null;
+    resumeAfterConfirm = false;
     state = 'running';
     audio.play('resume');
     updateUI();
@@ -611,6 +517,7 @@ export function mount(container) {
   }
 
   function togglePause() {
+    if (confirmKind) return;
     if (state === 'running') {
       pauseGame(false);
     } else if (state === 'paused') {
@@ -621,6 +528,10 @@ export function mount(container) {
   function resetToIdle(options = {}) {
     cancelAnimationFrame(animationId);
     animationId = 0;
+    confirmKind = null;
+    pendingMode = null;
+    resumeAfterConfirm = false;
+    lastResult = null;
     state = 'idle';
     resetRound();
     updateUI();
@@ -800,21 +711,21 @@ export function mount(container) {
     }
     bestScore = bestByMode[mode];
 
+    lastResult = { reason, isNewRecord };
+    confirmKind = null;
     audio.play('over');
     updateUI();
     renderHud();
     syncMutantStatus(true);
     draw(performance.now());
-    presentResult(reason, isNewRecord);
     announce(getGameOverAnnouncement(reason));
-    later(openResultDialog, 40);
   }
 
   function syncSoundUI() {
     const button = elements.soundButton;
     if (!button) return;
     button.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    const label = soundOn ? '关闭按键音效' : '开启按键音效';
+    const label = soundOn ? 'SOUND 关闭按键音效' : 'SOUND 开启按键音效';
     button.setAttribute('aria-label', label);
     button.title = label;
     button.classList.toggle('is-muted', !soundOn);
@@ -848,9 +759,25 @@ export function mount(container) {
   }
 
   function handleKeyDown(event) {
-    if (disposed || elements.dialog.open || elements.modeDialog.open) return;
+    if (disposed) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isTypingTarget(event.target)) return;
+
+    if (event.code === 'Escape') {
+      if (confirmKind) {
+        event.preventDefault();
+        cancelConfirm();
+        return;
+      }
+      if (pendingMode) {
+        event.preventDefault();
+        cancelModeSwitch();
+        return;
+      }
+      return;
+    }
+
+    if (confirmKind || overlayView === 'over') return;
 
     const dirName = KEY_DIRECTIONS[event.code];
     if (dirName) {
@@ -907,11 +834,11 @@ export function mount(container) {
   }
 
   function flashDirectionButton(dirName) {
-    const button = elements.directionButtons.find((item) => item.dataset.dir === dirName);
+    const button = elements.directionButtons.find((item) => item.dataset.snakeDir === dirName);
     if (!button) return;
 
-    button.classList.add('mod-snake-pressed');
-    later(() => button.classList.remove('mod-snake-pressed'), 130);
+    button.classList.add('is-pressed');
+    later(() => button.classList.remove('is-pressed'), 130);
   }
 
   function isTypingTarget(target) {
@@ -924,265 +851,33 @@ export function mount(container) {
     return target instanceof Element && Boolean(target.closest('button, a, summary, input, textarea, select'));
   }
 
-  function syncControlLayout() {
-    const { actions, toolbar, controlActions } = elements;
-    if (!actions || !toolbar || !controlActions) return;
-
-    if (mobileControlsQuery.matches) {
-      if (actions.parentElement !== controlActions) controlActions.append(actions);
-    } else if (actions.parentElement !== toolbar) {
-      toolbar.append(actions);
-    }
-  }
-
-  function scheduleViewportFit() {
-    if (fitFrame) return;
-    fitFrame = window.requestAnimationFrame(() => {
-      fitFrame = 0;
-      fitBoardToViewport();
-      if (state === 'running' || state === 'paused') {
-        alignPlayfield('auto');
-      }
-    });
-  }
-
-  function getViewportHeight() {
-    const viewport = window.visualViewport;
-    if (viewport && Number.isFinite(viewport.height) && viewport.height > 0) {
-      return viewport.height;
-    }
-    return window.innerHeight;
-  }
-
-  function getStickyHeaderBottom() {
-    const header = document.querySelector('.site-header');
-    if (!header) return 0;
-    const style = window.getComputedStyle(header);
-    if (style.position !== 'sticky' && style.position !== 'fixed') return 0;
-    const rect = header.getBoundingClientRect();
-    return Math.max(0, Math.min(rect.bottom, getViewportHeight()));
-  }
-
-  function removeBoardWidthVar() {
-    elements.root.style.removeProperty('--mod-snake-board-width');
-    elements.root.style.removeProperty('--mod-snake-stage-size');
-    elements.root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
-  }
-
-  // Chrome the cabinet bezel adds around the square playfield (stage padding +
-  // stage border + canvas-wrap border). Measured, so the skin can change it
-  // without the fit loop drifting.
-  function getStageChrome() {
-    const { stage, canvasWrap } = elements;
-    if (!stage || !canvasWrap) return 2;
-    const chrome = stage.offsetWidth - canvasWrap.offsetWidth;
-    return chrome > 0 ? chrome : 2;
-  }
-
-  function fitMobilePortraitBoard(heightBudget, layoutWidth, horizontalChrome) {
-    const { root, board, canvasWrap } = elements;
-
-    root.style.removeProperty('--mod-snake-board-width');
-    root.style.removeProperty('--mod-snake-stage-size');
-    root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
-
-    // The card always keeps the full layout width; only the 1:1 stage shrinks
-    // and stays centered inside it.
-    const stageChrome = getStageChrome();
-    const maxCanvas = Math.max(0, layoutWidth - horizontalChrome - stageChrome);
-    const regularChrome = board.offsetHeight - canvasWrap.offsetHeight;
-    let canvasSize = Math.max(
-      MOBILE_MIN_CANVAS,
-      Math.floor(Math.min(maxCanvas, heightBudget - regularChrome))
-    );
-    let tight = canvasSize < MOBILE_TIGHT_CANVAS;
-
-    for (let pass = 0; pass < 4; pass += 1) {
-      root.classList.toggle('mod-snake-root--tight', tight);
-      root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
-      root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + stageChrome)}px`);
-      const measuredChrome = board.offsetHeight - canvasWrap.offsetHeight;
-      const nextCanvas = Math.max(
-        MOBILE_MIN_CANVAS,
-        Math.floor(Math.min(maxCanvas, heightBudget - measuredChrome))
-      );
-      const nextTight = nextCanvas < MOBILE_TIGHT_CANVAS;
-      if (nextCanvas === canvasSize && nextTight === tight) break;
-      canvasSize = nextCanvas;
-      tight = nextTight;
-    }
-
-    root.classList.toggle('mod-snake-root--tight', tight);
-    root.classList.toggle('mod-snake-root--narrow', tight && canvasSize < 216);
-    root.style.setProperty('--mod-snake-stage-size', `${Math.round(canvasSize + stageChrome)}px`);
-  }
-
-  function fitMobileBoardToViewport() {
-    const { root, layout, board, canvasWrap, controlPanel } = elements;
-    if (!root || !layout || !board || !canvasWrap || !controlPanel) return;
-
-    const layoutWidth = layout.getBoundingClientRect().width;
-    if (layoutWidth <= 0) return;
-
-    const layoutStyle = window.getComputedStyle(layout);
-    const rowGap = parseFloat(layoutStyle.rowGap) || 0;
-    const boardStyle = window.getComputedStyle(board);
-    const horizontalChrome =
-      (parseFloat(boardStyle.paddingLeft) || 0) +
-      (parseFloat(boardStyle.paddingRight) || 0) +
-      (parseFloat(boardStyle.borderLeftWidth) || 0) +
-      (parseFloat(boardStyle.borderRightWidth) || 0) +
-      getStageChrome();
-    const viewportHeight = getViewportHeight();
-    const availableHeight = Math.max(
-      0,
-      viewportHeight - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
-    );
-    const shortLandscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-    const columnGap = parseFloat(layoutStyle.columnGap) || 0;
-    const aside = layout.querySelector('.mod-snake-aside');
-    const asideWidth = shortLandscape && aside ? aside.getBoundingClientRect().width : 0;
-    const controlsHeight = shortLandscape ? 0 : controlPanel.getBoundingClientRect().height;
-    const widthBudget = shortLandscape
-      ? Math.max(0, layoutWidth - asideWidth - columnGap)
-      : Math.min(layoutWidth, 800);
-    const maxBoardCanvas = Math.max(0, widthBudget - horizontalChrome);
-    const heightBudget = availableHeight - controlsHeight - (shortLandscape ? 0 : rowGap);
-
-    if (!shortLandscape && mobilePortraitQuery.matches) {
-      fitMobilePortraitBoard(heightBudget, widthBudget, horizontalChrome);
-      return;
-    }
-
-    root.style.removeProperty('--mod-snake-stage-size');
-
-    // Measure the regular header first, then decide once whether compact mode is needed.
-    root.classList.remove('mod-snake-root--tight', 'mod-snake-root--narrow');
-    const regularChrome = board.offsetHeight - canvasWrap.offsetHeight;
-    const regularCanvas = Math.floor(Math.min(maxBoardCanvas, heightBudget - regularChrome));
-    const tight = regularCanvas < MOBILE_TIGHT_CANVAS;
-    root.classList.toggle('mod-snake-root--tight', tight);
-
-    const chromeHeight = tight
-      ? board.offsetHeight - canvasWrap.offsetHeight
-      : regularChrome;
-    let canvasSize = Math.max(
-      MOBILE_MIN_CANVAS,
-      Math.floor(Math.min(maxBoardCanvas, heightBudget - chromeHeight))
-    );
-
-    for (let pass = 0; pass < 3; pass += 1) {
-      root.style.setProperty(
-        '--mod-snake-board-width',
-        `${Math.round(canvasSize + horizontalChrome)}px`
-      );
-      const measuredChrome = board.offsetHeight - canvasWrap.offsetHeight;
-      const nextCanvas = Math.max(
-        MOBILE_MIN_CANVAS,
-        Math.floor(Math.min(maxBoardCanvas, heightBudget - measuredChrome))
-      );
-      if (nextCanvas === canvasSize) break;
-      canvasSize = nextCanvas;
-    }
-
-    root.classList.toggle(
-      'mod-snake-root--narrow',
-      tight && Math.round(canvasSize + horizontalChrome) < 236
-    );
-  }
-
-  function fitBoardToViewport() {
-    if (disposed) return;
-    const { root, layout, board, canvasWrap } = elements;
-    if (!root || !layout || !board || !canvasWrap) return;
-
-    if (mobileControlsQuery.matches) {
-      // Fit the whole playfield (title + HUD + board + controls) into one
-      // screen. It keeps the full card width when there is room (390-wide
-      // portrait), and only shrinks the board on shorter viewports.
-      fitMobileBoardToViewport();
-      return;
-    }
-
-    removeBoardWidthVar();
-    if (!window.matchMedia('(min-width: 1061px)').matches) {
-      return;
-    }
-
-    const boardStyle = window.getComputedStyle(board);
-    const horizontalChrome =
-      (parseFloat(boardStyle.paddingLeft) || 0) +
-      (parseFloat(boardStyle.paddingRight) || 0) +
-      (parseFloat(boardStyle.borderLeftWidth) || 0) +
-      (parseFloat(boardStyle.borderRightWidth) || 0);
-    const layoutStyle = window.getComputedStyle(layout);
-    const gap = parseFloat(layoutStyle.columnGap) || 0;
-    const layoutWidth = layout.getBoundingClientRect().width;
-    const aside = layout.querySelector('.mod-snake-aside');
-    const asideWidth = aside ? aside.getBoundingClientRect().width : 0;
-    const maxBoardWidth = Math.max(0, layoutWidth - asideWidth - gap);
-    const availableHeight = Math.max(
-      0,
-      getViewportHeight() - getStickyHeaderBottom() - VIEWPORT_FIT_GAP * 2
-    );
-
-    const currentChrome = board.offsetHeight - canvasWrap.offsetHeight;
-    let canvasSize = Math.min(
-      maxBoardWidth - horizontalChrome,
-      availableHeight - currentChrome
-    );
-    canvasSize = Math.max(200, Math.floor(canvasSize));
-
-    for (let pass = 0; pass < 3; pass += 1) {
-      root.style.setProperty(
-        '--mod-snake-board-width',
-        `${Math.round(canvasSize + horizontalChrome)}px`
-      );
-      const chromeHeight = board.offsetHeight - canvasWrap.offsetHeight;
-      const overflow = chromeHeight + canvasSize - availableHeight;
-      if (overflow <= 0) break;
-      canvasSize = Math.max(200, Math.floor(canvasSize - overflow - 1));
-    }
-  }
-
-  function alignPlayfield(behavior = 'auto') {
-    const rect = elements.board.getBoundingClientRect();
-    const targetTop =
-      window.scrollY + rect.top - getStickyHeaderBottom() - VIEWPORT_FIT_GAP;
-    if (Math.abs(targetTop - window.scrollY) < 2) return;
-    window.scrollTo({
-      top: Math.max(0, targetTop),
-      behavior
-    });
-  }
-
-  function revealPlayfield() {
-    fitBoardToViewport();
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    alignPlayfield(reduceMotion ? 'auto' : 'smooth');
-    // Mobile browser toolbars settle after the scroll; refit once the viewport is final.
-    later(() => {
-      fitBoardToViewport();
-      alignPlayfield('auto');
-    }, 360);
-  }
-
-  function observeCanvas() {
+  function observeStage() {
     if (!('ResizeObserver' in window)) {
       window.addEventListener('resize', resizeCanvas, { signal });
       return;
     }
 
-    resizeObserver = new ResizeObserver(resizeCanvas);
-    resizeObserver.observe(elements.canvasWrap);
+    resizeObserver = new ResizeObserver(scheduleCanvasResize);
+    resizeObserver.observe(elements.stage);
+  }
+
+  function scheduleCanvasResize() {
+    if (fitFrame) return;
+    fitFrame = window.requestAnimationFrame(() => {
+      fitFrame = 0;
+      resizeCanvas();
+    });
   }
 
   function resizeCanvas() {
     if (disposed) return;
 
-    const rect = elements.canvasWrap.getBoundingClientRect();
+    const rect = elements.stage.getBoundingClientRect();
     const size = Math.floor(Math.min(rect.width, rect.height));
     if (size <= 0) return;
+
+    elements.canvasWrap.style.width = `${size}px`;
+    elements.canvasWrap.style.height = `${size}px`;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixelSize = Math.max(1, Math.round(size * dpr));
@@ -1194,7 +889,7 @@ export function mount(container) {
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
     draw(performance.now());
   }
 
@@ -1203,8 +898,45 @@ export function mount(container) {
 
     const cell = viewSize / GRID_SIZE;
     ctx.clearRect(0, 0, viewSize, viewSize);
+    drawBackground(cell);
+    drawWall(cell);
     if (food) drawFood(food, cell, now);
-    drawSnake(cell);
+    drawSnake(cell, now);
+  }
+
+  function drawBackground(cell) {
+    const isMutant = mode === 'mutant';
+    ctx.fillStyle = isMutant ? '#050A14' : '#B7C2A6';
+    ctx.fillRect(0, 0, viewSize, viewSize);
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isMutant ? 'rgba(0, 245, 212, 0.07)' : 'rgba(26, 36, 27, 0.08)';
+    ctx.beginPath();
+    for (let index = 1; index < GRID_SIZE; index += 1) {
+      const offset = Math.round(index * cell) + 0.5;
+      ctx.moveTo(offset, 0);
+      ctx.lineTo(offset, viewSize);
+      ctx.moveTo(0, offset);
+      ctx.lineTo(viewSize, offset);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWall(cell) {
+    const isMutant = mode === 'mutant';
+    const lw = Math.max(1.6, Math.min(3, cell * 0.12));
+    ctx.save();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = isMutant ? '#00F5D4' : '#1A241B';
+    ctx.strokeRect(lw / 2, lw / 2, viewSize - lw, viewSize - lw);
+    if (isMutant) {
+      ctx.lineWidth = Math.max(1, lw * 0.45);
+      ctx.strokeStyle = 'rgba(138, 77, 255, 0.62)';
+      ctx.strokeRect(lw + 1, lw + 1, viewSize - (lw + 1) * 2, viewSize - (lw + 1) * 2);
+    }
+    ctx.restore();
   }
 
   function mixHex(from, to, t) {
@@ -1222,178 +954,232 @@ export function mount(container) {
     return a.map((value, index) => Math.round(value + (b[index] - value) * clampT));
   }
 
-  // Brighten (factor > 1) or dim (factor < 1) an rgb triplet for the light /
-  // dark banding that runs along the snake body.
   function shadeRgb(rgb, factor) {
     return rgb
       .map((value) => Math.max(0, Math.min(255, Math.round(value * factor))))
       .join(', ');
   }
 
-  // Arcade-block snake: every segment is its own lit square so the body reads
-  // as a chain of neon tiles instead of one continuous tube. Segments alternate
-  // between a lit and a dimmed plate and each one carries a glowing rim.
-  function drawSnake(cell) {
+  function drawSnake(cell, now) {
     if (!snake.length) return;
+    if (mode === 'mutant') drawMutantSnake(cell, now);
+    else drawClassicSnake(cell);
+  }
 
+  function drawClassicSnake(cell) {
     const total = snake.length;
-    const head = snake[0];
-    const headCenter = { x: (head.x + 0.5) * cell, y: (head.y + 0.5) * cell };
-    const tail = snake[total - 1];
-    const tailCenter = { x: (tail.x + 0.5) * cell, y: (tail.y + 0.5) * cell };
-
-    if (total > 1) {
-      ctx.save();
-      ctx.lineCap = 'butt';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(0, 245, 212, 0.2)';
-      ctx.lineWidth = cell * 0.56;
-      ctx.shadowColor = 'rgba(0, 245, 212, 0.75)';
-      ctx.shadowBlur = cell * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(tailCenter.x, tailCenter.y);
-      for (let index = total - 2; index >= 0; index -= 1) {
-        ctx.lineTo((snake[index].x + 0.5) * cell, (snake[index].y + 0.5) * cell);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      const inset = cell * 0.06;
+    for (let index = total - 1; index >= 1; index -= 1) {
+      const segment = snake[index];
+      const inset = cell * 0.1;
       const side = cell - inset * 2;
-      const radius = Math.max(2, cell * 0.16);
-      const edge = Math.max(1, cell * 0.055);
-      for (let index = total - 1; index >= 1; index -= 1) {
-        const segment = snake[index];
-        const t = 1 - index / Math.max(1, total - 1);
-        const x = segment.x * cell + inset;
-        const y = segment.y * cell + inset;
-        const base = t < 0.34
-          ? mixRgb('#8a4dff', '#5b7dff', t / 0.34)
-          : t < 0.7
-            ? mixRgb('#5b7dff', '#3fa8ff', (t - 0.34) / 0.36)
-            : mixRgb('#3fa8ff', '#00f5d4', (t - 0.7) / 0.3);
-
-        // Light / dark banding: alternate segments sit a stop apart.
-        ctx.fillStyle = `rgb(${shadeRgb(base, index % 2 === 0 ? 1.08 : 0.72)})`;
-        roundedRectPath(x, y, side, side, radius);
-        ctx.fill();
-
-        ctx.strokeStyle = `rgba(0, 245, 212, ${0.2 + t * 0.28})`;
-        ctx.lineWidth = edge;
-        roundedRectPath(x + edge / 2, y + edge / 2, side - edge, side - edge, radius);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-        roundedRectPath(x + edge, y + edge, side - edge * 2, Math.max(1.5, side * 0.26), radius * 0.5);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-        const footH = Math.max(1.5, side * 0.22);
-        roundedRectPath(
-          x + edge,
-          y + side - footH - edge,
-          side - edge * 2,
-          footH,
-          radius * 0.45
-        );
-        ctx.fill();
-      }
+      const x = segment.x * cell + inset;
+      const y = segment.y * cell + inset;
+      ctx.fillStyle = '#1A241B';
+      ctx.fillRect(x, y, side, side);
+      ctx.fillStyle = 'rgba(183, 194, 166, 0.22)';
+      ctx.fillRect(x + side * 0.16, y + side * 0.16, side * 0.36, Math.max(1, side * 0.16));
     }
 
-    drawSnakeHead(headCenter, cell);
+    const head = snake[0];
+    const side = cell * 0.9;
+    const x = (head.x + 0.5) * cell - side / 2;
+    const y = (head.y + 0.5) * cell - side / 2;
+    ctx.fillStyle = '#1A241B';
+    ctx.fillRect(x, y, side, side);
+    drawSnakeEyes(head.x * cell + cell / 2, head.y * cell + cell / 2, cell, '#B7C2A6', 0.19);
   }
 
-  function drawSnakeHead(head, cell) {
-    const isOverdrive = mode === 'mutant' && overdriveRemaining > 0;
-    const isSlowed = mode === 'mutant' && slowRemaining > 0;
+  function drawMutantSnake(cell, now) {
+    const total = snake.length;
+    const motion = state === 'running' && !prefersReducedMotion;
+
+    for (let index = total - 1; index >= 1; index -= 1) {
+      const segment = snake[index];
+      const t = 1 - index / Math.max(1, total - 1);
+      const inset = cell * 0.075;
+      const side = cell - inset * 2;
+      const x = segment.x * cell + inset;
+      const y = segment.y * cell + inset;
+      const radius = Math.max(1.5, cell * 0.15);
+      const base = mixRgb('#24E2A8', '#00F5D4', t);
+
+      ctx.save();
+      if (motion) {
+        ctx.shadowColor = 'rgba(0, 245, 212, 0.55)';
+        ctx.shadowBlur = cell * 0.28;
+      }
+      ctx.fillStyle = `rgb(${shadeRgb(base, index % 2 === 0 ? 1.04 : 0.86)})`;
+      roundedRectPath(x, y, side, side, radius);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = `rgba(230, 255, 251, ${0.16 + t * 0.26})`;
+      ctx.lineWidth = Math.max(1, cell * 0.045);
+      roundedRectPath(x + 0.5, y + 0.5, side - 1, side - 1, radius * 0.85);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(
+        x + side * 0.18,
+        y + side * 0.14,
+        side * 0.48,
+        Math.max(1, side * 0.13)
+      );
+    }
+
+    const head = snake[0];
+    const center = { x: (head.x + 0.5) * cell, y: (head.y + 0.5) * cell };
+    const isOverdrive = overdriveRemaining > 0;
+    const isSlowed = slowRemaining > 0;
+    const fill = isOverdrive ? '#FFCC33' : isSlowed ? '#9FE8FF' : '#5CFFE4';
+    const glow = isOverdrive
+      ? 'rgba(255, 51, 102, 0.85)'
+      : isSlowed
+        ? 'rgba(159, 232, 255, 0.85)'
+        : 'rgba(0, 245, 212, 0.85)';
+    const side = cell * 0.92;
 
     ctx.save();
-    ctx.fillStyle = isOverdrive ? '#ffd166' : isSlowed ? '#9fe8ff' : '#5cffe4';
-    ctx.shadowColor = isOverdrive
-      ? 'rgba(255, 209, 102, 0.9)'
-      : isSlowed
-        ? 'rgba(159, 232, 255, 0.9)'
-        : 'rgba(0, 245, 212, 0.9)';
-    ctx.shadowBlur = cell * 0.85;
-
-    const side = cell * 0.94;
-    roundedRectPath(head.x - side / 2, head.y - side / 2, side, side, cell * 0.2);
+    if (motion) {
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = cell * 0.55;
+    }
+    ctx.fillStyle = fill;
+    roundedRectPath(center.x - side / 2, center.y - side / 2, side, side, cell * 0.17);
     ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    roundedRectPath(head.x - side / 2 + 1, head.y - side / 2 + 1, side - 2, side * 0.3, cell * 0.13);
-    ctx.fill();
-
-    const perpendicularX = direction.y;
-    const perpendicularY = -direction.x;
-    const forwardOffset = cell * 0.17;
-    const lateralOffset = cell * 0.21;
-    const eyeSize = Math.max(2, cell * 0.19);
-
-    ctx.fillStyle = '#04131c';
-    [-1, 1].forEach((sideSign) => {
-      const eyeX = head.x + direction.x * forwardOffset + perpendicularX * lateralOffset * sideSign;
-      const eyeY = head.y + direction.y * forwardOffset + perpendicularY * lateralOffset * sideSign;
-      roundedRectPath(eyeX - eyeSize / 2, eyeY - eyeSize / 2, eyeSize, eyeSize, eyeSize * 0.32);
-      ctx.fill();
-    });
-
     ctx.restore();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.fillRect(
+      center.x - side / 2 + side * 0.12,
+      center.y - side / 2 + side * 0.12,
+      side * 0.5,
+      Math.max(1, side * 0.14)
+    );
+
+    if (isOverdrive && motion) {
+      const pulse = (Math.sin(now / 140) + 1) / 2;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 51, 102, ${0.5 + pulse * 0.35})`;
+      ctx.lineWidth = Math.max(1.5, cell * 0.09);
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, cell * (0.62 + pulse * 0.1), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (isSlowed) {
+      ctx.fillStyle = '#E6FFFB';
+      const shard = Math.max(1.5, cell * 0.1);
+      [
+        [-0.44, -0.44],
+        [0.44, -0.44],
+        [-0.44, 0.44],
+        [0.44, 0.44]
+      ].forEach(([ox, oy]) => {
+        ctx.fillRect(center.x + ox * cell - shard / 2, center.y + oy * cell - shard / 2, shard, shard);
+      });
+    }
+
+    drawSnakeEyes(center.x, center.y, cell, '#04131c', 0.19);
   }
 
-  // Food = pulsing energy core: a pixel ring of square cells plus a hot centre
-  // pixel. Grid position and scoring are untouched, only the paint changes.
+  function drawSnakeEyes(centerX, centerY, cell, color, sizeRatio) {
+    const perpendicularX = direction.y;
+    const perpendicularY = -direction.x;
+    const forwardOffset = cell * 0.16;
+    const lateralOffset = cell * 0.2;
+    const eyeSize = Math.max(2, cell * sizeRatio);
+
+    ctx.fillStyle = color;
+    [-1, 1].forEach((sideSign) => {
+      const eyeX = centerX + direction.x * forwardOffset + perpendicularX * lateralOffset * sideSign;
+      const eyeY = centerY + direction.y * forwardOffset + perpendicularY * lateralOffset * sideSign;
+      ctx.fillRect(eyeX - eyeSize / 2, eyeY - eyeSize / 2, eyeSize, eyeSize);
+    });
+  }
+
   function drawFood(currentFood, cell, now) {
-    if (mode === 'mutant' && currentFood.kind && currentFood.kind !== 'normal') {
+    if (mode === 'classic') {
+      drawClassicFood(currentFood, cell, now);
+      return;
+    }
+    if (currentFood.kind && currentFood.kind !== 'normal') {
       drawSpecialFood(currentFood, cell, now);
       return;
     }
+    drawMutantFood(currentFood, cell, now);
+  }
 
+  function drawClassicFood(currentFood, cell, now) {
+    const motion = state === 'running' && !prefersReducedMotion;
+    const frame = motion ? Math.floor(now / 420) % 2 : 0;
+    const centerX = (currentFood.x + 0.5) * cell;
+    const centerY = (currentFood.y + 0.5) * cell;
+    const unit = Math.max(2, cell * 0.13);
+    const core = cell * (frame ? 0.36 : 0.42);
+
+    ctx.fillStyle = '#1A241B';
+    ctx.fillRect(centerX - core / 2, centerY - core / 2, core, core);
+    const offsets = [-1, 0, 1];
+    offsets.forEach((row) => {
+      offsets.forEach((col) => {
+        if (row === 0 && col === 0) return;
+        const size = (row === 0 || col === 0) ? unit : unit * (frame ? 0.72 : 0.9);
+        const gap = cell * 0.27;
+        ctx.fillRect(centerX + col * gap - size / 2, centerY + row * gap - size / 2, size, size);
+      });
+    });
+  }
+
+  function drawMutantFood(currentFood, cell, now) {
     const motion = state === 'running' && !prefersReducedMotion;
     const pulse = motion ? (Math.sin(now / 260) + 1) / 2 : 0.45;
     const centerX = (currentFood.x + 0.5) * cell;
     const centerY = (currentFood.y + 0.5) * cell;
 
-    const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.15);
-    glow.addColorStop(0, 'rgba(255, 113, 202, 0.26)');
-    glow.addColorStop(0.46, 'rgba(255, 113, 202, 0.11)');
-    glow.addColorStop(1, 'rgba(255, 113, 202, 0)');
+    const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.1);
+    glow.addColorStop(0, 'rgba(255, 204, 51, 0.28)');
+    glow.addColorStop(0.48, 'rgba(255, 204, 51, 0.1)');
+    glow.addColorStop(1, 'rgba(255, 204, 51, 0)');
 
     ctx.save();
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, cell * 1.15, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY, cell * 1.1, 0, Math.PI * 2);
     ctx.fill();
 
-    const ringRadius = cell * (0.33 + pulse * 0.025);
-    const block = cell * 0.13;
+    const ringRadius = cell * (0.32 + pulse * 0.025);
+    const block = Math.max(2, cell * 0.13);
     const blockCount = 12;
     const spin = motion ? now / 2400 : 0;
 
     ctx.translate(centerX, centerY);
-    ctx.fillStyle = '#ff78cf';
-    ctx.shadowColor = 'rgba(255, 80, 198, 0.9)';
-    ctx.shadowBlur = cell * 0.55;
+    ctx.fillStyle = '#FFCC33';
+    ctx.shadowColor = 'rgba(255, 204, 51, 0.85)';
+    ctx.shadowBlur = cell * 0.45;
     for (let index = 0; index < blockCount; index += 1) {
       const angle = (index / blockCount) * Math.PI * 2 + spin;
       const size = index % 3 === 0 ? block * 1.2 : block;
-      const bx = Math.cos(angle) * ringRadius;
-      const by = Math.sin(angle) * ringRadius;
-      ctx.fillRect(bx - size / 2, by - size / 2, size, size);
+      ctx.fillRect(
+        Math.cos(angle) * ringRadius - size / 2,
+        Math.sin(angle) * ringRadius - size / 2,
+        size,
+        size
+      );
     }
 
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = `rgba(255, 226, 250, ${0.34 + pulse * 0.26})`;
+    ctx.strokeStyle = `rgba(255, 232, 160, ${0.34 + pulse * 0.26})`;
     ctx.lineWidth = Math.max(1, cell * 0.05);
     const inner = cell * (0.19 + pulse * 0.02);
     roundedRectPath(-inner, -inner, inner * 2, inner * 2, cell * 0.06);
     ctx.stroke();
 
     const core = cell * (0.12 + pulse * 0.045);
-    ctx.fillStyle = '#ffe2fa';
-    ctx.shadowColor = 'rgba(255, 230, 252, 0.95)';
-    ctx.shadowBlur = cell * 0.8;
+    ctx.fillStyle = '#FFF6D8';
+    ctx.shadowColor = 'rgba(255, 246, 216, 0.9)';
+    ctx.shadowBlur = cell * 0.55;
     roundedRectPath(-core, -core, core * 2, core * 2, cell * 0.045);
     ctx.fill();
     ctx.restore();
@@ -1403,16 +1189,16 @@ export function mount(container) {
     const isPulse = currentFood.kind === 'pulse';
     const palette = isPulse
       ? {
-          glow: '100, 231, 255',
-          main: '#78f2ff',
-          core: '#f2ffff',
-          shadow: 'rgba(100, 231, 255, 0.95)'
+          glow: '125, 255, 155',
+          main: '#7DFF9B',
+          core: '#F2FFFF',
+          shadow: 'rgba(125, 255, 155, 0.9)'
         }
       : {
-          glow: '255, 150, 76',
-          main: '#ff9a52',
-          core: '#fff1cf',
-          shadow: 'rgba(255, 150, 70, 0.95)'
+          glow: '255, 51, 102',
+          main: '#FF3366',
+          core: '#FFF1CF',
+          shadow: 'rgba(255, 51, 102, 0.9)'
         };
     const motion = state === 'running' && !prefersReducedMotion;
     const pulse = motion ? (Math.sin(now / 180) + 1) / 2 : 0.45;
@@ -1420,15 +1206,15 @@ export function mount(container) {
     const centerY = (currentFood.y + 0.5) * cell;
     const coreSize = cell * (0.2 + pulse * 0.035);
 
-    const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.25);
-    glow.addColorStop(0, `rgba(${palette.glow}, 0.34)`);
-    glow.addColorStop(0.5, `rgba(${palette.glow}, 0.12)`);
+    const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, cell * 1.2);
+    glow.addColorStop(0, `rgba(${palette.glow}, 0.36)`);
+    glow.addColorStop(0.5, `rgba(${palette.glow}, 0.13)`);
     glow.addColorStop(1, `rgba(${palette.glow}, 0)`);
 
     ctx.save();
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, cell * 1.25, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY, cell * 1.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(centerX, centerY);
@@ -1436,8 +1222,8 @@ export function mount(container) {
       ctx.rotate(Math.PI / 4);
       ctx.fillStyle = palette.main;
       ctx.shadowColor = palette.shadow;
-      ctx.shadowBlur = cell * 0.8;
-      roundedRectPath(-coreSize, -coreSize, coreSize * 2, coreSize * 2, cell * 0.12);
+      ctx.shadowBlur = cell * 0.6;
+      roundedRectPath(-coreSize, -coreSize, coreSize * 2, coreSize * 2, cell * 0.1);
       ctx.fill();
 
       ctx.shadowBlur = 0;
@@ -1450,7 +1236,7 @@ export function mount(container) {
       ctx.rotate(motion ? now / 900 : 0);
       ctx.fillStyle = palette.main;
       ctx.shadowColor = palette.shadow;
-      ctx.shadowBlur = cell * 0.8;
+      ctx.shadowBlur = cell * 0.6;
       ctx.beginPath();
       for (let index = 0; index < 3; index += 1) {
         const angle = -Math.PI / 2 + (index * Math.PI * 2) / 3;
@@ -1479,7 +1265,7 @@ export function mount(container) {
     ctx.stroke();
 
     ctx.strokeStyle = palette.main;
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'butt';
     ctx.beginPath();
     ctx.arc(
       centerX,
@@ -1503,28 +1289,203 @@ export function mount(container) {
     ctx.closePath();
   }
 
+  function getOverlayView() {
+    if (confirmKind === 'reset' || confirmKind === 'power') return 'confirm';
+    if (confirmKind === 'mode') return 'mode-confirm';
+    if (state === 'idle') return 'idle';
+    if (state === 'paused') return 'paused';
+    if (state === 'over') return 'over';
+    return 'none';
+  }
+
   function updateUI() {
     const isRunning = state === 'running';
     const canPause = isRunning || state === 'paused';
+    overlayView = getOverlayView();
+    const hasOverlay = overlayView !== 'none';
 
-    elements.statusPill.dataset.state = state;
-    elements.statusLabel.textContent = STATE_LABELS[state];
-    elements.statusPill.setAttribute('aria-label', `状态：${STATE_LABELS[state]}`);
-    elements.pauseButton.disabled = !canPause;
-    elements.pauseLabel.textContent = state === 'paused' ? '继续' : '暂停';
-    elements.pauseButton.setAttribute('aria-label', state === 'paused' ? '继续' : '暂停');
-    elements.pauseIcon.setAttribute(
-      'd',
-      state === 'paused' ? 'M8 5.5 19 12 8 18.5V5.5Z' : 'M8 5v14M16 5v14'
+    elements.root.dataset.state = state;
+    elements.lcd.dataset.msView = overlayView;
+    elements.lcd.classList.toggle('has-overlay', hasOverlay);
+    elements.modeBadge.textContent = MODE_LABELS[mode];
+
+    elements.pauseButton.disabled = !canPause || Boolean(confirmKind);
+    elements.pauseButton.setAttribute(
+      'aria-label',
+      state === 'paused' ? 'S/P 继续' : 'S/P 暂停'
     );
-    elements.pauseIcon.setAttribute('fill', state === 'paused' ? 'currentColor' : 'none');
-    elements.resetButton.disabled = state === 'idle';
-    elements.readyOverlay.hidden = state !== 'idle';
-    elements.pauseOverlay.hidden = state !== 'paused';
+    elements.pauseButton.classList.toggle('is-active', state === 'paused');
+    elements.resetButton.disabled = state === 'idle' || Boolean(confirmKind);
+    elements.goButton.disabled = isRunning || Boolean(confirmKind);
+    elements.goButton.setAttribute(
+      'aria-label',
+      state === 'paused' ? 'GO 继续游戏' : state === 'over' ? 'GO 再来一局' : 'GO 开始游戏'
+    );
 
     elements.directionButtons.forEach((button) => {
       button.disabled = !isRunning;
     });
+
+    renderOverlay();
+  }
+
+  function renderOverlay() {
+    const view = overlayView;
+    elements.overlay.dataset.msView = view;
+    if (view === 'none') {
+      elements.overlay.hidden = true;
+      elements.overlay.innerHTML = '';
+      return;
+    }
+
+    elements.overlay.hidden = false;
+    if (view === 'idle') {
+      elements.overlay.innerHTML = renderIdleOverlay();
+      return;
+    }
+    if (view === 'paused') {
+      elements.overlay.innerHTML = renderPausedOverlay();
+      return;
+    }
+    if (view === 'confirm') {
+      elements.overlay.innerHTML = renderConfirmOverlay();
+      return;
+    }
+    if (view === 'mode-confirm') {
+      elements.overlay.innerHTML = renderModeConfirmOverlay();
+      return;
+    }
+    elements.overlay.innerHTML = renderOverOverlay();
+  }
+
+  function renderModeButtons() {
+    return `
+      <div class="ms-mode-switch mod-snake-mode-switch" role="group" aria-label="游戏模式">
+        <button class="ms-mode-button mod-snake-mode-button" type="button" data-mode="classic" aria-pressed="${mode === 'classic'}">
+          <span class="ms-mode-button-name">经典</span>
+          <span class="ms-mode-button-sub">像素 LCD</span>
+        </button>
+        <button class="ms-mode-button mod-snake-mode-button" type="button" data-mode="mutant" aria-pressed="${mode === 'mutant'}">
+          <span class="ms-mode-button-name">异变</span>
+          <span class="ms-mode-button-sub">霓虹蛇</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderRules() {
+    if (mode === 'classic') {
+      return '<p class="ms-rules">吃核心 +10 分，每 3 个提速一级；撞墙或咬到自己结束。</p>';
+    }
+    return '<p class="ms-rules">每 3 个普通核心刷出限时特殊核心：脉冲缓速 2s，风险过载 5s；5 秒内连吃叠连击，最高 ×2。</p>';
+  }
+
+  function renderIdleOverlay() {
+    const classicBest = formatScore(bestByMode.classic);
+    const mutantBest = formatScore(bestByMode.mutant);
+    return `
+      <div class="ms-overlay-inner ms-overlay-inner--idle">
+        <p class="ms-overlay-kicker">SNAKE // GRID 20×20</p>
+        <h2 class="ms-overlay-title">贪吃蛇</h2>
+        <p class="ms-overlay-sub">BRICK GAME · 像素机内屏</p>
+        ${renderModeButtons()}
+        <p class="ms-best-line">经典最高 ${classicBest} · 异变最高 ${mutantBest}</p>
+        ${renderRules()}
+        <button class="ms-btn ms-btn--primary" id="mod-snake-start" type="button" data-ms-action="start">开始游戏</button>
+        <p class="ms-overlay-hint">↑↓←→ / WASD / 滑动转向 · S/P 暂停</p>
+      </div>
+    `;
+  }
+
+  function renderPausedOverlay() {
+    return `
+      <div class="ms-overlay-inner ms-overlay-inner--paused">
+        <p class="ms-overlay-kicker">PAUSED // SIMULATION_PAUSED</p>
+        <h2 class="ms-overlay-title">已暂停</h2>
+        <dl class="ms-overlay-stats">
+          <div><dt>SCORE</dt><dd>${formatScore(score)}</dd></div>
+          <div><dt>LENGTH</dt><dd>${formatLength(snake.length)}</dd></div>
+          <div><dt>SPEED</dt><dd>${formatSpeed()}</dd></div>
+          <div><dt>BEST</dt><dd>${formatScore(bestScore)}</dd></div>
+        </dl>
+        <div class="ms-overlay-actions ms-overlay-actions--stack">
+          <button class="ms-btn ms-btn--primary" id="mod-snake-resume" type="button" data-ms-action="resume">继续游戏</button>
+          <div class="ms-overlay-row">
+            <button class="ms-btn ms-btn--ghost ms-btn--small" id="mod-snake-restart" type="button" data-ms-action="restart">重新开始</button>
+            <button class="ms-btn ms-btn--ghost ms-btn--small" id="mod-snake-switch-mode" type="button" data-ms-action="switch-mode">切换模式</button>
+            <button class="ms-btn ms-btn--ghost ms-btn--small" id="mod-snake-idle" type="button" data-ms-action="idle">返回待机</button>
+          </div>
+        </div>
+        <p class="ms-overlay-hint">${renderRulesText()}</p>
+      </div>
+    `;
+  }
+
+  function renderRulesText() {
+    return mode === 'classic'
+      ? '经典规则 · 最高分独立 · 空格暂停'
+      : '异变规则 · 每 3 个核心触发特殊核心 · 最高分独立';
+  }
+
+  function renderConfirmOverlay() {
+    const isPower = confirmKind === 'power';
+    return `
+      <div class="ms-overlay-inner ms-overlay-inner--confirm">
+        <p class="ms-overlay-kicker">${isPower ? 'POWER_OFF // CONFIRM' : 'RESET // CONFIRM'}</p>
+        <h2 class="ms-overlay-title">${isPower ? '结束本局？' : '重新开始？'}</h2>
+        <p class="ms-overlay-copy">${isPower ? '本局进度将结束并返回待机，最高分已记录。' : '当前对局进度将清空，重新开始一局。'}</p>
+        <div class="ms-overlay-row ms-overlay-row--confirm">
+          <button class="ms-btn ms-btn--ghost" id="mod-snake-confirm-cancel" type="button" data-ms-action="cancel-confirm">继续本局</button>
+          <button class="ms-btn ms-btn--primary" id="mod-snake-confirm-ok" type="button" data-ms-action="${isPower ? 'power-confirm' : 'reset-confirm'}">${isPower ? '结束本局' : '重新开始'}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderModeConfirmOverlay() {
+    const target = normalizeMode(pendingMode);
+    return `
+      <div class="ms-overlay-inner ms-overlay-inner--confirm">
+        <p class="ms-overlay-kicker">MODE_SWITCH // CONFIRM</p>
+        <h2 class="ms-overlay-title" id="mod-snake-mode-dialog-title">切换至${MODE_LABELS[target]}模式？</h2>
+        <p class="ms-overlay-copy" id="mod-snake-mode-dialog-copy">当前对局进行中，切换后本局将结束并返回待机。${MODE_LABELS[mode]}模式的最高分不会被影响。</p>
+        <div class="ms-overlay-row ms-overlay-row--confirm">
+          <button class="ms-btn ms-btn--ghost" id="mod-snake-mode-cancel" type="button" data-ms-action="mode-cancel">继续本局</button>
+          <button class="ms-btn ms-btn--primary" id="mod-snake-mode-confirm" type="button" data-ms-action="mode-confirm">结束并切换</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOverOverlay() {
+    const result = lastResult || { reason: 'wall', isNewRecord: false };
+    const isWin = result.reason === 'win';
+    return `
+      <div class="ms-overlay-inner ms-overlay-inner--over" id="mod-snake-result">
+        <p class="ms-overlay-kicker" data-record="${result.isNewRecord}">${isWin ? 'GRID_COMPLETE // PERFECT_RUN' : result.isNewRecord ? 'NEW_PERSONAL_BEST // RUN_COMPLETE' : 'SIMULATION_ENDED // GAME_OVER'}</p>
+        <h2 class="ms-overlay-title" id="mod-snake-result-title">${isWin ? 'GRID CLEAR' : 'GAME OVER'}</h2>
+        <p class="ms-overlay-copy" id="mod-snake-result-reason">${getResultReason(result.reason)}</p>
+        <div class="ms-overlay-score">
+          <div>
+            <span class="ms-overlay-score-label">SCORE</span>
+            <strong class="ms-overlay-score-value" id="mod-snake-result-score">${formatScore(score)}</strong>
+          </div>
+          <div>
+            <span class="ms-overlay-score-label" id="mod-snake-result-best-label">${mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST'}</span>
+            <strong class="ms-overlay-score-value" id="mod-snake-result-best">${formatScore(bestScore)}</strong>
+          </div>
+        </div>
+        <dl class="ms-overlay-stats">
+          <div><dt>LENGTH</dt><dd id="mod-snake-result-length">${formatLength(snake.length)}</dd></div>
+          <div><dt>SPEED</dt><dd id="mod-snake-result-speed">${formatSpeed()}</dd></div>
+        </dl>
+        ${result.isNewRecord ? '<p class="ms-new-best">NEW BEST · 新纪录</p>' : ''}
+        <div class="ms-overlay-row ms-overlay-row--confirm">
+          <button class="ms-btn ms-btn--primary" id="mod-snake-retry" type="button" data-ms-action="retry">再来一局</button>
+          <button class="ms-btn ms-btn--ghost" id="mod-snake-back" type="button" data-ms-action="idle">返回待机</button>
+        </div>
+      </div>
+    `;
   }
 
   function renderHud(options = {}) {
@@ -1534,75 +1495,22 @@ export function mount(container) {
     elements.speed.textContent = formatSpeed();
 
     if (options.popScore) {
-      elements.score.classList.remove('mod-snake-score-pulse');
+      elements.score.classList.remove('ms-score-pop');
       void elements.score.offsetWidth;
-      elements.score.classList.add('mod-snake-score-pulse');
+      elements.score.classList.add('ms-score-pop');
     }
   }
 
-  function presentResult(reason, isNewRecord) {
-    elements.resultTitle.innerHTML = reason === 'win' ? 'GRID <span>CLEAR</span>' : 'GAME <span>OVER</span>';
-    elements.resultKicker.textContent =
-      reason === 'win'
-        ? 'GRID_COMPLETE // PERFECT_RUN'
-        : isNewRecord
-          ? 'NEW_PERSONAL_BEST // RUN_COMPLETE'
-          : 'SIMULATION_ENDED // SIGNAL_LOST';
-    elements.resultKicker.dataset.record = String(isNewRecord);
-    elements.resultReason.textContent = getResultReason(reason);
-    elements.resultScore.textContent = formatScore(score);
-    elements.resultBest.textContent = formatScore(bestScore);
-    elements.resultLength.textContent = formatLength(snake.length);
-    elements.resultSpeed.textContent = formatSpeed();
-  }
-
   function getResultReason(reason) {
-    if (reason === 'self') return '信号中断：头部与自己的身体发生了碰撞。';
-    if (reason === 'win') return '完美运行：霓虹蛇占满了整张网格，没有留下任何空格。';
-    return '信号中断：霓虹蛇撞上了网格边界。';
+    if (reason === 'self') return '咬到了自己：蛇头撞上了身体。';
+    if (reason === 'win') return '完美通关：贪吃蛇占满了整张网格。';
+    return '撞上了边界：蛇头越出了 20×20 网格。';
   }
 
   function getGameOverAnnouncement(reason) {
     if (reason === 'win') return `完美通关。最终得分 ${score} 分，长度 ${snake.length}。`;
     const reasonText = reason === 'self' ? '咬到了自己' : '撞上了边界';
     return `游戏结束。${reasonText}，最终得分 ${score} 分。`;
-  }
-
-  function openResultDialog() {
-    if (disposed || state !== 'over') return;
-
-    if (typeof elements.dialog.showModal === 'function') {
-      if (!elements.dialog.open) elements.dialog.showModal();
-    } else {
-      elements.dialog.setAttribute('open', '');
-    }
-
-    later(() => elements.resultRetry.focus({ preventScroll: true }), 30);
-  }
-
-  function closeResultDialog() {
-    if (typeof elements.dialog.close === 'function' && elements.dialog.open) {
-      elements.dialog.close();
-      return;
-    }
-
-    if (elements.dialog.hasAttribute('open')) {
-      elements.dialog.removeAttribute('open');
-      handleResultClosed();
-    }
-  }
-
-  function handleResultClosed() {
-    if (disposed || state !== 'over') return;
-    resetToIdle({ announce: true });
-    later(() => {
-      if (state === 'idle') elements.startButton.focus({ preventScroll: true });
-    }, 30);
-  }
-
-  function clearResultState() {
-    elements.resultKicker.dataset.record = 'false';
-    elements.resultTitle.innerHTML = 'GAME <span>OVER</span>';
   }
 
   function announce(message) {
@@ -1633,21 +1541,46 @@ export function mount(container) {
 
   function updateModeUI() {
     const nextMode = normalizeMode(mode);
-    const modeChanged = elements.root.dataset.mode !== nextMode;
     elements.root.dataset.mode = nextMode;
-    elements.modeButtons.forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    });
-    modeIndicator.move(modeChanged);
-    if (elements.resultBestLabel) {
-      elements.resultBestLabel.textContent = mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST';
-    }
+    elements.shell.dataset.brickMode = nextMode === 'mutant' ? 'overclock' : 'classic';
+    elements.shell.dataset.brickTheme = nextMode === 'mutant' ? 'snake-mutant' : 'snake-classic';
+    elements.lcd.dataset.msMode = nextMode === 'mutant' ? 'overclock' : 'classic';
+    if (elements.modeBadge) elements.modeBadge.textContent = MODE_LABELS[nextMode];
     syncMutantStatus(true);
+  }
+
+  function openConfirm(kind) {
+    if (disposed || confirmKind) return;
+    const wasRunning = state === 'running';
+    if (wasRunning) {
+      pauseGame(false);
+    } else if (state !== 'paused') {
+      return;
+    }
+    resumeAfterConfirm = wasRunning;
+    confirmKind = kind;
+    updateUI();
+  }
+
+  function cancelConfirm() {
+    if (!confirmKind) return;
+    if (confirmKind === 'mode') {
+      cancelModeSwitch();
+      return;
+    }
+    const shouldResume = resumeAfterConfirm;
+    confirmKind = null;
+    resumeAfterConfirm = false;
+    if (shouldResume && state === 'paused') {
+      resumeGame();
+    } else {
+      updateUI();
+    }
   }
 
   function requestModeSwitch(nextMode) {
     const target = normalizeMode(nextMode);
-    if (disposed || target === mode) return;
+    if (disposed || target === mode || confirmKind) return;
 
     if (state !== 'running' && state !== 'paused') {
       applyMode(target);
@@ -1656,19 +1589,9 @@ export function mount(container) {
     }
 
     pendingMode = target;
-    resumeAfterModeCancel = state === 'running';
-    if (state === 'running') pauseGame(false);
-
-    elements.modeDialogTitle.textContent = `切换至${MODE_LABELS[target]}模式？`;
-    elements.modeDialogCopy.textContent =
-      `当前对局进行中，切换后本局将结束并返回待机。${MODE_LABELS[mode]}模式的最高分不会被影响。`;
-
-    if (typeof elements.modeDialog.showModal === 'function') {
-      if (!elements.modeDialog.open) elements.modeDialog.showModal();
-    } else {
-      elements.modeDialog.setAttribute('open', '');
-    }
-    later(() => elements.modeDialogCancel.focus({ preventScroll: true }), 30);
+    openConfirm('mode');
+    // 从暂停层进入模式确认时，“继续本局”直接恢复对局。
+    if (confirmKind === 'mode' && state === 'paused') resumeAfterConfirm = true;
   }
 
   function applyMode(nextMode) {
@@ -1676,57 +1599,52 @@ export function mount(container) {
     mode = normalizeMode(nextMode);
     writeJSON(MODE_KEY, mode);
     bestScore = bestByMode[mode];
-    if (elements.resultBestLabel) {
-      elements.resultBestLabel.textContent = mode === 'mutant' ? 'MUTANT_BEST' : 'PERSONAL_BEST';
-    }
     resetToIdle();
     updateModeUI();
     renderHud();
     syncMutantStatus(true);
-    fitBoardToViewport();
+    scheduleCanvasResize();
   }
 
-  function closeModeDialog() {
-    if (typeof elements.modeDialog.close === 'function' && elements.modeDialog.open) {
-      elements.modeDialog.close();
-      return;
-    }
-    if (elements.modeDialog.hasAttribute('open')) {
-      elements.modeDialog.removeAttribute('open');
-      handleModeDialogClosed();
+  function cancelModeSwitch() {
+    const shouldResume = resumeAfterConfirm;
+    confirmKind = null;
+    pendingMode = null;
+    resumeAfterConfirm = false;
+    if (shouldResume && state === 'paused') {
+      resumeGame();
+    } else {
+      updateUI();
     }
   }
 
   function confirmModeSwitch() {
     const next = pendingMode;
+    confirmKind = null;
     pendingMode = null;
-    resumeAfterModeCancel = false;
-    closeModeDialog();
-    if (!next) return;
+    resumeAfterConfirm = false;
+    if (!next) {
+      updateUI();
+      return;
+    }
 
     applyMode(next);
     announce(`已切换至${MODE_LABELS[next]}模式。`);
     later(() => {
       if (disposed) return;
-      const activeButton = elements.modeButtons.find((button) => button.dataset.mode === next);
+      const activeButton = elements.overlay.querySelector(`.mod-snake-mode-button[data-mode="${next}"]`);
       activeButton?.focus({ preventScroll: true });
     }, 30);
-  }
-
-  function handleModeDialogClosed() {
-    if (disposed || !pendingMode) return;
-    pendingMode = null;
-    if (resumeAfterModeCancel && state === 'paused') resumeGame();
-    resumeAfterModeCancel = false;
   }
 
   function syncMutantStatus(force = false) {
     if (!elements.modeStatus) return;
 
+    const isMutant = mode === 'mutant';
     const specialKind = food && food.kind !== 'normal' ? food.kind : '';
-    const nextCombo = mode === 'mutant' && combo > 0 ? String(combo) : '';
-    const nextSpecial = mode === 'mutant' ? specialKind : '';
-    const nextEffect = mode === 'mutant'
+    const nextCombo = isMutant && combo > 0 ? String(combo) : '';
+    const nextSpecial = isMutant ? specialKind : '';
+    const nextEffect = isMutant
       ? [
           slowRemaining > 0 ? 'slow' : '',
           overdriveRemaining > 0 ? 'overdrive' : ''
@@ -1737,7 +1655,7 @@ export function mount(container) {
     if (elements.root.dataset.effect !== nextEffect) elements.root.dataset.effect = nextEffect;
 
     let text;
-    if (mode === 'classic') {
+    if (!isMutant) {
       text = '经典规则 · 最高分独立';
     } else if (state === 'idle') {
       text = '每 3 个核心\u200b触发特殊核心';
@@ -1752,8 +1670,50 @@ export function mount(container) {
       text = parts.length ? parts.join(' · ') : '等待连击';
     }
 
-    if (!force && elements.modeStatus.textContent === text) return;
-    elements.modeStatus.textContent = text;
+    if (force || elements.modeStatus.textContent !== text) {
+      elements.modeStatus.textContent = text;
+    }
+
+    const running = state === 'running';
+    const comboActive = isMutant && running && combo > 0;
+    if (elements.comboMeter) {
+      elements.comboMeter.hidden = !comboActive;
+      if (comboActive) {
+        const remaining = Math.max(0, COMBO_WINDOW_MS - (runElapsed - lastEatAt));
+        elements.comboFill.style.width = `${Math.round((remaining / COMBO_WINDOW_MS) * 100)}%`;
+        elements.comboMeter.title = `连击倒计时 ${(remaining / 1000).toFixed(1)}s`;
+      }
+    }
+
+    if (elements.effectMeter) {
+      let effectKind = '';
+      let effectRemaining = 0;
+      let effectTotal = 1;
+      if (isMutant && running && slowRemaining > 0) {
+        effectKind = 'slow';
+        effectRemaining = slowRemaining;
+        effectTotal = SLOW_MS;
+      } else if (isMutant && running && overdriveRemaining > 0) {
+        effectKind = 'overdrive';
+        effectRemaining = overdriveRemaining;
+        effectTotal = OVERDRIVE_MS;
+      } else if (isMutant && running && specialKind) {
+        effectKind = specialKind;
+        effectRemaining = specialRemaining;
+        effectTotal = SPECIAL_LIFETIME_MS;
+      }
+      elements.effectMeter.hidden = !effectKind;
+      elements.effectMeter.dataset.kind = effectKind;
+      if (effectKind) {
+        elements.effectFill.style.width = `${Math.round((effectRemaining / effectTotal) * 100)}%`;
+        elements.effectMeter.title =
+          effectKind === 'slow'
+            ? `缓速剩余 ${(effectRemaining / 1000).toFixed(1)}s`
+            : effectKind === 'overdrive'
+              ? `过载剩余 ${(effectRemaining / 1000).toFixed(1)}s`
+              : `${FOOD_LABELS[effectKind]}剩余 ${(effectRemaining / 1000).toFixed(1)}s`;
+      }
+    }
   }
 
   function spawnFood(kind = 'normal') {
@@ -1801,13 +1761,13 @@ export function mount(container) {
     timers.forEach((timer) => window.clearTimeout(timer));
     timers.clear();
 
-    if (elements.dialog.open) {
-      elements.dialog.close();
-    }
-    if (elements.modeDialog.open) {
-      elements.modeDialog.close();
-    }
     pendingMode = null;
+    confirmKind = null;
+    resumeAfterConfirm = false;
+    if (elements.overlay) elements.overlay.innerHTML = '';
+    if (window.__snakeDebug === debug) {
+      try { delete window.__snakeDebug; } catch (error) { window.__snakeDebug = undefined; }
+    }
     audio.dispose();
   }
 

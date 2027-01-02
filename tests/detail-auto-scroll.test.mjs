@@ -101,6 +101,13 @@ try {
 
   /* ---------- 2. 390 游戏详情下拉切换全部游戏 ---------- */
   await t.goto('game/snake', 650);
+  await waitFor(`(() => {
+    const r = document.querySelector('.mod-snake-root');
+    if (!r) return false;
+    const top = r.getBoundingClientRect().top;
+    const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
+    return top >= header - 1 && top <= header + 16;
+  })()`, 2500, 80);
   const initialSnake = await measure('.mod-snake-root');
   check('390 直达 snake：自动定位到棋盘区', aligned(initialSnake), JSON.stringify(initialSnake));
   for (let index = 1; index < GAME_TARGETS.length; index += 1) {
@@ -112,7 +119,7 @@ try {
   /* ---------- 3. 对局中下拉切换（确认放弃后）也自动定位 ---------- */
   await t.goto('game/snake', 650);
   await js(`document.querySelector('#mod-snake-start').click(); true`);
-  await waitFor(`document.querySelector('.mod-snake-status-label')?.textContent.includes('运行中')`, 4000);
+  await waitFor(`document.querySelector('.mod-snake-root')?.dataset.state === 'running'`, 4000);
   await sleep(160);
   const playing = await openFromDropdown('number-merge', '.mod-number-merge-root', 1, true);
   check('390 对局中下拉切换并确认：新游戏自动定位到棋盘区', playing.hash === '#game/number-merge' && aligned(playing), JSON.stringify(playing));

@@ -1,3405 +1,587 @@
-/* ==========================================================================
-   Module: snake
-   Every selector and custom property in this file is scoped to .mod-snake-*.
-   ========================================================================== */
+/* 贪吃蛇 SNAKE — 共享砖块游戏机外壳（shared/brick-handheld.css）+ LCD 内部 */
 
 .mod-snake-root {
-  --mod-snake-cyan: #64e7ff;
-  --mod-snake-violet: #a78bfa;
-  --mod-snake-magenta: #ff72cd;
-  --mod-snake-text: #eef6ff;
-  --mod-snake-soft: #b4c2d8;
-  --mod-snake-muted: #8493aa;
-  --mod-snake-line: rgba(154, 199, 255, 0.13);
-  --mod-snake-panel: rgba(9, 14, 25, 0.72);
-  --mod-snake-font-ui: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mod-snake-font-mono: "Cascadia Code", "SFMono-Regular", "Consolas",
-    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace;
-  color: var(--mod-snake-text);
-  font-family: var(--mod-snake-font-ui);
-}
-
-.mod-snake-layout {
-  display: grid;
-  grid-template-columns: minmax(0, var(--mod-snake-board-width, 1fr)) 304px;
-  gap: 16px;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  height: calc(100svh - 80px);
+  min-height: 430px;
+  margin: 0 auto;
+  padding: 4px 6px 8px;
+  display: flex;
+  align-items: stretch;
   justify-content: center;
-  align-items: start;
+  overflow: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+@supports not (height: 100svh) {
+  .mod-snake-root { height: calc(100vh - 80px); }
+}
+.mod-snake-root *,
+.mod-snake-root *::before,
+.mod-snake-root *::after { box-sizing: border-box; }
+.mod-snake-root [hidden] { display: none !important; }
+
+/* ---------------- 异变模式机壳换肤 ---------------- */
+.mod-snake-root .brick-shell[data-brick-theme="snake-mutant"] {
+  --brick-body-hi: #9CFFE4;
+  --brick-body-main: #18D6B0;
+  --brick-body-mid: #12B898;
+  --brick-body-low: #0B927A;
+  --brick-body-edge: #087060;
+  --brick-body-lip: #054A40;
+  --brick-hinge: #06564A;
+  --brick-ink: #042A26;
+  --brick-screen-slot: #02060C;
+  --brick-deco-color: #042A26;
+  --brick-deco-opacity: 0.82;
+  --brick-deco-size: 22px 22px;
+  --brick-deco-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='miter'%3E%3Cpath d='M13 2 22 8v10l-9 6-9-6V8z'/%3E%3Cpath d='M13 7.5 17.5 10.5v5L13 18.5 8.5 15.5v-5z'/%3E%3Ccircle cx='13' cy='13' r='1.8' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --brick-key-fn-hi: #9BF5DF;
+  --brick-key-fn-main: #2FC7A6;
+  --brick-key-fn-low: #159A83;
+  --brick-key-fn-deep: #0C7464;
+  --brick-key-fn-edge: #07574A;
+  --brick-key-fn-lip: #043D34;
+  --brick-key-fn-ink: #021F1B;
+  --brick-key-round-hi: #D9FFE0;
+  --brick-key-round-main: #5CF2B8;
+  --brick-key-round-low: #22C896;
+  --brick-key-round-deep: #129B77;
+  --brick-key-round-edge: #0A6B55;
+  --brick-key-round-lip: #06483A;
+  --brick-key-round-ink: #032019;
+  --brick-key-big-hi: #FFC2D9;
+  --brick-key-big-main: #FF5B8A;
+  --brick-key-big-low: #F0326B;
+  --brick-key-big-deep: #C21A4F;
+  --brick-key-big-edge: #8E1038;
+  --brick-key-big-lip: #6E0B2B;
+  --brick-key-big-ink: #3A0614;
 }
 
-.mod-snake-board {
-  min-width: 0;
-  padding: 18px;
-  background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.035), transparent 38%),
-    linear-gradient(180deg, rgba(14, 21, 36, 0.88), rgba(7, 11, 20, 0.92));
-  border: 1px solid var(--mod-snake-line);
-  border-radius: 24px;
-  box-shadow:
-    0 26px 68px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
-}
-
-.mod-snake-board-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 2px 2px 15px;
-}
-
-.mod-snake-ident {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
-}
-
-.mod-snake-ident-icon {
-  display: grid;
-  flex: 0 0 auto;
-  width: 41px;
-  height: 41px;
-  color: var(--mod-snake-cyan);
-  background:
-    radial-gradient(circle at 30% 20%, rgba(100, 231, 255, 0.16), transparent 65%),
-    rgba(4, 9, 16, 0.7);
-  border: 1px solid rgba(100, 231, 255, 0.23);
-  border-radius: 12px;
-  box-shadow: 0 0 25px rgba(100, 231, 255, 0.055);
-  place-items: center;
-}
-
-.mod-snake-ident-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.mod-snake-ident-copy {
-  min-width: 0;
-}
-
-.mod-snake-code {
-  margin: 0 0 3px;
-  overflow: hidden;
-  color: #68798f;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.4688rem;
-  letter-spacing: 0.11em;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mod-snake-name {
-  margin: 0;
-  color: #d9e8f6;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
-}
-
-.mod-snake-status {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-  min-height: 27px;
-  padding: 4px 9px;
-  color: var(--mod-snake-muted);
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--mod-snake-line);
-  border-radius: 999px;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  transition: color var(--motion-standard) var(--ease-standard), background var(--motion-standard) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard);
-}
-
-.mod-snake-status-dot {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-}
-
-.mod-snake-status[data-state="idle"] {
-  color: #94a4b9;
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.mod-snake-status[data-state="running"] {
-  color: var(--mod-snake-cyan);
-  background: rgba(100, 231, 255, 0.055);
-  border-color: rgba(100, 231, 255, 0.21);
-}
-
-.mod-snake-status[data-state="running"] .mod-snake-status-dot {
-  animation: mod-snake-pulse 1.8s ease-out infinite;
-}
-
-.mod-snake-status[data-state="paused"] {
-  color: #eac076;
-  background: rgba(234, 192, 118, 0.055);
-  border-color: rgba(234, 192, 118, 0.2);
-}
-
-.mod-snake-status[data-state="over"] {
-  color: #ff668f;
-  background: rgba(255, 102, 143, 0.06);
-  border-color: rgba(255, 102, 143, 0.2);
-}
-
-.mod-snake-scores {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
-  padding: 0;
-  margin: 0 0 10px;
-  background: rgba(3, 7, 13, 0.58);
-  border: 1px solid rgba(154, 199, 255, 0.1);
-  border-radius: 14px;
-}
-
-.mod-snake-modebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 36px;
-  padding: 4px 5px;
-  margin: 0 0 10px;
-  border: 1px solid rgba(154, 199, 255, 0.11);
-  border-radius: 12px;
-  background: rgba(3, 7, 13, 0.5);
-}
-
-.mod-snake-mode-switch {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 3px;
-  padding: 2px;
-  border: 1px solid rgba(154, 199, 255, 0.1);
-  border-radius: 9px;
-  background: rgba(3, 7, 14, 0.72);
-}
-
-.mod-snake-mode-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  width: var(--mode-indicator-w, 0px);
-  height: var(--mode-indicator-h, 0px);
-  overflow: hidden;
-  border: 1px solid rgba(100, 231, 255, 0.5);
-  border-radius: 7px;
-  background: linear-gradient(135deg, #d9fcff, var(--mod-snake-cyan, #64e7ff));
-  box-shadow: 0 0 14px rgba(100, 231, 255, 0.17);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(var(--mode-indicator-x, 0px), var(--mode-indicator-y, 0px), 0);
-  transition: transform var(--motion-indicator) var(--ease-standard), width var(--motion-indicator) var(--ease-standard), height var(--motion-indicator) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard), opacity var(--motion-standard) var(--ease-standard);
-  will-change: transform;
-}
-
-.mod-snake-mode-indicator::before {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, #ffd6f7, #ff72cd 56%, #ffd166);
-  content: "";
-  opacity: 0;
-  transition: opacity var(--motion-standard) var(--ease-standard);
-}
-
-.mod-snake-mode-indicator.is-ready {
-  opacity: 1;
-}
-
-.mod-snake-mode-indicator.is-instant {
-  transition: none;
-}
-
-.mod-snake-root[data-mode="mutant"] .mod-snake-mode-indicator {
-  border-color: rgba(255, 114, 205, 0.55);
-  box-shadow: 0 0 16px rgba(255, 114, 205, 0.2);
-}
-
-.mod-snake-root[data-mode="mutant"] .mod-snake-mode-indicator::before {
-  opacity: 1;
-}
-
-.mod-snake-mode-button {
-  position: relative;
-  z-index: 1;
-  min-height: 26px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  appearance: none;
-  color: #7f8fa5;
-  background: transparent;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), box-shadow var(--motion-fast) var(--ease-fast);
-}
-
-.mod-snake-mode-button[aria-pressed="true"] {
-  color: #04131c;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.mod-snake-root[data-mode="mutant"] .mod-snake-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #1d0a1a;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.mod-snake-mode-button:focus-visible {
-  outline: 2px solid var(--mod-snake-cyan, #64e7ff);
-  outline-offset: 2px;
-}
-
-.mod-snake-mode-status {
-  min-width: 0;
-  overflow: hidden;
-  color: #8ea0b6;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mod-snake-root[data-mode="mutant"] .mod-snake-mode-status {
-  color: #ffc4ec;
-}
-
-.mod-snake-root[data-mode="classic"] .mod-snake-mission--mutant {
-  display: none;
-}
-
-.mod-snake-mission--mutant .mod-snake-mission-index {
-  color: #ff8ed7;
-  background: rgba(255, 114, 205, 0.06);
-  border-color: rgba(255, 114, 205, 0.2);
-}
-
-.mod-snake-score {
-  min-width: 0;
-  padding: 10px 14px;
-}
-
-.mod-snake-score + .mod-snake-score {
-  border-left: 1px solid rgba(255, 255, 255, 0.055);
-}
-
-.mod-snake-score-label {
-  color: #67778d;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.4375rem;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-}
-
-.mod-snake-score-cell {
-  margin: 2px 0 0;
-  overflow: hidden;
-  font-family: var(--mod-snake-font-mono);
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-  letter-spacing: 0.015em;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mod-snake-score--primary .mod-snake-score-cell {
-  color: #e5fbff;
-  text-shadow: 0 0 18px rgba(100, 231, 255, 0.17);
-}
-
-.mod-snake-score--best .mod-snake-score-cell {
-  color: #e2dbff;
-}
-
-.mod-snake-score-value.mod-snake-score-pulse {
-  display: inline-block;
-  animation: mod-snake-score-pop 300ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.mod-snake-stage {
-  position: relative;
-  width: var(--mod-snake-stage-size, auto);
-  max-width: 100%;
-  margin-inline: auto;
-  overflow: hidden;
-  background: #04070e;
-  border: 1px solid rgba(100, 231, 255, 0.17);
-  border-radius: 17px;
-  box-shadow:
-    inset 0 0 60px rgba(108, 141, 255, 0.07),
-    0 0 0 1px rgba(0, 0, 0, 0.2);
-}
-
-.mod-snake-stage::before,
-.mod-snake-stage::after {
-  position: absolute;
-  z-index: 3;
-  width: 20px;
-  height: 20px;
-  border-color: rgba(100, 231, 255, 0.55);
-  border-style: solid;
-  content: "";
-  pointer-events: none;
-}
-
-.mod-snake-stage::before {
-  top: 8px;
-  left: 8px;
-  border-width: 1px 0 0 1px;
-  border-radius: 3px 0 0;
-}
-
-.mod-snake-stage::after {
-  right: 8px;
-  bottom: 8px;
-  border-width: 0 1px 1px 0;
-  border-radius: 0 0 3px;
-}
-
-.mod-snake-canvas-wrap {
+/* ---------------- LCD 内屏 ---------------- */
+.ms-lcd {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 3px;
+  padding: 4px 4px 4px;
   overflow: hidden;
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(29, 70, 132, 0.13), transparent 66%),
-    linear-gradient(rgba(100, 231, 255, 0.047) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(100, 231, 255, 0.047) 1px, transparent 1px);
-  background-size:
-    auto,
-    calc(100% / 20) calc(100% / 20),
-    calc(100% / 20) calc(100% / 20);
+  font-family: var(--brick-mono);
+  line-height: 1;
+  transition: background-color 160ms linear, color 160ms linear;
 }
-
-.mod-snake-canvas-wrap::after {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    radial-gradient(ellipse at center, transparent 45%, rgba(1, 4, 9, 0.42) 100%),
-    linear-gradient(180deg, rgba(4, 8, 15, 0.18), transparent 16%, transparent 84%, rgba(4, 8, 15, 0.24));
+.ms-lcd[data-ms-mode="classic"] {
+  background: #B7C2A6;
+  color: #1A241B;
+}
+.ms-lcd[data-ms-mode="classic"]::before {
   content: "";
-  pointer-events: none;
-}
-
-.mod-snake-canvas {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(26, 36, 27, 0.12) 1px, transparent 1.1px);
+  background-size: 4px 4px;
+  opacity: 0.65;
+  z-index: 0;
+}
+.ms-lcd[data-ms-mode="overclock"] {
+  color: #E6FFFB;
+  background:
+    radial-gradient(120% 75% at 50% 0%, rgba(74, 36, 120, 0.42) 0%, transparent 56%),
+    radial-gradient(100% 70% at 50% 100%, rgba(0, 245, 212, 0.14) 0%, transparent 60%),
+    #050A14;
+  box-shadow: inset 0 0 26px rgba(0, 245, 212, 0.13), inset 0 0 0 1px rgba(168, 85, 247, 0.38);
+}
+.ms-lcd[data-ms-mode="overclock"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(230, 255, 251, 0.055) 0 1px, transparent 1px 3px);
+  opacity: 0.75;
+}
+.ms-lcd.has-overlay::before { opacity: 0.34; }
+.ms-lcd.has-overlay .ms-hud,
+.ms-lcd.has-overlay .ms-stage,
+.ms-lcd.has-overlay .ms-status { visibility: hidden; }
+
+/* ---------------- HUD ---------------- */
+.ms-hud {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 2px 2px 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  border-bottom: 2px solid currentColor;
+}
+.ms-hud-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ms-hud-item dt {
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.74;
+  white-space: nowrap;
+}
+.ms-hud-item dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ms-hud-item:last-child dd { font-size: 12px; }
+.ms-lcd[data-ms-mode="overclock"] .ms-hud-item--primary dd {
+  color: #FFCC33;
+  text-shadow: 0 0 7px rgba(255, 204, 51, 0.45);
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-hud-item--best dd {
+  color: #00F5D4;
+  text-shadow: 0 0 7px rgba(0, 245, 212, 0.4);
+}
+.ms-score-pop { animation: ms-score-pop 220ms steps(2) 1; }
+
+/* ---------------- 棋盘舞台：外侧斜纹死区 + 实底棋盘 ---------------- */
+.ms-stage {
+  position: relative;
   z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ms-lcd[data-ms-mode="classic"] .ms-stage {
+  background:
+    repeating-linear-gradient(135deg, rgba(26, 36, 27, 0.08) 0 2px, transparent 2px 7px),
+    #AAB69A;
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-stage {
+  background:
+    repeating-linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0 2px, transparent 2px 8px),
+    #02060C;
+}
+.ms-canvas-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 1px;
+}
+.ms-lcd[data-ms-mode="classic"] .ms-canvas-wrap {
+  background-color: #B7C2A6;
+  background-image: radial-gradient(rgba(26, 36, 27, 0.12) 1px, transparent 1.1px);
+  background-size: 4px 4px;
+  box-shadow: 0 0 0 1px rgba(26, 36, 27, 0.55), 0 0 10px rgba(26, 36, 27, 0.18);
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-canvas-wrap {
+  background:
+    radial-gradient(120% 75% at 50% 0%, rgba(74, 36, 120, 0.42) 0%, transparent 56%),
+    radial-gradient(100% 70% at 50% 100%, rgba(0, 245, 212, 0.14) 0%, transparent 60%),
+    #050A14;
+  box-shadow: 0 0 0 1px rgba(0, 245, 212, 0.3), 0 0 12px rgba(0, 245, 212, 0.15);
+}
+.ms-canvas {
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
-  outline: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-.mod-snake-canvas:focus-visible {
-  outline: 2px solid var(--mod-snake-cyan);
-  outline-offset: -3px;
+/* ---------------- 底部状态条 ---------------- */
+.ms-status {
+  position: relative;
+  z-index: 2;
+  min-height: 16px;
+  padding: 2px 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid currentColor;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
 }
+.ms-badge {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  border: 1px solid currentColor;
+  font-size: 6.5px;
+  letter-spacing: 0.08em;
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-badge {
+  background: #00F5D4;
+  border-color: #00F5D4;
+  color: #050A14;
+}
+.ms-mode-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.88;
+}
+.ms-meter {
+  flex: 0 0 28px;
+  height: 4px;
+  border: 1px solid currentColor;
+  display: block;
+  overflow: hidden;
+}
+.ms-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: currentColor;
+  transition: width 100ms linear;
+}
+.ms-meter--combo i { background: #7DFF9B; }
+.ms-meter--effect i { background: #FF3366; }
+.ms-meter--effect[data-kind="slow"] i { background: #7DFF9B; }
+.ms-meter--effect[data-kind="pulse"] i { background: #7DFF9B; }
+.ms-meter--effect[data-kind="risk"],
+.ms-meter--effect[data-kind="overdrive"] i { background: #FF3366; }
 
-.mod-snake-overlay {
+/* ---------------- LCD 弹层 ---------------- */
+.ms-overlay {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  text-align: center;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.ms-overlay::-webkit-scrollbar { display: none; }
+.ms-overlay-inner {
+  width: 100%;
+  max-width: 260px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.15;
+}
+.ms-overlay-kicker {
+  margin: 0;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  opacity: 0.72;
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-overlay-kicker { color: #00F5D4; opacity: 0.95; }
+.ms-overlay-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-shadow: 2px 2px 0 rgba(26, 36, 27, 0.16);
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-overlay-title {
+  color: #FFF27A;
+  text-shadow: 2px 0 0 rgba(255, 51, 102, 0.65), -2px 0 0 rgba(0, 245, 212, 0.75);
+}
+.ms-overlay-sub {
+  margin: 0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
+.ms-overlay-copy {
+  margin: 0;
+  max-width: 210px;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  opacity: 0.86;
+}
+.ms-overlay-hint {
+  margin: 0;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1.3;
+  opacity: 0.68;
+}
+.ms-rules {
+  margin: 0;
+  max-width: 224px;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1.35;
+  opacity: 0.82;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ms-best-line {
+  margin: 0;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.3;
+  opacity: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 模式分段按钮 */
+.ms-mode-switch {
+  display: flex;
+  gap: 5px;
+  width: min(222px, 100%);
+  justify-content: center;
+}
+.ms-mode-button {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--brick-mono);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  text-align: center;
-  background:
-    radial-gradient(
-      ellipse 55% 48% at center,
-      rgba(4, 10, 19, 0.82) 0%,
-      rgba(4, 10, 19, 0.58) 58%,
-      rgba(3, 6, 12, 0.24) 100%
-    ),
-    linear-gradient(180deg, rgba(3, 6, 12, 0.32), transparent 25%, transparent 72%, rgba(3, 6, 12, 0.42));
-  animation: mod-snake-overlay-in 260ms ease both;
-}
-
-.mod-snake-overlay-code {
-  margin: 0 0 11px;
-  color: var(--mod-snake-cyan);
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.17em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.mod-snake-overlay-title {
-  margin: 0;
-  color: #f0faff;
-  font-size: clamp(1.35rem, 3vw, 1.8rem);
-  font-weight: 720;
-  letter-spacing: -0.035em;
-  line-height: 1.3;
-}
-
-.mod-snake-overlay-copy {
-  max-width: 31ch;
-  margin: 9px 0 20px;
-  color: #8c9cb2;
-  font-size: 0.7188rem;
-  line-height: 1.75;
-}
-
-.mod-snake-pause-glyph {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 17px;
-}
-
-.mod-snake-pause-glyph span {
-  width: 6px;
-  height: 27px;
-  background: linear-gradient(180deg, var(--mod-snake-cyan), #738cff);
-  border-radius: 2px;
-  box-shadow: 0 0 20px rgba(100, 231, 255, 0.3);
-}
-
-.mod-snake-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 18px;
-  color: var(--mod-snake-text);
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(154, 199, 255, 0.22);
-  border-radius: 12px;
-  font-family: var(--mod-snake-font-ui);
-  font-size: 0.75rem;
-  font-weight: 650;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: transform var(--motion-standard) var(--ease-standard), border-color var(--motion-standard) var(--ease-standard), background var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard);
-}
-
-.mod-snake-button:not(:disabled) {
-  cursor: pointer;
-}
-
-.mod-snake-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.mod-snake-button:focus-visible {
-  outline: 2px solid var(--mod-snake-cyan);
-  outline-offset: 3px;
-}
-
-.mod-snake-button--primary {
-  color: #031018;
-  background: linear-gradient(118deg, #c9fbff 0%, #73eaff 38%, #8aa9ff 100%);
-  border-color: rgba(206, 250, 255, 0.72);
-  box-shadow:
-    0 10px 32px rgba(100, 231, 255, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  font-weight: 750;
-}
-
-.mod-snake-button--ghost {
-  color: #a8b7ca;
-  background: rgba(255, 255, 255, 0.025);
-  border-color: var(--mod-snake-line);
-}
-
-.mod-snake-button--compact {
-  min-height: 38px;
-  padding: 0 13px;
-  border-radius: 9px;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-}
-
-.mod-snake-button-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.mod-snake-overlay .mod-snake-button {
-  min-height: 43px;
-}
-
-.mod-snake-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 13px 2px 0;
-}
-
-.mod-snake-hints {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px 12px;
-  min-width: 0;
-  color: #738298;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.02em;
-  line-height: 1.6;
-}
-
-.mod-snake-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.mod-snake-key {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  color: #a0b1c6;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  line-height: 1;
-  place-items: center;
-}
-
-.mod-snake-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-}
-
-.mod-snake-aside {
-  display: grid;
-  gap: 15px;
-  min-width: 0;
-}
-
-.mod-snake-panel {
-  padding: 18px;
-  background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.035), transparent 38%),
-    linear-gradient(180deg, rgba(14, 21, 36, 0.86), rgba(7, 11, 20, 0.9));
-  border: 1px solid var(--mod-snake-line);
-  border-radius: 20px;
-  box-shadow:
-    0 22px 55px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
-
-.mod-snake-panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 11px;
-  margin-bottom: 15px;
-}
-
-.mod-snake-panel-title {
-  margin: 0;
-  color: #c9d7e9;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5312rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-}
-
-.mod-snake-panel-note {
-  color: #68798e;
-  font-size: 0.5625rem;
-}
-
-.mod-snake-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 52px);
-  gap: 7px;
-  justify-content: center;
-  margin: 16px auto 14px;
-}
-
-.mod-snake-dpad-button {
-  display: grid;
-  width: 52px;
-  height: 52px;
-  color: #a3b7ce;
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.045), transparent),
-    rgba(4, 9, 16, 0.55);
-  border: 1px solid rgba(154, 199, 255, 0.14);
-  border-radius: 13px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  place-items: center;
+  gap: 2px;
+  line-height: 1.1;
   touch-action: manipulation;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast), transform var(--motion-press) var(--ease-fast);
 }
-
-.mod-snake-dpad-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.38;
+.ms-mode-button-sub { font-size: 7px; font-weight: 700; opacity: 0.74; }
+.ms-lcd[data-ms-mode="classic"] .ms-mode-button[aria-pressed="true"] {
+  background: #1A241B;
+  border-color: #1A241B;
+  color: #B7C2A6;
 }
-
-.mod-snake-dpad-button svg {
-  width: 18px;
-  height: 18px;
+.ms-lcd[data-ms-mode="overclock"] .ms-mode-button[aria-pressed="true"] {
+  background: #00F5D4;
+  border-color: #00F5D4;
+  color: #050A14;
 }
+.ms-lcd[data-ms-mode="overclock"] .ms-mode-button[aria-pressed="true"] .ms-mode-button-sub { opacity: 0.78; }
 
-.mod-snake-dpad-button:focus-visible {
-  outline: 2px solid var(--mod-snake-cyan);
-  outline-offset: 3px;
-}
-
-.mod-snake-dpad-button:active,
-.mod-snake-dpad-button.mod-snake-pressed {
-  color: #031018;
-  background: linear-gradient(135deg, #baf8ff, var(--mod-snake-cyan));
-  border-color: rgba(100, 231, 255, 0.5);
-  transform: scale(0.94);
-}
-
-.mod-snake-dpad-up {
-  grid-area: 1 / 2;
-}
-
-.mod-snake-dpad-left {
-  grid-area: 2 / 1;
-}
-
-.mod-snake-dpad-core {
-  position: relative;
-  display: grid;
-  grid-area: 2 / 2;
-  border: 1px solid rgba(154, 199, 255, 0.08);
-  border-radius: 13px;
-  place-items: center;
-}
-
-.mod-snake-dpad-core::before,
-.mod-snake-dpad-core::after {
-  position: absolute;
-  border: 1px solid rgba(100, 231, 255, 0.14);
-  border-radius: 50%;
-  content: "";
-}
-
-.mod-snake-dpad-core::before {
-  width: 24px;
-  height: 24px;
-}
-
-.mod-snake-dpad-core::after {
-  width: 6px;
-  height: 6px;
-  background: rgba(100, 231, 255, 0.6);
-  border: 0;
-  box-shadow: 0 0 12px rgba(100, 231, 255, 0.6);
-}
-
-.mod-snake-dpad-core-label,
-.mod-snake-control-tips,
-.mod-snake-portrait-hint {
-  display: none;
-}
-
-.mod-snake-dpad-right {
-  grid-area: 2 / 3;
-}
-
-.mod-snake-dpad-down {
-  grid-area: 3 / 2;
-}
-
-.mod-snake-panel-copy {
+/* 弹层数据与按钮 */
+.ms-overlay-stats {
   margin: 0;
-  color: #6d7d91;
-  font-size: 0.5938rem;
-  line-height: 1.7;
-  text-align: center;
-}
-
-.mod-snake-missions {
+  width: min(222px, 100%);
   display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
 }
-
-.mod-snake-mission {
-  display: grid;
-  grid-template-columns: 21px minmax(0, 1fr);
-  gap: 10px;
-  color: #899bb1;
-  font-size: 0.6562rem;
-  line-height: 1.7;
+.ms-overlay-stats > div {
+  min-width: 0;
+  padding: 3px 2px;
+  border: 1px solid currentColor;
 }
-
-.mod-snake-mission-index {
+.ms-overlay-stats dt { font-size: 6.5px; font-weight: 800; opacity: 0.7; letter-spacing: 0.05em; }
+.ms-overlay-stats dd { margin: 2px 0 0; font-size: 12px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.ms-overlay-score {
+  width: min(222px, 100%);
   display: grid;
-  width: 21px;
-  height: 21px;
-  margin-top: 1px;
-  color: var(--mod-snake-cyan);
-  background: rgba(100, 231, 255, 0.045);
-  border: 1px solid rgba(100, 231, 255, 0.14);
-  border-radius: 5px;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.4688rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.ms-overlay-score > div {
+  min-width: 0;
+  padding: 4px 4px;
+  border: 2px solid currentColor;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ms-overlay-score-label { font-size: 6.5px; font-weight: 800; letter-spacing: 0.05em; opacity: 0.72; }
+.ms-overlay-score-value { font-size: 18px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.ms-overlay-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ms-overlay-actions--stack { gap: 5px; }
+.ms-overlay-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+.ms-overlay-row--confirm { flex-wrap: nowrap; gap: 6px; }
+.ms-overlay-row--confirm .ms-btn { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.ms-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 7px 18px;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--brick-mono);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  cursor: pointer;
   line-height: 1;
-  place-items: center;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.ms-btn--primary { min-width: 160px; }
+.ms-lcd[data-ms-mode="classic"] .ms-btn--primary {
+  background: #1A241B;
+  color: #B7C2A6;
+  border-color: #1A241B;
+  box-shadow: 3px 3px 0 rgba(26, 36, 27, 0.28);
+}
+.ms-lcd[data-ms-mode="overclock"] .ms-btn--primary {
+  background: #00F5D4;
+  color: #050A14;
+  border-color: #00F5D4;
+  box-shadow: 0 0 14px rgba(0, 245, 212, 0.35);
+}
+.ms-btn--ghost { min-height: 44px; padding: 5px 10px; font-size: 10px; }
+.ms-btn--small { padding: 5px 8px; font-size: 9.5px; flex: 1 1 0; min-width: 0; }
+.ms-btn:active { transform: translateY(2px); }
+.ms-btn:focus-visible,
+.ms-mode-button:focus-visible,
+.ms-canvas:focus-visible { outline: 3px solid #1B5BFF; outline-offset: 1px; }
+.ms-new-best {
+  margin: 0;
+  padding: 2px 7px;
+  border: 2px solid currentColor;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  animation: ms-blink 500ms steps(2) infinite;
 }
 
-.mod-snake-strong {
-  color: #b9c9db;
-  font-weight: 600;
-}
-
+/* 帮助辅助文字 */
 .mod-snake-sr-only {
   position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-}
-
-.mod-snake-load-error {
-  padding: 22px;
-  color: #ffd0d8;
-  background: rgba(255, 102, 143, 0.06);
-  border: 1px solid rgba(255, 102, 143, 0.2);
-  border-radius: 14px;
-}
-
-/* Result dialog */
-
-.mod-snake-dialog {
-  width: min(calc(100% - 32px), 460px);
-  max-width: none;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  margin: auto;
-  overflow-x: hidden;
-  overflow-y: auto;
-  color: var(--mod-snake-text);
-  background: transparent;
-  border: 0;
-  border-radius: 25px;
-  overscroll-behavior: contain;
-}
-
-.mod-snake-dialog[open] {
-  animation: mod-snake-modal-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.mod-snake-dialog::backdrop {
-  background: rgba(1, 3, 8, 0.88);
-  animation: mod-snake-backdrop-in 240ms ease both;
-}
-
-.mod-snake-result-shell {
-  position: relative;
-  padding: clamp(24px, 5vw, 34px);
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(255, 102, 143, 0.13), transparent 62%),
-    linear-gradient(155deg, rgba(25, 31, 48, 0.97), rgba(7, 11, 20, 0.98));
-  border: 1px solid rgba(255, 102, 143, 0.28);
-  border-radius: 25px;
-  box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.55),
-    0 0 60px rgba(255, 102, 143, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.055);
-}
-
-.mod-snake-result-shell::before {
-  position: absolute;
-  top: 0;
-  right: 18%;
-  left: 18%;
+  width: 1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #ff668f, transparent);
-  content: "";
-  opacity: 0.75;
-}
-
-.mod-snake-result-shell::after {
-  position: absolute;
-  top: -90px;
-  right: -60px;
-  width: 230px;
-  height: 230px;
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 102, 143, 0.045) 0,
-    rgba(255, 102, 143, 0.045) 1px,
-    transparent 1px,
-    transparent 9px
-  );
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
-}
-
-.mod-snake-result-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 3;
-  display: grid;
-  width: 33px;
-  height: 33px;
-  color: #8593a8;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--mod-snake-line);
-  border-radius: 9px;
-  place-items: center;
-  transition: color var(--motion-fast) var(--ease-fast), background var(--motion-fast) var(--ease-fast), border-color var(--motion-fast) var(--ease-fast);
-}
-
-.mod-snake-result-close:focus-visible {
-  outline: 2px solid var(--mod-snake-cyan);
-  outline-offset: 3px;
-}
-
-.mod-snake-result-close svg {
-  width: 14px;
-  height: 14px;
-}
-
-.mod-snake-result-kicker {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 11px;
-  color: #ff668f;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
-}
-
-.mod-snake-result-kicker::before {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 10px currentColor;
-  content: "";
-}
-
-.mod-snake-result-kicker[data-record="true"] {
-  color: #74ffd0;
-}
-
-.mod-snake-result-title {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  font-size: clamp(3.1rem, 12vw, 4.4rem);
-  font-weight: 900;
-  letter-spacing: -0.055em;
-  line-height: 0.9;
-  text-transform: uppercase;
-}
-
-.mod-snake-result-title span {
-  color: #ff668f;
-  text-shadow: 0 0 34px rgba(255, 102, 143, 0.25);
-}
-
-.mod-snake-result-reason {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 22px;
-  color: #8f9db1;
-  font-size: 0.6875rem;
-  line-height: 1.7;
-}
-
-.mod-snake-result-score {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px;
-  background:
-    linear-gradient(110deg, rgba(100, 231, 255, 0.055), transparent 58%),
-    rgba(3, 7, 13, 0.54);
-  border: 1px solid rgba(154, 199, 255, 0.11);
-  border-radius: 14px;
-}
-
-.mod-snake-result-label {
-  display: block;
-  color: #708198;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.4688rem;
-  letter-spacing: 0.13em;
-  line-height: 1.4;
-}
-
-.mod-snake-result-value {
-  display: block;
-  margin-top: 2px;
-  color: #ecfcff;
-  font-family: var(--mod-snake-font-mono);
-  font-size: clamp(2.2rem, 8vw, 3rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  text-shadow: 0 0 25px rgba(100, 231, 255, 0.2);
-}
-
-.mod-snake-result-best {
-  flex: 0 0 auto;
-  padding-bottom: 2px;
-  color: #8b7eb1;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  text-align: right;
-}
-
-.mod-snake-result-best-value {
-  display: block;
-  color: #c3b9e4;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.mod-snake-result-stats {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  margin: -1px;
   padding: 0;
-  margin: 8px 0 0;
-}
-
-.mod-snake-result-stat {
-  padding: 10px 13px;
-  background: rgba(255, 255, 255, 0.022);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-}
-
-.mod-snake-result-stat-label {
-  color: #67768b;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.4375rem;
-  letter-spacing: 0.1em;
-  line-height: 1.4;
-}
-
-.mod-snake-result-stat-value {
-  margin: 2px 0 0;
-  color: #b0c0d4;
-  font-family: var(--mod-snake-font-mono);
-  font-size: 0.6875rem;
-  line-height: 1.5;
-}
-
-.mod-snake-result-actions {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 9px;
-  margin-top: 20px;
-}
-
-.mod-snake-result-actions .mod-snake-button {
-  min-height: 45px;
-  font-size: 0.75rem;
-}
-
-.mod-snake-dialog--mode {
-  width: min(calc(100% - 32px), 400px);
-}
-
-.mod-snake-result-shell--mode {
-  padding: clamp(22px, 5vw, 28px);
-  background:
-    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(100, 231, 255, 0.14), transparent 62%),
-    linear-gradient(155deg, rgba(22, 31, 49, 0.97), rgba(7, 11, 20, 0.98));
-  border-color: rgba(100, 231, 255, 0.26);
-  box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.55),
-    0 0 54px rgba(100, 231, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.055);
-}
-
-.mod-snake-result-shell--mode::before {
-  background: linear-gradient(90deg, transparent, var(--mod-snake-cyan, #64e7ff), transparent);
-}
-
-.mod-snake-result-shell--mode::after {
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(100, 231, 255, 0.045) 0,
-    rgba(100, 231, 255, 0.045) 1px,
-    transparent 1px,
-    transparent 9px
-  );
-}
-
-.mod-snake-mode-dialog-title {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 8px;
-  color: #f4fbff;
-  font-family: var(--mod-snake-font-mono);
-  font-size: clamp(1.12rem, 3.2vw, 1.36rem);
-  font-weight: 780;
-  line-height: 1.3;
-}
-
-.mod-snake-mode-dialog-copy {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 16px;
-  color: #9bb0c8;
-  font-size: 0.78rem;
-  line-height: 1.7;
-}
-
-.mod-snake-mode-dialog-actions {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-
-.mod-snake-mode-dialog-actions .mod-snake-button {
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 0.78rem;
-}
-
-@keyframes mod-snake-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(100, 231, 255, 0.28);
-  }
-  55% {
-    box-shadow: 0 0 0 5px rgba(100, 231, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(100, 231, 255, 0);
-  }
-}
-
-@keyframes mod-snake-overlay-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes mod-snake-score-pop {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    color: var(--mod-snake-cyan);
-    transform: scale(1.1);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes mod-snake-modal-pop {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes mod-snake-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mod-snake-button:not(:disabled):hover {
-    background: rgba(255, 255, 255, 0.075);
-    border-color: rgba(154, 199, 255, 0.3);
-    transform: translateY(-2px);
-  }
-
-  .mod-snake-button--primary:not(:disabled):hover {
-    background: linear-gradient(118deg, #dcfdff 0%, #8af2ff 35%, #a2b6ff 100%);
-    box-shadow:
-      0 14px 38px rgba(100, 231, 255, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  }
-
-  .mod-snake-dpad-button:not(:disabled):hover {
-    color: #d5faff;
-    background: rgba(100, 231, 255, 0.08);
-    border-color: rgba(100, 231, 255, 0.3);
-  }
-
-  .mod-snake-result-close:hover {
-    color: var(--mod-snake-text);
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(154, 199, 255, 0.22);
-  }
-}
-
-@media (max-width: 1060px) {
-  .mod-snake-layout {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-  }
-
-  .mod-snake-board {
-    width: 100%;
-    max-width: 800px;
-    margin-inline: auto;
-  }
-
-  .mod-snake-aside {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
-  .mod-snake-board {
-    padding: 12px;
-    border-radius: 19px;
-  }
-
-  .mod-snake-aside {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .mod-snake-board-head {
-    align-items: flex-start;
-    padding: 2px 2px 12px;
-  }
-
-  .mod-snake-ident-icon {
-    width: 37px;
-    height: 37px;
-  }
-
-  .mod-snake-ident-icon svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .mod-snake-code {
-    font-size: 0.4062rem;
-  }
-
-  .mod-snake-name {
-    font-size: 0.6562rem;
-  }
-
-  .mod-snake-status {
-    min-height: 24px;
-    padding: 3px 7px;
-    font-size: 0.4375rem;
-  }
-
-  .mod-snake-scores {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mod-snake-score {
-    padding: 9px 12px;
-  }
-
-  .mod-snake-score + .mod-snake-score {
-    border-left: 0;
-  }
-
-  .mod-snake-score:nth-child(2n) {
-    border-left: 1px solid rgba(255, 255, 255, 0.055);
-  }
-
-  .mod-snake-score:nth-child(-n + 2) {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  }
-
-  .mod-snake-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 11px;
-    padding-top: 11px;
-  }
-
-  .mod-snake-actions {
-    width: 100%;
-  }
-
-  .mod-snake-actions .mod-snake-button {
-    flex: 1;
-    min-height: 44px;
-  }
-
-  .mod-snake-hints {
-    font-size: 0.4375rem;
-  }
-
-  .mod-snake-overlay {
-    padding: 18px;
-  }
-
-  .mod-snake-overlay-copy {
-    max-width: 27ch;
-    margin-bottom: 15px;
-    font-size: 0.6562rem;
-  }
-
-  .mod-snake-overlay-title {
-    font-size: 1.2rem;
-  }
-
-  .mod-snake-panel {
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .mod-snake-dpad {
-    grid-template-columns: repeat(3, 50px);
-    grid-template-rows: repeat(3, 50px);
-    margin-top: 12px;
-  }
-
-  .mod-snake-dpad-button {
-    width: 50px;
-    height: 50px;
-  }
-
-  .mod-snake-result-actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 380px) {
-  .mod-snake-stage {
-    border-radius: 14px;
-  }
-
-  .mod-snake-hints {
-    display: none;
-  }
-
-  .mod-snake-result-shell {
-    padding: 22px 18px 18px;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Readability pass
-   Larger rem-based type and roomier control surfaces. All selectors remain
-   scoped to .mod-snake-* and only affect this lazy-loaded module.
-   -------------------------------------------------------------------------- */
-
-.mod-snake-root {
-  line-height: 1.6;
-}
-
-.mod-snake-board {
-  padding: 1.25rem;
-}
-
-.mod-snake-code {
-  font-size: 0.75rem;
-  line-height: 1.55;
-}
-
-.mod-snake-name {
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.mod-snake-status {
-  min-height: 1.8rem;
-  padding: 0.4rem 0.65rem;
-  font-size: 0.8rem;
-  line-height: 1.3;
-}
-
-.mod-snake-score {
-  padding: 0.8rem 1rem;
-}
-
-.mod-snake-score-label {
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.mod-snake-score-cell {
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  line-height: 1.4;
-}
-
-.mod-snake-overlay-code {
-  font-size: 0.8rem;
-  line-height: 1.6;
-}
-
-.mod-snake-overlay-title {
-  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
-  line-height: 1.35;
-}
-
-.mod-snake-overlay-copy {
-  max-width: 32ch;
-  margin-bottom: 1.25rem;
-  font-size: 0.95rem;
-  line-height: 1.8;
-}
-
-.mod-snake-button {
-  min-height: 3rem;
-  padding: 0 1.25rem;
-  border-radius: 0.8rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-
-.mod-snake-button--compact {
-  min-height: 2.5rem;
-  padding: 0 0.9rem;
-  font-size: 0.85rem;
-}
-
-.mod-snake-overlay .mod-snake-button {
-  min-height: 2.9rem;
-  font-size: 0.95rem;
-}
-
-.mod-snake-hints {
-  font-size: 0.8rem;
-  line-height: 1.7;
-}
-
-.mod-snake-key {
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 0.35rem;
-  font-size: 0.75rem;
-}
-
-.mod-snake-panel {
-  padding: 1.25rem;
-}
-
-.mod-snake-panel-title {
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-.mod-snake-panel-note {
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-.mod-snake-panel-copy {
-  font-size: 0.85rem;
-  line-height: 1.8;
-}
-
-.mod-snake-mission {
-  font-size: 0.9rem;
-  line-height: 1.75;
-}
-
-.mod-snake-mission-index {
-  width: 1.5rem;
-  height: 1.5rem;
-  font-size: 0.75rem;
-}
-
-.mod-snake-result-shell {
-  padding: clamp(1.6rem, 5vw, 2.2rem);
-}
-
-.mod-snake-result-kicker {
-  font-size: 0.8rem;
-  line-height: 1.6;
-}
-
-.mod-snake-result-reason {
-  margin-bottom: 1.4rem;
-  font-size: 0.95rem;
-  line-height: 1.75;
-}
-
-.mod-snake-result-label {
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.mod-snake-result-value {
-  font-size: clamp(2.4rem, 8vw, 3.2rem);
-}
-
-.mod-snake-result-best {
-  font-size: 0.8rem;
-  line-height: 1.7;
-}
-
-.mod-snake-result-best-value {
-  font-size: 1rem;
-}
-
-.mod-snake-result-stat {
-  padding: 0.8rem 0.9rem;
-}
-
-.mod-snake-result-stat-label {
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.mod-snake-result-stat-value {
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.mod-snake-result-actions .mod-snake-button {
-  min-height: 3rem;
-  font-size: 0.95rem;
-}
-
-@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
-  .mod-snake-board {
-    padding: 1rem;
-  }
-
-  .mod-snake-panel {
-    padding: 1rem;
-  }
-
-  .mod-snake-overlay-title {
-    font-size: 1.35rem;
-  }
-
-  .mod-snake-overlay-copy {
-    font-size: 0.9rem;
-    line-height: 1.7;
-  }
-
-  .mod-snake-hints {
-    font-size: 0.8rem;
-  }
-
-  .mod-snake-actions .mod-snake-button {
-    min-height: 2.9rem;
-  }
-}
-
-/* Mobile gameplay dock: compact single-row score strip, no keyboard hint row.
-   Portrait uses the D3 layout below; short landscape keeps pause/restart beside
-   the touch D-pad in one panel. */
-
-@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
-  .mod-snake-layout {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-    gap: 8px;
-  }
-
-  .mod-snake-aside {
-    gap: 10px;
-  }
-
-  .mod-snake-board {
-    width: var(--mod-snake-board-width, 100%);
-    max-width: 100%;
-    padding: 0.5rem;
-    margin-inline: auto;
-  }
-
-  /* Mobile portrait now restores the NEON_SNAKE.EXE title row to match 2048.
-     Short landscape hides it again in the landscape block below. */
-  .mod-snake-board-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 2px 8px;
-  }
-
-  .mod-snake-code {
-    display: none;
-  }
-
-  .mod-snake-name {
-    color: #d9e8f6;
-    font-size: 0.76rem;
-    letter-spacing: 0.05em;
-    line-height: 1.3;
-  }
-
-  .mod-snake-status {
-    min-height: 24px;
-    padding: 3px 8px;
-    font-size: 0.68rem;
-    line-height: 1.3;
-    gap: 5px;
-    white-space: nowrap;
-  }
-
-  .mod-snake-ident {
-    gap: 9px;
-  }
-
-  .mod-snake-ident-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-
-  .mod-snake-ident-icon svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mod-snake-code {
-    font-size: 0.64rem;
-    letter-spacing: 0.05em;
-  }
-
-  .mod-snake-name {
-    font-size: 0.8rem;
-  }
-
-  .mod-snake-scores {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-bottom: 6px;
-    border-radius: 11px;
-  }
-
-  .mod-snake-modebar {
-    min-height: 44px;
-    padding: 0;
-    margin-bottom: 6px;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-  }
-
-  .mod-snake-mode-switch {
-    align-self: stretch;
-    gap: 3px;
-    padding: 0;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-  }
-
-  .mod-snake-mode-indicator {
-    border-radius: 11px;
-  }
-
-  .mod-snake-mode-button {
-    min-height: 44px;
-    padding: 0 15px;
-    border: 1px solid rgba(154, 199, 255, 0.22);
-    border-radius: 11px;
-    background: rgba(3, 8, 16, 0.84);
-    font-size: 0.74rem;
-    font-weight: 700;
-  }
-
-  .mod-snake-mode-button[aria-pressed="false"] {
-    color: #8fa1b7;
-  }
-
-  .mod-snake-mode-status {
-    font-size: 0.6rem;
-  }
-
-  .mod-snake-score {
-    padding: 0.34rem 0.5rem;
-  }
-
-  .mod-snake-score + .mod-snake-score {
-    border-left: 1px solid rgba(255, 255, 255, 0.055);
-  }
-
-  .mod-snake-score:nth-child(2n) {
-    border-left: 1px solid rgba(255, 255, 255, 0.055);
-  }
-
-  .mod-snake-score:nth-child(-n + 2) {
-    border-bottom: 0;
-  }
-
-  .mod-snake-score-label {
-    font-size: 0.52rem;
-    letter-spacing: 0.06em;
-    line-height: 1.3;
-  }
-
-  .mod-snake-score-cell {
-    margin-top: 1px;
-    font-size: clamp(0.95rem, 4.4vw, 1.12rem);
-    line-height: 1.25;
-  }
-
-  .mod-snake-toolbar,
-  .mod-snake-hints {
-    display: none;
-  }
-
-  .mod-snake-panel--controls {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    padding: 6px 8px;
-    background:
-      linear-gradient(155deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.14), transparent 44%),
-      linear-gradient(180deg, rgba(10, 16, 29, 0.97), rgba(4, 8, 15, 0.99));
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.36);
-    border-radius: 18px;
-    box-shadow:
-      0 16px 36px rgba(0, 0, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.065);
-  }
-
-  .mod-snake-panel--controls .mod-snake-panel-head,
-  .mod-snake-panel--controls .mod-snake-panel-copy {
-    display: none;
-  }
-
-  .mod-snake-dpad {
-    grid-template-columns: repeat(3, 50px);
-    grid-template-rows: repeat(3, 50px);
-    gap: 4px;
-    margin: 0;
-  }
-
-  .mod-snake-dpad-button {
-    width: 50px;
-    height: 50px;
-    color: var(--cyan, #64e7ff);
-    background:
-      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.2), rgba(var(--cyan-rgb, 100, 231, 255), 0.055) 48%, transparent),
-      rgba(3, 8, 16, 0.92);
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
-    border-radius: 14px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      0 0 0 1px rgba(0, 0, 0, 0.18);
-  }
-
-  .mod-snake-dpad-button svg {
-    width: 20px;
-    height: 20px;
-    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.36));
-  }
-
-  .mod-snake-dpad-button:disabled {
-    opacity: 0.46;
-  }
-
-  .mod-snake-dpad-button:focus-visible {
-    outline-color: var(--cyan, #64e7ff);
-  }
-
-  .mod-snake-dpad-button:active,
-  .mod-snake-dpad-button.mod-snake-pressed {
-    color: #031018;
-    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
-  }
-
-  .mod-snake-dpad-button:active svg,
-  .mod-snake-dpad-button.mod-snake-pressed svg {
-    filter: none;
-  }
-
-  .mod-snake-dpad-core {
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.18);
-    border-radius: 14px;
-  }
-
-  .mod-snake-dpad-core::before {
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
-  }
-
-  .mod-snake-dpad-core::after {
-    background: var(--cyan, #64e7ff);
-    box-shadow: 0 0 12px rgba(var(--cyan-rgb, 100, 231, 255), 0.78);
-  }
-
-  .mod-snake-control-actions {
-    min-width: 0;
-  }
-
-  .mod-snake-control-actions .mod-snake-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    width: 100%;
-  }
-
-  .mod-snake-control-actions .mod-snake-button {
-    width: 100%;
-    min-height: 50px;
-    padding: 0 0.65rem;
-    color: var(--cyan, #64e7ff);
-    background:
-      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.19), rgba(var(--cyan-rgb, 100, 231, 255), 0.05) 52%, transparent),
-      rgba(3, 8, 16, 0.92);
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.36);
-    border-radius: 14px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065);
-    font-size: 0.92rem;
-    font-weight: 720;
-  }
-
-  .mod-snake-control-actions .mod-snake-button:first-child {
-    background:
-      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.3), rgba(var(--cyan-rgb, 100, 231, 255), 0.1) 55%, transparent),
-      rgba(4, 10, 18, 0.94);
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.52);
-  }
-
-  .mod-snake-control-actions .mod-snake-button-icon {
-    width: 18px;
-    height: 18px;
-    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.32));
-  }
-
-  .mod-snake-control-actions .mod-snake-button:focus-visible {
-    outline-color: var(--cyan, #64e7ff);
-  }
-
-  .mod-snake-control-actions .mod-snake-button:not(:disabled):active {
-    color: #031018;
-    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
-    transform: scale(0.97);
-  }
-
-  .mod-snake-control-actions .mod-snake-button:not(:disabled):active .mod-snake-button-icon {
-    filter: none;
-  }
-}
-
-/* Portrait phones: pause / restart move up beside the mode switch, leaving the
-   control card to the D-pad and a compact SWIPE_CONTROL hint block (D3). */
-@media (max-width: 680px) and (orientation: portrait) {
-  /* Scheme 3 for real phone viewports (e.g. 380×682): keep the card, header,
-     scoreboard and mode bar full width, tighten the top chrome slightly, and
-     let only the square stage shrink inside the card if height is tight. */
-  .mod-snake-board {
-    width: 100%;
-    max-width: 100%;
-    padding: 6px 8px;
-  }
-
-  .mod-snake-board-head {
-    padding: 0 2px 4px;
-  }
-
-  .mod-snake-ident-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-  }
-
-  .mod-snake-ident-icon svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .mod-snake-name {
-    font-size: 0.74rem;
-  }
-
-  .mod-snake-status {
-    min-height: 22px;
-    padding: 3px 8px;
-    font-size: 0.68rem;
-  }
-
-  .mod-snake-scores {
-    margin-bottom: 5px;
-  }
-
-  .mod-snake-score {
-    padding: 7px 10px;
-  }
-
-  .mod-snake-score-label {
-    font-size: 0.48rem;
-    line-height: 1.25;
-  }
-
-  .mod-snake-score-cell {
-    margin-top: 0;
-    font-size: 1.05rem;
-    line-height: 1.2;
-  }
-
-  .mod-snake-modebar {
-    gap: 8px;
-    margin-bottom: 5px;
-  }
-
-  .mod-snake-mode-switch {
-    flex: 0 0 auto;
-  }
-
-  .mod-snake-mode-status {
-    display: none;
-  }
-
-  /* Swipe hint moves up to the mode bar, where pause / restart used to sit. */
-  .mod-snake-portrait-hint {
-    display: block;
-    margin-left: auto;
-    color: #7f93a8;
-    font-family: var(--mod-snake-font-ui);
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    line-height: 1.3;
-    white-space: nowrap;
-  }
-
-  /* B one-screen dock: 362px square board stays untouched; arrow keys use the
-     familiar inverted-T cluster (↑ above, ← ↓ → below) and pause / restart
-     return to the right side of the lower control panel. */
-  .mod-snake-panel--controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 5px 10px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad {
-    flex: 0 0 auto;
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(2, 48px);
-    column-gap: 4px;
-    row-gap: 4px;
-    justify-content: start;
-    width: auto;
-    margin: 0;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-up {
-    grid-area: 1 / 2;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-left {
-    grid-area: 2 / 1;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-down {
-    grid-area: 2 / 2;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-right {
-    grid-area: 2 / 3;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-button {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-core {
-    display: none;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-core::before,
-  .mod-snake-panel--controls .mod-snake-dpad-core::after {
-    display: none;
-    content: none;
-  }
-
-  .mod-snake-dpad-core-label {
-    display: none;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-tips {
-    display: none;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-end;
-    margin-left: auto;
-  }
-
-  .mod-snake-control-actions .mod-snake-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: auto;
-    min-width: 0;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 104px;
-    min-width: 104px;
-    height: 48px;
-    min-height: 48px;
-    padding: 0 12px;
-    gap: 6px;
-    color: var(--cyan, #64e7ff);
-    background:
-      linear-gradient(145deg, rgba(var(--cyan-rgb, 100, 231, 255), 0.2), rgba(var(--cyan-rgb, 100, 231, 255), 0.055) 48%, transparent),
-      rgba(3, 8, 16, 0.92);
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.34);
-    border-radius: 12px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      0 0 0 1px rgba(0, 0, 0, 0.18);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button-icon {
-    flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    filter: drop-shadow(0 0 5px rgba(var(--cyan-rgb, 100, 231, 255), 0.36));
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:disabled {
-    opacity: 0.42;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:focus-visible {
-    outline: 2px solid var(--cyan, #64e7ff);
-    outline-offset: 2px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:not(:disabled):active {
-    color: #031018;
-    background: var(--accent-btn-gradient, linear-gradient(135deg, #baf8ff, var(--cyan, #64e7ff)));
-    border-color: rgba(var(--cyan-rgb, 100, 231, 255), 0.8);
-    transform: scale(0.96);
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:not(:disabled):active .mod-snake-button-icon {
-    filter: none;
-  }
-}
-
-/* 320 / 360 narrow portrait: 44px targets keep the inverted-T keys and action
-   buttons compact enough to stay on one screen. */
-@media (max-width: 360px) and (orientation: portrait) {
-  .mod-snake-portrait-hint {
-    font-size: 0.56rem;
-  }
-
-  .mod-snake-panel--controls {
-    gap: 8px;
-    padding: 5px 8px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad {
-    grid-template-columns: repeat(3, 44px);
-    grid-template-rows: repeat(2, 44px);
-    column-gap: 3px;
-    row-gap: 3px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-button {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-dpad-button svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mod-snake-control-actions .mod-snake-actions {
-    gap: 3px;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button {
-    width: 88px;
-    min-width: 88px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 9px;
-    gap: 5px;
-    border-radius: 11px;
-    font-size: 0.72rem;
-  }
-
-  .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button-icon {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-
-/* Compact HUD and overlays when the board is shrunk for short mobile viewports. */
-
-.mod-snake-root--tight .mod-snake-board-head {
-  padding-bottom: 5px;
-}
-
-.mod-snake-root--tight .mod-snake-ident-icon,
-.mod-snake-root--tight .mod-snake-code {
-  display: none;
-}
-
-.mod-snake-root--tight .mod-snake-name {
-  font-size: 0.74rem;
-  line-height: 1.4;
-}
-
-.mod-snake-root--tight .mod-snake-status {
-  min-height: 22px;
-  padding: 3px 8px;
-  font-size: 0.72rem;
-}
-
-/* Extra-narrow boards (very short viewports) keep HUD text from clipping. */
-
-.mod-snake-root--narrow .mod-snake-board-head {
-  gap: 6px;
-}
-
-.mod-snake-root--narrow .mod-snake-ident {
-  gap: 6px;
-}
-
-.mod-snake-root--narrow .mod-snake-name {
   overflow: hidden;
-  font-size: 0.66rem;
-  letter-spacing: 0.03em;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
+  border: 0;
 }
 
-.mod-snake-root--narrow .mod-snake-status {
-  gap: 4px;
-  min-height: 20px;
-  padding: 2px 6px;
-  font-size: 0.64rem;
-}
-
-.mod-snake-root--narrow .mod-snake-status-dot {
-  width: 4px;
-  height: 4px;
-}
-
-.mod-snake-root--narrow .mod-snake-score {
-  padding: 0.28rem 0.26rem;
-}
-
-.mod-snake-root--narrow .mod-snake-score-label {
-  font-size: 0.46rem;
-  letter-spacing: 0.02em;
-}
-
-.mod-snake-root--narrow .mod-snake-score-cell {
-  font-size: 0.8rem;
-}
-
-.mod-snake-root--tight .mod-snake-overlay {
-  padding: 10px 12px;
-}
-
-.mod-snake-root--tight .mod-snake-overlay-code {
-  margin-bottom: 4px;
-  font-size: 0.52rem;
-  letter-spacing: 0.12em;
-}
-
-.mod-snake-root--tight .mod-snake-overlay-title {
-  font-size: 1.08rem;
-  line-height: 1.25;
-}
-
-.mod-snake-root--tight .mod-snake-overlay-copy {
-  max-width: 28ch;
-  margin: 4px 0 9px;
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
-.mod-snake-root--tight .mod-snake-pause-glyph {
-  gap: 5px;
-  margin-bottom: 7px;
-}
-
-.mod-snake-root--tight .mod-snake-pause-glyph span {
-  width: 5px;
-  height: 18px;
-}
-
-.mod-snake-root--tight .mod-snake-overlay .mod-snake-button {
-  min-height: 2.25rem;
-  padding: 0 0.85rem;
-  font-size: 0.84rem;
-}
-
+/* ---------------- 响应式 ---------------- */
 @media (max-width: 350px) {
-  .mod-snake-panel--controls {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px;
-    padding: 6px;
+  .mod-snake-root {
+    height: calc(100svh - 74px);
+    padding: 2px 4px 8px;
   }
-
-  .mod-snake-control-actions .mod-snake-button {
-    min-height: 50px;
-    padding: 0 0.4rem;
-    font-size: 0.86rem;
+  .mod-snake-root .brick-shell__bezel { padding: 3px; }
+  .mod-snake-root .brick-shell__bezel-inner { padding: 2px; }
+  .mod-snake-root .brick-shell__hinge { height: 8px; margin-top: 3px; margin-bottom: 2px; }
+  .ms-lcd { padding: 2px; gap: 2px; }
+  .ms-hud { padding: 1px 2px 2px; gap: 1px; }
+  .ms-hud-item { gap: 1px; }
+  .ms-hud-item dd { font-size: 11px; }
+  .ms-hud-item:last-child dd { font-size: 10px; }
+  .ms-hud-item dt { font-size: 6px; }
+  .ms-status { font-size: 6.5px; gap: 3px; }
+  .ms-meter { flex-basis: 22px; }
+  .ms-overlay { padding: 5px 6px; }
+  .ms-overlay-inner { gap: 4px; }
+  .ms-overlay-title { font-size: 18px; }
+  .ms-overlay-copy { font-size: 8px; }
+  .ms-mode-button { font-size: 10px; padding: 3px 4px; }
+  .ms-btn { min-height: 44px; padding: 6px 12px; font-size: 12px; }
+  .ms-btn--primary { min-width: 138px; }
+  .ms-btn--small { font-size: 8.5px; padding-left: 4px; padding-right: 4px; }
+  .ms-overlay-stats dd { font-size: 11px; }
+}
+@media (max-height: 690px) {
+  .mod-snake-root { min-height: 0; }
+  .ms-overlay { padding: 4px 7px; }
+  .ms-overlay-inner { gap: 3px; }
+  .ms-overlay-title { font-size: 17px; }
+  .ms-overlay-sub,
+  .ms-overlay-hint { display: none; }
+  .ms-rules { font-size: 6.5px; }
+  .ms-best-line { font-size: 7px; }
+  .ms-btn { min-height: 44px; padding-top: 5px; padding-bottom: 5px; }
+  .ms-overlay-score-value { font-size: 16px; }
+  .ms-overlay-stats dd { font-size: 11px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .mod-snake-root {
+    height: calc(100svh - 68px);
+    max-width: 660px;
+    min-height: 0;
+    padding: 3px 8px 6px;
   }
-
-  .mod-snake-control-actions .mod-snake-button-icon {
-    width: 16px;
-    height: 16px;
+  .ms-overlay { padding: 3px 6px; }
+  .ms-overlay-inner { max-width: 280px; gap: 3px; }
+  .ms-overlay-title { font-size: 16px; }
+  .ms-overlay-sub,
+  .ms-overlay-hint { display: none; }
+  .ms-rules { -webkit-line-clamp: 1; }
+  .ms-overlay-stats { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ms-mode-button { min-height: 44px; padding: 2px 4px; }
+  .ms-btn { min-height: 44px; padding: 4px 10px; font-size: 11px; }
+  .ms-btn--primary { min-width: 132px; }
+}
+@media (min-width: 961px) {
+  .mod-snake-root {
+    height: min(calc(100svh - 132px), 840px);
+    min-height: 560px;
+    max-width: 440px;
   }
 }
-
-/* Short landscape phones: board beside the D-pad so both fit a 360-430px tall viewport. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .mod-snake-layout {
-    grid-template-columns: minmax(0, auto) minmax(220px, 260px);
-    justify-content: center;
-    align-items: start;
-    gap: 10px;
-  }
-
-  .mod-snake-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .mod-snake-panel:not(.mod-snake-panel--controls) {
-    display: none;
-  }
-
-  .mod-snake-board {
-    width: var(--mod-snake-board-width, auto);
-    max-width: 100%;
-    padding: 8px;
-    border-radius: 14px;
-  }
-
-  .mod-snake-board-head {
-    display: none;
-  }
-
-  .mod-snake-scores {
-    margin-bottom: 6px;
-  }
-
-  .mod-snake-score {
-    padding: 0.24rem 0.44rem;
-  }
-
-  .mod-snake-score-cell {
-    font-size: 0.92rem;
-  }
-
-  .mod-snake-panel--controls {
-    grid-template-columns: 146px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 14px;
-  }
-
-  .mod-snake-dpad {
-    grid-template-columns: repeat(3, 46px);
-    grid-template-rows: repeat(3, 46px);
-    gap: 4px;
-  }
-
-  .mod-snake-dpad-button {
-    width: 46px;
-    height: 46px;
-    border-radius: 11px;
-  }
-
-  .mod-snake-dpad-button svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mod-snake-dpad-core {
-    border-radius: 11px;
-  }
-
-  .mod-snake-control-actions .mod-snake-actions {
-    gap: 6px;
-  }
-
-  .mod-snake-control-actions .mod-snake-button {
-    min-height: 46px;
-    padding: 0 0.5rem;
-    border-radius: 11px;
-    font-size: 0.84rem;
-  }
-
-  .mod-snake-control-actions .mod-snake-button-icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .mod-snake-modebar {
-    gap: 6px;
-  }
-
-  .mod-snake-mode-button {
-    padding: 0 11px;
-  }
-
-  .mod-snake-mode-status {
-    overflow: hidden;
-    line-height: 1.15;
-    white-space: normal;
-    text-overflow: clip;
-    word-break: keep-all;
-  }
-}
-
-@media (max-width: 360px) {
-  .mod-snake-modebar {
-    gap: 6px;
-  }
-
-  .mod-snake-mode-switch {
-    gap: 2px;
-  }
-
-  .mod-snake-mode-button {
-    padding: 0 11px;
-  }
-
-  .mod-snake-mode-status {
-    overflow: hidden;
-    line-height: 1.15;
-    white-space: normal;
-    text-overflow: clip;
-    word-break: keep-all;
-  }
+@media (max-height: 690px) and (min-width: 961px) {
+  .mod-snake-root { height: min(calc(100svh - 112px), 720px); min-height: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mod-snake-root *,
-  .mod-snake-root *::before,
-  .mod-snake-root *::after {
+  .ms-lcd,
+  .ms-lcd *,
+  .ms-lcd *::before,
+  .ms-lcd *::after {
     animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
   }
+  .ms-lcd[data-ms-mode="overclock"]::after { display: none; }
 }
 
-/* ==========================================================================
-   ARCADE CABINET SKIN (snake)
-   --------------------------------------------------------------------------
-   The board becomes a physical arcade cabinet assembled from the shared
-   primitives in shared/arcade-shell.css:
-     marquee  -> .mod-snake-board-head   (name plate + status lamp)
-     HUD      -> .mod-snake-scores       (recessed readout window)
-     screen   -> .mod-snake-stage        (bezel) + canvas-wrap (lit CRT)
-     deck     -> .mod-snake-panel--controls (D-pad + keycaps)
-     segment  -> .mod-snake-modebar      (recessed mode track)
-   Only visuals change here; layout metrics the JS fit loop measures stay
-   self-consistent (see getStageChrome() in snake.js).
-   ========================================================================== */
-
-.mod-snake-root.arc-cabinet {
-  /* Snake's cabinet signature colour is the teal #00F5D4; the other four
-     accent presets keep their own theme colour so the chassis never fights
-     the rest of the site. */
-  --cab-accent: #00f5d4;
-  --cab-accent-rgb: 0, 245, 212;
-  --snake-glow: var(--cab-accent);
-  --snake-glow-rgb: var(--cab-accent-rgb);
-  --snake-key-ink: var(--cab-accent);
-  --snake-key-border: rgba(var(--cab-accent-rgb), 0.42);
-  padding: 0;
-}
-
-html[data-accent="violet"] .mod-snake-root.arc-cabinet,
-html[data-accent="mint"] .mod-snake-root.arc-cabinet,
-html[data-accent="amber"] .mod-snake-root.arc-cabinet,
-html[data-accent="pink"] .mod-snake-root.arc-cabinet {
-  --cab-accent: var(--cyan, #64e7ff);
-  --cab-accent-rgb: var(--cyan-rgb, 100, 231, 255);
-}
-
-/* --- board = stack of cabinet modules ------------------------------------ */
-.mod-snake-root.arc-cabinet .mod-snake-board {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: var(--mod-snake-board-width, 100%);
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-board > * {
-  min-width: 0;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-board-head { order: 1; }
-.mod-snake-root.arc-cabinet .mod-snake-scores { order: 2; }
-.mod-snake-root.arc-cabinet .mod-snake-modebar { order: 3; }
-.mod-snake-root.arc-cabinet .mod-snake-stage { order: 4; }
-.mod-snake-root.arc-cabinet .mod-snake-toolbar { order: 5; }
-
-/* --- marquee: name plate + status lamp ---------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-board-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  margin: 0;
-  padding: 5px 8px 5px 9px;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-ident {
-  gap: 9px;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-ident-icon {
-  width: 32px;
-  height: 32px;
-  color: var(--snake-glow);
-  background: linear-gradient(180deg, #0c1d26, #06111a);
-  border: 0;
-  border-radius: 0;
-  box-shadow:
-    inset 0 0 0 1px rgba(var(--snake-glow-rgb), 0.5),
-    inset 0 0 12px rgba(var(--snake-glow-rgb), 0.16);
-  clip-path: polygon(
-    6px 0,
-    calc(100% - 6px) 0,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    0 calc(100% - 6px),
-    0 6px
-  );
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-ident-icon svg {
-  width: 19px;
-  height: 19px;
-  filter: drop-shadow(0 0 5px rgba(var(--snake-glow-rgb), 0.55));
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-ident-copy {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 1px;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-name {
-  margin: 0;
-  color: #ecfffb;
-  font-family: var(--cab-mono);
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  line-height: 1.15;
-  text-shadow: 0 0 16px rgba(var(--snake-glow-rgb), 0.34);
-  white-space: nowrap;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-code {
-  display: block;
-  margin: 0;
-  color: #84a8b1;
-  font-family: var(--cab-mono);
-  font-size: 0.48rem;
-  letter-spacing: 0.1em;
-  line-height: 1.3;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-status {
-  display: inline-flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 0;
-  min-width: 44px;
-  padding: 4px 6px;
-  color: #8ba4ae;
-  background: linear-gradient(180deg, #0a161f, #061017);
-  border: 2px solid #152634;
-  border-top-color: #22384a;
-  border-bottom-color: #050e15;
-  border-radius: 0;
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.6),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
-    0 1px 0 rgba(0, 0, 0, 0.7);
-  font-family: var(--cab-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-status {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  padding: 0;
-  gap: 0;
-}
-
-/* 铭牌右上只留方块状态灯，文字只给读屏与状态语义（aria-label 同步） */
-.mod-snake-root.arc-cabinet .mod-snake-status-label {
-  display: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-status-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 0;
-  box-shadow: 0 0 7px currentColor;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-status[data-state="running"] {
-  color: var(--snake-glow);
-  background: rgba(var(--snake-glow-rgb), 0.1);
-  border-color: rgba(var(--snake-glow-rgb), 0.42);
-}
-
-/* --- HUD readout window -------------------------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-scores {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  padding: 5px 2px 6px;
-  overflow: visible;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score {
-  min-width: 0;
-  padding: 2px 7px;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score + .mod-snake-score,
-.mod-snake-root.arc-cabinet .mod-snake-score:nth-child(2n) {
-  border-left: 1px solid #040c13;
-  box-shadow: inset 1px 0 0 rgba(126, 186, 206, 0.18);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score-label {
-  color: #8fd8cf;
-  font-family: var(--cab-mono);
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  line-height: 1.25;
-  text-shadow: 0 0 10px rgba(var(--snake-glow-rgb), 0.2);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score--best .mod-snake-score-label {
-  color: var(--cab-gold);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score-cell {
-  margin: 1px 0 0;
-  color: #e7faf7;
-  font-family: var(--cab-mono);
-  font-size: clamp(1.1rem, 4.7vw, 1.34rem);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  line-height: 1.16;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score--primary .mod-snake-score-cell {
-  color: #f0fffc;
-  text-shadow: 0 0 16px rgba(var(--snake-glow-rgb), 0.45);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-score--best .mod-snake-score-cell {
-  color: var(--cab-gold);
-  text-shadow: 0 0 14px rgba(255, 204, 61, 0.34);
-}
-
-/* --- screen: bezel + lit CRT --------------------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-stage {
-  width: min(100%, var(--mod-snake-stage-size, 100%));
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 5px;
-  overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px),
-    linear-gradient(180deg, #223848 0%, #14232f 42%, #0b151e 100%);
-  border: 4px solid #1d3141;
-  border-top-color: #527792;
-  border-bottom-color: #050e15;
-  border-radius: 0;
-  box-shadow:
-    0 2px 0 #010508,
-    0 5px 0 #010508,
-    0 16px 30px rgba(0, 0, 0, 0.55),
-    inset 0 0 24px #000,
-    inset 0 2px 0 rgba(170, 215, 235, 0.26);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-stage::before,
-.mod-snake-root.arc-cabinet .mod-snake-stage::after {
-  content: none;
-  display: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap {
-  border: 2px solid rgba(var(--snake-glow-rgb), 0.78);
-  border-radius: 0;
-  background-color: #050e16;
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(var(--snake-glow-rgb), 0.1), transparent 72%),
-    radial-gradient(circle, rgba(var(--snake-glow-rgb), 0.2) 1px, transparent 1.5px),
-    linear-gradient(rgba(var(--snake-glow-rgb), 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--snake-glow-rgb), 0.08) 1px, transparent 1px);
-  background-size:
-    auto,
-    calc(100% / 20) calc(100% / 20),
-    calc(100% / 20) calc(100% / 20),
-    calc(100% / 20) calc(100% / 20);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.75),
-    0 0 16px rgba(var(--snake-glow-rgb), 0.32),
-    inset 0 0 34px rgba(var(--snake-glow-rgb), 0.16);
-}
-
-/* Four glowing corner brackets, like cathode clamps. */
-.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::before {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  --arc-l: 20px;
-  --arc-t: 4px;
-  --arc-i: 5px;
-  background:
-    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) top var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) top var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) top var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) top var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) bottom var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) left var(--arc-i) bottom var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) bottom var(--arc-i) / var(--arc-l) var(--arc-t) no-repeat,
-    linear-gradient(var(--snake-glow), var(--snake-glow)) right var(--arc-i) bottom var(--arc-i) / var(--arc-t) var(--arc-l) no-repeat;
-  content: "";
-  filter: drop-shadow(0 0 4px var(--snake-glow));
-  pointer-events: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::after {
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.038) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 42%, rgba(0, 4, 8, 0.72) 100%),
-    linear-gradient(180deg, rgba(2, 6, 11, 0.4), transparent 16%, transparent 84%, rgba(2, 6, 11, 0.46));
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
-}
-
-/* --- overlay prompt (standby / paused) ---------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-overlay {
-  background:
-    radial-gradient(ellipse 62% 54% at center, rgba(4, 10, 18, 0.88) 0%, rgba(3, 7, 13, 0.56) 60%, rgba(2, 6, 11, 0.26) 100%),
-    linear-gradient(180deg, rgba(2, 6, 12, 0.4), transparent 26%, transparent 72%, rgba(2, 6, 12, 0.5));
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-overlay-code {
-  color: var(--snake-glow);
-  font-size: 0.52rem;
-  letter-spacing: 0.18em;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-overlay-title {
-  color: #f2fffc;
-  font-family: var(--cab-mono);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-shadow: 0 0 20px rgba(var(--snake-glow-rgb), 0.4);
-}
-
-/* --- mode & sound lamp keys (1P / 2P / SOUND) ---------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-modebar {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 7px;
-  min-height: 0;
-  margin: 0;
-  padding: 4px 5px;
-  background: linear-gradient(180deg, #243c4e 0%, #142631 46%, #081119 100%);
-  border: 2px solid #061019;
-  border-top-color: #3d5e74;
-  border-bottom-color: #030a10;
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 rgba(190, 230, 245, 0.3),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
-    0 2px 0 #010407,
-    0 4px 8px rgba(0, 0, 0, 0.5);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-switch {
-  position: relative;
-  display: inline-flex;
-  align-self: auto;
-  gap: 7px;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 62px;
-  min-height: 46px;
-  padding: 9px 0 0;
-  color: #6d8899;
-  background:
-    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
-    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
-  border: 2px solid #1b3241;
-  border-radius: 9px;
-  box-shadow:
-    inset 0 1px 0 rgba(170, 220, 235, 0.16),
-    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
-    0 1px 0 rgba(0, 0, 0, 0.9);
-  font-family: var(--cab-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button::before {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 0;
-  right: 0;
-  font-size: 0.4rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-align: center;
-  color: #44606f;
-  text-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[data-mode="classic"]::before { content: "1P"; }
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[data-mode="mutant"]::before { content: "2P"; }
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="false"]:hover {
-  color: #cfe9f0;
-  border-color: #2c5068;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="true"] {
-  color: #022322;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  font-weight: 800;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-button[aria-pressed="true"]::before {
-  color: rgba(0, 38, 36, 0.66);
-}
-
-.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-button[data-mode="mutant"][aria-pressed="true"] {
-  color: #2a0620;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-indicator {
-  border: 2px solid #dcfffa;
-  border-radius: 9px;
-  background:
-    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #00f5d4) 56%, #0f8a82 100%);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.65),
-    0 0 15px rgba(var(--cab-accent-rgb), 0.7),
-    0 0 28px rgba(var(--cab-accent-rgb), 0.32),
-    inset 0 -5px 8px rgba(0, 55, 52, 0.45);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-indicator::before {
-  border-radius: 9px;
-  background:
-    radial-gradient(120% 95% at 50% 20%, #fff2fb 0%, #ffa8e6 24%, #ff62c8 56%, #95197c 100%);
-}
-
-.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-indicator {
-  border-color: #ffe6f7;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mode-status {
-  flex: 1 1 auto;
-  align-self: center;
-  color: #9fc0cd;
-  font-family: var(--cab-mono);
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.mod-snake-root.arc-cabinet[data-mode="mutant"] .mod-snake-mode-status {
-  color: #ffb0e6;
-}
-
-/* Swipe hint lives on the standby overlay; the mode plate stays clean. */
-.mod-snake-root.arc-cabinet .mod-snake-overlay-hint {
-  margin: -10px 0 14px;
-  color: #8fd8cd;
-  font-family: var(--cab-mono);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-/* 音效开关：与 1P / 2P 同款的小灯罩自锁键，亮 = 开，暗玻璃 + 叉 = 静音 */
-.mod-snake-root.arc-cabinet .mod-snake-sound {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  min-width: 48px;
-  height: auto;
-  min-height: 46px;
-  padding: 9px 0 0;
-  color: #032a28;
-  background:
-    radial-gradient(120% 95% at 50% 20%, #ffffff 0%, #a8fcf1 24%, var(--cab-accent, #00f5d4) 56%, #0f8a82 100%);
-  border: 2px solid #dcfffa;
-  border-radius: 9px;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.65),
-    0 0 15px rgba(var(--cab-accent-rgb), 0.62),
-    0 0 26px rgba(var(--cab-accent-rgb), 0.28),
-    inset 0 -5px 8px rgba(0, 55, 52, 0.45);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound::before {
-  content: "SOUND";
-  position: absolute;
-  top: 4px;
-  left: 0;
-  right: 0;
-  font-family: var(--cab-mono);
-  font-size: 0.4rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-align: center;
-  color: rgba(0, 38, 36, 0.66);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound:not(:disabled):hover {
-  filter: brightness(1.06);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound:not(:disabled):active {
-  transform: translateY(2px);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.65),
-    0 0 10px rgba(var(--cab-accent-rgb), 0.5),
-    inset 0 2px 6px rgba(0, 55, 52, 0.5);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound-icon {
-  display: block;
-  width: 19px;
-  height: 19px;
-  filter: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound-icon--off,
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted .mod-snake-sound-icon--on {
-  display: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted {
-  color: #6d8899;
-  background:
-    radial-gradient(130% 100% at 50% 10%, rgba(120, 175, 195, 0.2), transparent 62%),
-    linear-gradient(180deg, #0d1c27 0%, #061018 60%, #03090e 100%);
-  border-color: #1b3241;
-  box-shadow:
-    inset 0 1px 0 rgba(170, 220, 235, 0.16),
-    inset 0 -5px 8px rgba(0, 0, 0, 0.78),
-    0 1px 0 rgba(0, 0, 0, 0.9);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted::before {
-  color: #44606f;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted .mod-snake-sound-icon--off {
-  display: block;
-  filter: none;
+@keyframes ms-score-pop {
+  0% { transform: scale(1.3); }
+  100% { transform: scale(1); }
 }
-
-.mod-snake-root.arc-cabinet .mod-snake-sound.is-muted:not(:disabled):hover {
-  color: #cfe9f0;
-  border-color: #2c5068;
-  filter: none;
-}
-
-/* --- control deck -------------------------------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls {
-  margin: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-panel-head,
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-panel-copy {
-  color: #a9c1c9;
-}
-
-/* D-pad base tray (landscape / desktop 3x3 cluster). */
-.mod-snake-root.arc-cabinet .mod-snake-dpad {
-  position: relative;
-  isolation: isolate;
-  --pad: 4px;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad::before {
-  position: absolute;
-  inset: calc(var(--pad) * -1);
-  z-index: -1;
-  background: linear-gradient(180deg, #1b2f3e, #0e1c27 55%, #0a141c);
-  border: 0;
-  border-radius: 5px;
-  box-shadow:
-    inset 0 2px 0 rgba(150, 200, 220, 0.24),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.75);
-  content: "";
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button {
-  color: var(--snake-key-ink);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #2e4859 0%, #1a2e3c 54%, #12212d 100%);
-  border: 2px solid var(--snake-key-border);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 2px 0 rgba(205, 240, 250, 0.28),
-    inset 0 -5px 0 rgba(1, 5, 9, 0.6),
-    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 9px 12px rgba(0, 0, 0, 0.42);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button svg {
-  width: 22px;
-  height: 22px;
-  filter: drop-shadow(0 0 5px rgba(var(--snake-glow-rgb), 0.45));
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button:active,
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button.mod-snake-pressed {
-  color: #03161c;
-  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 58%, #2196bd 100%);
-  border-color: var(--snake-key-border);
-  transform: translateY(4px);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.3),
-    inset 0 3px 6px rgba(0, 0, 0, 0.55),
-    0 1px 0 #010407;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button:active svg,
-.mod-snake-root.arc-cabinet .mod-snake-dpad-button.mod-snake-pressed svg {
-  filter: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-core {
-  background: linear-gradient(180deg, #0d1b25, #08121a);
-  border: 1px solid #182c3a;
-  border-radius: 8px;
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-core::before {
-  border-color: rgba(var(--snake-glow-rgb), 0.34);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dpad-core::after {
-  background: var(--snake-glow);
-  box-shadow: 0 0 12px rgba(var(--snake-glow-rgb), 0.7);
-}
-
-/* Action keycaps (pause / restart) in the mobile deck. */
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button {
-  color: var(--snake-key-ink);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #2b4556 0%, #1a2e3c 54%, #12212d 100%);
-  border: 2px solid var(--snake-key-border);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 2px 0 rgba(205, 240, 250, 0.26),
-    inset 0 -5px 0 rgba(1, 5, 9, 0.6),
-    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 9px 12px rgba(0, 0, 0, 0.42);
-  font-family: var(--cab-mono);
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:first-child {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #375a6e 0%, #21404f 54%, #162b38 100%);
-  border-color: var(--snake-key-border);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:disabled {
-  filter: saturate(0.3);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-control-actions .mod-snake-button:not(:disabled):active {
-  color: #03161c;
-  background: linear-gradient(180deg, #96f8ea 0%, var(--cab-accent, #00f5d4) 58%, #2196bd 100%);
-  border-color: var(--snake-key-border);
-  transform: translateY(4px);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.3),
-    inset 0 3px 6px rgba(0, 0, 0, 0.5),
-    0 1px 0 #010407;
-}
-
-/* --- general buttons / keycaps ------------------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-button {
-  border-radius: 6px;
-  font-family: var(--cab-mono);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-button.arc-key--primary,
-.mod-snake-root.arc-cabinet .mod-snake-button--primary {
-  color: #04202a;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #9df7ea 0%, var(--cab-accent, #00f5d4) 52%, #2196c0 100%);
-  border: 2px solid rgba(var(--snake-glow-rgb), 0.9);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.68),
-    inset 0 -5px 0 rgba(0, 55, 70, 0.5),
-    inset 0 0 0 1px rgba(0, 30, 40, 0.35),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 10px 20px rgba(var(--snake-glow-rgb), 0.24);
-  font-weight: 800;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-button:not(.mod-snake-button--primary) {
-  color: #c7e3ea;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #20333f 0%, #101d28 100%);
-  border: 2px solid #27455a;
-  box-shadow:
-    inset 0 2px 0 rgba(180, 225, 240, 0.2),
-    inset 0 -5px 0 rgba(1, 5, 9, 0.65),
-    inset 0 0 0 1px rgba(4, 10, 16, 0.5),
-    0 1px 0 #010407,
-    0 5px 0 #010407,
-    0 9px 14px rgba(0, 0, 0, 0.4);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-button:disabled {
-  filter: saturate(0.3);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-button:not(:disabled):active {
-  transform: translateY(4px);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.3),
-    inset 0 3px 7px rgba(0, 0, 0, 0.5),
-    0 1px 0 #010407;
-}
-
-/* --- side deck panels (desktop / tablet) --------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-panel:not(.mod-snake-panel--controls) {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-panel-title {
-  color: #9fe0d8;
-  font-family: var(--cab-mono);
-  letter-spacing: 0.1em;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-mission-index {
-  color: var(--snake-glow);
-  background: rgba(var(--snake-glow-rgb), 0.08);
-  border: 1px solid rgba(var(--snake-glow-rgb), 0.3);
-  border-radius: 0;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-key {
-  color: #b9d6dc;
-  background: #0c1822;
-  border: 1px solid #24404f;
-  border-radius: 3px;
-  box-shadow: 0 1px 0 #010407;
-}
-
-/* --- result / mode dialogs ----------------------------------------------- */
-.mod-snake-root.arc-cabinet .mod-snake-result-shell {
-  border-radius: 0;
-  border: 2px solid #2c4759;
-  background:
-    radial-gradient(ellipse 100% 70% at 50% -10%, rgba(var(--snake-glow-rgb), 0.12), transparent 62%),
-    linear-gradient(160deg, #14242f 0%, #0a131c 100%);
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(160, 205, 225, 0.16);
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-dialog {
-  border-radius: 0;
-}
-
-.mod-snake-root.arc-cabinet .mod-snake-result-close {
-  border-radius: 4px;
-  border-color: #24404f;
-  background: #0c1822;
-}
-
-/* --- portrait phones: inverted-T cross base for the D-pad ---------------- */
-@media (max-width: 680px) and (orientation: portrait) {
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 5px 8px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad {
-    --k: 48px;
-    --g: 4px;
-    --pad: 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad::before {
-    clip-path: polygon(
-      calc(var(--k) + var(--g) / 2 + var(--pad)) 0,
-      calc(100% - var(--k) - var(--g) / 2 - var(--pad)) 0,
-      calc(100% - var(--k) - var(--g) / 2 - var(--pad)) calc(var(--k) + var(--g) / 2 + var(--pad)),
-      100% calc(var(--k) + var(--g) / 2 + var(--pad)),
-      100% 100%,
-      0 100%,
-      0 calc(var(--k) + var(--g) / 2 + var(--pad)),
-      calc(var(--k) + var(--g) / 2 + var(--pad)) calc(var(--k) + var(--g) / 2 + var(--pad))
-    );
-    filter: drop-shadow(0 2px 0 #010407);
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-scores {
-    padding: 5px 3px 6px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-score {
-    padding: 2px 7px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-board-head {
-    padding: 5px 8px 5px 9px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-mode-button {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 360px) and (orientation: portrait) {
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
-    gap: 8px;
-    padding: 5px 6px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls .mod-snake-dpad {
-    --k: 44px;
-    --g: 3px;
-    --pad: 3px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-score {
-    padding: 2px 5px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-status {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    padding: 0;
-  }
-}
-
-/* --- short landscape phones: keep compact cabinet ------------------------ */
-@media (orientation: landscape) and (max-height: 520px) {
-  .mod-snake-root.arc-cabinet .mod-snake-board-head {
-    display: none;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-board {
-    padding: 0;
-    border-radius: 0;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-panel--controls {
-    padding: 6px;
-    border-radius: 0;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-dpad {
-    --pad: 3px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-dpad::before {
-    border-radius: 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-board {
-    gap: 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-scores {
-    padding: 3px 2px 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-modebar {
-    padding: 2px 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-mode-button {
-    min-height: 44px;
-    padding: 8px 0 0;
-    font-size: 0.64rem;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-sound {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 8px 0 0;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-mode-status {
-    font-size: 0.5rem;
-    line-height: 1.15;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-stage {
-    padding: 4px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-canvas-wrap::before {
-    --arc-l: 14px;
-  }
-}
-
-/* --- tight / narrow board down-steps ------------------------------------ */
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-ident-icon,
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-code {
-  display: none;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-board-head {
-  min-height: 40px;
-  padding: 4px 7px 4px 8px;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-name {
-  font-size: 0.8rem;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-status {
-  padding: 3px 5px;
-  font-size: 0.5rem;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score {
-  padding: 2px 4px;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score-label {
-  font-size: 0.44rem;
-  letter-spacing: 0.02em;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-score-cell {
-  font-size: 0.86rem;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--narrow .mod-snake-name {
-  font-size: 0.7rem;
-}
-
-.mod-snake-root.arc-cabinet.mod-snake-root--tight .mod-snake-overlay {
-  background: rgba(4, 10, 18, 0.82);
-}
-
-/* Desktop / tablet: keep the deck breathing room from the plate edges. */
-@media (min-width: 681px) {
-  .mod-snake-root.arc-cabinet .mod-snake-panel {
-    padding: 16px 15px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-board-head {
-    min-height: 54px;
-    padding: 8px 12px 8px 13px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-ident-icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-name {
-    font-size: 1.06rem;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-code {
-    font-size: 0.5rem;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-scores {
-    padding: 6px 4px 7px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-score {
-    padding: 3px 12px;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-score-label {
-    font-size: 0.56rem;
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-score-cell {
-    font-size: clamp(1.16rem, 2vw, 1.5rem);
-  }
-
-  .mod-snake-root.arc-cabinet .mod-snake-modebar {
-    padding: 4px 5px;
-  }
+@keyframes ms-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.45; }
 }

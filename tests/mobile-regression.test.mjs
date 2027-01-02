@@ -48,7 +48,7 @@ try {
       route: 'game/snake', name: '贪吃蛇',
       ready: `.mod-snake-root`,
       start: `#mod-snake-start`,
-      board: `.mod-snake-board`
+      board: `#mod-snake-canvas-wrap`
     },
     {
       route: 'game/number-merge', name: '霓虹 2048',

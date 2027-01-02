@@ -133,20 +133,40 @@ try {
     !retry.dialogOpen && retry.state === 'active' && retry.moves === '0' && retry.tiles === 2,
     JSON.stringify(retry));
 
-  // 贪吃蛇：模式条在 HUD 下方、棋盘上方
+  // 贪吃蛇：砖块外壳下，经典 / 异变切换收进 LCD 待机弹层，HUD → 棋盘 → 按键自上而下
   await t.setViewport(390, 844, { mobile: true, touch: true, dpr: 2 });
   await t.goto('game/snake', 900);
-  await t.waitFor(`document.querySelector('#mod-snake-board')?.offsetWidth > 100`, 8000);
-  const snakeOrder = await t.js(`(() => {
-    const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
-    return { head: r('.mod-snake-board-head'), scores: r('.mod-snake-scores'), modebar: r('.mod-snake-modebar'), stage: r('.mod-snake-stage'), panel: r('.mod-snake-panel--controls') };
+  await t.waitFor(`Boolean(document.querySelector('.mod-snake-root .ms-rules'))`, 8000);
+  await t.sleep(220);
+  const snakeIdle = await t.js(`(() => {
+    const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width), height: Math.round(b.height) }; };
+    const overlay = document.querySelector('#mod-snake-overlay');
+    return {
+      legacyBar: Boolean(document.querySelector('.mod-snake-modebar, .mod-snake-board, .mod-snake-panel--controls')),
+      overlayInLcd: Boolean(overlay?.closest('.ms-lcd')),
+      modesInOverlay: overlay ? overlay.querySelectorAll('.mod-snake-mode-button').length : 0,
+      modeButtons: [...document.querySelectorAll('.mod-snake-mode-button')].map((el) => { const b = el.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), pressed: el.getAttribute('aria-pressed') }; }),
+      hud: r('.ms-hud'), stage: r('.ms-stage'), deck: r('.brick-shell__deck'), lcd: r('.ms-lcd')
+    };
   })()`);
-  t.check('贪吃蛇模式条位于 HUD 正下方、棋盘上方，操控面板仍在棋盘下方',
-    snakeOrder.modebar.top >= snakeOrder.scores.bottom - 1
-      && snakeOrder.stage.top >= snakeOrder.modebar.bottom - 1
-      && snakeOrder.panel.top >= snakeOrder.stage.bottom - 1
-      && snakeOrder.modebar.left === snakeOrder.scores.left && snakeOrder.modebar.right === snakeOrder.scores.right,
-    JSON.stringify(snakeOrder));
+  await t.js(`document.querySelector('#mod-snake-start').click(); true`);
+  await t.sleep(220);
+  const snakePlay = await t.js(`(() => {
+    const wrap = document.querySelector('#mod-snake-canvas-wrap').getBoundingClientRect();
+    return { state: document.querySelector('.mod-snake-root').dataset.state, view: document.querySelector('#mod-snake-overlay').dataset.msView, canvas: { w: wrap.width, h: wrap.height } };
+  })()`);
+  t.check('贪吃蛇模式切换收进 LCD 待机弹层，HUD / 棋盘 / 实体按键自上而下且开局后棋盘可见',
+    !snakeIdle.legacyBar
+      && snakeIdle.overlayInLcd
+      && snakeIdle.modesInOverlay === 2
+      && snakeIdle.modeButtons.length === 2
+      && snakeIdle.modeButtons.every((b) => b.w >= 44 && b.h >= 44 && b.pressed !== null)
+      && snakeIdle.hud.bottom <= snakeIdle.stage.top + 1
+      && snakeIdle.stage.bottom <= snakeIdle.deck.top + 1
+      && snakeIdle.stage.left >= snakeIdle.lcd.left && snakeIdle.stage.right <= snakeIdle.lcd.right
+      && snakePlay.state === 'running' && snakePlay.view === 'none'
+      && snakePlay.canvas.w >= 168 && Math.abs(snakePlay.canvas.w - snakePlay.canvas.h) <= 1,
+    JSON.stringify({ snakeIdle, snakePlay }));
 } catch (error) {
   console.error(error);
   code = 1;

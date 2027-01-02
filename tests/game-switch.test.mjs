@@ -27,6 +27,10 @@ async function gotoGame(id) {
   await sleep(120);
 }
 
+async function waitSnakeReady() {
+  await t.waitFor(`Boolean(document.querySelector('.mod-snake-root #mod-snake-start'))`, 8000, 60);
+}
+
 async function barInfo() {
   return t.js(`(() => {
     const bar = document.querySelector('[data-game-switch-bar]');
@@ -134,6 +138,7 @@ try {
      2. 桌面：对局中切换确认 + 确认后保留滑动动画
      --------------------------------------------------------------------- */
   await gotoGame('snake');
+  await waitSnakeReady();
   await t.js(`document.querySelector('#mod-snake-start').click(); true`);
   await sleep(160);
   await t.js(`document.querySelector('a[data-game-switch="number-merge"]').click(); true`);
@@ -151,11 +156,11 @@ try {
   const guardCancel = await t.js(`(() => ({
     open: document.querySelector('#game-switch-confirm').open,
     hash: location.hash,
-    status: document.querySelector('.mod-snake-status-label')?.textContent.trim(),
+    status: document.querySelector('.mod-snake-root')?.dataset.state,
     indicatorReady: document.querySelector('.detail-game-switch__indicator').classList.contains('is-ready')
   }))()`);
   t.check('1280 桌面：取消后留在原对局并恢复运行',
-    !guardCancel.open && guardCancel.hash === '#game/snake' && guardCancel.status === '运行中' && guardCancel.indicatorReady,
+    !guardCancel.open && guardCancel.hash === '#game/snake' && guardCancel.status === 'running' && guardCancel.indicatorReady,
     JSON.stringify(guardCancel));
   await t.js(`document.querySelector('a[data-game-switch="number-merge"]').click(); true`);
   await sleep(160);
@@ -296,6 +301,7 @@ try {
 
   // 360 紧凑模式对局中切换：确认框弹出时触发器应退回当前游戏，取消后原生值也回退
   await gotoGame('snake');
+  await waitSnakeReady();
   await t.js(`document.querySelector('#mod-snake-start').click(); true`);
   await sleep(160);
   await t.js(`document.querySelector('#detail-game-switch-select-trigger').click(); true`);
@@ -317,10 +323,10 @@ try {
   const compactCancel = await t.js(`(() => ({
     open: document.querySelector('#game-switch-confirm').open,
     value: document.getElementById('detail-game-switch-select').value,
-    status: document.querySelector('.mod-snake-status-label')?.textContent.trim()
+    status: document.querySelector('.mod-snake-root')?.dataset.state
   }))()`);
   t.check('360 紧凑模式：取消后继续当前对局且下拉保持贪吃蛇',
-    !compactCancel.open && compactCancel.value === 'snake' && compactCancel.status === '运行中',
+    !compactCancel.open && compactCancel.value === 'snake' && compactCancel.status === 'running',
     JSON.stringify(compactCancel));
 
   /* ---------------------------------------------------------------------
